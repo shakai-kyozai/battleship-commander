@@ -24,5 +24,6 @@
  "src/net.js",
  "src/b_models.js",
  "src/hud2.js",
- "src/mech.js"
+ "src/mech.js",
+ "src/wfx.js"
 ]
