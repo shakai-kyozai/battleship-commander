@@ -239,6 +239,7 @@ function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))
       g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
   if(!S.wflow||k<20)return;
   for(const f of S.wflow){const w=Math.min(1,f.rate/40);
+    if(typeof wfxFlow==='function'&&wfxFlow(f,o,t))continue;// 激しい流れの絵（wfx.js）
     if(f.k==='h'){// 扉から横へあふれ出る水
       const x=o.x+f.c*k,src=roomAt(S,f.c+(f.dir>0?-1:0),f.d),dst=roomAt(S,f.c+(f.dir>0?0:-1),f.d);if(!src||!dst)continue;
       const ys=Math.max(o.y+f.d*k,o.y+wSurf(S,S.SH.byId[src])*k),yb=o.y+(f.d+1)*k,yd=Math.max(ys,Math.min(yb,o.y+wSurf(S,S.SH.byId[dst])*k)),L=k*(.25+.5*w)*f.dir;

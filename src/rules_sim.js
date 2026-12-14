@@ -529,41 +529,104 @@ DATA.navy={def:'hino',
   // 長所・短所の項目。n＝画面の名前、low＝小さいほど有利、add＝足し算（ひるまない割合）
   fx:{disp:{n:'主砲の弾のちらばり',low:true},gun:{n:'主砲の装填の速さ'},gunDmg:{n:'主砲の威力'},aa:{n:'対空砲火の力'},torp:{n:'魚雷の威力'},
     dcWork:{n:'応急班の作業の速さ'},flood:{n:'破れた外板から水が入る速さ',low:true},fire:{n:'火災が強まる速さ',low:true},magFire:{n:'弾薬庫の火が強まる速さ',low:true},
-    speed:{n:'速力'},ally:{n:'味方の艦の強さ'},nerve:{n:'ひるまない水兵の割合',add:true},tough:{n:'被弾しても負傷ですむ割合'},walk:{n:'水兵の歩く速さ'},med:{n:'手当てと担架の速さ'},gas:{n:'煙と一酸化炭素にたえる力'}},
+    speed:{n:'速力'},torpLoad:{n:'魚雷の次発装填の速さ'},ally:{n:'味方の艦の強さ'},nerve:{n:'ひるまない水兵の割合',add:true},tough:{n:'被弾しても負傷ですむ割合'},walk:{n:'水兵の歩く速さ'},med:{n:'手当てと担架の速さ'},gas:{n:'煙と一酸化炭素にたえる力'}},
+  // 敵になったときの特徴の項目（low＝大きいほど自分に有利、add＝足し算）
+  fxFoe:{hp:{n:'敵艦の耐久力'},disp:{n:'敵弾のちらばり',low:true},fire:{n:'敵艦が撃つ間かく',low:true},plane:{n:'敵機の数'},spd:{n:'敵艦の速さ'},boom:{n:'敵艦が轟沈する割合',low:true},torpN:{n:'敵の駆逐艦が1回に撃つ魚雷',add:true,unit:'本'}},
   list:[
-    {k:'wald',n:'北海帝国海軍',short:'北海帝国',motif:'de',col:'#2b2f36',col2:'#c9ced6',motto:'数で負けても、1隻では負けない',
-      desc:'大陸の中央にあり、北の海に面した工業国、北海帝国の海軍です。海軍の歴史は浅く、艦の数では海洋国に大きく劣ります。そのかわり、精密な光学機器と、細かく仕切った水密区画をもつ沈みにくい艦を造ります。',
+    {k:'wald',n:'ゲルマニア帝国海軍',short:'ゲルマニア',motif:'de',col:'#2b2f36',col2:'#c9ced6',motto:'数で負けても、1隻では負けない',
+      desc:'大陸の中央にある工業国、ゲルマニア帝国の海軍です。海軍の歴史は浅く、艦の数では海洋国に大きく劣ります。そのかわり、精密な光学機器と、細かく仕切った水密区画をもつ沈みにくい艦を造ります。',
       style:'遠くから正確に撃ち、被弾しても浮いていられます。味方の艦は少なく弱いので、自分の艦で戦果をあげる必要があります。',
-      buff:{disp:.8,flood:.8,ally:.9,aa:.9},
+      foe:{disp:.88,hp:1.1},buff:{disp:.8,flood:.8,ally:.9,aa:.9},
       why:{disp:'精密な測距儀と射撃盤',flood:'細かく仕切った水密区画',ally:'艦の数が少ない小さな艦隊',aa:'対空兵器の整備がおくれている'}},
-    {k:'albe',n:'西海連合王国海軍',short:'西海連合王国',motif:'uk',col:'#1f3a6b',col2:'#e8e2cf',motto:'海を制する者が、世界を制する',
-      desc:'大陸の西の海にうかぶ島国、西海連合王国の海軍です。数百年にわたり世界の海を支配してきた、最も大きく伝統のある海軍です。世界中の植民地と航路を守るため、多くの艦を持っています。',
+    {k:'albe',n:'サクソン北海王国海軍',short:'サクソン',motif:'uk',col:'#1f3a6b',col2:'#e8e2cf',motto:'海を制する者が、世界を制する',
+      desc:'大陸の北西の海にうかぶ島国、サクソン北海王国の海軍です。数百年にわたり世界の海を支配してきた、最も大きく伝統のある海軍です。世界中の植民地と航路を守るため、多くの艦を持っています。',
       style:'強い味方の艦隊とともに戦い、速い装填で手数を出します。ただし、速く撃つために弾薬庫の扱いが荒く、弾薬庫に火が入ると誘爆まで時間がありません。',
-      buff:{ally:1.15,gun:1.12,magFire:1.5,disp:1.08},
+      foe:{fire:.9,boom:2},buff:{ally:1.15,gun:1.12,magFire:1.5,disp:1.08},
       why:{ally:'世界で最も大きな艦隊',gun:'速射を重んじる砲術',magFire:'装薬を通路に積む習慣',disp:'速射のために照準があらい'}},
-    {k:'vest',n:'大洋合衆国海軍',short:'大洋合衆国',motif:'us',col:'#24486e',col2:'#b53a34',motto:'造れ、直せ、そして勝て',
-      desc:'大洋の向こうにある大きな工業国、大洋合衆国の海軍です。豊かな資源と大きな造船所を持ち、艦を次々に造ります。乗員には、被害を受けた艦を救う訓練を徹底しています。',
+    {k:'vest',n:'アングロサクソン連邦海軍',short:'アングロサクソン',motif:'us',col:'#24486e',col2:'#b53a34',motto:'造れ、直せ、そして勝て',
+      desc:'大洋の向こうにある大きな工業国、アングロサクソン連邦の海軍です。豊かな資源と大きな造船所を持ち、艦を次々に造ります。乗員には、被害を受けた艦を救う訓練を徹底しています。',
       style:'厚い対空砲火で空襲に強く、火災や浸水を速くおさえます。魚雷は不発が多く、がんじょうで重い艦は少し足がおそくなります。',
-      buff:{aa:1.25,dcWork:1.15,torp:.7,speed:.95},
+      foe:{hp:1.1,plane:1.25,torpN:-1},buff:{aa:1.25,dcWork:1.15,torp:.7,speed:.95},
       why:{aa:'数の多い機関砲と高角砲',dcWork:'全員が受ける応急の訓練',torp:'信管の不良による不発',speed:'がんじょうで重い造り'}},
-    {k:'volg',n:'北方連邦赤色艦隊',short:'北方連邦',motif:'su',col:'#8e1f1f',col2:'#e6c34a',motto:'一歩も退くな',
-      desc:'大陸の北と東に広がる革命国家、北方連邦の海軍です。革命と内戦で熟練した士官と造船の技術を多く失い、いまも再建の途中です。水兵は寒さと苦しさにたえる、ねばり強い人々です。',
+    {k:'volg',n:'ソユーズ北方連邦海軍',short:'ソユーズ',motif:'su',col:'#8e1f1f',col2:'#e6c34a',motto:'一歩も退くな',
+      desc:'大陸の北と東に広がる革命国家、ソユーズ北方連邦の海軍です。革命と内戦で熟練した士官と造船の技術を多く失い、いまも再建の途中です。水兵は寒さと苦しさにたえる、ねばり強い人々です。',
       style:'水兵は砲火の下でもひるまず、被弾してもたおれにくいのが強みです。射撃の技術と応急の訓練は、ほかの海軍におくれています。',
-      buff:{nerve:1.15,tough:1.2,disp:1.15,dcWork:.9},
+      foe:{hp:1.15,disp:1.15},buff:{nerve:1.15,tough:1.2,disp:1.15,dcWork:.9},
       why:{nerve:'退くことをゆるさない規律',tough:'寒さと苦しさにたえる水兵',disp:'旧式の射撃指揮装置',dcWork:'熟練した下士官の不足'}},
-    {k:'hino',n:'東洋皇国海軍',short:'東洋皇国',motif:'jp',col:'#f2efe6',col2:'#b3262b',motto:'訓練に休みなし',
-      desc:'東の海にうかぶ島国、東洋皇国の海軍です。資源が少なく、艦の数では大国にかないません。そこで、休みなしの猛訓練と、遠くまで走る強力な魚雷で、数の差をうめようとしています。',
+    {k:'hino',n:'アキツ東洋帝国海軍',short:'アキツ',motif:'jp',col:'#f2efe6',col2:'#b3262b',motto:'訓練に休みなし',
+      desc:'東の海にうかぶ島国、アキツ東洋帝国の海軍です。資源が少なく、艦の数では大国にかないません。そこで、休みなしの猛訓練と、遠くまで走る強力な魚雷で、数の差をうめようとしています。',
       style:'魚雷の一撃が重く、きたえた砲員が正確に撃ちます。対空兵器は弱く、火災や浸水をおさえる備えと訓練は後まわしにされています。',
-      buff:{torp:1.35,disp:.92,aa:.8,dcWork:.88},
+      foe:{torpN:2,disp:.92,hp:.92},buff:{torp:1.35,disp:.92,aa:.8,dcWork:.88},
       why:{torp:'大型で強力な魚雷',disp:'休みなしの射撃訓練',aa:'射撃指揮装置と機関砲の力不足',dcWork:'攻撃を重んじ、応急を後まわしにした'}},
-    {k:'lute',n:'大陸共和国海軍',short:'大陸共和国',motif:'fr',col:'#f0ede4',col2:'#2f5596',motto:'速さは最良の装甲である',
-      desc:'大陸の西のはしにある共和国、大陸共和国の海軍です。となりの国々との建艦競争のなかで、独創的な設計の高速艦を造ってきました。主砲を多連装の砲塔にまとめた、速くて攻撃力の高い艦が特徴です。',
+    {k:'lute',n:'フランキア共和国海軍',short:'フランキア',motif:'fr',col:'#f0ede4',col2:'#2f5596',motto:'速さは最良の装甲である',
+      desc:'大陸の西のはしにある共和国、フランキア共和国の海軍です。となりの国々との建艦競争のなかで、独創的な設計の高速艦を造ってきました。主砲を多連装の砲塔にまとめた、速くて攻撃力の高い艦が特徴です。',
       style:'速い足で有利な位置を取り、重い斉射をあびせます。砲身どうしが近い多連装砲塔は弾がちらばりやすく、対空兵器もおくれています。',
-      buff:{speed:1.08,gunDmg:1.1,disp:1.12,aa:.88},
+      foe:{spd:1.15,disp:1.1},buff:{speed:1.08,gunDmg:1.1,disp:1.12,aa:.88},
       why:{speed:'強力な機関と細長い船体',gunDmg:'多連装砲塔に集めた主砲',disp:'砲身どうしが近く、弾がたがいにじゃまをする',aa:'対空兵器の開発のおくれ'}}]};
+DATA.navy.story={
+  // 2つの陣営（side）。同じ陣営の海軍は味方、ちがう陣営の海軍が敵になる
+  sides:{A:{n:'帝国同盟',navies:['wald','hino']},B:{n:'海洋連合',navies:['albe','lute','vest','volg']}},
+  // あらすじ（5つの幕）。画面の「物語」に出る
+  acts:[{n:'第1幕　開戦',txt:'資源と市場をもとめるゲルマニアが、となりのフランキアへ攻めこみました。フランキアと同盟を結ぶサクソンはゲルマニアに宣戦し、艦隊でゲルマニアの港を封鎖します。ゲルマニア海軍は封鎖線をやぶり、サクソンの通商路をおそいます。'},
+    {n:'第2幕　北の海',txt:'フランキアの本国がゲルマニア軍に占領され、フランキア海軍の一部はサクソンの港へのがれて戦いを続けます。ゲルマニアは不可侵の約束をやぶってソユーズにも攻めこみました。サクソンは、氷の海をこえてソユーズへ援助の船団を送ります。'},
+    {n:'第3幕　大洋の戦い',txt:'ゲルマニアと同盟を結ぶアキツは、石油と鉄をもとめて南の海へ進み、アングロサクソンの艦隊の泊地を奇襲しました。中立を守っていたアングロサクソンが参戦し、戦争は世界の海に広がります。'},
+    {n:'第4幕　反攻',txt:'アングロサクソンの造船所が、失った数をこえる艦を次々に送りだします。海洋連合は船団を守りぬき、航空機の大編隊で帝国同盟の艦隊を追いつめていきます。'},
+    {n:'第5幕　決戦',txt:'追いつめられた帝国同盟は、残った艦隊のすべてを出撃させます。北の海と大洋で、戦争のゆくえを決める艦隊決戦が始まります。'}],
+  // 海軍ごとの章（上から順に物語が進む）。ms＝ミッション（DATA.missions のキー）、foe＝敵の海軍、act＝どの幕か、t＝章の名前、txt＝出撃の前の説明
+  ch:{
+    wald:[{ms:'breakout',foe:'albe',act:1,t:'封鎖線の突破',txt:'サクソンの艦隊が、ゲルマニアの港の沖を封鎖しています。夜明け前に出港し、封鎖線をぬけて大洋へ出ます。'},
+      {ms:'destroy',foe:'albe',act:1,t:'通商路の狩り',txt:'サクソンは、海をわたる船団なしには戦えません。船団を守る護衛の艦を沈め、通商路を断ちます。'},
+      {ms:'intercept',foe:'volg',act:2,t:'北の港をめぐって',txt:'ソユーズの巡洋艦の部隊が、ゲルマニア軍の補給港へ向かっています。港に着く前に迎え撃ちます。'},
+      {ms:'airdef',foe:'vest',act:4,t:'空からの反攻',txt:'アングロサクソンの航空機の大編隊が、艦隊をおそいます。対空兵器の少ないゲルマニアの艦隊を、最後まで守りぬきます。'},
+      {ms:'fleet',foe:'albe',act:5,t:'北の海の決戦',txt:'ゲルマニア海軍の主力が、サクソンの大艦隊にいどみます。数では負けています。1隻ずつ確実に沈めます。'}],
+    albe:[{ms:'intercept',foe:'wald',act:1,t:'通商破壊艦を追え',txt:'封鎖線をぬけたゲルマニアの巡洋艦の部隊が、植民地の港へ向かっています。駆逐艦とともに追いつき、沈めます。'},
+      {ms:'rescue',foe:'wald',act:1,t:'傷ついた僚艦',txt:'ゲルマニアの艦隊と戦った味方の巡洋艦が、機関をやられて止まっています。修理が終わるまで、そばで守ります。'},
+      {ms:'escort',foe:'wald',act:2,t:'氷の海の船団',txt:'ソユーズへ送る戦車と燃料を積んだ輸送船を、北の港まで守ります。ゲルマニアの艦と航空機が待ちかまえています。'},
+      {ms:'rearguard',foe:'hino',act:3,t:'東の海からの撤退',txt:'アキツの艦隊が、東の植民地の港へせまっています。傷ついた味方の艦が逃げきるまで、追っ手を食いとめます。'},
+      {ms:'fleet',foe:'wald',act:5,t:'北の海の決戦',txt:'ゲルマニア海軍の主力が、ついに港を出ました。世界でいちばん大きな艦隊の力で、これをたたきます。'}],
+    vest:[{ms:'survive',foe:'hino',act:3,t:'奇襲の朝',txt:'夜明けに、アキツの航空機と艦が泊地をおそいました。1隻で湾の外へ出て、生きのびます。'},
+      {ms:'rescue',foe:'hino',act:3,t:'たおれた艦を守れ',txt:'奇襲で傷ついた巡洋艦が、沖で動けなくなっています。修理が終わるまで、アキツの艦を近づけません。'},
+      {ms:'escort',foe:'wald',act:4,t:'大洋をわたる船団',txt:'サクソンへ送る兵と物資を積んだ輸送船を守ります。ゲルマニアの艦が、船団の通り道で待っています。'},
+      {ms:'airdef',foe:'hino',act:4,t:'艦隊の傘',txt:'アキツの航空機が、味方の艦隊を何度もおそいます。アングロサクソンの厚い対空砲火で、艦隊の上に傘をさします。'},
+      {ms:'fleet',foe:'hino',act:5,t:'大洋の決戦',txt:'アキツ海軍の主力が、最後の出撃をしました。魚雷に気をつけ、艦隊の力で押しきります。'}],
+    volg:[{ms:'survive',foe:'wald',act:2,t:'やぶられた約束',txt:'ゲルマニアが、不可侵の約束をやぶって攻めこんできました。港を出たところを、ゲルマニアの艦と航空機がおそいます。'},
+      {ms:'rearguard',foe:'wald',act:2,t:'港からの撤退',txt:'ゲルマニア軍が港にせまり、艦隊は奥の港へ下がります。傷ついた味方が逃げきるまで、一歩も退きません。'},
+      {ms:'escort',foe:'wald',act:2,t:'援助の船団をむかえる',txt:'サクソンからの援助の輸送船が、氷の海をこえてきました。最後の道のりを、港まで守ります。'},
+      {ms:'intercept',foe:'hino',act:3,t:'東の国境の海',txt:'アキツの巡洋艦の部隊が、東の港をうかがっています。ゲルマニアとの戦いのさなかですが、ここを通すわけにはいきません。'},
+      {ms:'destroy',foe:'wald',act:4,t:'反攻',txt:'ソユーズ海軍が、ついに攻めに出ます。ゲルマニア軍の退き口を守る艦を沈めます。'}],
+    hino:[{ms:'destroy',foe:'vest',act:3,t:'開戦の一撃',txt:'アングロサクソンとの戦いが始まりました。奇襲をのがれて泊地を出たアングロサクソンの艦を、追って沈めます。'},
+      {ms:'intercept',foe:'albe',act:3,t:'南の海へ',txt:'サクソンの巡洋艦の部隊が、南へ進むアキツの上陸船団をねらっています。船団に着く前に迎え撃ちます。'},
+      {ms:'escort',foe:'vest',act:4,t:'石油を運ぶ船',txt:'南の海で手に入れた石油を積んだ輸送船を、本国まで守ります。これが着かなければ、艦隊は動けません。'},
+      {ms:'airdef',foe:'vest',act:4,t:'空襲の下で',txt:'アングロサクソンの航空機の大編隊が、艦隊をおそいます。対空兵器の弱いアキツの艦隊を、舵と砲火で守ります。'},
+      {ms:'fleet',foe:'vest',act:5,t:'大洋の決戦',txt:'アキツ海軍の主力が、最後の出撃をします。きたえぬいた砲と魚雷で、数にまさるアングロサクソンの艦隊にいどみます。'}],
+    lute:[{ms:'escort',foe:'wald',act:1,t:'海をわたる陸軍',txt:'植民地から本国へもどる陸軍を乗せた輸送船を守ります。ゲルマニアの艦が、海峡の入口で待っています。'},
+      {ms:'rearguard',foe:'wald',act:2,t:'本国の陥落',txt:'本国がゲルマニア軍に占領されました。艦隊は港を捨てます。傷ついた味方が逃げきるまで、追っ手を食いとめます。'},
+      {ms:'breakout',foe:'wald',act:2,t:'港からの脱出',txt:'ゲルマニアは、港にのこったフランキアの艦を手に入れようとしています。速い足で囲みをぬけ、サクソンの港へ向かいます。'},
+      {ms:'rescue',foe:'hino',act:3,t:'遠い植民地で',txt:'東の植民地を守る味方の巡洋艦が、アキツの艦に追われて動けなくなりました。そばへ行き、守りぬきます。'},
+      {ms:'fleet',foe:'wald',act:5,t:'祖国へ帰る日',txt:'海洋連合の艦隊とともに、ゲルマニア海軍の主力にいどみます。この海戦に勝てば、祖国へ帰る道が開きます。'}]}};
+// ----- 海軍ごとのユニット（先生 2026-12-15「海軍ごとのユニットの最初の1つを入れる」）：1マスの部屋。こわれていないあいだ、nvb の倍率が海軍の長所・短所にさらにかかる。1隻に1つ -----
+// 絵はまだない（色の四角と名前）。navy＝使える海軍、nvb＝効き目（項目は DATA.navy.fx）
+Object.assign(DES.units,{
+  nv_wald:{n:'大型測距儀室',w:1,h:1,col:'#6f7f8c',weight:40,crew:0,max:1,cond:['sky'],navy:'wald',nvb:{disp:.9},desc:'ゲルマニア帝国海軍だけのユニット。基線の長い大型の測距儀で、敵までの距離を正確にはかります。こわれていないあいだ、主砲の弾のちらばりがさらに10%小さくなります。上が空いた所に置きます。1隻に1つまで。'},
+  nv_albe:{n:'艦隊司令部',w:1,h:1,col:'#5a6fa8',weight:30,crew:0,max:1,cond:[],navy:'albe',nvb:{ally:1.1},desc:'サクソン北海王国海軍だけのユニット。司令官と幕僚が、信号旗と無線で味方の艦に射撃の目標を割りふります。こわれていないあいだ、味方の艦の砲の力がさらに10%上がります。1隻に1つまで。'},
+  nv_vest:{n:'工作室',w:1,h:1,col:'#7a8f6a',weight:50,crew:0,max:1,cond:['hull'],navy:'vest',nvb:{dcWork:1.1},desc:'アングロサクソン連邦海軍だけのユニット。旋盤や溶接機をそなえ、こわれた部品をその場で作りなおします。こわれていないあいだ、応急班の作業がさらに10%速くなります。甲板より下に置きます。1隻に1つまで。'},
+  nv_volg:{n:'政治委員室',w:1,h:1,col:'#a04a4a',weight:20,crew:0,max:1,cond:[],navy:'volg',nvb:{nerve:1.08},desc:'ソユーズ北方連邦海軍だけのユニット。党から送られた政治委員が、乗員の規律と士気を見はります。こわれていないあいだ、ひるまない水兵の割合がさらに8%上がります。1隻に1つまで。'},
+  nv_hino:{n:'次発装填装置',w:1,h:1,col:'#4f9a8a',weight:60,crew:0,max:1,cond:['sky'],only:['dd'],navy:'hino',nvb:{torpLoad:2},desc:'アキツ東洋帝国海軍だけのユニット（駆逐艦）。予備の魚雷を台車とレールで発射管へ送りこむ装置です。こわれていないあいだ、魚雷の次発装填が2倍の速さで終わります。上が空いた所に置きます。1隻に1つまで。'},
+  nv_lute:{n:'高圧補機室',w:1,h:1,col:'#c79a4a',weight:40,crew:0,max:1,cond:['hull'],navy:'lute',nvb:{speed:1.04},desc:'フランキア共和国海軍だけのユニット。高い圧力の蒸気をつくるボイラーの送風機と給水ポンプです。こわれていないあいだ、速力がさらに4%上がります。甲板より下に置きます。1隻に1つまで。'}});
 const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===DATA.navy.def)||DATA.navy.list[0];
 // 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
-function nvK(S,k){const B=S&&S.nvB;return B&&B[k]||1}
+function nvK(S,k){const B=S&&S.nvB;let v=B&&B[k]||1;if(!S||!S.SH)return v;const SH=S.SH;
+  if(!SH._nvR)SH._nvR=SH.rooms.filter(r=>DES.units[r.t]&&DES.units[r.t].nvb&&navyAllows(DES.units[r.t],S.nv)).map(r=>({id:r.id,b:DES.units[r.t].nvb}));
+  for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=m}return v}
+// 敵の海軍の倍率（S.fnvB＝敵の海軍の foe。ないときは d）
+function fnK(S,k,d){const B=S&&S.fnvB;return B&&B[k]!==undefined?B[k]:(d===undefined?1:d)}
+// 物語の章：その海軍でそのミッションに当たる章（なければ null）
+function navyChapter(nv,mid){const L=DATA.navy.story.ch[nv]||[];const i=L.findIndex(c=>c.ms===mid);return i<0?null:Object.assign({no:i+1},L[i])}
+// 敵の海軍：章で決まる。章にないミッションは、その海軍の最初の章の敵
+function navyFoe(nv,mid){const c=navyChapter(nv,mid),L=DATA.navy.story.ch[nv]||[];return c?c.foe:L[0]?L[0].foe:null}
+// 敵の海軍の特徴を画面の文にする：[{n,txt,good（自分に有利か）}]
+function navyFoeFx(nv){const F=DATA.navy.fxFoe,L=[];for(const k in nv.foe||{}){const v=nv.foe[k],f=F[k]||{n:k};if(f.add){if(!v)continue;L.push({k,n:f.n,txt:(v>0?'＋':'−')+Math.abs(v)+(f.unit||''),good:f.low?v>0:v<0})}
+    else{const p=Math.round((v-1)*100);if(!p)continue;L.push({k,n:f.n,txt:(p>0?'＋':'−')+Math.abs(p)+'%',good:f.low?p>0:p<0})}}return L}
 // 海軍ごとのユニット・艦：定義に navy がなければどの海軍でも使える
 function navyAllows(def,k){if(!def||!def.navy)return true;return Array.isArray(def.navy)?def.navy.includes(k):def.navy===k}
 // 長所・短所を画面の文にする：[{k,n,txt:'−15%',good:true,why}]（長所が先）
@@ -641,8 +704,14 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
     aaSector:null,aaT:0,flak:[],tur:{},tp:{},torps:[],
     lock:null,sel:SH.turrets[0]||null,range:6000,des:null,enemies:[],salvos:[],shells:[],splashes:[],log:[],hits:0,kills:0,
     fx:[],flags:{heatWarn:0,planes:0},stats:{helm:0,eng:0,gun:0,mech:0},perMin:[],ms:MS,shipKills:0};S.calm=!!MS.calm;S.dk=DK;
-  if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff}
+  // 海軍：自分の海軍の長所・短所（S.nvB）と、物語の章で決まる敵の海軍（S.fnv。耐久・ちらばり・撃つ間かく・敵機の数は難しさの倍率にかける）
+  if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff;const fk=MS.calm?null:(_mp[3]||navyFoe(NV.k,MS.id)),FN=fk&&DATA.navy.list.find(n=>n.k===fk);
+    if(FN){const f=FN.foe||{};S.fnv=FN.k;S.fnvB=f;S.dk=Object.assign({},DK,{hp:DK.hp*(f.hp||1),disp:DK.disp*(f.disp||1),fire:DK.fire*(f.fire||1),plane:DK.plane*(f.plane||1)});
+      if(f.plane&&f.plane!==1)MS.W=diffWaves(MS.waves==='base'||!MS.waves?DATA.waves:MS.waves,S.dk)}
+    S.chap=navyChapter(NV.k,MS.id)}
   missionInit(S);allyInit(S);
+  if(S.chap)say(S,'sys','第'+S.chap.no+'章「'+S.chap.t+'」：'+S.chap.txt);
+  if(S.fnv){const FN=navyGet(S.fnv),X=navyFoeFx(FN);say(S,'sys','敵は'+FN.n+'です。'+(X.length?'特徴：'+X.map(x=>x.n+' '+x.txt).join('、')+'。':''))}
   for(const id of SH.torps)S.tp[id]={ready:DATA.torp.tubes,spare:DATA.torp.spare,work:0};
   for(const r of SH.rooms)if(r.t==='ballast')S.bal[r.id]={w:0,mode:0};
   for(const r of SH.rooms)S.rooms[r.id]={o2:DATA.air.o2,co2:.04,co:0,temp:DATA.temp.air,hp:100,fire:0,smoke:0,water:0,flood:0,leak:false,patch:0,fought:false,...(DEVSET[r.t]?{dev:Object.fromEntries(DEVSET[r.t].map(q=>[q,100]))}:{})};
@@ -1394,7 +1463,7 @@ function step(S,dt){
     const dx=TG.x-e.x,dy=TG.y-e.y,dist=Math.hypot(dx,dy),to=Math.atan2(dx,dy)*180/Math.PI;
     if(e.kind==='ship'){// 敵艦は legEvery 秒ごとに針路を決めなおし、その間はまっすぐ進む
       if(!(S.t<e.legT)){const K=S.ms.keep||DATA.enemy.keep;e.want=dist>K[1]?to:dist<K[0]?to+180:to+80;e.legT=S.t+DATA.enemy.legEvery}const d=n180(e.want-e.hdg);e.hdg=n180(e.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
-      const ty=DATA.enemy.ships[e.cls];e.x+=Math.sin(rad(e.hdg))*ty.spd*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*dt;
+      const ty=DATA.enemy.ships[e.cls],_fs=fnK(S,'spd');e.x+=Math.sin(rad(e.hdg))*ty.spd*_fs*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*_fs*dt;
       if(e.tgC&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery;const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*DATA.convoy.disp;
         (S.cvSalvos=S.cvSalvos||[]).push({x:CV.x+Math.sin(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,y:CV.y+Math.cos(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,tLand:S.t+fl,cls:e.cls});e.flash=S.t}
       else if(AL&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery*(S.dk?S.dk.fire:1);const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*1.8*(S.dk?S.dk.disp:1);
@@ -1440,7 +1509,7 @@ function step(S,dt){
       // 自分の船の進む先をねらう（見越し）
       let tt=r.dist/TP.spd;for(let i=0;i<3;i++){const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*tt;tt=Math.hypot(px-e.x,py-e.y)/TP.spd}
       const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*tt,a=Math.atan2(px-e.x,py-e.y)*180/Math.PI+gauss(S)*TP.enemy.err;
-      for(let i=0;i<TP.enemy.n;i++)S.torps.push({x:e.x,y:e.y,hdg:n180(a+(i-(TP.enemy.n-1)/2)*TP.enemy.fan),run:0,own:false,t0:S.t});
+      {const _tn=Math.max(1,TP.enemy.n+fnK(S,'torpN',0));for(let i=0;i<_tn;i++)S.torps.push({x:e.x,y:e.y,hdg:n180(a+(i-(_tn-1)/2)*TP.enemy.fan),run:0,own:false,t0:S.t})}
       say(S,'sys','敵の駆逐艦が魚雷を撃ちました（操艦の海図に航跡）。')}}
   const myL=Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me));
   for(const q of S.torps){if(q.done)continue;const d=TP.spd*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
@@ -1449,7 +1518,7 @@ function step(S,dt){
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
   S.torps=S.torps.filter(q=>!q.done);
   // 沈めた敵艦は消さず、ゆっくり沈む残がい（S.wrecks）に移す（先生 2026-12-14）。大きく打ちぬかれたときや弾薬庫に当たったときは轟沈（大爆発ですぐ沈む）
-  for(const e of S.enemies)if(e.dead&&e.kind==='ship'&&!e.wr){e.wr=1;const W=DATA.wreck,mx=(DATA.enemy.ships[e.cls]||{hp:100}).hp,boom=e.hp<-mx*W.overkill||S.rng()<W.boomP;
+  for(const e of S.enemies)if(e.dead&&e.kind==='ship'&&!e.wr){e.wr=1;const W=DATA.wreck,mx=(DATA.enemy.ships[e.cls]||{hp:100}).hp,boom=e.hp<-mx*W.overkill||S.rng()<W.boomP*fnK(S,'boom');
     (S.wrecks=S.wrecks||[]).push({id:e.id,cls:e.cls,x:e.x,y:e.y,hdg:e.hdg,spd:(DATA.enemy.ships[e.cls]||{spd:8}).spd*.5,t:S.t,boom,dur:boom?W.boomDur:W.dur[e.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});
     if(boom){S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:true});say(S,'gun',(DATA.enemy.ships[e.cls]||{n:'敵艦'}).n+'が大爆発！ 轟沈しました。')}}
   if(S.wrecks&&S.wrecks.length){for(const w of S.wrecks){w.spd=Math.max(0,w.spd-dt*.4);const a=w.hdg*Math.PI/180;w.x+=Math.sin(a)*w.spd*dt;w.y+=Math.cos(a)*w.spd*dt}
@@ -1480,6 +1549,10 @@ function step(S,dt){
   // 応急班の割り当て（整備の命令：区画ごとの人数・弾運びの人数）
   S.dcT-=dt;if(!S.sink&&S.dcT<=0){S.dcT=.25;const dc=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep);
     const urg=id=>{const R=S.rooms[id];return R.fire>0?(SH.byId[id].t==='mag'?300:200+R.fire):R.leak||(R.seep||0)>.3?150:holesOf(S,id).length?(SH.byId[id].lowN?120:40):R.hp<100?50:10};
+    // 作業が終わった区画（火も水もれも穴もなく、こわれた所も直った）：送った応急班は自動で詰所へもどる（先生 2026-12-14）
+    S.dc.hot=S.dc.hot||{};for(const id of Object.keys(S.dc.orders)){if(!(S.dc.orders[id]>0))continue;const R=S.rooms[id];if(!R)continue;
+      const work=R.fire>0||R.leak||(R.seep||0)>.3||holesOf(S,id).length>0||R.hp<100||R.flood>5||(R.dev&&Object.values(R.dev).some(v=>v<100));
+      if(work)S.dc.hot[id]=1;else if(S.dc.hot[id]){delete S.dc.hot[id];S.dc.orders[id]=0;delete S.dc.jobs[id];for(const m of dc)if(m.task&&m.task.room===id)m.task=null;say(S,'mech',SH.byId[id].n+'の作業が終わりました。応急班は詰所へもどります。')}}
     const ids=Object.keys(S.dc.orders).filter(id=>S.dc.orders[id]>0).sort((a,b)=>urg(b)-urg(a));
     for(const id of Object.keys(S.dc.orders)){const want=S.dc.orders[id]||0,have=dc.filter(m=>m.task&&m.task.room===id);
       if(have.length>want)for(const m of have.sort((a,b)=>dist(S,b,id)-dist(S,a,id)).slice(0,have.length-want))m.task=null}
@@ -1512,7 +1585,7 @@ function step(S,dt){
     if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
     else if(job==='patch'){R.patch+=n*dt*dcK(S,'dc_rack');if(R.patch>=C.patch){R.patch=0;if(R.leak)R.leak=false;else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;say(S,'mech',rm.n+'の穴をふさぎました。')}}
     else if(job==='switch'){const T=S.tur[k];T.prog+=n*dt;if(T.prog>=C.switchWork){T.ammo=T.req;T.req=null;T.prog=0;S.stats.mech++;say(S,'mech',rm.n+'、'+ammoN(T.ammo)+'にかえました。')}}
-    else if(job==='torp'){tpm.work+=n*dt*devK(S,rm.id,'torp_spare')*devK(S,rm.id,'torp_air');if(tpm.work>=DATA.torp.reloadWork){tpm.work=0;const m=Math.min(DATA.torp.tubes,tpm.spare);tpm.ready=m;tpm.spare-=m;S.stats.mech++;say(S,'mech',rm.n+'、次の魚雷'+m+'本を装填しました。')}}
+    else if(job==='torp'){tpm.work+=n*dt*devK(S,rm.id,'torp_spare')*devK(S,rm.id,'torp_air')*nvK(S,'torpLoad');if(tpm.work>=DATA.torp.reloadWork){tpm.work=0;const m=Math.min(DATA.torp.tubes,tpm.spare);tpm.ready=m;tpm.spare-=m;S.stats.mech++;say(S,'mech',rm.n+'、次の魚雷'+m+'本を装填しました。')}}
     else if(job==='fline'){const F=S.fpipe[rm.id];F.fix+=n*dt*(repPending(S,rm.id,'fline')?DATA.cmd.wait:1);if(F.fix>=DES.adj.pipe.work){S.fpipe[rm.id]=null;S.stats.mech++;say(S,'mech',rm.n+'の燃料管をつなぎ直しました。')}}
     else if(job==='tank'){lt.fix+=n*dt*(repPending(S,rm.id,'leak')?DATA.cmd.wait:1);if(lt.fix>=C.tankWork){lt.leak=false;S.stats.mech++;say(S,'mech',rm.n+'のもれを止めました。')}}
     else if(R.dev&&job&&(job==='repair'||job.startsWith('r_'))){const q=devToFix(S,rm.id);if(q){const was=R.dev[q];R.dev[q]=Math.min(100,was+C.repair*n*dt*DATA.dev.dmgK*(DATA.dev.rep[q]||DATA.dev.repDef)*dcK(S,'dc_rack')*(repPending(S,rm.id,q)?DATA.cmd.wait:1));R.hp=devAvg(R);if(R.dev[q]>=100&&was<100){S.stats.mech++;say(S,'mech',rm.n+'の'+DEVN[q]+'を直しました。')}}}
