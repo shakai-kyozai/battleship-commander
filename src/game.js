@@ -359,9 +359,10 @@ function pickFig(m,o){const D=S.dead&&S.dead.find(q=>q.id===m.pk);if(!D||D.pkBy!
   return {m,w:{pose},x:o.x+x*k,y:o.y+(D.d+1)*k-3,rep:0,chunk:chunk||-1}}
 function drawDead(o){drawBuckets(o);if(!S.dead||!S.dead.length)return;const k=o.cs,big=k>=40,h=k*.4;
   for(const D of S.dead){const age=S.t-D.t;if(age<0||D.mv||D.mor)continue;const x0=o.x+(D.c+bodyDX(D))*k;if(x0<-k||x0>CW+k||offV(x0-k*.5,o.y+D.d*k-k*.5,k*2,k*2))continue;deadC(D,o,k,big,h)}}
+function WBf(D,cost,col,skin){return GORE_ON&&(D.cause==='blast'||D.cause==='shot')&&typeof blBody==='function'&&blBody(cost,col,skin,D.id%2,'st',blWounds(D.id,D.cause),'d'+D.id)}
 function deadOne(D,o,k,big,h){const age=S.t-D.t,R=S.SH.byId[D.rid],x0=o.x+(D.c+bodyDX(D))*k,yf=o.y+(D.d+1)*k-3;
     const x=x0+k*(.15+.7*gh(D.id,1)),dir=gh(D.id,2)<.5?-1:1,cost=D.role?CA_OFF:caCost(D.div),col=D.role?PCCOL[D.role]:D.col||'#888',skin=D.id%3;
-    if(!big){g.fillStyle=D.cause==='fire'?'#1a120c':GORE_ON?GORE.blood:'#2a2f33';g.fillRect(x-2,yf-1.5,4,1.5);return}
+    if(!big){const R0=R&&S.rooms[D.rid],wy=R0&&R0.water>0?o.y+wSurf(S,R)*k:null,fy=wy!==null&&wy<yf-2?wy:yf;g.fillStyle=D.cause==='fire'?'#1a120c':GORE_ON&&fy===yf?GORE.blood:'#2a2f33';g.fillRect(x-2,fy-1.5,4,1.5);return}
     if(D.out&&!drawOutDead(D,o,k,h,cost,col,skin,dir))return;
     const q=R?roomRect(R,o):{x:x0,y:o.y+D.d*k,w:k,h:k},q0=q;g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
     const W=S.rooms[D.rid]||{},wet=W.water>0&&R?o.y+wSurf(S,R)*k:null;
@@ -397,8 +398,9 @@ function deadOne(D,o,k,big,h){const age=S.t-D.t,R=S.SH.byId[D.rid],x0=o.x+(D.c+b
       const im=caSprite(cost,col,skin,D.id%2,'st'),fall=Math.min(1,age/.35);
       // 流血・欠損の表現が切のとき：砲弾で倒れた人もそのままの姿で横たわる（運ばれるにつれてうすくなる）
       if(D.cause==='shell'){if(D.bk){g.restore();return}g.globalAlpha=1-.85*(D.pk||0)}
-      if(D.cause==='drown'&&wet!==null&&wet<yf-h*.3){g.globalAlpha=.75;lying(im,x+Math.sin(S.t*.8+D.id)*k*.05,wet+h*.2,h,dir,1);g.globalAlpha=1}
-      else{const WB=GORE_ON&&(D.cause==='blast'||D.cause==='shot')&&typeof blBody==='function'&&blBody(cost,col,skin,D.id%2,'st',blWounds(D.id,D.cause),'d'+D.id);
+      if(wet!==null&&wet<yf-h*.3&&(D.cause==='drown'||fall>=1)){// 水の中の遺体は水面に浮く（先生 2026-12-14）。ゆっくりうき上がり、波でゆれる
+        if(D.fl==null)D.fl=S.t;const up=Math.min(1,(S.t-D.fl)/3),fy=yf+(wet+h*.2-yf)*up*up*(3-2*up);g.globalAlpha=.8;lying(WBf(D,cost,col,skin)||im,x+Math.sin(S.t*.8+D.id)*k*.05,fy+Math.sin(S.t*1.6+D.id)*k*.015,h,dir,1);g.globalAlpha=1}
+      else{if(D.fl!=null)D.fl=null;const WB=WBf(D,cost,col,skin);
         lying(WB||im,x,yf,h,dir,fall);g.globalAlpha=1;if(GORE_ON&&!WB&&fall>=1&&(D.cause==='blast'||D.cause==='shot')){const [wx,wy]=bodyPt(x,yf,h,dir,.3+.4*gh(D.id,40));woundAt(wx,wy,h*(D.cause==='blast'?.28:.2),D.id,D.cause==='blast')}if(D.cause==='steam'){g.globalAlpha=.25;g.fillStyle='#ff8a65';g.beginPath();g.ellipse(x+dir*h*.4,yf-h*.15,h*.4,h*.12,0,0,7);g.fill();g.globalAlpha=1}}}
     g.restore()}
 // 遺体の絵のキャッシュ：動きが落ち着いた遺体（6秒より後）は、部屋の大きさの絵にかいておき、2秒ごとにかき直す（血だまりはゆっくり広がる）

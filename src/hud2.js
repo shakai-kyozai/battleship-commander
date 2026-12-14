@@ -43,5 +43,5 @@ const _csHud=conSync;conSync=function(){_csHud();const on=hudWant();
   if(on!==HUD2.on){HUD2.on=on;document.body.classList.toggle('hud2',on);if(on)hudDeco()}
   if(on){const bb=$('bbottom'),P=$('panel');const h=P?Math.round(P.getBoundingClientRect().height/((document.getElementById('app').getBoundingClientRect().height/768)||1)):0;
     if(Math.abs(h-HUD2.dockH)>2){HUD2.dockH=h;const tt=$('toasts');if(tt)tt.style.bottom=(h+12)+'px'}
-    MINI_BOX.y=Math.max(40,CH-Math.max(HUD2.dockH,230)-MINI_BOX.h-6)}
-  else if(!CON.on){MINI_BOX.y=CH-140}};
+    MINI_BOX.y=Math.max(40,CH-Math.max(HUD2.dockH,230)-MINI_BOX.h-6);IN_BOX.h=Math.max(300,CH-38-HUD2.dockH)}
+  else if(!CON.on){MINI_BOX.y=CH-140;IN_BOX.h=CH-38}};
