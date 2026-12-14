@@ -20,6 +20,7 @@
  "data/SND_B64.js",
  "data/HDART.js",
  "data/YARDPLAN.js",
+ "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",
  "src/net.js",
@@ -28,5 +29,6 @@
  "src/mech.js",
  "src/wfx.js",
  "src/yard.js",
+ "src/navy_look.js",
  "src/navy.js"
 ]
