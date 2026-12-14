@@ -8,6 +8,7 @@
 - `src/rules_sim.js` … 先生が書きかえる表 DES・DATA と計算（`//SIM-START`〜`//SIM-END` は node で取り出して自動対戦できる）
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
+- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
