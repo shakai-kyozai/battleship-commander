@@ -1,6 +1,9 @@
 
 const $=id=>document.getElementById(id),cv=$('cv');let g=cv.getContext('2d');
-const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';const CW=1366,MAPR=235;let CH=500;let scr='design';
+const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';// 画面の幅：高さ768に合わせて縮めたとき、窓の横の長さに合わせて広げる（1366〜2048）。開いたときに決める
+const CW=(()=>{const W=Math.round(innerWidth*768/Math.max(1,innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
+$('app').style.width=CW+'px';$('main').style.width=CW+'px';cv.width=CW;cv.style.width=CW+'px';
+let CH=500;let scr='design';
 // 3Dの部品を横から写した絵（1マス＝64ピクセル）。ok＝無傷 hit＝損傷 wreck＝大破。回す部品は22.5度ずつ16こま
 // 追加の部品の絵（台座式の対空機関砲：模型 "Flak-88 Anti Aircraft Gun" Muhamad Mirza Arrafi、CC BY 4.0、https://skfb.ly/ptoYq）
 // 魚雷発射管の絵（先生の GLB：TT-1 単装・TT-2 連装・TT-4 四連装を横から16方向に写した。glb3/torpexp.js）
@@ -3445,7 +3448,7 @@ function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.
    <div class="menu"><button class="mb" id="mTut"><small>はじめての人</small><b>チュートリアル</b>操艦・機関・戦闘・整備の役ごとに、短い練習をします。</button>
    <button class="mb" id="mSail"><small>シングル・マルチプレイ</small><b>航海に出る</b>船と目標（生還・護衛・突破・撃滅）をえらんで出撃します。</button>
    <button class="mb" id="mBuild"><small>設計</small><b>船を造る</b>船体に部屋（ユニット）を組みこみ、自分の船を設計します。</button></div>
-   <div class="foot" style="bottom:44px">キー：1〜4 役の切りかえ　M 役の画面と艦内の図　←→・AD 士官が歩く（Shift 走る・↑↓ はしご・V 激励）　スペース 撃つ　↑→↓← 修理のコマンド</div>
+   <div class="foot" style="bottom:96px">キー：1〜4 役の切りかえ　M 役の画面と艦内の図　←→・AD 士官が歩く（Shift 走る・↑↓ はしご・V 激励）　スペース 撃つ　↑→↓← 修理のコマンド</div>
    <div class="foot" style="font-size:11px;bottom:4px;max-width:1100px;text-align:center;line-height:1.4">素材：台座式の機関砲の模型 "Flak-88 Anti Aircraft Gun"（Muhamad Mirza Arrafi、CC BY 4.0、https://skfb.ly/ptoYq）・配電盤の模型 "Control System"（patspet、CC BY 4.0、https://skfb.ly/oyZPy）・バケツの模型 "Galvanised Steel Bucket"（DJMiddi、CC BY 4.0、https://skfb.ly/o8uSz）・工具箱の模型 "Old Tool Box"（Марк、CC BY 4.0、https://skfb.ly/6SPID）・艦長室の机の模型 "Old soviet table with control panel"（Mikhail Kosaykin、CC BY 4.0、https://skfb.ly/6X6qK）・艦長室のいすの模型 "Chair"（Spark、CC BY 4.0、https://skfb.ly/6UKOu）・電話の模型 "Vintage Phone"（d2609779322、CC BY 4.0、https://skfb.ly/oFFJr）・燃料管の模型 "Poppy Playtime 4 Gas Pipe"（FuzerGamesTV、CC BY 4.0、https://skfb.ly/puCWS）・タラップの踊り場の模様 "Seamless PBR Texture Metal 01"（-Arthur-、CC BY 4.0、https://skfb.ly/o7CoP）・効果の絵 Kenney Particle Pack（CC0）</div>`;
   $('mTut').onclick=()=>showMenu('tut');$('mSail').onclick=()=>showMenu('sail');$('mBuild').onclick=()=>{t.style.display='none';toDesign()};t.style.display='flex'}
 let SAIL_PICK=null;
@@ -5158,7 +5161,7 @@ function battleFrame(dt){
   // 円形メニューは、ほかのすべての絵の上にかく（先生）
   if((role==='mech'||shipView[role]||S.sink)&&typeof drawRM==='function')drawRM()}
 function frame(ts){if(last&&ts-last<(typeof QL!=='undefined'&&QL.lite&&scr!=='design'?31:15)){requestAnimationFrame(frame);return}/* 軽い画質は1秒30こまにそろえる */const dt=Math.min(.1,(ts-last)/1000||0);last=ts;try{if(typeof conSync==='function')conSync();if(scr==='design')dDraw();else{lqStep();battleFrame(dt)}pxRender();pxbRender();if(typeof vfxFrame==='function')vfxFrame(dt);if(typeof fglTick==='function'&&scr!=='design')fglTick(dt);if(typeof sndFrame==='function')sndFrame()}catch(err){console.error(err)}requestAnimationFrame(frame)}
-function fit(){const k=Math.min(innerWidth/1366,innerHeight/768),a=$('app');a.style.transform='scale('+k+')';a.style.left=Math.max(0,(innerWidth-1366*k)/2)+'px';a.style.top=Math.max(0,(innerHeight-768*k)/2)+'px'}
+function fit(){const k=Math.min(innerWidth/CW,innerHeight/768),a=$('app');a.style.transform='scale('+k+')';a.style.left=Math.max(0,(innerWidth-CW*k)/2)+'px';a.style.top=Math.max(0,(innerHeight-768*k)/2)+'px'}
 addEventListener('resize',fit);fit();
 changed();drawMid();pxInit();pxbInit();requestAnimationFrame(frame);
 // ===== 設定：流血・欠損の表現の入/切（GORE_ON は gore.js。切のときは血・遺体の損傷・骨と内臓をかかない。ゲームの計算は同じ） =====
