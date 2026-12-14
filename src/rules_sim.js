@@ -1430,6 +1430,10 @@ function step(S,dt){
   // 応急班の割り当て（整備の命令：区画ごとの人数・弾運びの人数）
   S.dcT-=dt;if(!S.sink&&S.dcT<=0){S.dcT=.25;const dc=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep);
     const urg=id=>{const R=S.rooms[id];return R.fire>0?(SH.byId[id].t==='mag'?300:200+R.fire):R.leak||(R.seep||0)>.3?150:holesOf(S,id).length?(SH.byId[id].lowN?120:40):R.hp<100?50:10};
+    // 作業が終わった区画（火も水もれも穴もなく、こわれた所も直った）：送った応急班は自動で詰所へもどる（先生 2026-12-14）
+    S.dc.hot=S.dc.hot||{};for(const id of Object.keys(S.dc.orders)){if(!(S.dc.orders[id]>0))continue;const R=S.rooms[id];if(!R)continue;
+      const work=R.fire>0||R.leak||(R.seep||0)>.3||holesOf(S,id).length>0||R.hp<100||R.flood>5||(R.dev&&Object.values(R.dev).some(v=>v<100));
+      if(work)S.dc.hot[id]=1;else if(S.dc.hot[id]){delete S.dc.hot[id];S.dc.orders[id]=0;delete S.dc.jobs[id];for(const m of dc)if(m.task&&m.task.room===id)m.task=null;say(S,'mech',SH.byId[id].n+'の作業が終わりました。応急班は詰所へもどります。')}}
     const ids=Object.keys(S.dc.orders).filter(id=>S.dc.orders[id]>0).sort((a,b)=>urg(b)-urg(a));
     for(const id of Object.keys(S.dc.orders)){const want=S.dc.orders[id]||0,have=dc.filter(m=>m.task&&m.task.room===id);
       if(have.length>want)for(const m of have.sort((a,b)=>dist(S,b,id)-dist(S,a,id)).slice(0,have.length-want))m.task=null}
