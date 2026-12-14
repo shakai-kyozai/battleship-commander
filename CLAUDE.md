@@ -8,6 +8,7 @@
 - `src/rules_sim.js` … 先生が書きかえる表 DES・DATA と計算（`//SIM-START`〜`//SIM-END` は node で取り出して自動対戦できる）
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
+- `src/stats.js` … 戦闘の記録を1戦1行で GAS（`gas/Code.gs` の recBattle・doPost）へ送り、スプレッドシートに書く。表は `DATA.rec`。項目を足すときは recBuild と Code.gs の REC_COLS の両方に（列は右に足す）。名前・メールアドレスは送らない
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
