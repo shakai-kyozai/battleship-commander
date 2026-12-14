@@ -1624,9 +1624,10 @@ function wreckClip(o){if(o.userData.wclip)return;const T=window.T3;if(!S3D.wPlan
 function wreckPose(o,w,Lm){const f=wreckF(w);o.position.y=-f*Lm*.32;o.rotation.z=w.side*f*(w.boom?.9:.55);o.rotation.x=w.bow*f*(w.boom?.35:.18)}
 // 海図：灰色の船体が傾き、油が広がり、煙が上がる。轟沈ははじめに火の玉
 // 海図：味方の艦（青）。名前と強さのゲージ。撃った光
-function mapAllies(W2S,hull,sc,H3){if(!S.allies)return;for(const a of S.allies){if(a.dead)continue;const p=W2S(a.x,a.y),L=a.cls==='cr'?30:a.cls==='bb'?36:22,B=a.cls==='dd'?6:9;
+function mapAllies(W2S,hull,sc,H3){if(!S.allies)return;const LB=[];for(const a of S.allies){if(a.dead)continue;const p=W2S(a.x,a.y),L=a.cls==='cr'?30:a.cls==='bb'?36:22,B=a.cls==='dd'?6:9;
   mapBow(p,a.hdg,L,a.spd);if(!H3)hull(p,a.hdg,L,B,'#5aa0e6');
   if(a.flash&&S.t-a.flash<.3){g.fillStyle='rgba(255,220,150,'+(1-(S.t-a.flash)/.3)+')';g.beginPath();g.arc(p.x,p.y,8,0,7);g.fill()}
+  /* 名前とゲージは、ほかの名前や自分の船と重なるときは出さない（縮尺が大きいと隊列が重なる） */if(LB.some(q=>Math.abs(q.x-p.x)<70&&Math.abs(q.y-p.y)<26)||Math.hypot(p.x-MAP.cx,p.y-MAP.cy)<22)continue;LB.push(p);
   const f=Math.max(0,a.hp/a.hp0);g.fillStyle='rgba(5,12,20,.7)';g.fillRect(p.x-20,p.y-30,40,5);g.fillStyle=f>.5?'#7fe09a':f>.25?'#f2c14e':'#ff6a5a';g.fillRect(p.x-20,p.y-30,40*f,5);
   g.fillStyle='#bfe0ff';g.font='12px '+FONT;g.textAlign='center';g.fillText('味方 '+a.n+(a.stuck?'（停止）':''),p.x,p.y-34);g.textAlign='left'}
   // 味方の砲弾（黄色い点）
@@ -2395,7 +2396,7 @@ function drawMech(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);g.fillStyle='#7f
   const dc=S.crew.filter(m=>m.alive&&m.div==='dc').length,all=S.crew.filter(m=>m.alive).length;
   g.fillStyle='#10202e';g.fillText('水兵 '+all+'人（死傷 '+S.lost+'）　応急班 '+dc+'人',20,72);
   g.fillText('すぐ撃てる弾　'+S.SH.turrets.map(k=>turN(S,k).replace('砲塔','')+' '+S.tur[k].stock).join('　'),20,94);pcHud();drawRM()}
-cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over)return;if(bNoClick){bNoClick=false;return}const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*CW/b.width,y=(e.clientY-b.top)*CH/b.height;
+cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over)return;if(bNoClick){bNoClick=false;return}const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*CW/b.width,y=(e.clientY-b.top)*CH/b.height;if(CON.on&&y>CH-CON.bot-20)return;/* 操作盤の上のクリックは海図・艦内の図にしない */
   // 自動の役でも、艦内の図の区画をおしたら自分で操作に切りかえて歩く
   if(auto[role]&&role!=='mech'){const B0=roleBox();if(!(B0&&inBox(B0,x,y)&&S.pc))return;auto[role]=false;buildTabs();say(S,role,'区画をおしたので、自分で操作に切りかえました。');buildPanel()}
   const B=roleBox();if(role!=='mech'&&B&&inBox(B,x,y)&&S.pc&&!auto[role]){const o=shipLayout(S.SH.D,B),[ux,uy]=rotPt(o,x,y,true);for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){pcGo(S,role,r.id);return}}return}
@@ -4837,7 +4838,7 @@ function h3Draw(sc){if(!S3D.on||S3D.fail){HV.c=1;return false}if(!S3D.R)s3dInit(
   if(!S3D.hm){const sc3=new T.Scene();sc3.add(new T.HemisphereLight(0xe4edf5,0x2e4a5e,1.6));const sun=new T.DirectionalLight(0xfff2dc,2.3);sun.position.set(-3000,6000,2000);sc3.add(sun);sc3.add(sun.target);
     S3D.hm={sc:sc3,cam:new T.OrthographicCamera(-1,1,1,-1,1,200000),pool:{}}}
   const H=S3D.hm,cam=H.cam;s3dSize(CW,CH);R.setClearColor(0,0);
-  cam.left=-CW/2/sc;cam.right=CW/2/sc;cam.top=CH/2/sc;cam.bottom=-CH/2/sc;cam.updateProjectionMatrix();const D=50000;cam.position.set(0,D*Math.sin(e),D*Math.cos(e));cam.lookAt(0,0,0);
+  /* 自艦（原点）を海図の中心 MAP.cx・MAP.cy に合わせる（画面の中央ではない） */cam.left=-MAP.cx/sc;cam.right=(CW-MAP.cx)/sc;cam.top=MAP.cy/sc;cam.bottom=-(CH-MAP.cy)/sc;cam.updateProjectionMatrix();const D=50000;cam.position.set(0,D*Math.sin(e),D*Math.cos(e));cam.lookAt(0,0,0);
   const live=new Set();
   const put=(id,cls,x,y,hdg,Lpx,tilt)=>{let o=H.pool[id];const k=S3D.M[cls]?cls:'cr';if(o&&o.userData.k!==k){H.sc.remove(o);o=null}
     if(!o){o=new T.Group();o.add(S3D.M[k].g.clone());o.userData.k=k;H.sc.add(o);H.pool[id]=o}
