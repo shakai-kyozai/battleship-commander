@@ -11,13 +11,13 @@ function recPid(){let p='';try{p=localStorage.getItem('bsc_pid')||''}catch(e){}
 // 1戦の記録を作る（項目を足すときは、gas/Code.gs の REC_COLS にも同じ名前を足す）
 function recBuild(S){const o=S.over||{},M=S.ms||{},net=typeof NET!=='undefined'&&NET.on,G=o.g||(typeof gradeOf==='function'?gradeOf(S):{score:0,mark:''});
   const humans=net?Object.keys(netRolesOf()):[typeof role!=='undefined'?role:''],crew=(S.crew||[]).length;
-  const D=(S.SH&&S.SH.D)||{},n=v=>Math.round(+v||0);
+  const D=(S.SH&&S.SH.D)||{},CH=(S.chap&&typeof S.chap==='object'&&S.chap)||{},n=v=>Math.round(+v||0);
   return {v:1,pid:recPid(),mode:net?'multi':'solo',players:net?Object.keys(NET.mem||{}).length:1,roles:humans.filter(Boolean).sort().join(' '),
-    mission:M.id||'',diff:(S.dk&&S.dk.k)||'normal',navy:S.nv||'',foe:S.nvF||S.foeNv||'',chap:S.chap==null?'':String(S.chap),tide:S.tide==null?'':n(S.tide),
+    mission:M.id||'',diff:(S.dk&&S.dk.k)||'normal',navy:S.nv||'',foe:CH.foe||'',chap:CH.no!=null?String(CH.no)+(CH.ev?' '+CH.ev:''):(typeof S.chap==='number'||typeof S.chap==='string'?String(S.chap):''),tide:S.tide==null?'':n(S.tide),
     cls:D.cls||'',win:o.win?1:0,end:o.win?'win':o.blow?'blow':o.sunk?'sunk':'fail',sec:n(S.t),score:n(G.score),mark:G.mark||'',
     crew,lost:n(S.lost),dead:(S.dead||[]).filter(d=>!d.role).length,kills:n(S.shipKills),allyKills:n(S.allyKills),planes:n(S.kills)-n(S.shipKills)-n(S.allyKills),
     shots:n(S.shots),hitsTaken:n(S.hits),torpTaken:n(S.torpTaken),flood:typeof floodTotal==='function'?Math.round(floodTotal(S)*100)/100:0,
-    crewK:S.crewK==null?'':Math.round(S.crewK*100),dmgK:S.dmgK==null?'':Math.round(S.dmgK*100)}}
+    crewK:S.crewK==null?'':Math.round(S.crewK*100),dmgK:S.dmg0==null?'':Math.round(S.dmg0*100)}}
 function recSend(R){const C=recCfg();REC.last=R;REC.log.push(R);if(!C.on)return 'off';
   try{if(typeof google!=='undefined'&&google.script&&google.script.run){google.script.run.withFailureHandler(()=>{}).recBattle(R);return 'gas'}
     if(C.url){fetch(C.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(R),keepalive:true}).catch(()=>{});return 'url'}}catch(e){}
