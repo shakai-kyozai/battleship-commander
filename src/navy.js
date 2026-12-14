@@ -14,7 +14,7 @@ function navyApply(){const k=navyKey();for(const nm of['units','classes','tpls',
       if(nm==='units'){if(d._hide0===undefined)d._hide0=!!d.hide;d.hide=d._hide0||d.navyOff}}}}
 // 海軍ができる前の名声ポイント（'bsc_fame'）は、最初にえらんだ海軍へ引きつぐ
 function moveOld(k){if(LS.get('bsc_fame_moved'))return;const o=LS.get('bsc_fame');if(o&&!LS.get('bsc_fame_'+k))LS.set('bsc_fame_'+k,o);LS.set('bsc_fame_moved','1')}
-window.navySet=k=>{if(!DATA.navy.list.some(n=>n.k===k))return;LS.set('bsc_navy',k);moveOld(k);navyApply()};
+window.navySet=k=>{if(!DATA.navy.list.some(n=>n.k===k))return;LS.set('bsc_navy',k);moveOld(k);navyApply();if(typeof yardSync==='function')yardSync()};
 // 名声ポイントの読み書き（game.js の fameLoad・fameSave と同じ名前・同じ使い方。保存した項目はすべて返す）
 const fameOfNavy=k=>{let f={};try{f=JSON.parse(LS.get('bsc_fame_'+k)||'{}')||{}}catch(e){f={}}f.pts=f.pts||0;f.total=f.total||0;f.lv=f.lv||{};return f};
 fameLoad=function(){return fameOfNavy(navyKey())};
