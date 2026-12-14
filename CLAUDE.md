@@ -1,0 +1,26 @@
+# バトルシップコマンダー（作業の決まり）
+
+先生の個人企画の、協力して1隻の軍艦を動かすゲームの試作。架空の国の軍艦。既存ゲームの再現はしない。
+
+## ファイル
+- `src/page.html` … head・CSS・画面の HTML（script の前まで）
+- `files.json` … 読む順。ここに書いた順に `<script>` で読む（classic script。グローバルを共有）
+- `src/rules_sim.js` … 先生が書きかえる表 DES・DATA と計算（`//SIM-START`〜`//SIM-END` は node で取り出して自動対戦できる）
+- `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
+- `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
+- `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
+- `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
+- `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
+- `firebase/database.rules.json` … データベースのルール
+- `gas/Code.gs` … GAS のウェブアプリの入口（jsDelivr から index.html を読み、`<base>` をつける）
+
+## 組み立てと確かめ
+- `python3 tools/build.py` → `index.html`（ファイルを読む形、コミットする）と `dist/battleship.html`（1つにまとめた形、コミットしない。アーティファクト・ファイルで配るとき用）
+- 確かめは playwright で `index.html?notitle` を開き、`DSG=fresh('cr2');changed()` → `SAIL=fresh(k);goBattle('survive')` で戦闘を動かし、pageerror が0か見る。
+- 1つにまとめた HTML から分けなおすときは `tools/split_html.py <html> .`（fbnet・net.js の元のファイルの場所は中を見て直す）
+
+## 決まり
+- コミットは `shakai-kyozai <shakai-kyozai@users.noreply.github.com>`。内容のコミットのあと、VERSION にその短い番号を書いた「版の記録：<番号>」のコミット。
+- 公開リポジトリ：生徒の名前、先生のメールアドレス、絵・模型の元のファイル名（作成サービスのユーザー名入り）、実在の艦名（模型の部品名）、パスワード・鍵を入れない。Firebase の設定（apiKey など）はページに書く値なので入れてよい。守りはルールで行う。
+- 画面の文字は BIZ UDPゴシック／明朝。生徒向けの文は です・ます調。
+- 学校の Chromebook（1366×768）で動くこと。画面は #app（1366×768）を fit() で拡大・縮小する形をくずさない。
