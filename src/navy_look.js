@@ -73,9 +73,10 @@ function nlNavy(){let k=NLK.force;try{if(!k&&typeof S!=='undefined'&&S&&S.nv)k=S
 // 保存：localStorage 'bsc_avatar'（顔 face・髪型 hair・前髪 bang・髪の色 hc・はだ skin・めがね gls・まつげ lash・そばかす frk・足した髪の色 hx）
 const NL_HX=[null,['金','#c9a45c'],['赤茶','#9a4a2a'],['灰','#8d9096']];   // avatar.js の4色に足した髪の色（hx 1〜3）
 const NLA={mine:undefined,imgs:{},ver:0,onload:null};
+const NL_HAIR=1;   // 髪型は1種類（avatar.js の「ふつう」。先生 2026-12-14「ヘアスタイルは一種類でよい。髪色だけ」）
 const NL_KEYS=['face','hair','bang','hc','skin','gls','lash','frk','hx'];
 function nlClean(o){if(!o||typeof o!=='object'||typeof TrailAvatar==='undefined')return null;const n=TrailAvatar.normalize(Object.assign({},o,{hat:3,wear:5,eq:null})),a={};
-  for(const k of NL_KEYS)if(k!=='hx'&&n[k]!=null)a[k]=n[k];const hx=Math.floor(Number(o.hx));if(hx>=1&&hx<NL_HX.length)a.hx=hx;return a}
+  for(const k of NL_KEYS)if(k!=='hx'&&n[k]!=null)a[k]=n[k];a.hair=NL_HAIR;delete a.bang;const hx=Math.floor(Number(o.hx));if(hx>=1&&hx<NL_HX.length)a.hx=hx;return a}
 function nlParse(s){try{return nlClean(typeof s==='string'?JSON.parse(s):s)}catch(e){return null}}
 function nlMine(){if(NLA.mine===undefined){let s=null;try{s=localStorage.getItem('bsc_avatar')}catch(e){}NLA.mine=s?nlParse(s):null}return NLA.mine}
 function nlMyAvStr(){const a=nlMine();return a?JSON.stringify(a):''}
@@ -182,12 +183,19 @@ function nlHat(g,L,cost,col,v){g.lineCap='round';g.lineJoin='round';
   g.fillStyle=col;g.beginPath();g.roundRect(-25.5,-13.5,51,7.5,2.5);g.fill();g.fillStyle=caDark(col,.68);g.fillRect(-25,-7.6,50,1.6);
   g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.ellipse(-10,-22.5,7,2.3,-.15,0,7);g.fill();
   if(K.pom){g.fillStyle=K.pom;g.beginPath();g.arc(0,-27.5,4.2,0,7);g.fill()}}
+// 自分の姿の横向き（右向き）。game.js がかいた横顔（はだ・目・まゆ・口）の上に、髪・めがね・まつげ・そばかすを足す。帽子はこのあとにかく
+function nlSideHead(g,a){const hc=nlHairCol(a),ink='#1c252c';g.lineCap='round';g.lineJoin='round';
+  g.fillStyle=hc;g.beginPath();g.moveTo(17,-13);g.lineTo(16,-6);g.quadraticCurveTo(9,-9,4,-5);g.lineTo(2,7);g.quadraticCurveTo(-4,4,-8,15);g.quadraticCurveTo(-20,17,-24,2);g.lineTo(-24,-13);g.closePath();g.fill();
+  g.fillStyle=TrailAvatar.colors.skin[a.skin||0];g.beginPath();g.ellipse(-3,3,3.4,4.8,0,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=1;g.beginPath();g.arc(-3,3,2.2,-.9,.9);g.stroke();
+  if(a.frk){g.fillStyle='rgba(150,84,52,.7)';for(const [x,y] of [[6,8],[9,10.5],[11,7.5]]){g.beginPath();g.arc(x,y,.9,0,7);g.fill()}}
+  if(a.lash){g.strokeStyle=ink;g.lineWidth=1.3;nlLine(g,[10,-4.5,7.5,-7]);nlLine(g,[12,-5.2,11,-8])}
+  if(a.gls){g.strokeStyle=ink;g.lineWidth=1.5;g.fillStyle='rgba(255,255,255,.14)';g.beginPath();if(a.gls===2)g.roundRect(6.5,-7,12.5,11.5,2);else g.arc(12.6,-.6,6.6,0,7);g.fill();g.stroke();nlLine(g,[6.2,-2,-3,-2.6])}}
 // game.js の caBake・rgDraw が呼ぶ：この衣装（cost）と色（col）の、いまの海軍での見た目
 function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cost.hat+col+(a?JSON.stringify(a):'');let o=NLK.looks[key];if(o)return o;
   const L=NAVY_LOOK[k],B=cost.body==='jumper'?L.sailor:cost.body==='cover'?L.cover:L.officer;
   o={C:{top:B.top,leg:B.leg},sk:i=>a?TrailAvatar.colors.skin[a.skin||0]:L.people[i%3][0],hr:i=>a?nlHairCol(a):L.people[i%3][1],
-    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v)=>nlHat(g,L,cost,col,v),
-    // 自分の姿の頭。帽子の帯より上の髪はかかない（帽子からはみ出さない）。横向きは、はだと髪の色だけ合わせる
+    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v)=>{if(a&&v==='S')nlSideHead(g,a);nlHat(g,L,cost,col,v)},
+    // 自分の姿の頭。帽子の帯より上の髪はかかない（帽子からはみ出さない）。横向きは game.js の横顔に nlSideHead で髪・めがねを足す
     head:a?(g,v)=>{if(v==='S')return false;const im=nlHeadImg(a,v);if(!im)return false;g.save();g.beginPath();g.rect(-60,-12,120,110);g.clip();g.drawImage(im,-50,-38,100,120);g.restore();return true}:null};
   return NLK.looks[key]=o}
 
@@ -200,7 +208,7 @@ function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cos
 #nlEdit{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.96),rgba(4,9,14,.99) 75%);color:var(--tx)}
 #nlEdit h2{margin:0 0 2px;font-size:26px;letter-spacing:.16em;color:#f4e6c8;text-shadow:0 2px 0 #000}
 #nlEdit .sub0{color:var(--sub);font-size:13px;margin-bottom:8px;max-width:900px;text-align:center}
-#nlEdit .wrap{display:grid;grid-template-columns:380px 800px;gap:16px;align-items:start}
+#nlEdit .wrap{display:grid;grid-template-columns:398px 800px;gap:16px;align-items:start}
 #nlEdit .pv{border:1px solid var(--ln);border-radius:6px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));padding:8px;text-align:center;font-size:12px;color:var(--sub);line-height:1.5}
 #nlEdit .pv b{color:#ffd27a;font-size:14px}
 #nlEdit .ops{display:flex;flex-direction:column;gap:5px}
@@ -216,7 +224,7 @@ function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cos
 #nlEdit .bt button.ok{border-color:#8a6a2a;background:linear-gradient(180deg,#6b4f17,#3d2c0b);color:#ffe9b8;font-weight:700}`;document.head.appendChild(st)})();
 function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();return}
   let el=$('nlEdit');if(!el){el=document.createElement('div');el.id='nlEdit';($('fame')||document.body).parentNode.appendChild(el)}
-  const T=TrailAvatar,mine=nlMine();let av=Object.assign({face:1,hair:1,hc:1,skin:0,gls:0,lash:0,frk:0},mine||{});
+  const T=TrailAvatar,mine=nlMine();let av=Object.assign({face:1,hc:1,skin:0,gls:0,lash:0,frk:0},mine||{},{hair:NL_HAIR});delete av.bang;
   const nk=nlNavy(),nv=typeof navyOf==='function'?navyOf(nk):null,nn=nv&&nv.n?nv.n:'';
   const esc=s=>String(s).replace(/[&<>"]/g,'');
   const pics=(lb,key,names,vb,mod,on)=>`<div><div class="lb">${lb}</div><div class="ch pic">${names.map((n,i)=>{const f=Object.assign({},av);mod(f,i);
@@ -231,12 +239,10 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
       [[CA_DIV.bridge,0],[CA_DIV.turret,1],[CA_DIV.engine,2],[CA_WO,3]].forEach(([co,i],j)=>{const col=typeof cols[i]==='string'?cols[i]:'#90caf9';CA.sc=1;x.drawImage(caBake(co,col,j%3,j%2,'st'),8+j*92,412,80,96)})}
     catch(e){console.error(e)}finally{CA.sc=sv;g=g0;NLK.pv=null}};
   const draw=()=>{const hcCur=av.hx?'x'+av.hx:'c'+(av.hc==null?1:av.hc);
-    el.innerHTML=`<h2>キャラメイク</h2><div class="sub0">あなたの士官の顔と髪型をえらびます。あなたが動かす役の士官が、この姿になります。制服と帽子は、えらんだ海軍のものです。</div>
+    el.innerHTML=`<h2>キャラメイク</h2><div class="sub0">あなたの士官の顔・髪の色・はだの色をえらびます。あなたが動かす役の士官が、この姿になります。制服と帽子は、えらんだ海軍のものです。</div>
      <div class="wrap"><div class="pv"><canvas id="nlPv" width="380" height="530" style="width:380px;height:530px"></canvas><div><b>${nn?esc(nn)+'の士官':'士官の制服'}</b><br>上：あなた（前・横・後ろ）　下：この海軍の水兵・砲員・機関班・准士官</div></div>
      <div class="ops">${pics('顔','face',T.names.face,'24 12 52 52',(f,i)=>{f.face=i},i=>av.face===i)}
-      ${pics('髪型','hair',T.names.hair,'16 2 68 68',(f,i)=>{f.hair=i;delete f.bang},i=>av.hair===i)}
-      <div class="row2">${[7,8,9].includes(av.hair)?'':pics('前髪','bang',T.names.bang,'16 2 68 68',(f,i)=>{f.bang=i},i=>av.bang===i)}
-      ${row('めがね','gls',[[0,'なし'],[1,'丸めがね'],[2,'四角めがね']],av.gls||0)}</div>
+      ${row('めがね','gls',[[0,'なし'],[1,'丸めがね'],[2,'四角めがね']],av.gls||0)}
       ${row('髪の色','hcx',T.names.hc.map((n,i)=>['c'+i,n,T.colors.hc[i]]).concat(NL_HX.slice(1).map((h,i)=>['x'+(i+1),h[0],h[1]])),hcCur)}
       <div class="row2">${row('はだの色','skin',T.names.skin.map((v,i)=>[v,String(i+1),T.colors.skin[v]]),av.skin||0)}
       ${row('まつげ','lash',[[0,'なし'],[1,'まつげ']],av.lash||0)}${row('そばかす','frk',[[0,'なし'],[1,'そばかす']],av.frk||0)}</div>
@@ -249,6 +255,6 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
   NLA.onload=preview;draw();el.style.display='flex'}
 // メニューに「キャラメイク」を足す（顔の絵つき）
 {const _sm=showMenu;showMenu=function(page){_sm(page);if(page)return;const mn=document.querySelector('#title .menu');if(!mn||$('mChar')||typeof TrailAvatar==='undefined')return;const a=nlMine();
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mChar"><small>あなたの士官${a?'（作成ずみ）':''}</small><b>キャラメイク</b>${a?`<svg viewBox="20 8 60 60" width="46" height="46" style="float:right;margin:-34px 0 0 6px" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`:''}士官の顔と髪型をえらびます。制服は、えらんだ海軍のものになります。</button>`);
+  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mChar"><small>あなたの士官${a?'（作成ずみ）':''}</small><b>キャラメイク</b>${a?`<svg viewBox="20 8 60 60" width="46" height="46" style="float:right;margin:-34px 0 0 6px" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`:''}士官の顔と髪の色をえらびます。制服は、えらんだ海軍のものになります。</button>`);
   $('mChar').onclick=()=>nlEditor(()=>showMenu())};
   if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu()}
