@@ -63,6 +63,7 @@ const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:c
 #navy .nd .ft span{color:#ffd27a;font-size:14px}
 #navy button.go{font:inherit;font-size:16px;padding:9px 26px;border-radius:4px;border:1px solid #ffd98a;background:linear-gradient(180deg,#f3c35c,#c98d22);color:#1b1206;font-weight:700;cursor:pointer}
 #navy button.go:disabled{background:#26384a;border-color:#3a5068;color:#9fb0c0;cursor:default}
+#navy .nd .ft button{white-space:nowrap}
 #navy button.bk{font:inherit;font-size:15px;padding:9px 24px;border-radius:4px;border:1px solid var(--ln2);background:#13263a;color:var(--tx);cursor:pointer}
 /* メニューのボタンが5つ以上になっても1列におさまるよう、数に合わせて幅をちぢめる */
 #title .menu.many{width:1326px;gap:10px}
@@ -90,7 +91,7 @@ window.showNavy=function(back){let sel=navyKey();const first=!navyChosen();
      <div class="nd"><div class="hd">${flag(n)}<div><h3>${esc(n.n)}</h3><div class="mt">「${esc(n.motto)}」</div><div class="sd">${sideLine(n.k)}</div></div></div>
       <p>${esc(n.desc)}</p><p class="st">${esc(n.style)}</p>
       <div class="h4">長所と短所（出撃したときに効きます）</div><div class="fx">${fx(F.filter(x=>x.good))}${fx(F.filter(x=>!x.good))}</div>
-      <div class="ft"><span>この海軍の名声ポイント ${f.pts}点（これまでの合計 ${f.total}点）</span><span style="display:flex;gap:10px"><button class="bk" id="nvStory">物語を読む</button>${first?'':'<button class="bk" id="nvBack">もどる</button>'}<button class="go" id="nvGo"${n.k===cur?' disabled':''}>${n.k===cur?'この海軍に所属しています':'この海軍に入る'}</button></span></div></div></div>`;
+      <div class="ft"><span>名声ポイント ${f.pts}点（合計 ${f.total}点）</span><span style="display:flex;gap:10px"><button class="bk" id="nvStory">物語を読む</button>${first?'':'<button class="bk" id="nvBack">もどる</button>'}<button class="go" id="nvGo"${n.k===cur?' disabled':''}>${n.k===cur?'この海軍に所属しています':'この海軍に入る'}</button></span></div></div></div>`;
     el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{sel=b.dataset.nv;draw()});
     const close=()=>{el.style.display='none';if(back)back()};
     if($('nvBack'))$('nvBack').onclick=close;
