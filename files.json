@@ -25,6 +25,7 @@
  "src/net.js",
  "src/b_models.js",
  "src/hud2.js",
+ "src/mech.js",
  "src/navy_look.js",
  "src/navy.js"
 ]
