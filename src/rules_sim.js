@@ -521,6 +521,55 @@ const DATA={
       {k:'gas',n:'防毒マスク',d:'酸素の少ない部屋や一酸化炭素に、長くたえられます。',per:.15,max:4,cost:[15,25,40,60]},
       {k:'nerve',n:'砲火の訓練',d:'近くで爆発が起きても、ひるまずに持ち場にとどまって働き続ける水兵が増えます。',per:.1,max:5,cost:[15,25,40,60,85]}]}
 };
+// ===== 海軍（先生 2026-12-14）：プレイヤーは6つの架空の海軍から1つをえらぶ。名声ポイント・鍛えた分・持っている艦は海軍ごとに別に保存する =====
+// k＝キー（保存に使うので変えない）、n＝名前、short＝短い名前、motif＝衣装と名前の手本（de・uk・us・su・jp・fr。画面には出さない）、col・col2＝旗の色、
+// motto＝標語、desc＝国と海軍の説明、style＝戦い方、buff＝長所と短所（倍率。1がふつう。項目は下の fx）、why＝その理由（画面の文）
+// これから海軍ごとのユニット・艦を足すとき：DES の units・classes・tpls・gunTypes・engTypes などの定義に navy:'wald'（または ['wald','lute']）と書くと、その海軍だけが使える（navyAllows）。
+DATA.navy={def:'hino',
+  // 長所・短所の項目。n＝画面の名前、low＝小さいほど有利、add＝足し算（ひるまない割合）
+  fx:{disp:{n:'主砲の弾のちらばり',low:true},gun:{n:'主砲の装填の速さ'},gunDmg:{n:'主砲の威力'},aa:{n:'対空砲火の力'},torp:{n:'魚雷の威力'},
+    dcWork:{n:'応急班の作業の速さ'},flood:{n:'破れた外板から水が入る速さ',low:true},fire:{n:'火災が強まる速さ',low:true},magFire:{n:'弾薬庫の火が強まる速さ',low:true},
+    speed:{n:'速力'},ally:{n:'味方の艦の強さ'},nerve:{n:'ひるまない水兵の割合',add:true},tough:{n:'被弾しても負傷ですむ割合'},walk:{n:'水兵の歩く速さ'},med:{n:'手当てと担架の速さ'},gas:{n:'煙と一酸化炭素にたえる力'}},
+  list:[
+    {k:'wald',n:'ヴァルトラント帝国海軍',short:'ヴァルトラント',motif:'de',col:'#2b2f36',col2:'#c9ced6',motto:'数で負けても、1隻では負けない',
+      desc:'大陸の中央にある工業国、ヴァルトラント帝国の海軍です。海軍の歴史は浅く、艦の数では海洋国に大きく劣ります。そのかわり、精密な光学機器と、細かく仕切った水密区画をもつ沈みにくい艦を造ります。',
+      style:'遠くから正確に撃ち、被弾しても浮いていられます。味方の艦は少なく弱いので、自分の艦で戦果をあげる必要があります。',
+      buff:{disp:.85,flood:.8,ally:.8,aa:.9},
+      why:{disp:'精密な測距儀と射撃盤',flood:'細かく仕切った水密区画',ally:'艦の数が少ない小さな艦隊',aa:'対空兵器の整備がおくれている'}},
+    {k:'albe',n:'アルベリオン連合王国海軍',short:'アルベリオン',motif:'uk',col:'#1f3a6b',col2:'#e8e2cf',motto:'海を制する者が、世界を制する',
+      desc:'島国アルベリオン連合王国の海軍です。数百年にわたり世界の海を支配してきた、最も大きく伝統のある海軍です。世界中の植民地と航路を守るため、多くの艦を持っています。',
+      style:'強い味方の艦隊とともに戦い、速い装填で手数を出します。ただし、速く撃つために弾薬庫の扱いが荒く、弾薬庫に火が入ると誘爆まで時間がありません。',
+      buff:{ally:1.25,gun:1.12,magFire:1.5,disp:1.08},
+      why:{ally:'世界で最も大きな艦隊',gun:'速射を重んじる砲術',magFire:'装薬を通路に積む習慣',disp:'速射のために照準があらい'}},
+    {k:'vest',n:'ヴェスタリア合衆国海軍',short:'ヴェスタリア',motif:'us',col:'#24486e',col2:'#b53a34',motto:'造れ、直せ、そして勝て',
+      desc:'大洋の向こうにある大きな工業国、ヴェスタリア合衆国の海軍です。豊かな資源と大きな造船所を持ち、艦を次々に造ります。乗員には、被害を受けた艦を救う訓練を徹底しています。',
+      style:'厚い対空砲火で空襲に強く、火災や浸水を速くおさえます。魚雷は不発が多く、がんじょうで重い艦は少し足がおそくなります。',
+      buff:{aa:1.25,dcWork:1.15,torp:.7,speed:.95},
+      why:{aa:'数の多い機関砲と高角砲',dcWork:'全員が受ける応急の訓練',torp:'信管の不良による不発',speed:'がんじょうで重い造り'}},
+    {k:'volg',n:'ヴォルガル連邦赤色艦隊',short:'ヴォルガル',motif:'su',col:'#8e1f1f',col2:'#e6c34a',motto:'一歩も退くな',
+      desc:'大陸の北と東に広がる革命国家、ヴォルガル連邦の海軍です。革命と内戦で熟練した士官と造船の技術を多く失い、いまも再建の途中です。水兵は寒さと苦しさにたえる、ねばり強い人々です。',
+      style:'水兵は砲火の下でもひるまず、被弾してもたおれにくいのが強みです。射撃の技術と応急の訓練は、ほかの海軍におくれています。',
+      buff:{nerve:1.15,tough:1.2,disp:1.15,dcWork:.9},
+      why:{nerve:'退くことをゆるさない規律',tough:'寒さと苦しさにたえる水兵',disp:'旧式の射撃指揮装置',dcWork:'熟練した下士官の不足'}},
+    {k:'hino',n:'ヒノワ皇国海軍',short:'ヒノワ',motif:'jp',col:'#f2efe6',col2:'#b3262b',motto:'訓練に休みなし',
+      desc:'東の海にうかぶ島国、ヒノワ皇国の海軍です。資源が少なく、艦の数では大国にかないません。そこで、休みなしの猛訓練と、遠くまで走る強力な魚雷で、数の差をうめようとしています。',
+      style:'魚雷の一撃が重く、きたえた砲員が正確に撃ちます。対空兵器は弱く、火災や浸水をおさえる備えと訓練は後まわしにされています。',
+      buff:{torp:1.35,disp:.92,aa:.8,dcWork:.88},
+      why:{torp:'大型で強力な魚雷',disp:'休みなしの射撃訓練',aa:'射撃指揮装置と機関砲の力不足',dcWork:'攻撃を重んじ、応急を後まわしにした'}},
+    {k:'lute',n:'ルテシア共和国海軍',short:'ルテシア',motif:'fr',col:'#f0ede4',col2:'#2f5596',motto:'速さは最良の装甲である',
+      desc:'大陸の西にある共和国、ルテシアの海軍です。となりの国々との建艦競争のなかで、独創的な設計の高速艦を造ってきました。主砲を多連装の砲塔にまとめた、速くて攻撃力の高い艦が特徴です。',
+      style:'速い足で有利な位置を取り、重い斉射をあびせます。砲身どうしが近い多連装砲塔は弾がちらばりやすく、対空兵器もおくれています。',
+      buff:{speed:1.08,gunDmg:1.1,disp:1.12,aa:.88},
+      why:{speed:'強力な機関と細長い船体',gunDmg:'多連装砲塔に集めた主砲',disp:'砲身どうしが近く、弾がたがいにじゃまをする',aa:'対空兵器の開発のおくれ'}}]};
+const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===DATA.navy.def)||DATA.navy.list[0];
+// 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
+function nvK(S,k){const B=S&&S.nvB;return B&&B[k]||1}
+// 海軍ごとのユニット・艦：定義に navy がなければどの海軍でも使える
+function navyAllows(def,k){if(!def||!def.navy)return true;return Array.isArray(def.navy)?def.navy.includes(k):def.navy===k}
+// 長所・短所を画面の文にする：[{k,n,txt:'−15%',good:true,why}]（長所が先）
+function navyFx(nv){const F=DATA.navy.fx,L=[];for(const k in nv.buff){const v=nv.buff[k],f=F[k]||{n:k},p=Math.round((v-1)*100);if(!p)continue;
+    L.push({k,n:f.n,txt:(p>0?'＋':'−')+Math.abs(p)+'%',good:f.low?p<0:p>0,why:(nv.why||{})[k]||''})}
+  return L.sort((a,b)=>(b.good?1:0)-(a.good?1:0))}
 const ROLES=['helm','eng','gun','mech'];
 const ROLE_N={helm:'操艦',eng:'機関',gun:'戦闘',mech:'整備'};
 function rngMaker(a){const f=function(){let a=f.s|0;a=a+0x6D2B79F5|0;f.s=a;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.s=a|0;return f}
@@ -592,6 +641,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
     aaSector:null,aaT:0,flak:[],tur:{},tp:{},torps:[],
     lock:null,sel:SH.turrets[0]||null,range:6000,des:null,enemies:[],salvos:[],shells:[],splashes:[],log:[],hits:0,kills:0,
     fx:[],flags:{heatWarn:0,planes:0},stats:{helm:0,eng:0,gun:0,mech:0},perMin:[],ms:MS,shipKills:0};S.calm=!!MS.calm;S.dk=DK;
+  if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff}
   missionInit(S);allyInit(S);
   for(const id of SH.torps)S.tp[id]={ready:DATA.torp.tubes,spare:DATA.torp.spare,work:0};
   for(const r of SH.rooms)if(r.t==='ballast')S.bal[r.id]={w:0,mode:0};
@@ -674,7 +724,7 @@ function cmdF(S){if(S._cmT===S.t)return S._cmV;S._cmT=S.t;const L=S.SH.rooms.fil
 // 激励（先生）：士官が作業場所で激を飛ばした部屋は、しばらく作業が速い
 function cheerK(S,id){const c=S.cheer&&S.cheer[id];return c&&c>S.t?DATA.pc.cheer.k:1}
 function cheerWork(S,id){let n=0;for(const m of S.crew)if(m.alive&&!m.dep&&!swimming(S,m)&&roomAt(S,Math.round(m.c),Math.round(m.d))===id)n++;return n}
-function upF(S,k){const c=(k==='dcWork'||k==='gun')?cmdF(S):1;const L=S.up&&S.up[k];if(!L)return c;const u=DATA.fame.ups.find(u=>u.k===k);return c*(u?1+L*u.per:1)}
+function upF(S,k){const c=((k==='dcWork'||k==='gun')?cmdF(S):1)*nvK(S,k);const L=S.up&&S.up[k];if(!L)return c;const u=DATA.fame.ups.find(u=>u.k===k);return c*(u?1+L*u.per:1)}
 function killCrew(S,m,cause,noWound){if(typeof dirtSplash==='function'&&m.alive&&(cause==='shell'||cause==='blast'||cause==='shot'))dirtSplash(S,roomAt(S,m.c,m.d),[m.c,m.d],'blood',.55,.95,m);const W0=DATA.med.wound[cause]||0,W=W0?Math.min(.95,W0*upF(S,'tough')):0;if(!noWound&&!S.sink&&W&&S.rng()<W)return woundCrew(S,m,cause);m.alive=false;S.lost++;S.lostBy[m.orig]=(S.lostBy[m.orig]||0)+1;deadMark(S,m,cause,m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t||'bridge',null)}
 // ===== 負傷者と遺体（医務室・遺体安置所） =====
 // 負傷した水兵は持ち場をはなれてその場に倒れる（alive＝false、S.hurt に記録）。応急班の担架係が医務室へ運び、手当てを受けるともどる
@@ -1145,7 +1195,7 @@ const act={
   // 連続斉射：入れているあいだ、射界にある主砲は装填がすむたびに撃つ
   salvoAuto(S){S.salvo=!S.salvo;S.stats.gun++;say(S,'gun',S.salvo?'連続斉射、はじめ。':'連続斉射、やめ。');return true},
   fire(S,kk){const k=kk||S.sel;if(!k||!canFire(S,k))return false;const T=S.tur[k],g=T.g;T.reload=g.rl;T.stock--;T.fT=S.t;S.stats.gun++;S.shots=(S.shots||0)+1;
-    const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/DATA.gun.shell,type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
+    const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1)*nvK(S,'gunDmg'),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*nvK(S,'disp')*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/DATA.gun.shell,type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
     return true},
   // 魚雷：船の正面からの向き b（右が＋）へ、使える発射管の4本をまとめて撃つ
   torpFire(S,b){const P=DATA.torp;b=Math.round(n180(b));const ab=Math.abs(b);if(ab<P.arc[0]||ab>P.arc[1]){say(S,'gun','魚雷は左右'+P.arc[0]+'〜'+P.arc[1]+'度にしか撃てません。');return false}
@@ -1295,7 +1345,7 @@ function step(S,dt){
   {const rs=dt/((Y.rud0+Y.rudK*ms)/Math.max(.3,helmK)),d=sh.rudder-sh.rudA;sh.rudA+=Math.abs(d)<=rs?d:Math.sign(d)*rs}
   // 旋回：目ざす回る速さへ、重さに応じておくれて近づく（回りはじめが重く、舵をもどしてもしばらく回る）
   const yMax=Y.turn/ms,yTgt=sh.rudA*yMax*Math.max(.15,Math.min(1,Math.abs(sh.spd)/10))*Math.sign(sh.spd||1);sh.yawR+=(yTgt-sh.yawR)*Math.min(1,dt/(Y.yaw0+Y.yawK*ms));
-  const tgt=SH.maxSpeed*pw.th*Math.min(1.15,sh.shares.prop/.6)*(1-ft/500)*(1-Y.turnLoss*Math.min(1,Math.abs(sh.yawR)/Math.max(.1,yMax)));
+  const tgt=SH.maxSpeed*nvK(S,'speed')*pw.th*Math.min(1.15,sh.shares.prop/.6)*(1-ft/500)*(1-Y.turnLoss*Math.min(1,Math.abs(sh.yawR)/Math.max(.1,yMax)));
   const ac=Y.acc/Math.pow(SH.mass||1,.6),up=Math.abs(tgt)>Math.abs(sh.spd)&&Math.sign(tgt||1)===Math.sign(sh.spd||tgt||1);
   sh.spd+=Math.max(-(up?ac:ac*Y.dec)*dt,Math.min((up?ac:ac*Y.dec)*dt,tgt-sh.spd));
   sh.hdg=n180(sh.hdg+sh.yawR*dt);
@@ -1375,7 +1425,7 @@ function step(S,dt){
       if(Math.abs(n180(r.brg-(S.aab[id]??r.brg)))>A.aimTol)continue;// まだ砲が向いていない
       const f=(roomOk(S,id)?devK(S,id,'aa_rack')*devK(S,id,'aa_lift'):.2)*elK(S,'aa')*crewF(S,id)*aaReady(S,id)/DATA.aaPost.n*gf*cheerK(S,id);if(f<=0)continue;const K=A.kinds[aaKindOf(SH.D,id)];
       S.aaFire=S.t;S.aaOn[id]=S.t;e.aaT=S.t;S.flak.push({t:S.t,x:e.x+gauss(S)*120,y:e.y+gauss(S)*120});
-      if(S.rng()<Math.min(.9,(r.dist<=A.near?K.near:K.far)*f)){e.dead=true;e.downT=S.t;S.kills++;S.aaKills=(S.aaKills||0)+1;S.aaTg[id]=null;say(S,'gun','対空砲火で航空機を1機、撃墜。')}}}
+      if(S.rng()<Math.min(.9,(r.dist<=A.near?K.near:K.far)*f*nvK(S,'aa'))){e.dead=true;e.downT=S.t;S.kills++;S.aaKills=(S.aaKills||0)+1;S.aaTg[id]=null;say(S,'gun','対空砲火で航空機を1機、撃墜。')}}}
   S.flak=S.flak.filter(f=>S.t-f.t<1.5);
   // 魚雷
   const TP=DATA.torp,EL=TP.shipLen;
@@ -1387,7 +1437,7 @@ function step(S,dt){
       say(S,'sys','敵の駆逐艦が魚雷を撃ちました（操艦の海図に航跡）。')}}
   const myL=Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me));
   for(const q of S.torps){if(q.done)continue;const d=TP.spd*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
-    if(q.own){for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;if(segDist(q.x,q.y,e.x,e.y,e.hdg,EL[e.cls])<TP.hitW){q.done=true;e.hp-=TP.dmg[e.cls];S.torpHits=(S.torpHits||0)+1;
+    if(q.own){for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;if(segDist(q.x,q.y,e.x,e.y,e.hdg,EL[e.cls])<TP.hitW){q.done=true;e.hp-=TP.dmg[e.cls]*nvK(S,'torp');S.torpHits=(S.torpHits||0)+1;
         S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+DATA.enemy.ships[e.cls].n+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
   S.torps=S.torps.filter(q=>!q.done);
@@ -1468,13 +1518,13 @@ function step(S,dt){
   let pumpK=0;for(const id of SH.pumps)if(roomOk(S,id))pumpK+=devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump');const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(r.part&&R.fire)R.fire=0;
-    if(R.fire>0&&!R.fought){R.fire=Math.min(100,R.fire+DATA.fire.grow*dt/(r.t==='mag'?devK(S,r.id,'mag_powder'):1));dmgRoom(S,r.id,R.fire*DATA.fire.dmg*dt,'all');
+    if(R.fire>0&&!R.fought){R.fire=Math.min(100,R.fire+DATA.fire.grow*nvK(S,'fire')*dt/(r.t==='mag'?devK(S,r.id,'mag_powder')/nvK(S,'magFire'):1));dmgRoom(S,r.id,R.fire*DATA.fire.dmg*dt,'all');
       if(R.flood>50)R.fire=0;
       for(const q of r.nb){const hot=r.t==='engine'&&S.SH.hotMags&&S.SH.hotMags.includes(q);if(R.fire>=DATA.fire.spreadAt*(hot?.5:1)&&S.rooms[q].fire===0&&S.rng()<DATA.fire.spread*(hot?DES.adj.magHot.spread:1)*dt){S.rooms[q].fire=15;say(S,'sys','火災が'+SH.byId[q].n+'に広がりました。')}}}
     // 穴から海水が入る（部屋の水面が喫水線に届くまで）
     const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)R.water=Math.min(100*r.nc,R.water+DATA.flood.leak*(R.leakK||1)*dt);
     // 傷ついた区画の外板から：耐久力に応じて（0で最大）、海面より下に沈んだ分だけ
-    if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
+    if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
     deckInflow(S,r,dt);
     if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*dt/Math.max(1,wet.length))}
@@ -1624,7 +1674,7 @@ function allyHealth(S){const A=S.allies||[];if(!A.length)return 1;let h=0,h0=0;f
 // 味方の艦を並べる：ふだんは自分の船の後ろに単縦陣（ox 右・oy 前、m）。retreat は後ろへ逃げる、stranded は前方3kmで止まっている
 function allyInit(S){const M=S.ms,A=DATA.ally,sh=S.ship,DK=S.dk||{ally:1},L=M.allies||[];S.allies=[];S.allyKills=0;S.alOut=[];S.alIn=[];
   L.forEach((cls,i)=>{let ox=0,oy=-(i+1)*A.gap;if(M.stranded){ox=0;oy=3000}else if(M.retreat){ox=(i-(L.length-1)/2)*700;oy=-900-i*250}
-    const hp0=A.hp[cls]*DK.ally,a={id:'a'+i,cls,n:A.n[cls],ox,oy,x:sh.x+ox,y:sh.y+oy,hdg:M.retreat?180:0,spd:M.stranded?0:6,hp:hp0,hp0,fireT:S.t+6+i*2,aimQ:0,tg:null,stuck:!!M.stranded};
+    const hp0=A.hp[cls]*DK.ally*nvK(S,'ally'),a={id:'a'+i,cls,n:A.n[cls],ox,oy,x:sh.x+ox,y:sh.y+oy,hdg:M.retreat?180:0,spd:M.stranded?0:6,hp:hp0,hp0,fireT:S.t+6+i*2,aimQ:0,tg:null,stuck:!!M.stranded};
     if(M.retreat||M.stranded){a.hp=hp0*.6;a.hp0=a.hp}S.allies.push(a)});
   if(L.length)say(S,'sys','味方の艦：'+L.map(k=>A.n[k]).join('・')+'。'+(M.stranded?'前方3kmで止まっています。':M.retreat?'後ろへ撤退しています。':'あなたの船の後ろに続きます。'))}
 // 敵がねらう相手：自分の船と味方の艦のうち近いほう（null＝自分の船）
@@ -1646,7 +1696,7 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
     let tg=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;tg=e}}
     if(tg&&bd<A.range&&S.t>=a.fireT&&!S.calm){a.fireT=S.t+A.fire[a.cls]*(.85+S.rng()*.3);if(a.tg!==tg.id){a.tg=tg.id;a.aimQ=0}a.aimQ++;
       const fl=bd/DATA.enemy.shell,ty=DATA.enemy.ships[tg.cls],ds=A.disp*(2-Math.min(1.4,a.aimQ*.25));
-      S.alOut.push({x:tg.x+Math.sin(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,y:tg.y+Math.cos(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,tLand:S.t+fl,dmg:A.dmg[a.cls],x0:a.x,y0:a.y,tFire:S.t,cls:a.cls});a.flash=S.t}}
+      S.alOut.push({x:tg.x+Math.sin(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,y:tg.y+Math.cos(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,tLand:S.t+fl,dmg:A.dmg[a.cls]*nvK(S,'ally'),x0:a.x,y0:a.y,tFire:S.t,cls:a.cls});a.flash=S.t}}
   // 味方の砲弾
   for(const s of S.alOut){if(s.done||S.t<s.tLand)continue;s.done=true;let best=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
     if(best&&bd<A.hitR*(DATA.enemy.size[best.cls]||1)){best.hp-=s.dmg;S.fx.push({t:S.t,k:'hitE',x:best.x,y:best.y,sunk:best.hp<=0});
