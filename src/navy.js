@@ -23,7 +23,37 @@ if(navyChosen())moveOld(navyKey());
 navyApply();
 
 // 出撃：ミッションの名前に海軍をつけて計算へわたす（'fleet:hard:wald' の形。newGame が S.nv・S.nvB を入れる）
-const _sb=startBattle;startBattle=function(D,mid){const m=String(mid||lastMission||'survive').split(':');m[1]=m[1]||'normal';m[2]=navyKey();_sb(D,m.join(':'))};
+// 物語の章から出撃するとき（NVCH＝{no,slot,ev}）は、目標をえらぶ画面をとばし、出撃の名前に 海軍・敵の海軍・章・戦況・1人か協力か・乗員%・損傷%・続きの戦闘 をつける
+// （'fleet:hard:wald:albe:5:2:solo:85:20:' の形。協力プレイでは部屋を作った人の名前がそのまま全員に配られるので、全員が同じ海軍・同じ章で計算する）
+let NVCH=null;
+const _sb=startBattle;startBattle=function(D,mid){const m=String(mid||lastMission||'survive').split(':');m[1]=m[1]||'normal';if(!m[2]||!DATA.navy.list.some(n=>n.k===m[2])){m.length=2;m[2]=navyKey()}_sb(D,m.join(':'))};
+// 章（no）か、続きの戦闘（ev）の中身。続きの戦闘の敵は、直前の章と同じ海軍
+const chOf=(no,ev)=>{const k=navyKey(),c=navyChapter(k,no)||navyChapter(k,1),E=ev&&DATA.navy.story.ev[ev];return E?Object.assign({no:c.no,ev,foe:c.foe,xy:c.xy},E):c};
+const chMid=(c,slot)=>{const k=navyKey(),C=campGet(slot),now=c.ev||c.no===C.step;return[c.ms,DIFF,k,c.foe,c.no,campTide(C),slot,now?C.crew:100,now?C.dmg:0,c.ev||'',now&&C.sea?C.wear:''].join(':')};
+const _smi=showMissions;showMissions=function(cb){if(NVCH){const c=chOf(NVCH.no,NVCH.ev),s=NVCH.slot;NVCH=null;if(c){cb(chMid(c,s));return}}_smi(cb)};
+// 物語の進み具合（海軍ごと。名声ポイントと同じ所に保存）：f.camp.solo／f.camp.coop＝
+//  {step:次の章の番号, res:['W','L',…]（章ごとの勝ち負け）, mk:[評価], crew:乗員%, dmg:損傷%, sea:戦いのあと海の上にいる, last:直前の章の勝ち負け, ev:これから起こる続きの戦闘}
+const campGet=slot=>{const f=fameLoad(),c=f.camp&&f.camp[slot]||{};return{step:c.step||1,res:c.res||[],mk:c.mk||[],crew:c.crew==null?100:c.crew,dmg:c.dmg||0,sea:!!c.sea,last:c.last||'',ev:c.ev||'',wear:c.wear||'',hands:c.hands||0,ship:c.ship||'',nr:c.nr||0}};
+const campPut=(slot,c,pay)=>{const f=fameLoad();f.camp=f.camp||{};f.camp[slot]=c;if(pay)f.pts=Math.max(0,(f.pts||0)-pay);fameSave(f)};
+const campWins=c=>c.res.filter(r=>r==='W').length;
+// 部：n 回の戦いごとに、勝った数で判定する。戦況は判定の td を足したもの、無料の補充率は直前の部の判定で変わる
+const PN=()=>DATA.navy.story.part.n,partOf=no=>Math.ceil(no/PN());
+const campParts=c=>{const n=PN(),o=[];for(let p=0;(p+1)*n<=c.res.length;p++){const w=c.res.slice(p*n,p*n+n).filter(r=>r==='W').length;o.push(Object.assign({w},DATA.navy.story.part.judge.find(j=>w>=j.min)))}return o};
+const campTide=c=>{const T=DATA.navy.story.tide;return Math.max(-T.max,Math.min(T.max,campParts(c).reduce((a,v)=>a+v.td,0)))};
+const campFree=c=>{const P=campParts(c);return Math.max(30,Math.min(100,PT().free+(P.length?P[P.length-1].free:0)))};
+const tideN=td=>DATA.navy.story.tide.n[td+DATA.navy.story.tide.max];
+const tideFx=td=>{const T=DATA.navy.story.tide;return td?'味方の艦の強さ '+(td>0?'＋':'−')+Math.abs(Math.round(T.ally*td*100))+'%・敵艦の数 '+(td>0?'−':'＋')+Math.abs(Math.round(T.en*td*100))+'%':'味方も敵も、もとの強さです'};
+const campEnd=(k,c)=>{const E=DATA.navy.story.end,w=campWins(c),i=w>=E.win?0:w>=E.draw?1:2;return{i,n:E.n[i],txt:(E.txt[k]||[])[i]||''}};
+const netGuest=()=>typeof NET!=='undefined'&&NET.on&&!NET.host;
+// 寄港：修理し、乗員は free% までは新しい水兵が配属される（それより上は名声ポイントで補充する）
+const PT=()=>DATA.navy.story.port;
+const arrive=C=>{C.sea=false;C.ev='';C.dmg=0;C.wear='';C.hands=0;C.crew=Math.max(C.crew,campFree(C))};
+const shipState=C=>'乗員 '+C.crew+'%・損傷 '+C.dmg+'%';
+// 戦闘のあとの艦のようす：死んだ水兵の分だけ乗員がへる。こわれた部屋・浸水・火災はそのままのこり（wear）、艦内の確認の画面で、かぎられた手数（hands）で修理をえらぶ
+const wearPct=(s,nr)=>{const L=wearParse(s);return Math.min(80,Math.round(100*L.reduce((a,w)=>a+Math.max(1-w.hp/100,Math.min(1,w.water/100),w.fire?.3:0,w.leak?.3:0),0)/(nr||40)))};
+function battleWear(C,win){const P=PT(),tot=S.crew.length||1,alive=S.crew.filter(m=>m.alive).length;C.crew=Math.max(P.crewMin,Math.round(C.crew*alive/tot));
+  C.wear=shipWear(S);C.nr=S.SH.rooms.length;C.dmg=wearPct(C.wear,C.nr);C.ship=JSON.stringify(typeof lastDesign!=='undefined'&&lastDesign||S.SH.D||{});
+  C.hands=C.wear?Math.max(2,Math.round((win?P.hands[0]:P.hands[1])*((S.nvB||{}).dcWork||1)*(.5+.5*C.crew/100))):0}
 
 // ----- 画面 -----
 const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.985),rgba(4,9,14,.995) 75%)}
@@ -37,6 +67,24 @@ const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:c
 #navy .nc .cur{display:inline-block;margin-top:3px;padding:0 7px;border-radius:9px;background:#e0a93b;color:#1b1206;font-size:11.5px;font-weight:700}
 #navy .nc .fp{color:#ffd27a}
 #navy .nd .sd{color:var(--sub);font-size:13px}
+#navy .sl button{font:inherit;font-size:12.5px;padding:2px 12px;border:1px solid var(--ln2);background:#13263a;color:var(--tx);cursor:pointer}
+#navy .sl button:disabled{opacity:.4;cursor:default}
+#navy .fxr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--ln2);cursor:pointer}#navy .fxr.on{background:#1d3348}#navy .fxr button:disabled{opacity:.4}
+#navy .sl button.on{background:#e0a93b;color:#1b1206;font-weight:700;border-color:#e0a93b}
+#navy .tdb{display:flex;gap:14px;align-items:center;margin-bottom:6px;color:var(--sub);font-size:12.5px;width:720px}
+#navy .tdb b{color:#f4e6c8;font-size:15px}#navy .tdb .fp{margin-left:auto;color:#ffd27a}
+#navy .tg0{display:inline-flex;gap:3px}#navy .tg0 i{width:18px;height:9px;border-radius:2px;background:#243a4e}
+#navy .tg0 i.on{background:#f4e6c8}#navy .tg0 i.on.m{background:#ff8a7a}#navy .tg0 i.on.p{background:#6fd08a}
+#navy button.bk.sm{font-size:12.5px;padding:6px 10px}
+#navy .chl{display:flex;flex-direction:column;gap:8px;width:470px}
+#navy .cc{font:inherit;text-align:left;flex:1;padding:8px 12px;border:1px solid var(--ln);border-radius:6px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));color:var(--sub);font-size:12.5px;line-height:1.5;cursor:pointer;display:flex;gap:12px;align-items:center}
+#navy .cc.on{border-color:#ffd98a;box-shadow:0 0 0 1px #ffd98a inset}
+#navy .cc b{display:block;font-size:16px;color:var(--tx)}
+#navy .cc i{flex:none;width:46px;height:46px;border-radius:6px;border:1.5px solid #e0a93b;color:#ffd27a;font-style:normal;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;background:rgba(224,169,59,.12)}
+#navy .cc.lock{opacity:.55}#navy .cc.lock i{border-color:#4a5f75;color:#8fa3b8;background:none;font-size:13px}
+#navy .dif{display:flex;gap:6px;margin-top:8px}
+#navy .dif button{font:inherit;font-size:13px;padding:4px 12px;border-radius:4px;border:1px solid var(--ln2);background:#13263a;color:var(--tx);cursor:pointer}
+#navy .dif button.on{background:var(--dc);color:#0b1620;font-weight:700;border-color:var(--dc)}
 #navy .nd.sy{font-size:13px;line-height:1.6;width:630px}
 #navy .nd.sy p{margin:3px 0 5px}
 #navy .nd.sy b{color:#f4e6c8}
@@ -63,6 +111,7 @@ const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:c
 #navy .nd .ft span{color:#ffd27a;font-size:14px}
 #navy button.go{font:inherit;font-size:16px;padding:9px 26px;border-radius:4px;border:1px solid #ffd98a;background:linear-gradient(180deg,#f3c35c,#c98d22);color:#1b1206;font-weight:700;cursor:pointer}
 #navy button.go:disabled{background:#26384a;border-color:#3a5068;color:#9fb0c0;cursor:default}
+#navy .nd .ft button{white-space:nowrap}
 #navy button.bk{font:inherit;font-size:15px;padding:9px 24px;border-radius:4px;border:1px solid var(--ln2);background:#13263a;color:var(--tx);cursor:pointer}
 /* メニューのボタンが5つ以上になっても1列におさまるよう、数に合わせて幅をちぢめる */
 #title .menu.many{width:1326px;gap:10px}
@@ -80,8 +129,102 @@ function story(k,back){const n=navyGet(k),ST=DATA.navy.story,L=ST.ch[k]||[];
   el.innerHTML=`<h2>物語</h2><div class="sub0">${Object.values(ST.sides).map(s=>esc(s.n)+'＝'+s.navies.map(q=>esc(navyGet(q).short)).join('・')).join('　対　')}</div>
    <div class="nvw"><div class="nd sy"><div class="h4" style="margin-top:0">あらすじ</div>${ST.acts.map(a=>`<p><b>${esc(a.n)}</b>　${esc(a.txt)}</p>`).join('')}</div>
    <div class="nd sy"><div class="h4" style="margin-top:0">${esc(n.n)}の章</div>${L.map((c,i)=>{const M=DATA.missions[c.ms]||{n:c.ms};return`<p><b>第${i+1}章　${esc(c.t)}</b><span class="tg">目標「${esc(M.n)}」・敵 ${esc(navyGet(c.foe).n)}</span><br>${esc(c.txt)}</p>`}).join('')}
-    <div class="ft"><span>章は「航海に出る」の目標をえらぶ画面に出ます。</span><button class="bk" id="nvSB">もどる</button></div></div></div>`;
+    <div class="ft"><span>メニューの「物語を進める」の海図から出撃します。</span><button class="bk" id="nvSB">もどる</button></div></div></div>`;
   $('nvSB').onclick=back}
+// 海図（架空の世界。国の名前は海軍の短い名前）
+const MAP={land:[['vest','0,50 58,62 86,118 70,182 96,250 62,335 0,365'],['albe','255,95 290,84 306,120 296,166 264,176 249,140'],
+    ['cont','292,264 330,238 352,200 390,177 430,171 455,148 468,113 500,93 546,112 590,101 612,136 586,182 562,242 536,302 500,400 330,400 300,332'],
+    ['hino','668,150 690,140 701,181 689,236 668,251 660,200'],['isl','548,338 572,330 584,348 560,358'],['isl','604,352 624,346 634,364 612,372']],
+  name:[['vest',6,212],['albe',258,136],['lute',318,300],['wald',398,222],['volg',498,166],['hino',654,272]],
+  sea:[['大洋',165,110],['北の海',318,62],['氷の海',408,30],['東の海',592,170],['南の海',520,384]]};
+const portsOf=k=>{const S0=DATA.navy.story.sides[sideOf(k)];return(S0?S0.navies:[k]).map(w=>({w,xy:PT().xy[w]}))};
+const portNear=(k,xy)=>portsOf(k).reduce((a,b)=>Math.hypot(b.xy[0]-xy[0],b.xy[1]-xy[1])<Math.hypot(a.xy[0]-xy[0],a.xy[1]-xy[1])?b:a);
+function shipAt(k,L,C){const last=L[Math.min(C.step,L.length+1)-2],home=PT().xy[k];if(!last)return{xy:home,port:home};const pt=portNear(k,last.xy).xy;return{xy:C.sea?[last.xy[0]+20,last.xy[1]-16]:pt,port:pt}}
+function mapSvg(k,L,C,sel,LL){const P=[];LL=LL||L;
+  P.push(`<rect width="720" height="400" fill="#0c2233"/>`);for(let x=60;x<720;x+=60)P.push(`<line x1="${x}" y1="0" x2="${x}" y2="400" stroke="#17384f" stroke-width="1"/>`);for(let y=50;y<400;y+=50)P.push(`<line x1="0" y1="${y}" x2="720" y2="${y}" stroke="#17384f" stroke-width="1"/>`);
+  for(const [w,pts] of MAP.land)P.push(`<polygon points="${pts}" fill="${w===k||(w==='cont'&&['wald','lute','volg'].includes(k))?'#4a5a48':'#39473f'}" stroke="#7d8f78" stroke-width="1.5" stroke-linejoin="round"/>`);
+  for(const [s,x,y] of MAP.sea)P.push(`<text x="${x}" y="${y}" fill="#3f6f8f" font-size="15" letter-spacing="6">${s}</text>`);
+  for(const [w,x,y] of MAP.name){const sd=sideOf(w)===sideOf(k);P.push(`<text x="${x}" y="${y}" fill="${w===k?'#ffd27a':sd?'#a9d6b4':'#e2a79d'}" font-size="12.5" font-weight="${w===k?700:400}" paint-order="stroke" stroke="#0c1a24" stroke-width="3">${esc(navyGet(w).short)}</text>`)}
+  // 章をつなぐ線と、章のしるし
+  P.push(`<polyline points="${LL.map(c=>c.xy.join(',')).join(' ')}" fill="none" stroke="#e0a93b" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 5"/>`);
+  LL.forEach(c=>{const no=c.no,i=no-1,r=C.res[i],cur=no===C.step,[x,y]=c.xy,col=r==='W'?'#6fd08a':r==='L'?'#ff8a7a':cur?'#ffd27a':'#6f8296';
+    P.push(`<g data-ch="${no}" style="cursor:${r||cur?'pointer':'default'}">${cur?`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#ffd27a" stroke-width="2"><animate attributeName="r" values="15;23;15" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/></circle>`:''}
+      <circle cx="${x}" cy="${y}" r="13" fill="${no===sel?'#1d3348':'#0d1b28'}" stroke="${col}" stroke-width="${no===sel?3.5:2}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${col}" font-size="14" font-weight="700">${r==='W'?'勝':r==='L'?'敗':(no-1)%PN()+1}</text>
+      <text x="${x}" y="${y+28}" text-anchor="middle" fill="${col}" font-size="11.5" paint-order="stroke" stroke="#0c1a24" stroke-width="3">${esc(c.pl)}</text></g>`)});
+  for(const q of Object.keys(PT().xy)){const [x,y]=PT().xy[q],own=sideOf(q)===sideOf(k);P.push(`<g opacity="${own?1:.45}"><rect x="${x-7}" y="${y-7}" width="14" height="14" rx="2" fill="${own?'#16324a':'#3a2424'}" stroke="${own?'#8fd0ff':'#b98a84'}" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="${own?'#8fd0ff':'#b98a84'}" font-size="10" font-weight="700">港</text></g>`)}
+  {const A=shipAt(k,L,C),[x,y]=A.xy;if(C.sea)P.push(`<line x1="${x}" y1="${y}" x2="${A.port[0]}" y2="${A.port[1]}" stroke="${C.ev?'#ff6a5a':'#8fd0ff'}" stroke-width="1.5" stroke-dasharray="3 4"/>`);
+    if(C.ev){const mx=(x+A.port[0])/2,my=(y+A.port[1])/2;P.push(`<g><circle cx="${mx}" cy="${my}" r="11" fill="#5a1512" stroke="#ff6a5a" stroke-width="2"><animate attributeName="r" values="10;14;10" dur="1s" repeatCount="indefinite"/></circle><text x="${mx}" y="${my+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">！</text></g>`)}
+    P.push(`<g transform="translate(${x},${y})"><polygon points="0,-10 6,7 0,4 -6,7" fill="#fff" stroke="#0c1a24" stroke-width="1.5"/><text x="${x>600?-10:10}" y="-6" text-anchor="${x>600?'end':'start'}" fill="#fff" font-size="11" paint-order="stroke" stroke="#0c1a24" stroke-width="3">あなたの艦</text></g>`)}
+  return`<svg viewBox="0 0 720 400" width="720" height="400" style="display:block;border:1px solid var(--ln2);border-radius:6px;font-family:inherit">${P.join('')}</svg>`}
+// 物語を進める：海図から章へ出撃する。勝っても負けても次の章へ進み、戦況が変わる。前の章はもう一度戦える（名声ポイントをかせぐ）
+// 戦いのあとは海の上にいて、寄港する（修理・補充。途中で追撃や待ちぶせにあうことがある）か、このまま次の戦いへ進むかをえらぶ
+let SLOT='solo';
+window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.story,P0=PT(),L=(ST.ch[k]||[]).map((c,i)=>Object.assign({no:i+1},c));let sel=0,sure=false,note='',vp=0;
+  const AN=DATA.ally.n,alN=a=>{const q=a.split('@');return(q[1]?navyGet(q[1]).short+'の':'')+AN[q[0]]};
+  const draw=()=>{const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
+    const c=C.ev?chOf(sel,C.ev):L[sel-1],M=DATA.missions[c.ms]||{n:c.ms,sub:''},F=navyGet(c.foe),act=ST.acts[((C.ev?L[sel-1]:c).act||1)-1],DK=DATA.diff.find(x=>x.k===DIFF)||DATA.diff[1],r=C.ev?'':C.res[sel-1],cur=!!C.ev||(sel===C.step&&!over);
+    const tm=c.time||M.time,oth=[...new Set((c.al||[]).map(a=>a.split('@')[1]).filter(Boolean))],end=over?campEnd(k,C):null,atSea=C.sea&&!C.ev&&!over;
+    const free=campFree(C),need=Math.ceil((100-C.crew)/P0.cost),pay=Math.min(need,f.pts||0),pRisk=C.last==='L'?P0.pLost:(C.dmg>=P0.hurtDmg||C.crew<=P0.hurtCrew)?P0.pHurt:0;
+    el.innerHTML=`<h2>物語を進める</h2><div class="sub0">${esc(n.n)}　${sideLine(k)}　<span class="sl"><button data-sl="solo" class="${SLOT==='solo'?'on':''}">1人で進める</button><button data-sl="coop" class="${SLOT==='coop'?'on':''}">協力プレイで進める</button></span></div>
+     <div class="nvw"><div><div class="tdb"><b>戦況：${tideN(td)}</b><span class="tg0">${[-3,-2,-1,0,1,2,3].map(v=>`<i class="${v===td?'on':''}${v<0?' m':v>0?' p':''}"></i>`).join('')}</span><span>${tideFx(td)}</span><span class="fp">名声ポイント ${f.pts||0}点</span></div><div class="tdb"><span class="sl">${[1,2,3].map(q=>`<button data-vp="${q}" class="${q===vp?'on':''}"${q>curP?' disabled':''}>第${q}部</button>`).join('')}</span><b style="font-size:13.5px">${esc(PL.n)}</b><span>${pr.length}/${PN()}戦　${pw}勝${pr.length-pw}敗${PJ[vp-1]?'　判定：'+PJ[vp-1].n:''}</span><span class="fp" style="color:var(--sub)">寄港地での無料の補充 ${free}%まで</span></div>${mapSvg(k,L,C,C.ev?0:sel,LL)}
+      <div class="tdb" style="margin:6px 0 0;flex-wrap:wrap;row-gap:4px"><b style="font-size:13px">${C.ev?'追われています':C.sea&&!over?'海の上':'寄港中'}</b><span style="color:${C.crew<100||C.dmg?'#ffd27a':'var(--sub)'}">${shipState(C)}</span>
+       ${C.sea&&!over&&C.wear&&C.hands>0?`<button class="bk sm" id="syFix" style="border-color:#ffd27a;color:#ffd27a">艦内を確認する（修理の手数 ${C.hands}）</button>`:''}${atSea?`<button class="bk sm" id="syPort">寄港する（修理・補充）</button><span>${pRisk?'途中で敵にあうおそれ：'+(pRisk>=.6?'大きい':'ある'):'安全に寄港できます'}</span>`:''}
+       ${!C.sea&&C.crew<100?`<button class="bk sm" id="syCrew"${pay?'':' disabled'}>乗員を補充する（名声 ${pay||need}点で ＋${Math.min(100-C.crew,(pay||need)*P0.cost)}%）</button>`:''}
+       <span style="flex-basis:100%">${note?`<b style="color:#ffd27a;font-size:12.5px">${esc(note)}</b>　`:''}海図のしるしをおすと、戦いをえらべます。${SLOT==='coop'?'協力プレイの進み具合は、部屋を作る人の画面に保存されます。':''}</span></div></div>
+     <div class="nd sy" style="width:520px">${end?`<div class="h4" style="margin-top:0">結末「${end.n}」（${campWins(C)}勝${C.res.length-campWins(C)}敗　部の判定：${PJ.map(x=>x.n).join('・')}）</div><p style="font-size:14px;color:#fff">${esc(end.txt)}</p>`:`<div class="h4" style="margin-top:0">第${vp}部　${esc(PL.n)}</div><p>${esc(PL.txt)}</p>`}
+      <div class="h4"${C.ev?' style="color:#ff8a7a"':''}>${C.ev?'続きの戦闘　':'第'+partOf(sel)+'部 '+((sel-1)%PN()+1)+'　'}${esc(c.t)}（${esc(c.pl)}）${r?'　'+(r==='W'?'勝利':'敗北')+(C.mk[sel-1]?'・評価 '+C.mk[sel-1]:''):''}</div><p style="font-size:14px;color:#fff">${esc(r?(r==='W'?c.win:c.lose):c.txt)}</p>
+      <p><b>目標</b>　${esc(M.n)}（${esc(M.sub||'')}）${c.need?'・'+c.need+'隻':''}${tm?'・'+Math.floor(tm*DK.time/60)+'分'+(Math.round(tm*DK.time)%60?Math.round(tm*DK.time)%60+'秒':''):''}</p>
+      <p><b>敵</b>　${esc(F.n)}<span class="tg">${navyFoeFx(F).map(x=>esc(x.n)+' '+x.txt).join('・')}</span></p>
+      <p><b>味方</b>　${(c.al||[]).length?(c.al||[]).map(alN).map(esc).join('・'):'なし（1隻で戦います）'}${oth.map(o=>`<span class="tg">${esc(navyGet(o).short)}の艦：${navyAllyFx(navyGet(o)).map(x=>esc(x.n)+' '+x.txt).join('・')}</span>`).join('')}</p>
+      <div class="dif">${DATA.diff.map(x=>`<button data-d="${x.k}" class="${x.k===DIFF?'on':''}" style="--dc:${x.col}">${x.n}</button>`).join('')}</div>
+      <div class="ft"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="bk sm" id="syFame">乗員を鍛える</button><button class="bk sm" id="syNavy">海軍を変える</button><button class="bk sm" id="syRe">${sure?'本当に最初から（進み具合が消えます）':'最初からやりなおす'}</button><button class="bk sm" id="syBack">もどる</button></span>
+       <button class="go" id="syGo">${cur?(SLOT==='coop'?'部屋を作って出撃':C.sea&&C.ship?(C.ev?'この艦で出撃する':'寄港せずに、この艦で出撃'):'出撃する'):'もう一度戦う'}</button></div>
+      <div style="color:var(--sub);font-size:12px;text-align:right;margin-top:3px">${cur?(atSea&&(C.crew<100||C.dmg)?'寄港しないと、乗員と損傷はそのままで、同じ艦で戦います。':''):'もう一度戦っても、戦況と艦のようすは変わりません。名声ポイントはもらえます。'}</div></div></div>`;
+    el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const no=+b.dataset.ch;if(!C.ev&&no<=top){sel=no;vp=partOf(no);sure=false;note='';draw()}});
+    el.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{vp=+b.dataset.vp;sel=Math.min(top,vp*PN());if(partOf(sel)!==vp)sel=(vp-1)*PN()+1;sure=false;note='';const v=vp;draw();vp=v});
+    if($('syFix'))$('syFix').onclick=()=>showRepair(SLOT,()=>showStory(back));
+    el.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{SLOT=b.dataset.sl;sel=0;vp=0;sure=false;note='';draw()});
+    el.querySelectorAll('.dif button').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;LS.set('bsc_diff',DIFF);draw()});
+    const close=()=>{el.style.display='none'};
+    $('syBack').onclick=()=>{close();if(back)back()};
+    $('syNavy').onclick=()=>showNavy(()=>showStory(back));
+    $('syFame').onclick=()=>{close();showFame(()=>showStory(back))};
+    $('syRe').onclick=()=>{if(!sure){sure=true;draw();return}campPut(SLOT,{step:1,res:[],mk:[]});sure=false;sel=0;vp=0;note='';draw()};
+    // 寄港する：負けたあとは追撃、勝っても艦が傷ついていれば待ちぶせにあうことがある。何もなければ寄港して修理し、乗員が free% まで配属される
+    if($('syPort'))$('syPort').onclick=()=>{const ev=Math.random()<pRisk?(C.last==='L'?'pursuit':'ambush'):'';if(ev){C.ev=ev;note='寄港地へ向かう途中で、敵に見つかりました。「'+ST.ev[ev].t+'」に出撃します。'}else{arrive(C);note='寄港しました。艦を修理し、'+(C.crew<100?'新しい水兵が配属されて乗員は'+C.crew+'%になりました。':'乗員もそろっています。')}campPut(SLOT,C);sel=0;vp=0;draw()};
+    if($('syCrew'))$('syCrew').onclick=()=>{if(!pay)return;C.crew=Math.min(100,C.crew+pay*P0.cost);campPut(SLOT,C,pay);note='名声ポイント'+pay+'点で、乗員を'+C.crew+'%まで補充しました。';draw()};
+    $('syGo').onclick=()=>{close();if(cur&&SLOT==='solo'&&C.sea&&C.ship){let D=null;try{D=JSON.parse(C.ship)}catch(e){}if(D&&D.units){SAIL=D;MENU_BACK=true;$('title').style.display='none';goBattle(chMid(c,SLOT));return}}
+      NVCH={no:sel,slot:SLOT,ev:C.ev||''};if(typeof MENU_BACK!=='undefined')MENU_BACK=true;showMenu(SLOT==='coop'?'multi':'sail')}};
+  draw();el.style.display='flex'};
+// 艦内の確認：戦いのあと、こわれた部屋・浸水・火災を見て、かぎられた手数で修理と応急処置をえらぶ。えらんだあとの状態で、次の戦い（追撃戦など）が始まる
+window.showRepair=function(slot,back){const C=campGet(slot),P0=PT();let D=null;try{D=JSON.parse(C.ship)}catch(e){}
+  if(!D||!D.units||!C.wear){if(back)back();return}
+  const SH=buildShip(D),W0=C.wear,H0=C.hands;let L=wearParse(W0),hands=H0,pick=null;const by=()=>Object.fromEntries(L.map(w=>[w.id,w]));
+  const cs=SH.rooms.flatMap(r=>r.cells),c0=Math.min(...cs.map(q=>q[0])),c1=Math.max(...cs.map(q=>q[0])),d0=Math.min(...cs.map(q=>q[1])),d1=Math.max(...cs.map(q=>q[1])),Z=Math.max(14,Math.min(40,Math.floor(760/(c1-c0+1)))),sea=typeof DES!=='undefined'&&DES.deck!=null?DES.deck:d0;
+  const stat=w=>[w.fire>=1?'火災':'',w.leak?'外板に穴':'',w.water>=2?'浸水 '+Math.min(100,w.water)+'%':'',w.hp<100?'耐久 '+w.hp+'%':'',!(w.hp<100)&&w.dev.some(v=>v<99)?'装置の損傷':''].filter(Boolean).join('・');
+  const jobs=w=>[w.fire>=1&&{k:'fire',n:'消火',c:1},w.leak&&{k:'patch',n:'穴ふさぎ',c:2},w.water>=2&&{k:'drain',n:'排水',c:1,off:w.leak?'先に穴をふさぎます':''},(w.hp<100||w.dev.some(v=>v<99))&&{k:'fix',n:'修理',c:1,off:w.fire>=1?'先に火を消します':''}].filter(Boolean);
+  const act=(w,k)=>{if(k==='fire')w.fire=0;else if(k==='patch')w.leak=0;else if(k==='drain')w.water=0;else{w.hp=Math.min(100,w.hp+P0.fixHp);w.dev=w.dev.map(v=>Math.min(100,v+P0.fixHp))}};
+  const draw=()=>{const B=by(),rows=SH.rooms.filter(r=>B[r.id]),G=[];
+    for(const r of SH.rooms){const w=B[r.id],on=pick===r.id,col=!w?'#22384a':w.fire>=1?'#7a2a1c':w.hp<35?'#5a3030':w.hp<100||w.dev.some(v=>v<99)?'#5a4a2a':'#22384a';
+      for(const q of r.cells){const x=(q[0]-c0)*Z,y=(q[1]-d0)*Z;G.push(`<rect data-rm="${r.id}" x="${x+1}" y="${y+1}" width="${Z-2}" height="${Z-2}" fill="${col}" stroke="${on?'#ffd27a':w?'#c9a35a':'#3a5670'}" stroke-width="${on?2.5:1}" style="cursor:pointer"/>`);
+        if(w&&w.water>=2){const h=Math.max(3,(Z-2)*Math.min(1,w.water/100));G.push(`<rect x="${x+1}" y="${y+Z-1-h}" width="${Z-2}" height="${h}" fill="#3f8fd0" opacity=".7" pointer-events="none"/>`)}}
+      const [cx,cy]=[(r.c-c0+r.w/2)*Z,(r.d-d0+r.h/2)*Z];if(w)G.push(`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="${Math.min(13,Z*.42)}" fill="#fff" pointer-events="none" paint-order="stroke" stroke="#0c1a24" stroke-width="2.5">${w.fire>=1?'火':w.leak?'穴':w.water>=2?'水':'損'}</text>`)}
+    el.innerHTML=`<h2>艦内の確認</h2><div class="sub0">戦いのあとの艦のようすです。部屋をえらび、修理と応急処置を決めます。手数にはかぎりがあります。「これで決める」をおすと、えらびなおせません。寄港すれば、のこりはすべて直ります。</div>
+     <div class="nvw"><div><div class="tdb" style="width:${(c1-c0+1)*Z}px"><b>のこりの手数：${hands}</b><span>はじめの手数 ${H0}（勝ったあとは多く、負けたあとは少ない。応急の得意な海軍と乗員の多い艦は多い）</span></div>
+       <svg width="${(c1-c0+1)*Z}" height="${(d1-d0+1)*Z}" style="display:block;background:#0c2233;border:1px solid var(--ln2);border-radius:6px;font-family:inherit">${G.join('')}</svg>
+       <div class="tdb" style="margin-top:6px;width:${(c1-c0+1)*Z}px;flex-wrap:wrap;row-gap:2px"><span><i style="display:inline-block;width:11px;height:11px;background:#7a2a1c;vertical-align:-1px"></i> 火災　<i style="display:inline-block;width:11px;height:11px;background:#5a3030;vertical-align:-1px"></i> 大きな損傷　<i style="display:inline-block;width:11px;height:11px;background:#5a4a2a;vertical-align:-1px"></i> 損傷　<i style="display:inline-block;width:11px;height:11px;background:#3f8fd0;vertical-align:-1px"></i> 浸水</span>
+        <span style="flex-basis:100%">火をのこすと、次の戦いまでに耐久が${P0.leftFire}%へります。穴をのこすと、水が${P0.leftLeak}%ふえます。</span></div></div>
+      <div class="nd sy" style="width:430px"><div class="h4" style="margin-top:0">こわれた所（${rows.length}）</div>
+       <div style="max-height:400px;overflow:auto">${rows.length?rows.map(r=>{const w=B[r.id];return`<div class="fxr${pick===r.id?' on':''}" data-rw="${r.id}"><div><b>${esc(r.n)}</b>　<span style="color:var(--sub);font-size:12px">${stat(w)}</span></div><div>${jobs(w).map(j=>`<button class="bk sm" data-jr="${r.id}" data-jk="${j.k}"${j.off||hands<j.c?' disabled':''} title="${j.off||''}">${j.n}（${j.c}）</button>`).join(' ')}</div></div>`}).join(''):'<p>こわれた所は、すべて直りました。</p>'}</div>
+       <div class="ft"><span style="display:flex;gap:8px"><button class="bk sm" id="fxRe">えらびなおす</button></span><button class="go" id="fxOk">これで決める</button></div></div></div>`;
+    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{pick=b.dataset.rm;draw();const q=el.querySelector('[data-rw="'+pick+'"]');if(q)q.scrollIntoView({block:'nearest'})});
+    el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=e=>{if(e.target.tagName==='BUTTON')return;pick=b.dataset.rw;draw()});
+    el.querySelectorAll('[data-jr]').forEach(b=>b.onclick=()=>{const w=by()[b.dataset.jr],j=jobs(w).find(x=>x.k===b.dataset.jk);if(!j||j.off||hands<j.c)return;hands-=j.c;act(w,j.k);pick=w.id;L=wearParse(wearStr(L));draw()});
+    $('fxRe').onclick=()=>{L=wearParse(W0);hands=H0;draw()};
+    // 決める：のこした火と穴は、次の戦いまでに被害が進む。決めたあとは、えらびなおせない
+    $('fxOk').onclick=()=>{const C2=campGet(slot);for(const w of L){if(w.fire>=1){w.hp=Math.max(0,w.hp-P0.leftFire);w.dev=w.dev.map(v=>Math.max(0,v-P0.leftFire))}if(w.leak)w.water=Math.min(100,w.water+P0.leftLeak)}
+      C2.wear=wearStr(L);C2.hands=0;C2.dmg=wearPct(C2.wear,C2.nr);campPut(slot,C2);el.style.display='none';if(back)back()}};
+  draw();el.style.display='flex'};
 window.showNavy=function(back){let sel=navyKey();const first=!navyChosen();
   const draw=()=>{const cur=navyChosen()?navyKey():null,n=navyGet(sel),F=navyFx(n),f=fameOfNavy(n.k);
     const fx=L=>L.map(x=>`<div class="${x.good?'g':'r'}">${x.good?'＋':'－'} ${esc(x.n)} <b>${x.txt}</b>${x.why?`<small>${esc(x.why)}</small>`:''}</div>`).join('');
@@ -90,7 +233,7 @@ window.showNavy=function(back){let sel=navyKey();const first=!navyChosen();
      <div class="nd"><div class="hd">${flag(n)}<div><h3>${esc(n.n)}</h3><div class="mt">「${esc(n.motto)}」</div><div class="sd">${sideLine(n.k)}</div></div></div>
       <p>${esc(n.desc)}</p><p class="st">${esc(n.style)}</p>
       <div class="h4">長所と短所（出撃したときに効きます）</div><div class="fx">${fx(F.filter(x=>x.good))}${fx(F.filter(x=>!x.good))}</div>
-      <div class="ft"><span>この海軍の名声ポイント ${f.pts}点（これまでの合計 ${f.total}点）</span><span style="display:flex;gap:10px"><button class="bk" id="nvStory">物語を読む</button>${first?'':'<button class="bk" id="nvBack">もどる</button>'}<button class="go" id="nvGo"${n.k===cur?' disabled':''}>${n.k===cur?'この海軍に所属しています':'この海軍に入る'}</button></span></div></div></div>`;
+      <div class="ft"><span>名声ポイント ${f.pts}点（合計 ${f.total}点）</span><span style="display:flex;gap:10px"><button class="bk" id="nvStory">物語を読む</button>${first?'':'<button class="bk" id="nvBack">もどる</button>'}<button class="go" id="nvGo"${n.k===cur?' disabled':''}>${n.k===cur?'この海軍に所属しています':'この海軍に入る'}</button></span></div></div></div>`;
     el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{sel=b.dataset.nv;draw()});
     const close=()=>{el.style.display='none';if(back)back()};
     if($('nvBack'))$('nvBack').onclick=close;
@@ -99,21 +242,42 @@ window.showNavy=function(back){let sel=navyKey();const first=!navyChosen();
   draw();el.style.display='flex'};
 
 // メニュー：「海軍をえらぶ」のボタンと、いまの海軍の名前。まだえらんでいないときは、最初にえらぶ画面を出す
-const _sm=showMenu;showMenu=function(page){_sm(page);if(page)return;const mn=document.querySelector('#title .menu');if(!mn)return;
+const _sm=showMenu;showMenu=function(page){_sm(page);if(page){if((page==='sail'||page==='multi')&&NVCH)sailLabel();return}const mn=document.querySelector('#title .menu');if(!mn)return;
   const n=navyGet(navyKey());
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mNavy"><small>${navyChosen()?'所属：'+esc(n.n):'まだえらんでいません'}</small><b>海軍をえらぶ</b>6つの海軍から所属をえらびます。海軍ごとに長所と短所があり、名声ポイントも別に貯まります。</button>`);
-  $('mNavy').onclick=()=>showNavy(()=>showMenu());
+  const dn=Math.min(campGet('solo').step-1,(DATA.navy.story.ch[n.k]||[]).length),all=(DATA.navy.story.ch[n.k]||[]).length;NVCH=null;
+  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mNavy"><small>${navyChosen()?'所属：'+esc(n.n):'まだ海軍をえらんでいません'}</small><b>物語を進める</b>海図から出撃して物語を進めます（${dn}/${all}章）。勝つと戦況が有利に、負けると不利になります。</button>`);
+  $('mNavy').onclick=()=>navyChosen()?showStory(()=>showMenu()):showNavy(()=>showMenu());
   menuFit();
   if(!navyChosen()&&!/notitle/.test(location.search))showNavy(()=>showMenu())};
+// 章から来た「乗る船」の画面：ボタンの名前を「出撃する」にし、どの章かを出す（画面は作りなおされるので、変わるたびに直す）
+function sailLabel(){const T=$('title'),f=()=>{if(!NVCH)return;const b=$('mnGo');if(b&&b.textContent!=='出撃する')b.textContent='出撃する';const mk=$('netMk');if(mk&&mk.textContent!=='部屋を作る')mk.textContent='部屋を作る';const h=T.querySelector('.sub2');
+    if(h&&!h.querySelector('.nvtag')){const c=chOf(NVCH.no,NVCH.ev);h.insertAdjacentHTML('afterbegin',`<div class="nvtag">物語　${c.ev?'続きの戦闘':'第'+partOf(c.no)+'部 '+((c.no-1)%PN()+1)}「${esc(c.t)}」に出撃します。乗る船をえらんでください。</div>`)}};
+  f();if(!T._nvObs){T._nvObs=new MutationObserver(f);T._nvObs.observe(T,{childList:true})}}
 // メニューのボタンの数を見て、幅をちぢめる（ほかのファイルがあとからボタンを足しても効くよう、少しあとにも見る）
 function menuFit(){const f=()=>{const mn=document.querySelector('#title .menu');if(mn)mn.classList.toggle('many',mn.children.length>4)};f();setTimeout(f,0)}
-// 目標をえらぶ画面：物語の章と敵の海軍をカードに出す（画面は作りなおされるので、変わるたびに足す）
-function msDeco(){const ms=$('mission');if(!ms)return;const k=navyKey();ms.querySelectorAll('.mc[data-m]').forEach(c=>{if(c.querySelector('.nvc'))return;const id=c.dataset.m,ch=navyChapter(k,id),fk=navyFoe(k,id);if(!fk)return;
-    const X=navyFoeFx(navyGet(fk)),h=`<div class="nvc" title="${esc(X.map(x=>x.n+' '+x.txt).join('・'))}${ch?'　'+esc(ch.txt):''}">${ch?'第'+ch.no+'章「'+esc(ch.t)+'」<br>':''}敵：${esc(navyGet(fk).n)}</div>`;
+// 目標をえらぶ画面（自由な出撃）：敵の海軍をカードに出す（画面は作りなおされるので、変わるたびに足す）
+function msDeco(){const ms=$('mission');if(!ms)return;const k=navyKey();ms.querySelectorAll('.mc[data-m]').forEach(c=>{if(c.querySelector('.nvc'))return;const fk=navyFoe(k,c.dataset.m);if(!fk)return;
+    const X=navyFoeFx(navyGet(fk)),h=`<div class="nvc" title="${esc(X.map(x=>x.n+' '+x.txt).join('・'))}">敵：${esc(navyGet(fk).n)}</div>`;
     const a=c.querySelector('.s');if(a)a.insertAdjacentHTML('afterend',h);else c.insertAdjacentHTML('beforeend',h)})}
 if($('mission'))new MutationObserver(msDeco).observe($('mission'),{childList:true});
 // 結果の画面：どの海軍の名声ポイントか
-const _so=showOver;showOver=function(){_so();const b=document.querySelector('#overIn .fame b');if(b&&!b.dataset.nv){b.dataset.nv='1';b.textContent=navyGet(S&&S.nv||navyKey()).short+'の'+b.textContent}};
+const _so=showOver;showOver=function(){_so();const b=document.querySelector('#overIn .fame b');if(b&&!b.dataset.nv){b.dataset.nv='1';b.textContent=navyGet(S&&S.nv||navyKey()).short+'の'+b.textContent}
+  // 物語の章：勝ち負けを記録して次の章へ進め、戦況と、そのあとの物語を出す（協力プレイでは部屋を作った人の画面が記録する。前の章をもう一度戦ったときは記録しない）
+  // 戦いのあとは海の上にいる（乗員と損傷はそのまま）。艦が沈んだときは、助かった乗員が寄港地で新しい艦を受け取る。続きの戦闘（追撃・待ちぶせ・敵中突破）は戦況を変えない
+  if(S&&S.chap&&S.over){const c=S.chap,k=S.nv,L=DATA.navy.story.ch[k]||[],slot=String(lastMission||'').split(':')[6]==='coop'?'coop':'solo',win=!!S.over.win,sunk=!!(S.over.sunk||S.over.blow||S.sink);
+    if(!S.over.chSaved){S.over.chSaved=1;S.over.chRec=false;if(!netGuest()&&k===navyKey()){const C=campGet(slot),E=c.ev;
+      if(E?C.ev===E:C.step===c.no){if(!E){C.res[c.no-1]=win?'W':'L';C.mk[c.no-1]=(S.over.g||gradeOf(S)).mark;C.step=c.no+1;C.last=win?'W':'L';C.sea=true}
+        if(sunk){C.crew=PT().sunk;C.dmg=0;arrive(C);S.over.chNote='艦は沈みました。助かった乗員は味方に救助され、寄港地で新しい艦を受け取ります。'}
+        else{battleWear(C,win);if(E){if(win||!c.next)arrive(C);else{C.ev=c.next;S.over.chNote='続いて「'+DATA.navy.story.ev[c.next].t+'」が起こります。'}}
+          if(!E&&C.step>L.length)arrive(C)}
+        campPut(slot,C);S.over.chRec=true;const td=campTide(C),en=!E&&C.step>L.length?campEnd(k,C):null,pe=!E&&(C.step-1)%PN()===0?campParts(C)[partOf(C.step-1)-1]:null;S.over.chInfo={td:tideN(td),fx:tideFx(td),ship:shipState(C),sea:C.sea,fix:C.sea&&C.hands>0&&!!C.wear,part:pe&&{no:partOf(C.step-1),n:pe.n,w:pe.w,free:campFree(C)},end:en&&{n:en.n,txt:en.txt}}}}}
+    const bx=document.querySelector('#overIn .fame')||document.querySelector('#overIn .res');
+    // 記録した中身は S.over.chInfo に入れる（協力プレイでは、部屋を作った人の画面の結果がそのまま全員にとどく）
+    if(bx&&(!document.getElementById('ovCh')||document.getElementById('ovCh')._i!==!!S.over.chInfo)){const I=S.over.chInfo,net=typeof NET!=='undefined'&&NET.on,old=document.getElementById('ovCh');if(old)old.remove();
+      bx.insertAdjacentHTML('afterend',`<div class="fame" id="ovCh" style="line-height:1.6"><b>物語　${c.ev?'続きの戦闘':'第'+partOf(c.no)+'部 '+((c.no-1)%PN()+1)}「${esc(c.t)}」${win?'　勝利':'　敗北'}</b><br>${esc(win?c.win:c.lose)}
+       ${I?(I.part?`<br><b>第${I.part.no}部の判定：${I.part.n}</b>（${I.part.w}勝${PN()-I.part.w}敗）　戦況：<b>${I.td}</b>（${I.fx}）・寄港地での無料の補充 ${I.part.free}%まで`:c.ev?'':`<br>第${partOf(c.no)}部　${(c.no-1)%PN()+1}つめの戦い（${PN()}つ終わると、勝った数で部の判定が出ます）`)+`<br>艦のようす：${I.ship}　${I.sea?'いまは海の上です。'+(I.fix?'艦内を確認して、修理と応急処置をえらびます。':'海図で、寄港するか、このまま進むかを決めます。'):'寄港地にいます。'}${S.over.chNote?'<br>'+esc(S.over.chNote):''}`:netGuest()?'<br>進み具合は、部屋を作った人の画面に保存されます。':'<br>前に戦った章なので、戦況も艦のようすも変わりません。'}
+       ${I&&I.end?`<br><b>結末「${I.end.n}」</b>　${esc(I.end.txt)}`:''} ${net?'':`<button class="b" id="ovStory">${I&&I.fix?'艦内を確認する（修理・応急処置）':'海図へもどる'}</button>`}</div>`);document.getElementById('ovCh')._i=!!I;
+      if($('ovStory'))$('ovStory').onclick=()=>{const o=$('over');if(o)o.style.display='none';if(typeof toDesign==='function')toDesign();showMenu();const I=S.over.chInfo;if(I&&I.fix)showRepair(slot,()=>showStory(()=>showMenu()));else showStory(()=>showMenu())}}}};
 // このファイルは game.js のあとに読むので、もう出ているメニューを作りなおす
 if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu();
 })();

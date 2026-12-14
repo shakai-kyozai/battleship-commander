@@ -10,7 +10,7 @@
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
 - `src/yard.js` … 造船所（艦を名声ポイントで手に入れる・強化してマスを広げる画面）。表は `rules_sim.js` の `DES.yard`、保存は `fameLoad()` の `f.ships`・`f.dsg`
 - `data/YARDPLAN.js` … 強化の段ごとに外すユニットを先に計算した表（`node tools/yard_plan.js` で作る）
-- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）
+- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
