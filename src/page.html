@@ -164,11 +164,14 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 #mission{position:fixed;inset:0;z-index:19;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.9),rgba(4,9,14,.97) 75%)}
 #mission h2{margin:0 0 4px;font-size:30px;letter-spacing:.16em;color:#f4e6c8;text-shadow:0 2px 0 #000}
 #mission .sub0{color:var(--sub);font-size:14px;margin-bottom:18px}
-#mission .ms{display:flex;gap:12px;margin-bottom:20px}
-#mission .mc{width:250px;min-height:250px;padding:14px 16px;border:1px solid var(--ln);border-radius:6px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));cursor:pointer;color:var(--sub);font-size:13px;line-height:1.6;transition:border-color .12s,transform .08s;position:relative}
+#mission .ms{display:grid;grid-template-columns:repeat(5,236px);gap:10px;margin-bottom:14px}
+#mission .dif{display:flex;gap:6px;margin-bottom:4px}#mission .dif button{font:inherit;font-size:15px;padding:6px 16px;border:1px solid var(--ln);border-radius:4px;background:rgba(10,22,34,.9);color:var(--sub);cursor:pointer}
+#mission .dif button.on{color:#06101a;background:var(--dc);border-color:var(--dc);font-weight:bold}#mission .dtx{color:#8fa8bf;font-size:12px;margin-bottom:10px}
+#mission .mc .al{color:#9fd0ff;font-size:12px}#mission .mc .al.solo{color:#8a97a3}#mission .mc .tx{font-size:12px;line-height:1.5}
+#mission .mc{width:236px;min-height:0;padding:9px 12px;border:1px solid var(--ln);border-radius:6px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));cursor:pointer;color:var(--sub);font-size:13px;line-height:1.6;transition:border-color .12s,transform .08s;position:relative}
 #mission .mc:hover{border-color:#5c86ad;transform:translateY(-2px)}
 #mission .mc.on{border-color:var(--acc);box-shadow:0 0 16px rgba(224,169,59,.4)}
-#mission .mc b{display:block;font-size:24px;letter-spacing:.2em;color:var(--tx)}
+#mission .mc b{display:block;font-size:20px;letter-spacing:.2em;color:var(--tx)}
 #mission .mc .s{color:#ffd27a;font-size:13px;margin-bottom:8px}
 #mission .mc .lv{color:var(--acc);letter-spacing:.1em;font-size:13px}
 #mission .mc .best{position:absolute;right:12px;top:10px;font-size:12px;color:#8fa8bf;text-align:center}

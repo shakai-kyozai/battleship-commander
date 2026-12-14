@@ -931,7 +931,7 @@ let BLOWC=null;
 function blowSplit(o,box){const B=S.blow;if(!B)return;const k=o.cs,f=Math.min(1,(S.t-B.t0)/B.dur),e=f*f*(3-2*f),t=S.t;
   const m=g.getTransform(),X=box.x*m.a+m.e,Y=box.y*m.d+m.f,W=Math.ceil(box.w*m.a),H=Math.ceil(box.h*m.d);
   if(!BLOWC)BLOWC=document.createElement('canvas');if(BLOWC.width!==W||BLOWC.height!==H){BLOWC.width=W;BLOWC.height=H}const c=BLOWC.getContext('2d');c.clearRect(0,0,W,H);c.drawImage(g.canvas,X,Y,W,H,0,0,W,H);
-  g.clearRect(box.x,box.y,box.w,box.h);if(!seaGL())sideSea(o,box);
+  g.clearRect(box.x,box.y,box.w,box.h);if(!seaGL()){g.fillStyle='#7fb2d6';g.fillRect(box.x,box.y,box.w,box.h);sideSea(o,box)}sideColumns(o);
   const bx=o.x+B.x*k,y0=seaY(o),hullH=S.SH.D.hull.length,ang=e*.8+Math.min(.12,f*2)*.3,drop=e*(hullH+3)*k,sep=Math.min(1,f*4)*k*.5+e*k*.8;
   const jag=yy=>Math.sin(yy*.21)*k*.12+Math.sin(yy*.53)*k*.06;
   for(const sd of [-1,1]){g.save();g.translate(bx+sd*sep,y0+drop);g.rotate(sd<0?ang:-ang);g.translate(-bx,-y0);
@@ -1323,7 +1323,8 @@ async function pxbInit(){const P=window.PX_LIB;if(!P)return;try{
   const side=new P.Container(),sky=new P.Sprite(skyT),sun=new P.Sprite(flare),clouds=new P.Container(),far=new P.Graphics(),sea=new P.Container(),seaBody=new P.Sprite(seaT),
     rip=new P.TilingSprite({texture:ripple,width:CW,height:CH}),glint=new P.Container(),seaMask=new P.Graphics(),waves=new P.Graphics(),disp=new P.Sprite(mottle),bloomL=new P.Container();
   sun.anchor.set(.5);sun.blendMode='add';sun.tint=0xfff1c8;
-  for(let i=0;i<7;i++){const s=new P.Sprite(cloud);s.anchor.set(.5);s.alpha=.55+.35*rnd(i,40);clouds.addChild(s)}
+  // 雲（トレイルドライバーと同じ形：ノイズで作った横につながる雲の帯を2枚。上＝高い所のうすい雲、下＝低いもくもくした雲）
+  for(const L of SKYCL.layers){const c=skyCloudLayer(L),t2=P.Texture.from(c),s=new P.TilingSprite({texture:t2,width:CW,height:L.h});s.alpha=L.a;s._L=L;clouds.addChild(s)}
   rip.alpha=.22;rip.blendMode='add';sea.addChild(seaBody,rip,glint);sea.mask=seaMask;
   for(let i=0;i<40;i++){const s=new P.Sprite(flare);s.anchor.set(.5);s.blendMode='add';s.tint=0xfff6d8;glint.addChild(s)}
   disp.texture.source.addressMode='repeat';const dF=new P.DisplacementFilter({sprite:disp,scale:6});sea.filters=[dF];
@@ -1347,7 +1348,7 @@ function pxbSide(o,box){const B=PXB,k=o.cs,t=S.t,y0=seaY(o),hz=Math.max(box.y+bo
   B.side.visible=true;B.mapC.visible=false;
   B.sky.position.set(box.x,box.y);B.sky.width=box.w;B.sky.height=hz-box.y+2;
   const EV=envSky(B,box,hz,k),sx=EV.sx,SK=seaK();B.sun.width=B.sun.height=Math.max(60,k*2.2);
-  B.clouds.children.forEach((s,i)=>{const w=box.w*(.25+.2*pxh(i,41)),x=box.x+((pxh(i,42)*box.w*1.4+t*(1.5+2*pxh(i,43))+ph*k*.25)%(box.w*1.4))-box.w*.2;s.position.set(x,box.y+(hz-box.y)*(.15+.55*pxh(i,44)));s.width=w;s.height=w*.42*(.7+.5*pxh(i,45))});
+  B.clouds.children.forEach(s=>{const L=s._L;if(!L)return;const sh=hz-box.y,hh=sh*L.hf,sc=hh/L.h;s.position.set(box.x,box.y+sh*L.y0);s.width=box.w;s.height=hh;s.tileScale.set(sc*L.sx,sc);s.tilePosition.set(-(t*L.wind*SKYCL.wind+ph*k*L.par)/1,0)});
   // 遠くの海（もや）と、近くの波の面
   B.far.clear().rect(box.x,hz,box.w,y0-hz+k).fill({color:EV.fog,alpha:B.srfF?1:.9});if(!B.srfF)B.far.rect(box.x,hz,box.w,2).fill({color:0xe8f0f4,alpha:.6});
   const U={uT:t,uY0:y0,uHz:hz,uK:k,uSunX:box.x+box.w*.78,uSpd:ph};if(B.srfF)seaUni(B.srfF,Object.assign({uOrig:[box.x,hz]},U));if(B.seaF)seaUni(B.seaF,Object.assign({uOrig:[box.x,y0-k*.2]},U));
@@ -1390,6 +1391,24 @@ function skyAt(h){const K=SKYK;if(h<=K[0][0])return K[0][1].map(hexRGB);if(h>=K[
   for(let i=1;i<K.length;i++)if(h<=K[i][0]){const f=(h-K[i-1][0])/(K[i][0]-K[i-1][0]);return K[i][1].map((c,j)=>mixC(hexRGB(K[i-1][1][j]),hexRGB(c),f))}}
 const sunEl=h=>Math.sin((h-6)/12*Math.PI);// 1＝真昼、0＝日の出・日の入り
 const ENV={cv:null,tex:null,lh:-1};
+// ===== 空の雲：トレイルドライバーと同じ描き方（先生 2026-12-14）=====
+// layers：w,h＝帯の絵の大きさ、cover＝雲の量、freq＝細かさ、soft＝ふちのやわらかさ、y0・hf＝空の中の位置と高さ（水平線までの割合）、wind・par＝流れる速さ・船の動きとのずれ
+const SKYCL={wind:1,cloud:[255,255,252],shade:[176,186,200],
+  layers:[{w:512,h:96,cover:.42,freq:2.2,soft:.35,seed:3.1,y0:.02,hf:.42,a:.8,sx:1.6,wind:3,par:.08},
+          {w:512,h:128,cover:.56,freq:1.4,soft:.18,seed:9.7,y0:.36,hf:.62,a:.95,sx:1.3,wind:6,par:.18}]};
+// 3次元のパーリンノイズ（なめらかなノイズ。トレイルドライバーの simplex の代わり）
+function skyN3(){const P=new Uint8Array(512);let sd=20261214;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const q=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[q[i],q[j]]=[q[j],q[i]]}for(let i=0;i<512;i++)P[i]=q[i&255];
+  const fd=t=>t*t*t*(t*(t*6-15)+10),lp=(t,a,b)=>a+t*(b-a),gr=(h,x,y,z)=>{h&=15;const u=h<8?x:y,v=h<4?y:h===12||h===14?x:z;return((h&1)?-u:u)+((h&2)?-v:v)};
+  return (x,y,z)=>{const X=Math.floor(x)&255,Y=Math.floor(y)&255,Z=Math.floor(z)&255;x-=Math.floor(x);y-=Math.floor(y);z-=Math.floor(z);const u=fd(x),v=fd(y),w=fd(z);
+    const A=P[X]+Y,AA=P[A]+Z,AB=P[A+1]+Z,B=P[X+1]+Y,BA=P[B]+Z,BB=P[B+1]+Z;
+    return lp(w,lp(v,lp(u,gr(P[AA],x,y,z),gr(P[BA],x-1,y,z)),lp(u,gr(P[AB],x,y-1,z),gr(P[BB],x-1,y-1,z))),lp(v,lp(u,gr(P[AA+1],x,y,z-1),gr(P[BA+1],x-1,y,z-1)),lp(u,gr(P[AB+1],x,y-1,z-1),gr(P[BB+1],x-1,y-1,z-1))))*1.1}}
+// 円柱の上でノイズを取るので、左右のはしがつながる（横にくり返せる）
+function skyCloudLayer(L){const n3=skyN3(),w=L.w,h=L.h,col=SKYCL.cloud,sh=SKYCL.shade,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,Rr=L.freq*1.8;
+  for(let j=0;j<h;j++){const v=j/h,fall=Math.sin(Math.PI*Math.min(1,v*1.15))**.8;for(let i=0;i<w;i++){const t=i/w*Math.PI*2,cx=Math.cos(t)*Rr+50,cy=Math.sin(t)*Rr+50,cz=v*L.freq*2.2+L.seed;
+      let f=0,a=1,q=1,sum=0;for(let o=0;o<5;o++){f+=n3(cx*q,cy*q,cz*q)*a;sum+=a;a*=.5;q*=2}f=f/sum*.5+.5;
+      const th=1-L.cover,dens=Math.max(0,Math.min(1,(f-th)/L.soft))*fall,k=(j*w+i)*4,lt=Math.max(0,Math.min(1,1-v*1.3+(f-th)*.8));
+      d[k]=sh[0]+(col[0]-sh[0])*lt;d[k+1]=sh[1]+(col[1]-sh[1])*lt;d[k+2]=sh[2]+(col[2]-sh[2])*lt;d[k+3]=dens*255}}
+  x.putImageData(im,0,0);return c}
 function envSky(B,box,hz,k){const h=envHour(),C=skyAt(h),e=sunEl(h);
   if(!ENV.cv){ENV.cv=document.createElement('canvas');ENV.cv.width=4;ENV.cv.height=256;ENV.tex=PX_LIB.Texture.from(ENV.cv)}
   if(Math.abs(h-ENV.lh)>.02){ENV.lh=h;const x=ENV.cv.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,rgbS(C[0]));gr.addColorStop(.6,rgbS(C[1]));gr.addColorStop(1,rgbS(C[2]));x.fillStyle=gr;x.fillRect(0,0,4,256);ENV.tex.source.update();B.sky.texture=ENV.tex}
@@ -1545,12 +1564,12 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   // 船の形
   const hull=(p,hdg,L,B,col)=>{g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));g.fillStyle=col;g.beginPath();g.moveTo(0,-L/2);g.quadraticCurveTo(B/2,-L/4,B/2,L/3);g.lineTo(B/3,L/2);g.lineTo(-B/3,L/2);g.lineTo(-B/2,L/3);g.quadraticCurveTo(-B/2,-L/4,0,-L/2);g.fill();g.restore()};
   for(const e of S.enemies){const p=W2S(e.x,e.y);const des=S.des&&S.des.id===e.id;
-    if(e.kind==='ship'){const cr=e.cls==='cr';mapBow(p,e.hdg,cr?30:22,DATA.enemy.ships[e.cls].spd);if(!H3)hull(p,e.hdg,cr?30:22,cr?9:6,cr?'#c0533a':'#e07a4f');g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText(DATA.enemy.ships[e.cls].n+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
+    if(e.kind==='ship'){const cr=e.cls==='cr',bb=e.cls==='bb',L=bb?36:cr?30:22;mapBow(p,e.hdg,L,DATA.enemy.ships[e.cls].spd);if(!H3)hull(p,e.hdg,L,bb?11:cr?9:6,bb?'#9c3a2a':cr?'#c0533a':'#e07a4f');g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText(DATA.enemy.ships[e.cls].n+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
     else{g.save();g.translate(p.x,p.y);g.rotate(rad(e.hdg));g.fillStyle='#ffee58';g.fillRect(-7,-1.5,14,3);g.fillRect(-1.5,-6,3,10);g.fillRect(-3.5,3,7,2);g.restore()}
     if(des){g.strokeStyle='#f2c14e';g.lineWidth=2;g.strokeRect(p.x-18,p.y-18,36,36)}}
   // 煙幕（灰色の雲）
   if(S.smk&&S.smk.length){const Z=DATA.screen;for(const p of S.smk){const a=S.t-p.t,r=Z.r*Math.min(1,.5+a/8)*sc,al=.42*(a>Z.life-15?(Z.life-a)/15:1)*Math.min(1,a/2+.3),q=W2S(p.x,p.y);const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(210,214,216,'+al+')');gr.addColorStop(1,'rgba(200,204,206,0)');g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill()}}
-  mapWrecks(W2S,hull,sc);
+  mapWrecks(W2S,hull,sc,H3);mapAllies(W2S,hull,sc,H3);
   mapMission(W2S,hull,sc);
   const me=W2S(sh.x,sh.y),mL=18+S.SH.hullLen*1.3;mapBow(me,sh.hdg,mL,sh.spd);if(!H3){hull(me,sh.hdg,mL,mL*.29,'#d9dee3');
   g.save();g.translate(me.x,me.y);g.rotate(rad(sh.hdg));const hl=S.SH.hullLen||13;for(const k of S.SH.turrets){const y=-S.SH.off(k)*mL*.88/hl;g.fillStyle='#55626e';g.beginPath();g.arc(0,y,3.5,0,7);g.fill();g.strokeStyle='#55626e';g.lineWidth=2;const a=rad(S.tur[k].brg);g.beginPath();g.moveTo(0,y);g.lineTo(Math.sin(a)*9,y-Math.cos(a)*9);g.stroke()}g.restore()}
@@ -1604,12 +1623,21 @@ function wreckClip(o){if(o.userData.wclip)return;const T=window.T3;if(!S3D.wPlan
   o.traverse(m=>{if(m.isMesh&&m.material){m.material=Array.isArray(m.material)?m.material.map(x=>{const c=x.clone();c.clippingPlanes=[S3D.wPlane];return c}):(()=>{const c=m.material.clone();c.clippingPlanes=[S3D.wPlane];return c})()}});o.userData.wclip=1}
 function wreckPose(o,w,Lm){const f=wreckF(w);o.position.y=-f*Lm*.32;o.rotation.z=w.side*f*(w.boom?.9:.55);o.rotation.x=w.bow*f*(w.boom?.35:.18)}
 // 海図：灰色の船体が傾き、油が広がり、煙が上がる。轟沈ははじめに火の玉
-function mapWrecks(W2S,hull,sc){if(!S.wrecks)return;for(const w of S.wrecks){const p=W2S(w.x,w.y),f=wreckF(w),a=S.t-w.t,L=w.cls==='cr'?30:w.cls==='bb'?36:22,B=w.cls==='dd'?6:9;
+// 海図：味方の艦（青）。名前と強さのゲージ。撃った光
+function mapAllies(W2S,hull,sc,H3){if(!S.allies)return;for(const a of S.allies){if(a.dead)continue;const p=W2S(a.x,a.y),L=a.cls==='cr'?30:a.cls==='bb'?36:22,B=a.cls==='dd'?6:9;
+  mapBow(p,a.hdg,L,a.spd);if(!H3)hull(p,a.hdg,L,B,'#5aa0e6');
+  if(a.flash&&S.t-a.flash<.3){g.fillStyle='rgba(255,220,150,'+(1-(S.t-a.flash)/.3)+')';g.beginPath();g.arc(p.x,p.y,8,0,7);g.fill()}
+  const f=Math.max(0,a.hp/a.hp0);g.fillStyle='rgba(5,12,20,.7)';g.fillRect(p.x-20,p.y-30,40,5);g.fillStyle=f>.5?'#7fe09a':f>.25?'#f2c14e':'#ff6a5a';g.fillRect(p.x-20,p.y-30,40*f,5);
+  g.fillStyle='#bfe0ff';g.font='12px '+FONT;g.textAlign='center';g.fillText('味方 '+a.n+(a.stuck?'（停止）':''),p.x,p.y-34);g.textAlign='left'}
+  // 味方の砲弾（黄色い点）
+  if(S.alOut)for(const s of S.alOut){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ffe9a8';g.fillRect(q.x-1.5,q.y-1.5,3,3)}
+  if(S.alIn)for(const s of S.alIn){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ff8a7a';g.fillRect(q.x-1.5,q.y-1.5,3,3)}}
+function mapWrecks(W2S,hull,sc,H3){if(!S.wrecks)return;for(const w of S.wrecks){const p=W2S(w.x,w.y),f=wreckF(w),a=S.t-w.t,L=w.cls==='cr'?30:w.cls==='bb'?36:22,B=w.cls==='dd'?6:9;
   g.fillStyle='rgba(20,24,22,'+(.25*Math.min(1,a/6)).toFixed(2)+')';g.beginPath();g.ellipse(p.x,p.y,L*.6+a*.8,L*.35+a*.5,rad(w.hdg),0,7);g.fill();
   if(f<1&&!H3){g.globalAlpha=Math.max(0,1-f);hull(p,w.hdg,L*(1-f*.3),B*(1-f*.6),'#5d6166');g.globalAlpha=1}
   if(w.boom&&a<2.5){const r=(8+a*26),al=Math.max(0,1-a/2.5);const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);gr.addColorStop(0,'rgba(255,240,180,'+al+')');gr.addColorStop(.5,'rgba(255,140,40,'+al*.8+')');gr.addColorStop(1,'rgba(120,40,10,0)');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
   if(f<1){for(let i=0;i<4;i++){const u=((S.t*.25+i/4+w.id*.13)%1);g.fillStyle='rgba(40,40,40,'+(.35*(1-u)*(1-f*.6)).toFixed(2)+')';g.beginPath();g.arc(p.x+u*18,p.y-u*26,4+u*9,0,7);g.fill()}
-    g.fillStyle='#ffd0c0';g.font='11px '+FONT;g.textAlign='center';g.fillText((w.boom?'轟沈':'撃沈')+'（'+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n+'）',p.x,p.y-20);g.textAlign='left'}}}
+    g.fillStyle='#ffd0c0';g.font='11px '+FONT;g.textAlign='center';g.fillStyle=w.ally?'#bfe0ff':'#ffd0c0';g.fillText(w.ally?'味方の'+(DATA.ally.n[w.cls]||'艦')+' 沈没':(w.boom?'轟沈':'撃沈')+'（'+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n+'）',p.x,p.y-20);g.textAlign='left'}}}
 // 照準器（2D）：残がいを海面の線で切り、傾けながら沈める
 function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=scopeProj(V,w.x,w.y);if(Math.abs(P.d)>V.half+4)continue;const f=wreckF(w),a=S.t-w.t,Lpx=(SCOPE.len[w.cls]||150)/P.D*180/Math.PI*V.px;
   if(f<1){g.save();g.beginPath();g.rect(V.x,V.y,V.w,Math.max(0,P.y+1-V.y));g.clip();g.translate(P.x,P.y+f*Lpx*.3);g.rotate(w.bow*f*(w.boom?.45:.22));g.translate(-P.x,-P.y);
@@ -2111,7 +2139,8 @@ function seaHid(D,o,box,RT){if(!S||S.blow||S.sink||(S.holes&&S.holes.length))ret
     if(!inHull(D,Math.floor((x-o.x)/k),Math.floor((y-o.y)/k)))return false}return true}
 let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLayout(D,box),k=o.cs;hovBox(box,o);g.save();g.beginPath();g.rect(box.x,box.y,box.w,box.h);g.clip();
   const VT=(box===MECH_BOX||box===ENG_BOX||box===IN_BOX)?vtRot(o):null;
-  if(VT){g.save();vtApply(VT);const m=Math.max(box.w,box.h)*.7;sideSea(o,{x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m});sideColumns(o);drawShellsIn(o,true,box);g.restore()}
+  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&S&&S.blow){/* 誘爆で折れるとき：背景の海は blowSplit で回さずにかく（回すと空が割れて見える） */g.clearRect(box.x,box.y,box.w,box.h);if(seaGL()){PXB.o=o;PXB.box=box}}
+  else if(VT){g.save();vtApply(VT);const m=Math.max(box.w,box.h)*.7;sideSea(o,{x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m});sideColumns(o);drawShellsIn(o,true,box);g.restore()}
   else if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(seaGL()){g.clearRect(box.x,box.y,box.w,box.h);PXB.o=o;PXB.box=box}else sideSea(o,box);sideColumns(o);drawShellsIn(o,true,box)}
   // 前後の傾き：船の絵全体を、真ん中の喫水線を軸に回す（海は水平のまま）
   const side=box===MECH_BOX||box===ENG_BOX||box===IN_BOX,RT=side?shipRot(o):null;if(side&&typeof VXS!=='undefined'){VXS.o=o;VXS.box=box}g.save();if(side){const [sx2,sy2]=blowShake(o.cs);g.translate(sx2,sy2)}if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(RT.a);g.translate(-RT.px,-RT.py)}
@@ -2119,13 +2148,13 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   const INF=i=>{const id='u'+i,R=S.rooms[id],u=D.units[i];let brg,tb;if(S.tur[id])brg=S.tur[id].brg;else if(u.t==='aa')brg=S.aab&&S.aab[id]!==undefined?S.aab[id]:undefined;if(S.tp[id]&&S.tp[id].tb!==undefined)tb=S.tp[id].tb;return{brg,tb,st:R?hpSt(R.hp):'ok',gone:!!(S.tur[id]&&S.tur[id].gone)}};
   // 3Dモード：船体と甲板の上の部品を3Dでかく（かいた物は下の絵ではかかない）
   // 煙突の煙は船体・煙突より先に（うしろに）かく
-  if(side&&typeof drawStars==='function'){const y0=seaY(o);drawStars(box,Math.max(box.y+box.h*.18,y0-k*1.1))}
-  if(side)drawFunnelSmoke(o);
+  if(side&&!S.blow&&typeof drawStars==='function'){const y0=seaY(o);drawStars(box,Math.max(box.y+box.h*.18,y0-k*1.1))}
+  if(side&&!S.blow)drawFunnelSmoke(o);
   const D3=side&&typeof sd3Draw==='function'?sd3Draw(D,o,box,INF):null;
   const E=drawHullEnds(D,o,false,D3);
   drawTopParts(D,o,INF,D3);drawVentTops(D,o,i=>INF(i).st);drawFlyTur(o,D);
   // 沈むとき：船の外の海を、部屋より先にかく（艦内にはぬらない）。海は水平のままなので、船の傾きをもどしてからかく
-  if(side&&S.sink){g.save();if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(-RT.a);g.translate(-RT.px,-RT.py)}if(VT)vtApply(VT);drawSinkSea(o,{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4});g.restore()}
+  if(side&&S.sink&&!S.blow){g.save();if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(-RT.a);g.translate(-RT.px,-RT.py)}if(VT)vtApply(VT);drawSinkSea(o,{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4});g.restore()}
   // 空所（ユニットを置いていない船体のマス）：暗い鋼の区画に、骨組みの線
   if(side){const SH=S.SH;if(!SH.voids){const oc=occMap(D);SH.voids=[];for(let r=0;r<D.hull.length;r++)for(let c=0;c<D.hull[r].length;c++)if(inHull(D,c,r)&&oc[c+','+r]===undefined)SH.voids.push([c,r])}
     for(const [c,r] of SH.voids){const q=roomRect({c,d:r,w:1,h:1},o);if(offV(q.x,q.y,q.w,q.h))continue;const gr=g.createLinearGradient(0,q.y,0,q.y+q.h);gr.addColorStop(0,'#1c242c');gr.addColorStop(1,'#0e1318');g.fillStyle=gr;g.fillRect(q.x,q.y,q.w,q.h);
@@ -2797,7 +2826,7 @@ function battleKey(e){if(e.key==='Escape')RM.open=false;const kk=keyOf(e),i=kk&&
   if(role==='helm'){if(K==='ArrowLeft')act.rudder(S,S.ship.rudder-.25);else if(K==='ArrowRight')act.rudder(S,S.ship.rudder+.25);
     else if(K==='ArrowUp')act.order(S,Math.min(4,S.ship.order+1));else if(K==='ArrowDown')act.order(S,Math.max(0,S.ship.order-1));else used=false}
   else if(role==='gun'){if(K==='ArrowLeft')act.nudge(S,-f);else if(K==='ArrowRight')act.nudge(S,f);else if(wk==='t')act.lock(S);
-    else if(K==='ArrowUp')act.nudgeRange(S,100*f);else if(K==='ArrowDown')act.nudgeRange(S,-100*f);else if(K===' ')act.fire(S);else used=false}
+    else if(K==='ArrowUp')act.nudgeRange(S,100*f);else if(K==='ArrowDown')act.nudgeRange(S,-100*f);else if(K===' ')act.fire(S);else if(wk==='f')act.salvo(S);else if(wk==='g')act.salvoAuto(S);else used=false}
   else used=false;if(used)e.preventDefault()}
 const btn=(label,a,cls='')=>`<button class="b ${cls}" data-act="${a}">${label}</button>`;
 function buildPanel(){const p=$('panel');if(!S)return;let h='';const G=(t,x)=>`<div class="grp"><h3>${t}</h3>${x}</div>`,SH=S.SH;
@@ -2820,7 +2849,7 @@ function buildPanel(){const p=$('panel');if(!S)return;let h='';const G=(t,x)=>`<
     +G('向き <span class="val" id="v_brg"></span>（← →、Shiftで5度）',`<div class="row">${btn('◀◀5','aim:-5')}${btn('◀1','aim:-1')}${btn('1▶','aim:1')}${btn('5▶▶','aim:5')}</div>`)
     +G('照準器のズーム（Z キー・ホイール）',`<div class="row">${SCZS.map(z=>btn('×'+z,'scz:'+z)).join('')}</div>`)
     +G('距離 <span class="val" id="v_rng"></span>（↑ ↓）',`<div class="row">${btn('−500','rng:-500')}${btn('−100','rng:-100')}${btn('＋100','rng:100')}${btn('＋500','rng:500')}</div>`)
-    +G('射撃',`<div class="row">${btn('撃て（スペース）','fire','big')}</div><div class="note" id="r_load"></div>`)
+    +G('射撃',`<div class="row">${btn('撃て（スペース）','fire','big')}${btn('斉射（F）','salvo')}${btn('連続斉射（G）','salvoOn')}</div><div class="note" id="r_load"></div>`)
     +G('整備にたのむ（えらんだ砲塔）',`<div class="row">${btn('徹甲弾に','req:AP')}${btn('榴弾に','req:HE')}${btn('弾を運んで','sayammo')}</div><div class="row">応急班へ ${btn('砲員5人','lend:sel')}${btn('対空5人','lend:aa')}${btn('もどす','recall:gun')}</div><div id="v_crew_gun" class="note"></div>`)
     +(SH.torps.length?G('魚雷（左右'+DATA.torp.arc[0]+'〜'+DATA.torp.arc[1]+'度）',`<div class="row">${btn('照準の向きへ発射','torp:aim')}${btn('方位盤の向きへ発射','torp:lead')}</div><div class="note" id="r_torp"></div>`):'')
     +G('対空砲火を集中する向き <span style="font-weight:normal;color:#b8c7d6;font-size:12px">'+aaNote()+'</span>',`<div class="row">${SECT.map(x=>btn(x.n,'aa:'+x.v)).join('')}</div>`);
@@ -2843,7 +2872,7 @@ function panelAct(a){if(a&&a.startsWith('zoom:')){HV.range=+a.slice(5);return}if
   if(S.pc&&!atStation(S,role)&&q[0]!=='say'){pcWarn();return}
   if(q[0]==='abandon'){act.abandon(S);buildPanel()}if(q[0]==='rud')act.rudder(S,+q[1]);if(q[0]==='rudd')act.rudder(S,sh.rudder+ +q[1]);if(q[0]==='aa')act.aaSector(S,q[1]==='null'?null:+q[1]);if(q[0]==='ord')act.order(S,+q[1]);if(q[0]==='th')act.throttle(S,+q[1]);if(q[0]==='vent')act.vent(S);if(q[0]==='boost'&&!act.boost(S))say(S,'eng','いまは非常出力を使えません。');if(q[0]==='smoke'&&!act.smoke(S))say(S,'eng','いまは煙幕を張れません（準備中か、燃料が足りません）。');
   if(q[0]==='tank')act.tank(S,+q[1]);if(q[0]==='sel')act.selTurret(S,q[1]);if(q[0]==='aim')act.nudge(S,+q[1]);if(q[0]==='lock')act.lock(S);
-  if(q[0]==='rng')act.nudgeRange(S,+q[1]);if(q[0]==='fire')act.fire(S);if(q[0]==='req'&&S.sel)act.reqAmmo(S,S.sel,q[1]);
+  if(q[0]==='rng')act.nudgeRange(S,+q[1]);if(q[0]==='fire')act.fire(S);if(q[0]==='salvo')act.salvo(S);if(q[0]==='salvoOn')act.salvoAuto(S);if(q[0]==='req'&&S.sel)act.reqAmmo(S,S.sel,q[1]);
   if(q[0]==='say')act.voice(S,q[1],q[2]);
   if(q[0]==='torp'){if(q[1]==='aim'){if(S.sel)act.torpFire(S,S.tur[S.sel].want);else say(S,'gun','照準器（主砲塔）がありません。方位盤を使ってください。')}
     else{const e=S.des&&S.enemies.find(e=>e.id===S.des.id&&e.kind==='ship');const b=e?torpLead(S,e):null;if(b===null)say(S,'gun',e?'目標が遠すぎて魚雷が届きません。':'操艦からの敵艦の指示がありません。');else act.torpFire(S,b)}}
@@ -3120,7 +3149,7 @@ function drawLog(){const h=S.log.slice(-8).map(l=>{const hot=/被弾|誘爆|命�
 // 結果の画面
 function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,tm=Math.floor(S.t/60)+'分'+Math.floor(S.t%60)+'秒';
   const tile=(v,n)=>`<div class="tile"><b>${v}</b><small>${n}</small></div>`;
-  const G=o.g||(o.g=gradeOf(S)),MS=S.ms||{n:'生還'};if(o.win)msSaveBest(MS.id,G.mark);
+  const G=o.g||(o.g=gradeOf(S)),MS=S.ms||{n:'生還'};if(o.win)msSaveBest(MS.id+':'+((S.dk&&S.dk.k)||'normal'),G.mark);
   const lost=!!(o.sunk||o.blow),head=o.win?'目標達成':lost?'船を失いました':'目標失敗';
   const grade=`<div class="grade"><div class="mk ${G.mark}">${G.mark}</div><div class="parts"><div style="color:#ffd27a;font-weight:700">目標「${MS.n}」　評価 ${G.score}点</div>${G.parts.map(p=>`<div><span class="n">${p.n}</span><span class="b"><i style="width:${(p.v/p.m*100).toFixed(0)}%"></i></span><span class="v">${p.v}/${p.m}</span></div>`).join('')}</div></div>`;
   $('overIn').innerHTML=`<div class="res"><h2 style="color:${o.win?'#7fe09a':'#ff6b5b'}">${head}</h2><div class="why">${o.why}${o.sunk&&S.pc?'<br>あなたの士官は'+(o.pcSaved.includes(role)?'海を泳いで助かりました。':'助かりませんでした。'):''}</div>
@@ -3187,18 +3216,29 @@ function drawStats(){const x=10,y=10,w=400,h=200;hudCard(x,y,w,h,clsName(DSG.cls
   g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText('予備浮力 約'+B.resT+' t：浸水が約'+B.nrT+' t をこえると沈没が避けられません',x+14,y+h-12);
   if(performance.now()-msgT>4000)$('msg').textContent=''}
 // ===== 目標（出撃の前にえらぶ・戦闘中の表示・結果の評価） =====
-const MS_ORDER=['survive','escort','breakout','destroy'];
+const MS_ORDER=['survive','escort','breakout','destroy','intercept','airdef','rescue','rearguard','fleet'];
 function msBest(){try{return JSON.parse(localStorage.getItem('bsc_best')||'{}')}catch(e){return{}}}
 function msSaveBest(id,mk){try{const b=msBest(),rank=m=>'DCBAS'.indexOf(m);if(!b[id]||rank(mk)>rank(b[id])){b[id]=mk;localStorage.setItem('bsc_best',JSON.stringify(b))}}catch(e){}}
-function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=lastMission||'survive';const best=msBest();
-  const card=id=>{const M=DATA.missions[id];return`<div class="mc${id===sel?' on':''}" data-m="${id}">${best[id]?`<div class="best"><i>${best[id]}</i>最高</div>`:''}<b>${M.n}</b><div class="s">${M.sub}</div><div class="lv">むずかしさ ${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div><div>${M.txt}</div>${M.time?`<div style="margin-top:6px;color:#8fa8bf">制限時間 ${Math.floor(M.time/60)}分${M.time%60?M.time%60+'秒':''}</div>`:''}</div>`};
-  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0">${clsName((SAIL||DSG).cls)}${SAIL?'':'（設計した船）'}で出撃します。目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。</div>
+let DIFF=(()=>{try{return localStorage.getItem('bsc_diff')||'normal'}catch(e){return'normal'}})();
+function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=String(lastMission||'survive').split(':')[0];if(!DATA.missions[sel])sel='survive';const best=msBest();
+  const AN=DATA.ally.n,DD=()=>DATA.diff.find(d=>d.k===DIFF)||DATA.diff[1];
+  const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:'');return`<div class="mc${id===sel?' on':''}" data-m="${id}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${M.n}</b><div class="s">${M.sub}</div><div class="lv">むずかしさ ${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div>${M.allies&&M.allies.length?`<div class="al">味方：${M.allies.map(k=>AN[k]).join('・')}</div>`:'<div class="al solo">味方なし（単独）</div>'}<div class="tx">${M.txt}</div>${M.time?`<div style="margin-top:4px;color:#8fa8bf">制限時間 ${Math.floor(M.time*DD().time/60)}分${Math.round(M.time*DD().time)%60?Math.round(M.time*DD().time)%60+'秒':''}</div>`:''}</div>`};
+  const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}">${d.n}</button>`).join('')}</div><div class="dtx">${diffText(DD())}</div>`;
+  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0">${clsName((SAIL||DSG).cls)}${SAIL?'':'（設計した船）'}で出撃します。目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。</div>${dbar()}
     <div class="ms">${MS_ORDER.filter(id=>DATA.missions[id]).map(card).join('')}</div><div class="bt"><button class="back" id="msBack">${MENU_BACK?'もどる':'設計にもどる'}</button><button class="go" id="msGo">出撃する</button></div>`;
-    el.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{sel=c.dataset.m;draw()});$('msBack').onclick=()=>{el.style.display='none';if(scr==='battle')toDesign();if(MENU_BACK){MENU_BACK=false;showMenu('sail')}};$('msGo').onclick=()=>{el.style.display='none';cb(sel)}};
+    el.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{sel=c.dataset.m;draw()});
+    el.querySelectorAll('.dif button').forEach(c=>c.onclick=()=>{DIFF=c.dataset.d;try{localStorage.setItem('bsc_diff',DIFF)}catch(e){}draw()});
+    $('msBack').onclick=()=>{el.style.display='none';if(scr==='battle')toDesign();if(MENU_BACK){MENU_BACK=false;showMenu('sail')}};$('msGo').onclick=()=>{el.style.display='none';cb(sel+':'+DIFF)}};
   draw();el.style.display='flex'}
+// 難しさの説明（生徒向けの文）
+function diffText(d){const pc=v=>(v>=1?'+':'')+Math.round((v-1)*100)+'%';
+  return `敵の数 ${pc(d.en)}・敵艦の強さ ${pc(d.hp)}・敵の命中 ${pc(1/d.disp)}・味方の強さ ${pc(d.ally)}・制限時間 ${pc(d.time)}・もらえる名声 ×${d.fame}`}
 // 戦闘中：上のバーに目標の進み具合
 function goalText(){const M=S.ms;if(!M)return'';if(M.calm)return TUT?ROLE_N[TUT.role]+'の練習':'練習';
-  if(M.id==='destroy')return'撃沈 '+S.shipKills+'/'+M.need+'隻';
+  const al=(S.allies||[]).filter(a=>!a.dead).length,alT=(S.allies||[]).length,dk=S.dk&&S.dk.k!=='normal'?'［'+S.dk.n+'］':'';
+  if(M.id==='destroy')return dk+'撃沈 '+fleetKills(S)+'/'+M.need+'隻';
+  if(M.id==='fleet'||M.id==='intercept')return dk+'敵艦 のこり'+S.enemies.filter(e=>e.kind==='ship').length+'隻・撃沈'+fleetKills(S)+'隻';
+  if(M.id==='rearguard'||M.id==='airdef'||M.id==='rescue')return dk+'味方 '+al+'/'+alT+'隻・あと'+Math.max(0,Math.ceil(M.time-S.t))+'秒';
   if(M.id==='breakout')return'目的地まで '+(goalDist(S)/1000).toFixed(1)+'km';
   if(M.id==='escort'&&S.cv)return S.cv.hp>0?'輸送船 '+Math.round(S.cv.hp/S.cv.hp0*100)+'%・あと'+(Math.max(0,S.cv.dist-S.cv.run)/1000).toFixed(1)+'km':'輸送船 沈没';
   return'生きのびる'}
@@ -4085,7 +4125,7 @@ function cellWetMax(S,r){let m=0;if(typeof cellWet!=='function')return 0;for(con
 const CON={on:false,H:724,bot:176};
 (function(){const st=document.createElement('style');st.textContent=
  'body.con #main{height:724px}body.con #cv{height:724px}body.con #bbottom{position:absolute;right:0;bottom:0;width:300px;height:224px;border-top:none;box-shadow:none;z-index:5}body.con #panel{display:none}body.con #toasts{bottom:236px}body.con #rcol{border-left:2px solid #6b5a2e;border-top:2px solid #6b5a2e}';document.head.appendChild(st)})();
-function conWant(){return typeof scr!=='undefined'&&scr==='battle'&&!!S&&!S.over&&!S.sink&&!S.blow&&((role==='eng'&&!shipView.eng)||(role==='mech'&&planOn()))}
+function conWant(){return typeof scr!=='undefined'&&scr==='battle'&&!!S&&!S.over&&!S.sink&&!S.blow&&((role==='eng'&&!shipView.eng)||(role==='mech'&&planOn())||(role==='gun'&&!shipView.gun&&!!S.sel))}
 function conSync(){const on=conWant();if(on===CON.on)return;CON.on=on;CH=on?CON.H:500;cv.height=CH;document.body.classList.toggle('con',on);
   MECH_BOX.h=on?CH-38-CON.bot:CH-38;if(typeof RM!=='undefined')RM.open=false}
 // 操作盤のボタン：panelAct と同じ動き。on＝いま選ばれている、tut＝練習で光らせる
@@ -4135,6 +4175,54 @@ function mechConsole(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   x=X+840;kHead(x,y,'声・空気');kBtn(x,y+10,190,28,'応援をたのみます','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+44,190,28,'ポンプに動力を','say:mech:機関、ポンプに動力を回してください。',{fs:12});
   kBtn(x,y+78,190,28,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on});kText(x,y+124,'WASD で歩くと、まわりが見えます','#9fb2aa',11)}
 {const _de=drawEng;drawEng=function(){_de();if(CON.on&&role==='eng'){engConsole()}}}
+// ===== 戦闘の画面：射撃指揮所（先生 2026-12-14「機関長の画面みたいに雰囲気のある感じに」） =====
+// 上＝射撃指揮所の盤（照準器・伝声管・装填・距離計・砲塔の向き）、下＝砲術の操作盤。文は下の欄（HTML）と同じものを読む
+{const _dg=drawGun;drawGun=function(){if(CON.on&&role==='gun'&&S.sel)gunCon();else _dg()}}
+function domT(id){const e=document.getElementById(id);return e?e.textContent:''}
+// 真鍮の枠（照準器・窓のふち）
+function brFrame(x,y,w,h,t){const gr=g.createLinearGradient(x,y-t,x,y+h+t);gr.addColorStop(0,BRASS.hi);gr.addColorStop(.35,BRASS.md);gr.addColorStop(1,BRASS.dk);
+  g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x-t+4,y-t+5,w+2*t,h+2*t);g.fillStyle=gr;g.fillRect(x-t,y-t,w+2*t,h+2*t);g.strokeStyle='rgba(40,25,5,.85)';g.lineWidth=1.5;g.strokeRect(x-t+.5,y-t+.5,w+2*t-1,h+2*t-1);g.strokeRect(x-1.5,y-1.5,w+3,h+3);
+  const riv=(rx,ry)=>{g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(rx+1,ry+1,2.6,0,7);g.fill();g.fillStyle=BRASS.hi;g.beginPath();g.arc(rx,ry,2.4,0,7);g.fill();g.fillStyle=BRASS.dk;g.beginPath();g.arc(rx+.6,ry+.6,1.2,0,7);g.fill()};
+  for(const [rx,ry] of [[x-t/2,y-t/2],[x+w+t/2,y-t/2],[x-t/2,y+h+t/2],[x+w+t/2,y+h+t/2],[x+w/2,y-t/2],[x+w/2,y+h+t/2]])riv(rx,ry)}
+// 黒い窓に琥珀色の文字（伝声管・知らせ）
+function brWindow(x,y,w,h){g.fillStyle='#0b0f0d';g.fillRect(x,y,w,h);g.strokeStyle=BRASS.md;g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='rgba(255,200,90,.04)';g.fillRect(x+2,y+2,w-4,h*.4)}
+function gunCon(){const SH=S.SH,T=S.tur[S.sel];g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);CBTN.length=0;CBTN.role='gun';
+  const PH=CH-CON.bot-28;brPlate(8,4,CW-16,PH,'射撃指揮所');
+  // 照準器（真鍮の枠）
+  const RW=360,X=26,Y=40,W=CW-16-RW-X-10,H=Math.min(300,PH-226);brFrame(X,Y,W,H,9);drawScopeView(X,Y,W,H,T);
+  {const a=rad(S.ship.hdg+T.brg),sx=S.ship.x+Math.sin(a)*S.range,sy=S.ship.y+Math.cos(a)*S.range;if(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)){g.fillStyle='rgba(200,204,206,.7)';g.fillRect(X,Y,W,H);g.font='bold 18px '+FONT;g.textAlign='center';g.fillStyle='#2a2f33';g.fillText('煙幕で見えにくい（弾がばらつきます）',X+W/2,Y+H-24);g.textAlign='left'}}
+  // 伝声管：操艦からの目標の指示
+  let y=Y+H+18;brTag(X,y,'伝声管（艦橋より）',12);const des=domT('r_des');brWindow(X+150,y-2,W-150,26);g.font='bold 15px '+FONT;g.fillStyle=S.des?'#ffd27a':'#7f8f88';g.textAlign='left';g.fillText(des,X+162,y+16);
+  // 装填の図（左下）と計器（距離計・照準の向き・残弾）
+  const LW=Math.min(540,W-330);drawGunLoad(S,X,PH,LW);
+  const gx=X+LW+20,gy=PH-76,mx=Math.max(...SH.turrets.map(k=>S.tur[k].g.rng)),rmax=Math.ceil(Math.max(mx,S.range)/2000)*2000;
+  brGauge(gx+74,gy,72,{key:'rng'+rmax+'_'+mx,a0:-130,a1:130,min:0,max:rmax/1000,major:2,minor:.5,title:'距離',unit:'km',red:[[mx/1000,rmax/1000]]},S.range/1000,{read:String(S.range)});
+  const db=Math.round(dirRel(S));brGauge(gx+228,gy,72,{key:'brg',a0:-150,a1:150,min:-180,max:180,major:60,minor:15,title:'照準の向き',lab:v=>String(Math.abs(v))},db,{read:brgText(db)});
+  if(gx+320+90<X+W){const n=SH.turrets.filter(k=>canFire(S,k)).length;brTag(gx+320,gy-50,'全門',12);g.font='bold 30px '+FONT;g.fillStyle=n?'#9fe0b0':'#ffd27a';g.textAlign='left';g.fillText(n+'/'+SH.turrets.length,gx+320,gy+2);g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText(n?'撃てる砲':'撃てる砲なし',gx+320,gy+22);
+    if(S.salvo){g.font='bold 14px '+FONT;g.fillStyle=Math.floor(S.t*2)%2?'#ff8a7a':'#ffd27a';g.fillText('連続斉射中',gx+320,gy+44)}}
+  // 右：砲塔の向き・知らせ
+  const cx=CW-16-RW/2,cy=Y+118,R=104,ar=SH.byId[S.sel].arc||{fwd:true,aft:true};brDial(cx,cy,R+16);
+  g.fillStyle='rgba(194,58,42,.32)';const sec=(a0,a1)=>{g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,rad(a0-90),rad(a1-90));g.fill()};if(!ar.fwd)sec(-40,40);if(!ar.aft)sec(140,220);
+  g.fillStyle='#6f7d82';g.beginPath();g.moveTo(cx,cy-50);g.quadraticCurveTo(cx+11,cy-20,cx+11,cy+30);g.lineTo(cx+7,cy+46);g.lineTo(cx-7,cy+46);g.lineTo(cx-11,cy+30);g.quadraticCurveTo(cx-11,cy-20,cx,cy-50);g.fill();
+  const oy=-SH.off(S.sel)*80/SH.hullLen,ln=(b,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(cx,cy+oy);g.lineTo(cx+Math.sin(rad(b))*R,cy-Math.cos(rad(b))*R);g.stroke()};
+  g.setLineDash([6,4]);ln(dirRel(S),'#2f63c8',2);g.setLineDash([]);ln(T.want,'#b3261e',2);ln(T.brg,'#1d1a14',4);brHub(cx,cy+oy,7);brGlass(cx,cy,R);brTag(cx-60,Y-30,'砲塔の向き（'+turN(S,S.sel)+'）',12);
+  g.fillStyle='#a9bccd';g.font='12px '+FONT;g.textAlign='center';g.fillText('上が船の正面　黒＝砲　赤＝ねらい　青の点線＝照準器',cx,cy+R+30);g.textAlign='left';
+  const ry=cy+R+44;if(!drawReport(CW-16-RW,ry,RW-8,'gun'))roleFaults(CW-16-RW+4,ry+16,['主砲の旋回','主砲のねらい','主砲の弾','対空砲火','魚雷','電気']);
+  gunConsole()}
+// ---- 砲術の操作盤（下の段） ----
+function gunConsole(){const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'砲術の操作盤');const T=S.tur[S.sel],L=S.lock&&S.lock.k===S.sel?S.lock:null;
+  let x=X+18,y=y0+40;kHead(x,y,'射撃');kBtn(x,y+10,236,42,'撃て（スペース）','fire',{fs:17,red:true});
+  kBtn(x,y+60,112,30,'斉射（F）','salvo',{fs:13});kBtn(x+120,y+60,116,30,S.salvo?'連続斉射をやめる':'連続斉射（G）','salvoOn',{fs:12,on:S.salvo});
+  kText(x,y+110,domT('r_load').slice(0,24),'#c9d6d0',12);kText(x,y+128,'斉射＝射界にある主砲を全部撃つ','#8fa39a',11);
+  x=X+276;kHead(x,y,'距離');kText(x+44,y,domT('v_rng'),'#e8eef4',14,true);['−500','−100','＋100','＋500'].forEach((t,i)=>kBtn(x+i*50,y+8,46,28,t,'rng:'+[-500,-100,100,500][i],{fs:12}));
+  kHead(x,y+56,'向き');kText(x+44,y+56,domT('v_brg'),'#e8eef4',14,true);['◀◀5','◀1','1▶','5▶▶'].forEach((t,i)=>kBtn(x+i*50,y+64,46,28,t,'aim:'+[-5,-1,1,5][i],{fs:12}));
+  kHead(x,y+112,'ズーム（Z）');SCZS.forEach((z,i)=>kBtn(x+i*50,y+120,46,26,'×'+z,'scz:'+z,{fs:12,on:SCZ===z}));
+  x=X+492;kHead(x,y,'砲塔');const n=SH.turrets.length,bw=Math.min(70,Math.floor((240-(n-1)*6)/n));SH.turrets.forEach((k,i)=>kBtn(x+i*(bw+6),y+8,bw,28,SH.byId[k].n.replace('砲塔',''),'sel:'+k,{fs:13,on:S.sel===k}));
+  kBtn(x,y+42,240,28,L?'追尾をやめる（T）':'目標を追う（T）','lock',{fs:13,on:!!L});kText(x,y+86,domT('r_lock').slice(0,22),'#9fb2aa',11);
+  kHead(x,y+112,'弾');kText(x+28,y+112,domT('r_tur').replace(/^.*弾種：/,'弾種：').slice(0,20),'#c9d6d0',11);[['徹甲弾に','req:AP'],['榴弾に','req:HE'],['弾を運んで','sayammo']].forEach(([t,a],i)=>kBtn(x+i*81,y+120,76,26,t,a,{fs:12}));
+  x=X+756;const cw=Math.min(276,X+W-x-14);if(cw<200)return;kHead(x,y,'対空砲火の向き');SECT.forEach((s2,i)=>kBtn(x+i*Math.floor(cw/5),y+8,Math.floor(cw/5)-4,28,s2.n,'aa:'+s2.v,{fs:12,on:S.aaSector===s2.v}));
+  kHead(x,y+56,'応急班へ');[['砲員5人','lend:sel'],['対空5人','lend:aa'],['もどす','recall:gun']].forEach(([t,a],i)=>kBtn(x+i*Math.floor(cw/3),y+64,Math.floor(cw/3)-4,28,t,a,{fs:12}));
+  if(SH.torps.length){kHead(x,y+112,'魚雷');kText(x+40,y+112,domT('r_torp').slice(0,18),'#c9d6d0',11);kBtn(x,y+120,Math.floor(cw/2)-4,26,'照準の向きへ','torp:aim',{fs:12});kBtn(x+Math.floor(cw/2),y+120,Math.floor(cw/2)-4,26,'方位盤の向きへ','torp:lead',{fs:12})}}
 {const _dm=drawMech;drawMech=function(){_dm();if(CON.on&&role==='mech'){planChips();mechConsole()}}}
 {const _dp=drawPlan;drawPlan=function(box){const o=_dp(box);PLAN.o=o;return o}}
 // ===== 総員退艦：出口への道しるべ（先生「どこに向かえばいいか表示」） =====
@@ -4756,6 +4844,7 @@ function h3Draw(sc){if(!S3D.on||S3D.fail){HV.c=1;return false}if(!S3D.R)s3dInit(
     const Lm=SCOPE.len[cls]||150,f=Math.max(1,Lpx/(Lm*sc))*Lm/S3D.M[k].L;o.scale.setScalar(f);o.position.set(x-sh.x,0,-(y-sh.y));o.rotation.set(0,-rad(hdg),tilt||0);o.visible=true;live.add(id)};
   put('me',kindOf(S.SH.D.cls),sh.x,sh.y,sh.hdg,H3K.len[kindOf(S.SH.D.cls)]*1.25,(S.trim||0)*0);
   for(const en of S.enemies){if(en.dead||en.kind!=='ship')continue;const ty=DATA.enemy.ships[en.cls],hf=ty?en.hp/ty.hp:1;put('e'+en.id,en.cls,en.x,en.y,en.hdg,H3K.len[en.cls]||48,hf<.3?.08:0)}
+  if(S.allies)for(const a of S.allies)if(!a.dead)put('a'+a.id,a.cls,a.x,a.y,a.hdg,H3K.len[a.cls]||48,a.hp<a.hp0*.3?.06:0);
   if(S.wrecks)for(const w of S.wrecks){if(wreckF(w)>=1)continue;put('w'+w.id,w.cls,w.x,w.y,w.hdg,H3K.len[w.cls]||48,0);const ob=H.pool['w'+w.id];wreckClip(ob);ob.rotation.order='YXZ';const k3=S3D.M[w.cls]?w.cls:'cr';wreckPose(ob,w,S3D.M[k3].L*ob.scale.x)}
   for(const id in H.pool)if(!live.has(id)){H.sc.remove(H.pool[id]);delete H.pool[id]}
   R.render(H.sc,cam);g.drawImage(S3D.cvs,0,0,CW,CH);return true}

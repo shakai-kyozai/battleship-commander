@@ -211,10 +211,10 @@ function netMulti(){const t=$('title');let pick=SAIL_PICK||(DA.ready?'mine':'cr'
   draw();t.style.display='flex'}
 function netLobby(){const t=$('title');t.style.display='flex';$('over').style.display='none';NET.lobbyOn=true;netLobbyDraw()}
 function netLobbyDraw(){const t=$('title');if(!NET.on||NET.live||!t||t.style.display==='none')return;const m=NET.meta||{},R=netRolesOf(),mem=NET.mem||{};
-  const ms=DATA.missions&&DATA.missions[m.mid],me=(mem[NET.uid]||{}).r;const esc=s=>String(s||'').replace(/[<>"&]/g,'');
+  const _mp=String(m.mid||'').split(':'),ms=DATA.missions&&DATA.missions[_mp[0]],_dk=(DATA.diff||[]).find(d=>d.k===_mp[1]),me=(mem[NET.uid]||{}).r;const esc=s=>String(s||'').replace(/[<>"&]/g,'');
   t.innerHTML=NET_HEAD()+`<div class="sub2" style="max-width:900px">
    <div class="h3">部屋の番号</div><div style="font-size:44px;letter-spacing:10px;color:#f2c14e;font-weight:bold" id="netCode">${NET.code}</div>
-   <div style="color:#c9d6e2;font-size:14px;margin:4px 0 10px">船：${m.cls?clsName(m.cls):'—'}${m.mine?'（設計した船）':''}　目標：${ms?ms.n+'（'+ms.sub+'）':'—'}　${NET.host?'あなたが部屋を作りました。':''}</div>
+   <div style="color:#c9d6e2;font-size:14px;margin:4px 0 10px">船：${m.cls?clsName(m.cls):'—'}${m.mine?'（設計した船）':''}　目標：${ms?ms.n+(_dk?'［'+_dk.n+'］':'')+'（'+ms.sub+'）':'—'}　${NET.host?'あなたが部屋を作りました。':''}</div>
    <div class="h3">役をえらぶ（だれもいない役はコンピューターが動かします）</div>
    <div class="opt">${ROLES.map((r,i)=>{const u=R[r],who=u?esc((mem[u]||{}).n)+(u===NET.uid?'（あなた）':''):'自動';return `<button class="op${u===NET.uid?' on':''}" data-nr="${r}"${u&&u!==NET.uid?' disabled':''} style="min-width:170px"><span style="color:${ROLE_C[r]}">${i+1} ${ROLE_N[r]}</span><small>${who}</small></button>`}).join('')}</div>
    <div style="color:#c9d6e2;font-size:14px;margin-top:8px">部屋にいる人（${Object.keys(mem).length}/4）：${Object.entries(mem).map(([u,x])=>esc(x&&x.n)+(u===m.host?'（部屋）':'')).join('、')}</div>

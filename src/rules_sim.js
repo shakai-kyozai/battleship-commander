@@ -450,19 +450,19 @@ const DATA={
     dmgK:1.6,rep:{boiler:1.4,turbine:.9,pipe:2.4,panel:2.4},repDef:2,steam:.012,lag:4,pipePow:.85,
     k:{sb_table:[.6,.3],sb_cot:[.5,.25],sb_cab:[.6,.3],mor_str:[.7,.4],br_helm:[.6,.35],br_tele:[1,1],br_chart:[1,1],tur_hoist:[.5,0],tur_train:[.5,.15],tur_fcs:[.6,.35],aa_rack:[.7,.4],aa_lift:[.8,.5],mag_shell:[.6,.25],mag_powder:[.6,.4],mag_flood:[.6,.3],
        tank_valve:[.88,.7],vent_fan:[.4,0],vent_duct:[.6,.2],pump_main:[.5,0],pump_board:[.75,.5],dc_rack:[.7,.5],dc_hose:[.6,.4],hoist_cage:[.6,0],hoist_winch:[.5,.25],torp_spare:[.6,.3],torp_air:[.7,.3]}},
-  gun:{gyro:true,lockErr:300,lockArc:4,shell:900,reload:6,traverse:12,disp:35,hitR:140,dmg:{AP:{dd:25,cr:50},HE:{dd:50,cr:12}}},
+  gun:{gyro:true,lockErr:300,lockArc:4,shell:900,reload:6,traverse:12,disp:35,hitR:140,dmg:{AP:{dd:25,cr:50,bb:40},HE:{dd:50,cr:12,bb:6}}},
   // 魚雷：1基で4本（tubes）と次発4本（spare）。spd＝1秒に進むm、range＝走れる距離、fan＝4本の広がり（度）、arc＝撃てる向き（左右とも船の正面からの度）
   // reloadWork＝次発装填に要る「人×秒」（応急班が行う）、hitW＝船の幅（m）、dmg＝敵艦への傷
-  torp:{tubes:4,spare:4,spd:55,range:6500,fan:2,arc:[30,150],reloadWork:110,hitW:20,dmg:{dd:90,cr:90},
+  torp:{tubes:4,spare:4,spd:55,range:6500,fan:2,arc:[30,150],reloadWork:110,hitW:20,dmg:{dd:90,cr:90,bb:75},
     enemy:{first:30,every:85,range:5200,n:3,fan:4,err:3},  // 敵の駆逐艦の魚雷（first秒後から、every秒ごと、range以内で3本）
-    shipLen:{me:9,meLong:5.5,dd:95,cr:150}},   // 船の長さ（m）。自分の船は「船体の長さ（マス）×me」（本物の比率の船は meLong）
+    shipLen:{me:9,meLong:5.5,dd:95,cr:150,bb:190}},   // 船の長さ（m）。自分の船は「船体の長さ（マス）×me」（本物の比率の船は meLong）
   // 対空砲：kind ごとの射程（m）と、1基が1秒に1機を落とす確率（far＝近づく前、near＝500m以内）。
   // 1基がねらうのは1機だけ（width＝向きを決めたときにねらう範囲の半分の角度、aimTol＝砲がこの角度まで向いたら撃つ）
   aa:{range:6000,every:1,width:50,near:500,aimTol:8,
     kinds:{ha:{n:'高角砲',range:6000,far:.012,near:.08},mg:{n:'機関砲',range:3000,far:.015,near:.12}}},
   // 沈めた敵艦の沈み方：dur＝沈みきるまでの秒（艦種ごと）、boomDur＝轟沈の秒、boomP＝轟沈になる割合、overkill＝耐久の何倍をこえて打ちぬくと轟沈
   wreck:{dur:{dd:35,cr:50,bb:70},boomDur:7,boomP:.15,overkill:.35},
-  enemy:{shell:450,ships:{dd:{n:'駆逐艦',hp:70,spd:12,fireEvery:7},cr:{n:'巡洋艦',hp:140,spd:8,fireEvery:9}},fireRange:8500,legEvery:15,keep:[4500,6200],disp:35,hitR:65,size:{dd:.86,cr:1,bb:1.1},planeSpd:110,bombHit:0.17,grp:5},
+  enemy:{shell:450,ships:{dd:{n:'駆逐艦',hp:70,spd:12,fireEvery:7},cr:{n:'巡洋艦',hp:140,spd:8,fireEvery:9},bb:{n:'戦艦',hp:260,spd:7,fireEvery:12,hits:2}},fireRange:8500,legEvery:15,keep:[4500,6200],disp:35,hitR:65,size:{dd:.86,cr:1,bb:1.1},planeSpd:110,bombHit:0.17,grp:5},
   waves:[
     {t:8,kind:'dd',brg:40,dist:7000},
     {t:70,kind:'plane',brg:250,dist:9000,n:20},
@@ -470,15 +470,38 @@ const DATA={
     {t:200,kind:'plane',brg:100,dist:9000,n:20},
     {t:205,kind:'dd',brg:200,dist:7000},
     {t:215,kind:'cr',brg:330,dist:7500}],
+  // ----- 難しさ（出撃の前にえらぶ、先生 2026-12-14）。en 敵艦の数・hp 敵艦の強さ・disp 敵弾のちらばり（小さいほど当たる）・fire 敵の撃つ間かく・
+  // plane 敵機の数・ally 味方の艦の強さ・time 制限時間・fame 名声ポイントの倍率（すべて倍率。ノーマルが1）
+  diff:[{k:'easy',n:'イージー',en:.7,hp:.75,disp:1.35,fire:1.3,plane:.6,ally:1.5,time:1.25,fame:.6,col:'#7fe09a'},
+    {k:'normal',n:'ノーマル',en:1,hp:1,disp:1,fire:1,plane:1,ally:1,time:1,fame:1,col:'#8fc8ff'},
+    {k:'hard',n:'ハード',en:1.3,hp:1.2,disp:.85,fire:.85,plane:1.3,ally:.85,time:.95,fame:1.5,col:'#f2c14e'},
+    {k:'hardcore',n:'ハードコア',en:1.6,hp:1.4,disp:.72,fire:.75,plane:1.6,ally:.7,time:.9,fame:2.2,col:'#ff9a5a'},
+    {k:'impossible',n:'インポッシブル',en:2,hp:1.7,disp:.6,fire:.65,plane:2,ally:.55,time:.85,fame:3.2,col:'#ff5a5a'}],
+  // ----- 味方の艦（NPC）：艦の中は計算しない軽い形。hp 強さ・spd 速さ（自分の船と同じ単位）・fire 撃つ間かく（秒）・dmg 1回の命中で敵に与える損害・
+  // range 撃つ距離・disp ちらばり（m）・hitR 命中とみなす距離・dmgIn 敵から受ける損害（敵の艦種ごと）・gap 隊列の間かく（m）
+  ally:{n:{dd:'駆逐艦',cr:'巡洋艦',bb:'戦艦'},hp:{dd:80,cr:160,bb:300},spd:{dd:13,cr:10,bb:8},fire:{dd:7,cr:9,bb:12},dmg:{dd:18,cr:30,bb:55},
+    range:8000,disp:70,hitR:70,dmgIn:{dd:10,cr:16,bb:28,bomb:22},gap:500,
+    aa:{dd:.12,cr:.2,bb:.3},aaR:3000,bombHit:.2},  // aa＝3km以内の敵機を1秒に撃ち落とす割合、bombHit＝爆弾が当たる割合
   // ----- 目標（出撃の前にえらぶ）。勝ち負けは目標で決まります。数値・文はここだけを書きかえます -----
   // time 制限時間（秒）、waves 敵の出方（'base' は上の waves）、bonus 評価の4つめの項目の名前、lv むずかしさ（★の数）、keep 敵艦がたもつ距離（m、ないときは enemy.keep）
   missions:{
     survive:{n:'生還',lv:1,sub:'敵の攻撃をしのぎ、生きのびる',txt:'330秒のあいだ、沈まずに戦いぬきます。敵を沈めるほど評価が上がります。',time:330,waves:'base',bonus:'撃沈'},
-    destroy:{n:'撃滅',lv:3,sub:'敵の艦隊をさがして沈める',txt:'制限時間の480秒までに、敵艦を2隻撃沈します。早く沈めるほど評価が上がります。',time:480,need:2,bonus:'のこり時間',
+    destroy:{n:'撃滅',lv:3,allies:['dd'],sub:'敵の艦隊をさがして沈める',txt:'制限時間の480秒までに、敵艦を2隻撃沈します。早く沈めるほど評価が上がります。',time:480,need:2,bonus:'のこり時間',
       waves:[{t:6,kind:'dd',brg:25,dist:7000},{t:30,kind:'cr',brg:-35,dist:8000},{t:110,kind:'plane',brg:200,dist:9000,n:10},{t:150,kind:'dd',brg:120,dist:7500},{t:220,kind:'cr',brg:60,dist:8000},{t:300,kind:'dd',brg:-90,dist:7000}]},
-    breakout:{n:'突破',lv:3,sub:'敵の海域をぬけて目的地へ',txt:'海図の前方にある目的地に、制限時間の420秒までにたどり着きます。敵を全部沈める必要はありません。',time:420,bonus:'のこり時間',
+    breakout:{n:'突破',lv:3,allies:['cr'],sub:'敵の海域をぬけて目的地へ',txt:'海図の前方にある目的地に、制限時間の420秒までにたどり着きます。敵を全部沈める必要はありません。',time:420,bonus:'のこり時間',
       to:{brg:0,dist:{dd:4200,cr:3600,bb:2700},r:450},
       waves:[{t:6,kind:'dd',brg:45,dist:7000},{t:50,kind:'plane',brg:300,dist:9000,n:15},{t:90,kind:'cr',brg:-60,dist:7500},{t:150,kind:'dd',brg:100,dist:7000},{t:230,kind:'plane',brg:80,dist:9000,n:15},{t:260,kind:'cr',brg:50,dist:7500}]},
+    // 艦隊戦（先生 2026-12-14「このゲームは艦隊戦を楽しむためのゲーム」）。allies 味方の艦（自分の船のうしろ・となりに隊列）、kind:'fleet' は敵の艦隊（ships の順に並ぶ）
+    fleet:{n:'艦隊決戦',lv:3,sub:'味方の艦隊とともに、敵の主力艦隊をたたく',txt:'味方の巡洋艦・駆逐艦と隊列を組み、敵の艦隊をすべて沈めます。旗艦のあなたが沈むと負けです。',time:600,allies:['cr','dd','dd'],bonus:'撃沈',
+      waves:[{t:8,kind:'fleet',ships:['cr','dd','dd'],brg:10,dist:9000},{t:90,kind:'plane',brg:240,dist:9000,n:10},{t:150,kind:'fleet',ships:['bb','cr','dd'],brg:-30,dist:9500},{t:300,kind:'fleet',ships:['dd','dd'],brg:120,dist:8000}]},
+    intercept:{n:'迎撃',lv:2,sub:'港へ向かう敵の襲撃部隊をとめる',txt:'敵の巡洋艦の部隊が、味方の港へ向かっています。駆逐艦2隻と組んで迎え撃ち、敵の巡洋艦をすべて沈めます。',time:480,allies:['dd','dd'],bonus:'のこり時間',
+      waves:[{t:5,kind:'fleet',ships:['cr','cr','dd'],brg:0,dist:9000},{t:200,kind:'plane',brg:90,dist:9000,n:10}]},
+    rearguard:{n:'しんがり',lv:3,sub:'傷ついた味方の撤退を守る',txt:'傷ついた味方の戦艦と巡洋艦が、後ろへ撤退しています。300秒のあいだ追ってくる敵を食いとめ、味方を1隻でも多く逃がします。味方が全部沈むと失敗です。',time:300,allies:['bb','cr'],retreat:true,bonus:'味方の無事',
+      waves:[{t:6,kind:'fleet',ships:['cr','dd','dd'],brg:0,dist:8500},{t:80,kind:'plane',brg:300,dist:9000,n:15},{t:140,kind:'fleet',ships:['bb','dd'],brg:20,dist:9500},{t:220,kind:'fleet',ships:['dd','dd','dd'],brg:-40,dist:8000}]},
+    airdef:{n:'防空戦',lv:2,sub:'空襲から味方の艦隊を守る',txt:'敵の航空機の大編隊が、何度も味方の艦隊をおそいます。対空砲火で撃ち落とし、330秒のあいだ艦隊を守ります。',time:330,allies:['cr','dd'],bonus:'味方の無事',
+      waves:[{t:8,kind:'plane',brg:60,dist:9000,n:20},{t:70,kind:'plane',brg:200,dist:9000,n:25},{t:140,kind:'plane',brg:300,dist:9000,n:25},{t:150,kind:'dd',brg:30,dist:8000},{t:210,kind:'plane',brg:120,dist:9000,n:30},{t:270,kind:'plane',brg:0,dist:9000,n:30}]},
+    rescue:{n:'救援',lv:2,sub:'動けなくなった味方の艦を守る',txt:'機関がこわれて止まった味方の巡洋艦が、前方3kmにいます。そばへ行き、修理が終わる300秒のあいだ守りぬきます。味方の巡洋艦が沈むと失敗です。',time:300,allies:['cr'],stranded:true,bonus:'味方の無事',
+      waves:[{t:10,kind:'fleet',ships:['dd','dd'],brg:40,dist:8000},{t:70,kind:'plane',brg:250,dist:9000,n:15},{t:130,kind:'fleet',ships:['cr','dd'],brg:-50,dist:8500},{t:220,kind:'fleet',ships:['bb'],brg:90,dist:9500}]},
     // 練習（チュートリアル）：敵は撃ってこない（calm）、時間切れなし、誘爆なし。メニューの「目標をえらぶ」には出さない
     practice:{n:'練習',lv:1,sub:'役ごとの練習',txt:'役ごとの練習です。右下の指示のとおりに操作します。',time:0,waves:[],calm:true},
     escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
@@ -489,7 +512,7 @@ const DATA={
   grade:{goal:50,crew:20,hull:15,bonus:15,marks:[[90,'S'],[75,'A'],[60,'B'],[0,'C']]},
   // 名声ポイント：目標を達成すると base（目標ごと）×評価の倍率＋撃沈1隻ごとの点。失敗でも lose 点。
   // ups＝乗員の強化。per＝1段あたりの効き目（.1＝10%）、cost＝各段の値段、max＝段の数
-  fame:{base:{survive:10,escort:16,breakout:20,destroy:20},mark:{S:2,A:1.5,B:1.2,C:1,D:0},lose:3,kill:3,
+  fame:{base:{survive:10,escort:16,breakout:20,destroy:20,fleet:28,intercept:18,rearguard:26,airdef:18,rescue:20},mark:{S:2,A:1.5,B:1.2,C:1,D:0},lose:3,kill:3,
     ups:[{k:'dcWork',n:'応急班の訓練',d:'消火・修理・穴ふさぎ・燃料管の修理が速くなります。',per:.1,max:5,cost:[15,25,40,60,85]},
       {k:'walk',n:'体力づくり',d:'全員の歩く・走る・はしごを登る速さが上がります。',per:.06,max:5,cost:[15,25,40,60,85]},
       {k:'gun',n:'砲術の訓練',d:'主砲の砲員が次の弾を装填する速さが上がります。',per:.08,max:5,cost:[20,30,45,65,90]},
@@ -558,8 +581,8 @@ function hoistNow(S,k){const SH=S.SH,seen=new Set(),q=[],hOk=j=>roomOk(S,j)&&dev
   const magOk=x=>roomOk(S,x)&&!S.rooms[x].wetMag;let best=0;for(const x of SH.byId[k].adj)if(SH.byId[x].t==='mag'&&magOk(x))best=Math.max(best,devK(S,x,'mag_shell'));// 弾薬庫が砲塔のとなり＝砲塔の下から直接上げる
   while(q.length){const j=q.shift();for(const x of SH.byId[j].adj){const t=SH.byId[x].t;if(t==='mag'&&magOk(x))best=Math.max(best,devK(S,x,'mag_shell'));if(t==='hoist'&&!seen.has(x)&&hOk(x)){seen.add(x);q.push(x)}}}
   if(!best)return 0;let hw=1;for(const j of seen)hw=Math.min(hw,devK(S,j,'hoist_winch')*devK(S,j,'hoist_cage'));return Math.max(.05,best*hw)*elK(S,'hoist')}
-function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));
-  const MS=Object.assign({id:DATA.missions[mid]?mid:'survive'},DATA.missions[DATA.missions[mid]?mid:'survive']);MS.W=MS.waves==='base'||!MS.waves?DATA.waves:MS.waves;
+function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const _mp=String(mid||'survive').split(':');mid=_mp[0];const DK=DATA.diff.find(d=>d.k===_mp[1])||DATA.diff[1];
+  const MS=Object.assign({id:DATA.missions[mid]?mid:'survive'},DATA.missions[DATA.missions[mid]?mid:'survive']);MS.W=diffWaves(MS.waves==='base'||!MS.waves?DATA.waves:MS.waves,DK);if(MS.time)MS.time=Math.round(MS.time*DK.time);
   // 時刻と海の荒れ（戦闘ごとにちがう。乱数の順番を変えないよう、種から別に決める）：h0＝始まりの時刻、span＝戦闘の間に進む時間、sea＝波の高さ（1＝ふつう）
   const eh=i=>{const x=Math.sin((seed||1)*12.9898+i*78.233)*43758.5453;return x-Math.floor(x)};
   const S={env:{h0:5.2+eh(1)*11,span:DATA.env.span,sea:DATA.env.sea[0]+eh(2)*(DATA.env.sea[1]-DATA.env.sea[0])},t:0,over:null,rng:rngMaker(seed||1),wave:0,nextId:1,SH,
@@ -568,8 +591,8 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));
     rooms:{},bal:{},crew:[],hurt:[],healed:0,dc:{orders:{},jobs:{},ammo:6,med:DATA.med.bearers},dcT:0,lost:0,lostBy:{},
     aaSector:null,aaT:0,flak:[],tur:{},tp:{},torps:[],
     lock:null,sel:SH.turrets[0]||null,range:6000,des:null,enemies:[],salvos:[],shells:[],splashes:[],log:[],hits:0,kills:0,
-    fx:[],flags:{heatWarn:0,planes:0},stats:{helm:0,eng:0,gun:0,mech:0},perMin:[],ms:MS,shipKills:0};S.calm=!!MS.calm;
-  missionInit(S);
+    fx:[],flags:{heatWarn:0,planes:0},stats:{helm:0,eng:0,gun:0,mech:0},perMin:[],ms:MS,shipKills:0};S.calm=!!MS.calm;S.dk=DK;
+  missionInit(S);allyInit(S);
   for(const id of SH.torps)S.tp[id]={ready:DATA.torp.tubes,spare:DATA.torp.spare,work:0};
   for(const r of SH.rooms)if(r.t==='ballast')S.bal[r.id]={w:0,mode:0};
   for(const r of SH.rooms)S.rooms[r.id]={o2:DATA.air.o2,co2:.04,co:0,temp:DATA.temp.air,hp:100,fire:0,smoke:0,water:0,flood:0,leak:false,patch:0,fought:false,...(DEVSET[r.t]?{dev:Object.fromEntries(DEVSET[r.t].map(q=>[q,100]))}:{})};
@@ -1117,7 +1140,11 @@ const act={
   nudge(S,d){if(!S.sel)return;if(S.lock&&S.lock.k===S.sel){S.lock.off=Math.max(-10,Math.min(10,S.lock.off+d));S.stats.gun++}else act.aim(S,dirRel(S)+d)},
   nudgeRange(S,d){if(S.lock&&S.lock.k===S.sel){S.lock.rOff=Math.max(-3000,Math.min(3000,S.lock.rOff+d));S.stats.gun++}else act.setRange(S,S.range+d)},
   setRange(S,v){v=Math.max(1000,Math.min(10000,v));if(v!==S.range){S.range=v;S.stats.gun++}},
-  fire(S){const k=S.sel;if(!k||!canFire(S,k))return false;const T=S.tur[k],g=T.g;T.reload=g.rl;T.stock--;T.fT=S.t;S.stats.gun++;S.shots=(S.shots||0)+1;
+  // 斉射：射界に入って装填がすんだ主砲を、全部いっしょに撃つ
+  salvo(S){let n=0;for(const k of S.SH.turrets)if(canFire(S,k)){act.fire(S,k);n++}if(!n)return false;S.stats.gun++;return true},
+  // 連続斉射：入れているあいだ、射界にある主砲は装填がすむたびに撃つ
+  salvoAuto(S){S.salvo=!S.salvo;S.stats.gun++;say(S,'gun',S.salvo?'連続斉射、はじめ。':'連続斉射、やめ。');return true},
+  fire(S,kk){const k=kk||S.sel;if(!k||!canFire(S,k))return false;const T=S.tur[k],g=T.g;T.reload=g.rl;T.stock--;T.fT=S.t;S.stats.gun++;S.shots=(S.shots||0)+1;
     const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/DATA.gun.shell,type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
     return true},
   // 魚雷：船の正面からの向き b（右が＋）へ、使える発射管の4本をまとめて撃つ
@@ -1239,7 +1266,7 @@ function step(S,dt){
   // 敵の出現
   while(S.wave<S.ms.W.length&&S.ms.W[S.wave].t<=S.t){const w=S.ms.W[S.wave++];
     for(let i=0;i<(w.n||1);i++){const isP=w.kind==='plane',G=DATA.enemy.grp,gi=Math.floor(i/G),j=i%G,ng=Math.ceil((w.n||1)/G);// 航空機は5機ずつの編隊。編隊は少しずつ向きと距離をずらす
-      const a=rad(sh.hdg+w.brg+(isP?(gi-(ng-1)/2)*12+(j-(G-1)/2)*1.2:i*4)),dd=w.dist+(isP?gi*700+Math.abs(j-(G-1)/2)*60:i*300);S.enemies.push({id:S.nextId++,kind:isP?'plane':'ship',cls:w.kind,x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,hdg:w.brg+180,hp:isP?1:DATA.enemy.ships[w.kind].hp,fireT:S.t+4+S.rng()*4,torpT:S.t+DATA.torp.enemy.first+S.rng()*20})}
+      const a=rad(sh.hdg+w.brg+(isP?(gi-(ng-1)/2)*12+(j-(G-1)/2)*1.2:i*4)),dd=w.dist+(isP?gi*700+Math.abs(j-(G-1)/2)*60:i*300);S.enemies.push({id:S.nextId++,kind:isP?'plane':'ship',cls:w.kind,x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,hdg:w.brg+180,hp:isP?1:DATA.enemy.ships[w.kind].hp*(S.dk?S.dk.hp:1),fireT:S.t+4+S.rng()*4,torpT:S.t+DATA.torp.enemy.first+S.rng()*20})}
     say(S,'sys',w.kind==='plane'?'（操艦の画面に航空機'+(w.n||1)+'機の編隊があらわれました）':'（操艦の画面に'+DATA.enemy.ships[w.kind].n+'があらわれました）')}
   // 機関
   const ath=Math.abs(DATA.orders[sh.th].v);
@@ -1281,6 +1308,7 @@ function step(S,dt){
   // 砲塔は射撃方位盤の向きを追う（射界の外なら止まって待つ）
   if(S.dirA===undefined)S.dirA=n180(sh.hdg+(S.sel?S.tur[S.sel].want:0));
   for(const k of SH.turrets){const T=S.tur[k],w=n180(S.dirA-sh.hdg);T.wantAbs=S.dirA;if(canBear(S,k,w))T.want=w}
+  if(S.salvo&&!S.sink)for(const k of SH.turrets)if(canFire(S,k))act.fire(S,k);
   for(const k of SH.turrets){const T=S.tur[k],d=n180(T.want-T.brg),mv=isGunPost(SH,k)&&!aaReady(S,k)?0:T.g.trv*pw.gf*devK(S,k,'tur_train')*dt;
     T.brg=n180(Math.abs(d)<=mv?T.want:T.brg+Math.sign(d)*mv);
     const working=T.req&&T.prog>0;
@@ -1303,26 +1331,32 @@ function step(S,dt){
   for(const e of S.enemies){if(e.dead)continue;
     if(CV){const dc=Math.hypot(CV.x-e.x,CV.y-e.y),dm=Math.hypot(sh.x-e.x,sh.y-e.y);
       if(e.kind==='ship'?!(S.t<e.legT):e.tgC===undefined&&Math.min(dc,dm)<4000)e.tgC=dc<dm*DATA.convoy.pull}else e.tgC=false;
-    const TG=e.tgC?CV:sh;
+    if(S.allies&&S.allies.length&&!e.tgC){const dm=Math.hypot(sh.x-e.x,sh.y-e.y);if(e.kind==='ship'?!(S.t<e.legT):(e.tgA===undefined&&dm<4500))e.tgA=allyPick(S,e)}
+    let AL=e.tgA&&!e.tgC?S.allies.find(a=>a.id===e.tgA&&!a.dead):null;if(e.tgA&&!AL&&e.kind==='ship')e.tgA=null;
+    const TG=e.tgC?CV:AL||sh;
     const dx=TG.x-e.x,dy=TG.y-e.y,dist=Math.hypot(dx,dy),to=Math.atan2(dx,dy)*180/Math.PI;
     if(e.kind==='ship'){// 敵艦は legEvery 秒ごとに針路を決めなおし、その間はまっすぐ進む
       if(!(S.t<e.legT)){const K=S.ms.keep||DATA.enemy.keep;e.want=dist>K[1]?to:dist<K[0]?to+180:to+80;e.legT=S.t+DATA.enemy.legEvery}const d=n180(e.want-e.hdg);e.hdg=n180(e.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
       const ty=DATA.enemy.ships[e.cls];e.x+=Math.sin(rad(e.hdg))*ty.spd*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*dt;
       if(e.tgC&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery;const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*DATA.convoy.disp;
         (S.cvSalvos=S.cvSalvos||[]).push({x:CV.x+Math.sin(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,y:CV.y+Math.cos(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,tLand:S.t+fl,cls:e.cls});e.flash=S.t}
-      else if(S.t>=e.fireT&&dist<DATA.enemy.fireRange&&!S.sink){e.fireT=S.t+ty.fireEvery;const fl=dist/DATA.enemy.shell;
+      else if(AL&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery*(S.dk?S.dk.fire:1);const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*1.8*(S.dk?S.dk.disp:1);
+        (S.alIn=S.alIn||[]).push({x:AL.x+Math.sin(rad(AL.hdg))*AL.spd*fl+gauss(S)*ds,y:AL.y+Math.cos(rad(AL.hdg))*AL.spd*fl+gauss(S)*ds,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,aid:AL.id});e.flash=S.t}
+      else if(!AL&&S.t>=e.fireT&&dist<DATA.enemy.fireRange&&!S.sink){e.fireT=S.t+ty.fireEvery*(S.dk?S.dk.fire:1);const fl=dist/DATA.enemy.shell;
         // 敵は撃つたびにねらいを直してきます。大きく舵を切るか速さを変えると、ねらいがやり直しになります。
         if(e.lastH!==undefined&&(Math.abs(n180(sh.hdg-e.lastH))>20||Math.abs(sh.spd-e.lastV)>4))e.aimQ=Math.max(0,(e.aimQ||0)-3);
         const sb=smokeBlock(S,e.x,e.y,sh.x,sh.y);if(sb)e.aimQ=0;
-        e.aimQ=(e.aimQ||0)+1;e.lastH=sh.hdg;e.lastV=sh.spd;const ds=DATA.enemy.disp*(2.2-Math.min(1.7,e.aimQ*.3))*(sb?DATA.screen.disp:1);
+        e.aimQ=(e.aimQ||0)+1;e.lastH=sh.hdg;e.lastV=sh.spd;const ds=DATA.enemy.disp*(2.2-Math.min(1.7,e.aimQ*.3))*(sb?DATA.screen.disp:1)*(S.dk?S.dk.disp:1);
         S.salvos.push({x:sh.x+Math.sin(rad(sh.hdg))*sh.spd*fl+gauss(S)*ds,y:sh.y+Math.cos(rad(sh.hdg))*sh.spd*fl+gauss(S)*ds,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,pre:S.rng()});e.flash=S.t}
     }else{e.hdg=to;e.x+=Math.sin(rad(to))*DATA.enemy.planeSpd*dt;e.y+=Math.cos(rad(to))*DATA.enemy.planeSpd*dt;
       // 機銃掃射：爆弾を落とす前に、外にいる対空砲座・単装砲の射撃員をねらって撃つ（1機1回）
+      if(AL){if(dist<250){e.dead=true;e.bombT=S.t;if(S.rng()<DATA.ally.bombHit)allyHit(S,AL,DATA.ally.dmgIn.bomb);else S.fx.push({t:S.t,k:'splash',x:AL.x+Math.sin(e.id*2.1)*80,y:AL.y+Math.cos(e.id*2.1)*80,near:true})}continue}
       if(e.tgC){if(dist<250){e.dead=true;e.bombT=S.t;if(S.rng()<DATA.convoy.bombHit)cvHit(S,'bomb');else S.fx.push({t:S.t,k:'splash',x:CV.x+Math.sin(e.id*2.1)*80,y:CV.y+Math.cos(e.id*2.1)*80,near:true})}continue}
       if(!e.strafed&&dist<DATA.strafe.r&&!S.sink){e.strafed=true;const SH=S.SH,L=SH.rooms.filter(r=>(r.t==='aa'||isGunPost(SH,r.id))&&S.aap&&S.aap[r.id]&&S.aap[r.id].some(p=>p.m!==null));
         if(L.length){const r=L[Math.floor(S.rng()*L.length)],P=S.aap[r.id];let n=0;P.forEach((p,i)=>{if(p.m!==null&&S.rng()<DATA.strafe.p){postKill(S,r.id,i,'shot');n++}});
           (S.strafe=S.strafe||[]).push({t:S.t,eid:e.id,rid:r.id});if(S.strafe.length>30)S.strafe.shift();S.stats.strafe=(S.stats.strafe||0)+n;if(n)say(S,'gun','敵機の機銃掃射で、'+r.n+'の射撃員'+n+'人がたおれました。');if(S.pc)for(const q of ROLES){const PP=S.pc[q];if(PP.alive&&roomAt(S,PP.c,PP.d)===r.id&&S.rng()<DATA.strafe.p*2)pcHurt(S,PP,35+S.rng()*30,'機銃掃射')}}}
       if(dist<250&&!S.sink){e.dead=true;e.bombT=S.t;const p=DATA.enemy.bombHit*(Math.abs(sh.spd)>10?.6:1)*(Math.abs(sh.rudder)>.4?.7:1);if(S.rng()<p){e.bombHit=true;hitShip(S,'bomb');S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}else{S.fx.push({t:S.t,k:'splash',x:sh.x+Math.sin(e.id*2.1)*80,y:sh.y+Math.cos(e.id*2.1)*80,near:true});say(S,'sys','爆弾は、はずれました。')}}}}
+  allyStep(S,dt);
   // 対空砲座の向き：射撃員がいる砲座だけ、ねらう方へ回る（全滅した砲座は止まったまま）
   // 対空砲座：1基がねらえるのは1度に1機だけ。届く距離（高角砲6km・機関砲3km）の中の、いちばん近い1機（向きを決めたときはその向きの中だけ）をねらい、
   // 砲が回りきってから撃つ。射撃員が全滅した砲座は止まったまま
@@ -1365,7 +1399,7 @@ function step(S,dt){
     S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
-  for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(md<DATA.enemy.hitR*(DATA.enemy.size[kindOf(SH.D.cls)]||1)){hitShip(S,s);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350})}
+  for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(md<DATA.enemy.hitR*(DATA.enemy.size[kindOf(SH.D.cls)]||1)){hitShip(S,s);if((DATA.enemy.ships[s.cls]||{}).hits>1&&!S.over)hitShip(S,{pre:((s.pre||0)+.37)%1});S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350})}
   S.salvos=S.salvos.filter(s=>!s.done);
   if(S.cvSalvos){for(const s of S.cvSalvos)if(!s.done&&S.t>=s.tLand){s.done=true;const C=S.cv;if(C&&C.hp>0&&Math.hypot(C.x-s.x,C.y-s.y)<DATA.enemy.hitR*DATA.convoy.size)cvHit(S,s.cls);else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true})}S.cvSalvos=S.cvSalvos.filter(s=>!s.done)}
   if(S.cv&&S.cv.hp>0&&S.cv.run<S.cv.dist){const C=S.cv,d=C.spd*dt;C.x+=Math.sin(rad(C.hdg))*d;C.y+=Math.cos(rad(C.hdg))*d;C.run+=d}
@@ -1471,19 +1505,24 @@ function cvHit(S,cls){const C=S.cv;if(!C||C.hp<=0)return;C.hp=Math.max(0,C.hp-(D
 function goalDist(S){return S.goal?Math.max(0,Math.hypot(S.goal.x-S.ship.x,S.goal.y-S.ship.y)-S.goal.r):0}
 // 目標ごとの終わりの判定（沈みかけている間は判定しない）
 function missionEnd(S){const M=S.ms,W=M.W;if(M.calm)return null;
-  if(M.id==='destroy'){if(S.shipKills>=M.need)return{win:true,why:'敵艦を'+M.need+'隻撃沈し、目標を達成しました。'};
-    if(S.t>=M.time)return{win:false,why:'時間切れです。撃沈は'+S.shipKills+'隻で、目標の'+M.need+'隻にとどきませんでした。'}}
+  if(M.id==='destroy'){if(fleetKills(S)>=M.need)return{win:true,why:'敵艦を'+M.need+'隻撃沈し、目標を達成しました。'};
+    if(S.t>=M.time)return{win:false,why:'時間切れです。撃沈は'+fleetKills(S)+'隻で、目標の'+M.need+'隻にとどきませんでした。'}}
   else if(M.id==='breakout'){if(goalDist(S)<=0)return{win:true,why:'目的地にたどり着き、敵の海域を突破しました。'};
     if(S.t>=M.time)return{win:false,why:'時間切れです。目的地まで、あと'+(goalDist(S)/1000).toFixed(1)+'kmでした。'}}
   else if(M.id==='escort'){const C=S.cv;if(C.hp<=0&&S.t-C.sunkT>=4)return{win:false,why:'輸送船が沈められました。護衛は失敗です。'};
     if(C.hp>0&&C.run>=C.dist)return{win:true,why:'輸送船を目的地まで守りぬきました。'}}
+  else if(M.id==='fleet'||M.id==='intercept'){if(S.wave>=W.length&&!S.enemies.some(e=>e.kind==='ship'))return{win:true,why:M.id==='fleet'?'敵の艦隊をすべて沈め、艦隊決戦に勝ちました。':'敵の襲撃部隊をすべて沈め、港を守りました。'};
+    if(S.t>=M.time)return{win:false,why:'時間切れです。敵艦が'+S.enemies.filter(e=>e.kind==='ship').length+'隻のこっています。'}}
+  else if(M.id==='rearguard'||M.id==='airdef'||M.id==='rescue'){const al=(S.allies||[]).filter(a=>!a.dead);
+    if(!al.length&&(S.allies||[]).length)return{win:false,why:M.id==='rescue'?'動けない味方の巡洋艦が沈められました。救援は失敗です。':'味方の艦がすべて沈められました。'};
+    if(S.t>=M.time)return{win:true,why:M.id==='rearguard'?'追ってくる敵を食いとめ、味方'+al.length+'隻を逃がしました。':M.id==='rescue'?'味方の巡洋艦の修理が終わるまで守りぬきました。':'空襲をしのぎ、味方の艦隊を守りました。'}}
   else if(S.t>=M.time||(S.wave>=W.length&&!S.enemies.length))return{win:true,why:'すべての敵をしのぎ、生きのびました。'};
   return null}
 // 評価：目標の達成＋乗員（生きのこった割合）＋船体（浸水の少なさ）＋目標ごとの項目
 function gradeOf(S){const G=DATA.grade,M=S.ms,ok=!!(S.over&&S.over.win),tot=S.crew.length||1;
   const ships=M.W.filter(w=>w.kind!=='plane').reduce((a,w)=>a+(w.n||1),0)||1;
   const crewF=Math.max(0,1-(S.lost||0)/tot),hullF=S.sink?0:Math.max(0,1-floodTotal(S)/DATA.sinkX.noReturn);
-  let bF=0;if(M.id==='survive')bF=Math.min(1,S.shipKills/ships);
+  let bF=0;if(M.bonus==='味方の無事')bF=allyHealth(S);else if(M.id==='survive'||M.id==='fleet')bF=Math.min(1,(M.id==='fleet'?fleetKills(S):S.shipKills)/ships);
   else if(M.id==='escort')bF=S.cv?S.cv.hp/S.cv.hp0:0;
   else bF=ok?Math.min(1,(M.time-S.t)/(M.time*.5)):0;
   const parts=[{n:'目標の達成',v:ok?G.goal:0,m:G.goal},{n:'乗員',v:Math.round(G.crew*crewF),m:G.crew},{n:'船体',v:Math.round(G.hull*hullF),m:G.hull},{n:M.bonus,v:Math.round(G.bonus*bF),m:G.bonus}];
@@ -1492,7 +1531,9 @@ function gradeOf(S){const G=DATA.grade,M=S.ms,ok=!!(S.over&&S.over.win),tot=S.cr
 // 名声ポイント（この戦闘で得た点）
 function fameOf(S){const F=DATA.fame,M=S.ms;if(!M||M.calm)return{pts:0,parts:[]};const G=S.over&&S.over.g||gradeOf(S),ok=!!(S.over&&S.over.win),P=[];
   if(ok)P.push(['目標「'+(M.n||M.id)+'」の達成（評価 '+G.mark+'）',Math.round((F.base[M.id]||10)*(F.mark[G.mark]||1))]);else P.push(['出撃した',F.lose]);
-  if(S.shipKills)P.push(['敵艦の撃沈 '+S.shipKills+'隻',S.shipKills*F.kill]);return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
+  if(S.shipKills)P.push(['敵艦の撃沈 '+S.shipKills+'隻',S.shipKills*F.kill]);
+  {const sum=P.reduce((a,p)=>a+p[1],0);if(S.dk&&S.dk.fame!==1&&sum>0)P.push(['難しさ「'+S.dk.n+'」×'+S.dk.fame,Math.round(sum*(S.dk.fame-1))])}
+  return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
 // ----- 自動操作（1人で試すとき、ほかの役をまかせます。試験にも使います） -----
 function makeBots(){const B=makeBots0();const W={};W.raw=B;for(const r of ROLES)W[r]=S=>{if(S.sink){if(r==='helm'&&!S.sink.order&&S.t-S.sink.t0>=DATA.sinkX.botAfter)abandonShip(S);if(S.pc&&S.sink.order)pcEscapeBot(S,r);return}if(!S.pc)return B[r](S);const p=S.pc[r];if(!p.alive)return;
     // 自動の士官は持ち場にもどって操作する
@@ -1569,6 +1610,53 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
     {const w=S.hurt.filter(h=>!h.bay&&h.by===null).length;const nd=S.crew.filter(m=>m.alive&&m.div==='dc').length;const bw=morgues(S).length&&S.dead?S.dead.some(D=>!D.mv&&!D.mor&&!D.role&&D.cause!=='shell'):false;act.dcMed(S,Math.min(12,(bays(S).length?2+4*w:0)+(bw?4:0),Math.max(2,Math.floor(nd*.2))))}
     if(floodTotal(S)>60&&S.ship.shares.pump<.3&&S.t>(m.asked||0)){m.asked=S.t+20;act.voice(S,'mech','機関、ポンプに動力を回してください。')}}
   }}
+
+// ===== 難しさと艦隊戦（先生 2026-12-14）：味方の NPC の艦・敵の艦隊 =====
+// 敵の出方に難しさをかける。kind:'fleet' は ships の順に少しずつずらして並べる。en が1より大きいと駆逐艦などを足し、小さいと艦隊の後ろの艦をへらす
+function diffWaves(W,DK){const out=[];for(const w of W||[]){
+    if(w.kind==='plane'){out.push(Object.assign({},w,{n:Math.max(1,Math.round((w.n||1)*DK.plane))}));continue}
+    let L=w.kind==='fleet'?w.ships.slice():Array(w.n||1).fill(w.kind);const n0=L.length;
+    if(DK.en<1)L=L.slice(0,Math.max(1,Math.round(n0*DK.en)));else{const add=Math.round(n0*(DK.en-1)+(DK.en>1&&n0===1&&DK.en>=1.6?.5:0));for(let i=0;i<add;i++)L.push(i%2?L[0]:'dd')}
+    L.forEach((k,i)=>out.push({t:w.t+i*.01,kind:k,brg:w.brg+(i-(L.length-1)/2)*4,dist:w.dist+Math.abs(i-(L.length-1)/2)*350}))}
+  return out.sort((a,b)=>a.t-b.t)}
+function fleetKills(S){return(S.shipKills||0)+(S.allyKills||0)}
+function allyHealth(S){const A=S.allies||[];if(!A.length)return 1;let h=0,h0=0;for(const a of A){h+=Math.max(0,a.dead?0:a.hp);h0+=a.hp0}return h0?h/h0:0}
+// 味方の艦を並べる：ふだんは自分の船の後ろに単縦陣（ox 右・oy 前、m）。retreat は後ろへ逃げる、stranded は前方3kmで止まっている
+function allyInit(S){const M=S.ms,A=DATA.ally,sh=S.ship,DK=S.dk||{ally:1},L=M.allies||[];S.allies=[];S.allyKills=0;S.alOut=[];S.alIn=[];
+  L.forEach((cls,i)=>{let ox=0,oy=-(i+1)*A.gap;if(M.stranded){ox=0;oy=3000}else if(M.retreat){ox=(i-(L.length-1)/2)*700;oy=-900-i*250}
+    const hp0=A.hp[cls]*DK.ally,a={id:'a'+i,cls,n:A.n[cls],ox,oy,x:sh.x+ox,y:sh.y+oy,hdg:M.retreat?180:0,spd:M.stranded?0:6,hp:hp0,hp0,fireT:S.t+6+i*2,aimQ:0,tg:null,stuck:!!M.stranded};
+    if(M.retreat||M.stranded){a.hp=hp0*.6;a.hp0=a.hp}S.allies.push(a)});
+  if(L.length)say(S,'sys','味方の艦：'+L.map(k=>A.n[k]).join('・')+'。'+(M.stranded?'前方3kmで止まっています。':M.retreat?'後ろへ撤退しています。':'あなたの船の後ろに続きます。'))}
+// 敵がねらう相手：自分の船と味方の艦のうち近いほう（null＝自分の船）
+function allyPick(S,e){const sh=S.ship;let best=null,bd=Math.hypot(sh.x-e.x,sh.y-e.y);for(const a of S.allies){if(a.dead)continue;const d=Math.hypot(a.x-e.x,a.y-e.y);if(d<bd){bd=d;best=a.id}}return best}
+function allyHit(S,a,dmg){if(a.dead)return;a.hp-=dmg;S.fx.push({t:S.t,k:'hitE',x:a.x,y:a.y,sunk:a.hp<=0});
+  if(a.hp<=0){a.dead=true;a.hp=0;const W=DATA.wreck;(S.wrecks=S.wrecks||[]).push({id:'w'+a.id,ally:true,cls:a.cls,x:a.x,y:a.y,hdg:a.hdg,spd:a.spd*.5,t:S.t,boom:S.rng()<W.boomP,dur:W.dur[a.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});say(S,'sys','味方の'+a.n+'が沈みました。')}
+  else if(a.hp<a.hp0*.35&&!a.warn){a.warn=1;say(S,'sys','味方の'+a.n+'が大きな損害を受けています。')}}
+function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,sh=S.ship,M=S.ms;
+  for(const a of S.allies){if(a.dead)continue;let want=a.hdg,spd=0;
+    if(a.stuck){spd=0}
+    else if(M.retreat){want=180;spd=A.spd[a.cls]*.5}
+    else{const h=rad(sh.hdg),px=sh.x+Math.cos(h)*a.ox+Math.sin(h)*a.oy,py=sh.y-Math.sin(h)*a.ox+Math.cos(h)*a.oy,dx=px-a.x,dy=py-a.y,d=Math.hypot(dx,dy);
+      want=d>180?Math.atan2(dx,dy)*180/Math.PI:sh.hdg;spd=d>180?Math.min(A.spd[a.cls],Math.max(2,Math.abs(sh.spd)+d*.012)):Math.max(0,sh.spd)}
+    const dh=n180(want-a.hdg);a.hdg=n180(a.hdg+Math.max(-4*dt,Math.min(4*dt,dh)));a.spd+=(spd-a.spd)*Math.min(1,dt*.5);
+    a.x+=Math.sin(rad(a.hdg))*a.spd*dt;a.y+=Math.cos(rad(a.hdg))*a.spd*dt;
+    // 対空砲火：近くの敵機を撃ち落とす
+    for(const e of S.enemies){if(e.kind!=='plane'||e.dead)continue;if(Math.hypot(e.x-a.x,e.y-a.y)<A.aaR&&S.rng()<A.aa[a.cls]*dt){e.dead=true;e.downT=S.t;S.kills++;break}}
+    // いちばん近い敵艦を撃つ（撃つたびにねらいがよくなる）
+    let tg=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;tg=e}}
+    if(tg&&bd<A.range&&S.t>=a.fireT&&!S.calm){a.fireT=S.t+A.fire[a.cls]*(.85+S.rng()*.3);if(a.tg!==tg.id){a.tg=tg.id;a.aimQ=0}a.aimQ++;
+      const fl=bd/DATA.enemy.shell,ty=DATA.enemy.ships[tg.cls],ds=A.disp*(2-Math.min(1.4,a.aimQ*.25));
+      S.alOut.push({x:tg.x+Math.sin(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,y:tg.y+Math.cos(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,tLand:S.t+fl,dmg:A.dmg[a.cls],x0:a.x,y0:a.y,tFire:S.t,cls:a.cls});a.flash=S.t}}
+  // 味方の砲弾
+  for(const s of S.alOut){if(s.done||S.t<s.tLand)continue;s.done=true;let best=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
+    if(best&&bd<A.hitR*(DATA.enemy.size[best.cls]||1)){best.hp-=s.dmg;S.fx.push({t:S.t,k:'hitE',x:best.x,y:best.y,sunk:best.hp<=0});
+      if(best.hp<=0){best.dead=true;S.kills++;S.allyKills=(S.allyKills||0)+1;say(S,'sys','味方の艦が'+DATA.enemy.ships[best.cls].n+'を撃沈しました。')}}
+    else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y})}
+  S.alOut=S.alOut.filter(s=>!s.done);
+  // 味方がうける敵弾
+  if(S.alIn){for(const s of S.alIn){if(s.done||S.t<s.tLand)continue;s.done=true;const a=S.allies.find(q=>q.id===s.aid);
+      if(a&&!a.dead&&Math.hypot(a.x-s.x,a.y-s.y)<A.hitR*(DATA.enemy.size[a.cls]||1))allyHit(S,a,A.dmgIn[s.cls]||12);else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y})}
+    S.alIn=S.alIn.filter(s=>!s.done)}}
 //SIM-END
 
 // ===== 巡洋艦B型・戦艦B型を先生の新しい模型に入れかえ（2026-12-14）。hv＝外形の版（ちがう保存は最初の船にもどす） =====
