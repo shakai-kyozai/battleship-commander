@@ -1550,6 +1550,7 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
     if(des){g.strokeStyle='#f2c14e';g.lineWidth=2;g.strokeRect(p.x-18,p.y-18,36,36)}}
   // 煙幕（灰色の雲）
   if(S.smk&&S.smk.length){const Z=DATA.screen;for(const p of S.smk){const a=S.t-p.t,r=Z.r*Math.min(1,.5+a/8)*sc,al=.42*(a>Z.life-15?(Z.life-a)/15:1)*Math.min(1,a/2+.3),q=W2S(p.x,p.y);const gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(210,214,216,'+al+')');gr.addColorStop(1,'rgba(200,204,206,0)');g.fillStyle=gr;g.beginPath();g.arc(q.x,q.y,r,0,7);g.fill()}}
+  mapWrecks(W2S,hull,sc);
   mapMission(W2S,hull,sc);
   const me=W2S(sh.x,sh.y),mL=18+S.SH.hullLen*1.3;mapBow(me,sh.hdg,mL,sh.spd);if(!H3){hull(me,sh.hdg,mL,mL*.29,'#d9dee3');
   g.save();g.translate(me.x,me.y);g.rotate(rad(sh.hdg));const hl=S.SH.hullLen||13;for(const k of S.SH.turrets){const y=-S.SH.off(k)*mL*.88/hl;g.fillStyle='#55626e';g.beginPath();g.arc(0,y,3.5,0,7);g.fill();g.strokeStyle='#55626e';g.lineWidth=2;const a=rad(S.tur[k].brg);g.beginPath();g.moveTo(0,y);g.lineTo(Math.sin(a)*9,y-Math.cos(a)*9);g.stroke()}g.restore()}
@@ -1596,6 +1597,26 @@ function scopeBg2D(V){const{x,y,w,h,hz}=V;let gr=g.createLinearGradient(0,y,0,hz
   gr=g.createLinearGradient(0,hz,0,y+h);gr.addColorStop(0,'#bccbd5');gr.addColorStop(.08,'#5d8098');gr.addColorStop(1,'#0d3550');g.fillStyle=gr;g.fillRect(x,hz,w,y+h-hz);
   g.strokeStyle='rgba(220,235,245,.25)';g.lineWidth=1;for(let i=0;i<40;i++){const v=(i+.5)/40,yy=hz+(y+h-hz)*v*v,o=((S.t*12*(1+v*3)+i*97+V.brg*V.px)%(w+80))-40;g.beginPath();g.moveTo(x+o-20*v-6,yy);g.lineTo(x+o+20*v+6,yy);g.stroke()}}
 // 敵艦1隻
+// ===== 沈めた敵艦の残がい（S.wrecks、先生 2026-12-14「倒したら消えるのは変」） =====
+// f＝沈みぐあい 0〜1（はじめはゆっくり、終わりは早く）。轟沈は大爆発ですぐ沈む
+function wreckF(w){const a=Math.max(0,S.t-w.t)/w.dur;return Math.min(1,w.boom?a:Math.pow(a,1.6))}
+function wreckClip(o){if(o.userData.wclip)return;const T=window.T3;if(!S3D.wPlane)S3D.wPlane=new T.Plane(new T.Vector3(0,1,0),0);if(S3D.R)S3D.R.localClippingEnabled=true;
+  o.traverse(m=>{if(m.isMesh&&m.material){m.material=Array.isArray(m.material)?m.material.map(x=>{const c=x.clone();c.clippingPlanes=[S3D.wPlane];return c}):(()=>{const c=m.material.clone();c.clippingPlanes=[S3D.wPlane];return c})()}});o.userData.wclip=1}
+function wreckPose(o,w,Lm){const f=wreckF(w);o.position.y=-f*Lm*.32;o.rotation.z=w.side*f*(w.boom?.9:.55);o.rotation.x=w.bow*f*(w.boom?.35:.18)}
+// 海図：灰色の船体が傾き、油が広がり、煙が上がる。轟沈ははじめに火の玉
+function mapWrecks(W2S,hull,sc){if(!S.wrecks)return;for(const w of S.wrecks){const p=W2S(w.x,w.y),f=wreckF(w),a=S.t-w.t,L=w.cls==='cr'?30:w.cls==='bb'?36:22,B=w.cls==='dd'?6:9;
+  g.fillStyle='rgba(20,24,22,'+(.25*Math.min(1,a/6)).toFixed(2)+')';g.beginPath();g.ellipse(p.x,p.y,L*.6+a*.8,L*.35+a*.5,rad(w.hdg),0,7);g.fill();
+  if(f<1&&!H3){g.globalAlpha=Math.max(0,1-f);hull(p,w.hdg,L*(1-f*.3),B*(1-f*.6),'#5d6166');g.globalAlpha=1}
+  if(w.boom&&a<2.5){const r=(8+a*26),al=Math.max(0,1-a/2.5);const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);gr.addColorStop(0,'rgba(255,240,180,'+al+')');gr.addColorStop(.5,'rgba(255,140,40,'+al*.8+')');gr.addColorStop(1,'rgba(120,40,10,0)');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
+  if(f<1){for(let i=0;i<4;i++){const u=((S.t*.25+i/4+w.id*.13)%1);g.fillStyle='rgba(40,40,40,'+(.35*(1-u)*(1-f*.6)).toFixed(2)+')';g.beginPath();g.arc(p.x+u*18,p.y-u*26,4+u*9,0,7);g.fill()}
+    g.fillStyle='#ffd0c0';g.font='11px '+FONT;g.textAlign='center';g.fillText((w.boom?'轟沈':'撃沈')+'（'+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n+'）',p.x,p.y-20);g.textAlign='left'}}}
+// 照準器（2D）：残がいを海面の線で切り、傾けながら沈める
+function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=scopeProj(V,w.x,w.y);if(Math.abs(P.d)>V.half+4)continue;const f=wreckF(w),a=S.t-w.t,Lpx=(SCOPE.len[w.cls]||150)/P.D*180/Math.PI*V.px;
+  if(f<1){g.save();g.beginPath();g.rect(V.x,V.y,V.w,Math.max(0,P.y+1-V.y));g.clip();g.translate(P.x,P.y+f*Lpx*.3);g.rotate(w.bow*f*(w.boom?.45:.22));g.translate(-P.x,-P.y);
+    scopeShip(V,{id:w.id,cls:w.cls,x:w.x,y:w.y,hdg:w.hdg,kind:'ship'});g.restore()}
+  // 煙と火
+  const sm=Lpx*.06,sy=P.y-Lpx*.08+f*Lpx*.3;if(f<.8&&sy<P.y){const r=sm*(1.4+.3*Math.sin(S.t*9+w.id)),gr=g.createRadialGradient(P.x,sy,0,P.x,sy,r);gr.addColorStop(0,'rgba(255,220,140,.85)');gr.addColorStop(.5,'rgba(255,120,30,.5)');gr.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,sy,r,0,7);g.fill()}
+  if(w.boom&&a<2){const r=Lpx*(.2+a*.5),al=Math.max(0,1-a/2);const gr=g.createRadialGradient(P.x,P.y-r*.3,0,P.x,P.y-r*.3,r);gr.addColorStop(0,'rgba(255,245,200,'+al+')');gr.addColorStop(.45,'rgba(255,150,50,'+al*.85+')');gr.addColorStop(1,'rgba(90,30,10,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,P.y-r*.3,r,0,7);g.fill()}}}
 function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=e.cls,pl=SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
   const Lpx=(SCOPE.len[kind]||150)/P.D*180/Math.PI*V.px;
   // 向き：0＝艦尾がこちら、90＝艦首が右、180＝艦首がこちら（右と左は反転）
@@ -1647,6 +1668,7 @@ function drawScopeView(X,Y,W,H,T){updZoomBtns();const sh=S.ship,px=W/SCOPE.fov*S
     g.fillStyle='rgba(35,35,38,'+(.7*(1-u)).toFixed(2)+')';g.beginPath();g.arc(V.cx+d*px,V.hz-Math.atan(alt/D)*180/Math.PI*px+(f.x%7),r,0,7);g.fill()}
   V.d3=typeof s3dDraw==='function'&&s3dDraw(V);if(typeof VXS!=='undefined')VXS.scope=V;
   const L=S.enemies.filter(e=>!e.dead).map(e=>({e,D:Math.hypot(e.x-sh.x,e.y-sh.y)})).sort((a,b)=>b.D-a.D),pos={};
+  scopeWrecks(V);
   for(const{e}of L){const p=e.kind==='ship'?scopeShip(V,e):scopePlane(V,e);if(p)pos[e.id]=p}
   // 追尾の印
   for(const{e}of L){const p=pos[e.id];if(!p||!(S.lock&&S.lock.id===e.id&&S.lock.k===S.sel))continue;const by=p.y-(e.kind==='ship'?12:0),w=Math.max(30,e.kind==='ship'?(SCOPE.len[e.cls]||150)/p.D*180/Math.PI*px*.6:20);
@@ -2318,7 +2340,7 @@ function drawGun(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);if(!S.sel){g.fill
   g.setLineDash([6,4]);ln(dirRel(S),'#2f63c8',2);g.setLineDash([]);ln(T.want,'#b3261e',2);ln(T.brg,'#1d1a14',4);brHub(cx,cy+oy,7);brGlass(cx,cy,R);brTag(cx-62,cy-R-40,'砲塔の向き',13);
   g.fillStyle='#a9bccd';g.font='13px '+FONT;g.textAlign='center';g.fillText('上が船の正面　黒＝砲　赤＝ねらい　青の点線＝照準器',cx,cy+R+34);
   g.textAlign='left';g.font='bold 16px '+FONT;g.fillStyle='#e8eef4';
-  drawGunLoad(S,452,CH-12-(typeof HUD2!=='undefined'&&HUD2.on?HUD2.dockH:0),500);
+  if(typeof HUD2!=='undefined'&&HUD2.on)drawGunLoad(S,CW-512,CH-224-10,500);else drawGunLoad(S,452,CH-12,500);
   roleFaults(20,322,['主砲の旋回','主砲のねらい','主砲の弾','対空砲火','魚雷','電気']);drawShip(MINI_BOX,'gun')}
 // 艦内の図（操艦・機関・戦闘の役が、自分の分身を動かすとき）
 // 艦内の図では、自分の士官を画面の中央に追う（ドラッグすると止まり、M で開きなおすと再び追う）
@@ -4708,6 +4730,8 @@ function s3dDraw(V){if(!S3D.on||S3D.fail)return false;if(!S3D.R)s3dInit();s3dMod
     o.visible=Math.abs(d)<V.half+6;if(!o.visible)continue;any=true;o.position.set(dx,0,-dy);o.rotation.set(0,-rad(e.hdg),0);
     // 沈みかけ：傷が深いと少し傾く
     const ty=DATA.enemy.ships[e.cls],hf=ty?e.hp/ty.hp:1;o.rotation.z=hf<.3?.06*Math.sin(e.id):0}
+  if(S.wrecks)for(const w of S.wrecks){if(wreckF(w)>=1)continue;const dx=w.x-sh.x,dy=w.y-sh.y,d=n180(Math.atan2(dx,dy)*180/Math.PI-V.brg);const o=s3dShip(w);if(!o)continue;live.add(String(w.id));
+    o.visible=Math.abs(d)<V.half+6;if(!o.visible)continue;any=true;wreckClip(o);o.position.set(dx,0,-dy);o.rotation.set(0,-rad(w.hdg),0,'YXZ');wreckPose(o,w,SCOPE.len[w.cls]||150)}
   for(const id in S3D.pool)if(!live.has(id)){sc.remove(S3D.pool[id]);delete S3D.pool[id]}
   // 爆発・水柱の粒子も同じ場面にかく（fx3d.js）
   const fx=typeof fx3Step==='function'&&fx3Step();V.fxDone=!!FX3;
@@ -4732,6 +4756,7 @@ function h3Draw(sc){if(!S3D.on||S3D.fail){HV.c=1;return false}if(!S3D.R)s3dInit(
     const Lm=SCOPE.len[cls]||150,f=Math.max(1,Lpx/(Lm*sc))*Lm/S3D.M[k].L;o.scale.setScalar(f);o.position.set(x-sh.x,0,-(y-sh.y));o.rotation.set(0,-rad(hdg),tilt||0);o.visible=true;live.add(id)};
   put('me',kindOf(S.SH.D.cls),sh.x,sh.y,sh.hdg,H3K.len[kindOf(S.SH.D.cls)]*1.25,(S.trim||0)*0);
   for(const en of S.enemies){if(en.dead||en.kind!=='ship')continue;const ty=DATA.enemy.ships[en.cls],hf=ty?en.hp/ty.hp:1;put('e'+en.id,en.cls,en.x,en.y,en.hdg,H3K.len[en.cls]||48,hf<.3?.08:0)}
+  if(S.wrecks)for(const w of S.wrecks){if(wreckF(w)>=1)continue;put('w'+w.id,w.cls,w.x,w.y,w.hdg,H3K.len[w.cls]||48,0);const ob=H.pool['w'+w.id];wreckClip(ob);ob.rotation.order='YXZ';const k3=S3D.M[w.cls]?w.cls:'cr';wreckPose(ob,w,S3D.M[k3].L*ob.scale.x)}
   for(const id in H.pool)if(!live.has(id)){H.sc.remove(H.pool[id]);delete H.pool[id]}
   R.render(H.sc,cam);g.drawImage(S3D.cvs,0,0,CW,CH);return true}
 // 粒子の絵。爆発・煙・しぶき・火花・閃光・破片は Kenney の Particle Pack（kenney.nl、CC0：だれでも自由に使える）の絵から作った（絵/コードの写し/kenney_fx_gen.py）。

@@ -460,6 +460,8 @@ const DATA={
   // 1基がねらうのは1機だけ（width＝向きを決めたときにねらう範囲の半分の角度、aimTol＝砲がこの角度まで向いたら撃つ）
   aa:{range:6000,every:1,width:50,near:500,aimTol:8,
     kinds:{ha:{n:'高角砲',range:6000,far:.012,near:.08},mg:{n:'機関砲',range:3000,far:.015,near:.12}}},
+  // 沈めた敵艦の沈み方：dur＝沈みきるまでの秒（艦種ごと）、boomDur＝轟沈の秒、boomP＝轟沈になる割合、overkill＝耐久の何倍をこえて打ちぬくと轟沈
+  wreck:{dur:{dd:35,cr:50,bb:70},boomDur:7,boomP:.15,overkill:.35},
   enemy:{shell:450,ships:{dd:{n:'駆逐艦',hp:70,spd:12,fireEvery:7},cr:{n:'巡洋艦',hp:140,spd:8,fireEvery:9}},fireRange:8500,legEvery:15,keep:[4500,6200],disp:35,hitR:65,size:{dd:.86,cr:1,bb:1.1},planeSpd:110,bombHit:0.17,grp:5},
   waves:[
     {t:8,kind:'dd',brg:40,dist:7000},
@@ -1355,6 +1357,12 @@ function step(S,dt){
         S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+DATA.enemy.ships[e.cls].n+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
   S.torps=S.torps.filter(q=>!q.done);
+  // 沈めた敵艦は消さず、ゆっくり沈む残がい（S.wrecks）に移す（先生 2026-12-14）。大きく打ちぬかれたときや弾薬庫に当たったときは轟沈（大爆発ですぐ沈む）
+  for(const e of S.enemies)if(e.dead&&e.kind==='ship'&&!e.wr){e.wr=1;const W=DATA.wreck,mx=(DATA.enemy.ships[e.cls]||{hp:100}).hp,boom=e.hp<-mx*W.overkill||S.rng()<W.boomP;
+    (S.wrecks=S.wrecks||[]).push({id:e.id,cls:e.cls,x:e.x,y:e.y,hdg:e.hdg,spd:(DATA.enemy.ships[e.cls]||{spd:8}).spd*.5,t:S.t,boom,dur:boom?W.boomDur:W.dur[e.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});
+    if(boom){S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:true});say(S,'gun',(DATA.enemy.ships[e.cls]||{n:'敵艦'}).n+'が大爆発！ 轟沈しました。')}}
+  if(S.wrecks&&S.wrecks.length){for(const w of S.wrecks){w.spd=Math.max(0,w.spd-dt*.4);const a=w.hdg*Math.PI/180;w.x+=Math.sin(a)*w.spd*dt;w.y+=Math.cos(a)*w.spd*dt}
+    S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
   for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(md<DATA.enemy.hitR*(DATA.enemy.size[kindOf(SH.D.cls)]||1)){hitShip(S,s);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350})}
