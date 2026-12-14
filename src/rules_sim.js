@@ -129,6 +129,19 @@ DES.classes.dd7={n:'駆逐艦',kind:'dd',tn:'B型',td:'先生の自作の模型�
 // 形を選べるユニット（u.v＝その船種の部品の一覧の番号、1から。見た目だけで性能は同じ）。一覧は ひな型の順に、絵のある <頭>_<ひな型>、<頭>_<ひな型>_2… を集める
 DES.shapeOf={turret:{p:'tur',n:'主砲塔'},bridge:{p:'br',n:'艦橋'},engine:{p:'funnel',n:'煙突'},aa:{p:'aa',n:'対空砲座'},torp:{p:'torp',n:'魚雷発射管'}};
 DES.tpls={dd:['dd','dd7','dd3','dd4','dd5','dd6','dd2'],cr:['cr','cr2','cr3','cr4','cr5','cr6','cr7','cr8','cr9'],bb:['bb','bb2','bb3','bb4','bb5','bb6']};
+// ── 造船所（艦を手に入れる・強化する）。名声ポイントで払う
+// start＝最初から持っている艦（1つ）。ほかの艦は名声ポイントで手に入れる。
+// price＝値段：排水量（最初の配置の重さ）が from t をこえた分 1000t につき per 点、min 点より安くはしない、step 点きざみ。
+//   排水量が大きい艦ほど高くなる。艦ごとに決めたいときは cost に {型のキー:点} を書く（書いた艦は式を使わない）
+// space＝強化の段ごとに使えるモジュールスペース（マスの割合）。いちばん右の 1 が最大の強化＝いまの配置。段の数は space の数−1
+// upCost＝強化1段ごとの値段（艦の値段×この割合、upMin 点より安くはしない）
+// keep＝いちばん下の段でも残すユニットの割合（切り上げ、1つは残す）。書いていない種類は 0（ぜんぶ外してよい）
+// order＝スペースをせばめるとき、最初の配置から外していく順（1周で1つずつ、船のまん中から遠い物から）。先に外した物ほど、あとの強化でもどる
+// ★start・space・keep・order や、艦の最初の配置を変えたら `node tools/yard_plan.js` で data/YARDPLAN.js を作りなおす（作りなおさなくても動くが、大きい艦で数秒待つ）
+DES.yard={start:'dd',price:{from:3000,per:12,min:15,step:5},cost:{},
+  space:[.76,.84,.92,1],upCost:[.3,.4,.5],upMin:5,
+  keep:{bridge:1,turret:.5,engine:.5,torp:.5,aa:.34,shop:.34,pump:.34,tank:.4,mag:.5,berth:.4},
+  order:['turret','aa','corridor','shop','engine','pump','tank','berth','hoist','mag','torp','corridor','cic','dcc','cabin','mess','vent','vtower','duct','ballast','morgue','gen','sickbay']};
 // ── 砲と機関の種類（2026-12-12 先生：種類によって性能を変える）。主砲塔と機関室の「形」をえらぶと、その種類の性能になる
 // 主砲塔の種類。bar＝砲身の数（1回に撃つ弾の数）、rl＝装填の秒、dmg＝弾1発の強さ（新式の連装を2発で1とする）、rng＝届く距離（m）、
 // trv＝1秒に回る角度、w・crew＝重さ・砲員の倍率
@@ -190,6 +203,46 @@ const kindOf=c=>(DES.classes[c||'cr']&&DES.classes[c||'cr'].kind)||c||'cr';
 const clsName=c=>{const C=DES.classes[c||'cr'];return C.n+(C.tn?' '+C.tn:'')};
 const clsOf=D=>DES.classes[D.cls||'cr'];
 function fresh(cls){cls=cls||'cr';const C=DES.classes[cls];return{cls,hull:C.hull.slice(),units:C.start.map(u=>Object.assign({},u)),walls:(C.walls||[]).map(w=>Object.assign({},w)),hatches:(C.hatches||[]).map(w=>Object.assign({},w))}}
+// ===== 造船所の計算（DES.yard） =====
+// 強化で開くマス：D.lock＝['列,段',…]（まだ使えないマス）。船体・重さ・浮力は変えず、ユニットを置けないだけ
+function lockSet(D){const L=D.lock;if(!L||!L.length)return null;if(D._lkA!==L){D._lkA=L;Object.defineProperty(D,'_lkS',{value:new Set(L),writable:true,enumerable:false,configurable:true})}return D._lkS}
+const yardMax=()=>DES.yard.space.length-1;
+const _YP={};
+function yardW(cls){const k='w_'+cls;if(!(k in _YP))_YP[k]=analyze(fresh(cls)).W;return _YP[k]}
+function yardPrice(cls){const Y=DES.yard,P=Y.price;if(Y.cost&&Y.cost[cls]!==undefined)return Y.cost[cls];return Math.max(P.min,Math.round(Math.max(0,yardW(cls)-P.from)/1000*P.per/P.step)*P.step)}
+function yardUpCost(cls,lv){const Y=DES.yard;if(lv>=yardMax())return null;return Math.max(Y.upMin,Math.round(yardPrice(cls)*Y.upCost[Math.min(lv,Y.upCost.length-1)]/5)*5)}
+// 最初の配置から units の番号 rm を外した船（外したマスは lock）
+function yardCut(cls,rm){const D=fresh(cls);if(!rm.length)return D;const R=new Set(rm),lock=[];D.units.forEach((u,i)=>{if(R.has(i))for(const [c,r] of cellsOf(u))lock.push(c+','+r)});
+  D.units=D.units.filter((u,i)=>!R.has(i));D.lock=lock;const L=new Set(lock);
+  D.walls=D.walls.filter(w=>!L.has(w.c+','+w.r)&&!L.has((w.c-1)+','+w.r));D.hatches=D.hatches.filter(h=>!L.has(h.c+','+h.r)&&!L.has(h.c+','+(h.r-1)));return D}
+// 外す順（重い計算）：出撃できる形（艦橋から歩ける・寝床が足りる・主砲に弾が届く）を保ったまま、まん中から遠い物から外す。
+// 先に作った data/YARDPLAN.js（tools/yard_plan.js）が今の表と合っていれば、それを使う
+function yardHash(cls){const C=DES.classes[cls],Y=DES.yard,t=JSON.stringify([C.start,C.hull,C.walls||[],C.hatches||[],Y.space[0],Y.keep,Y.order]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h}
+function yardOrder(cls){const k='o_'+cls;if(_YP[k])return _YP[k];const hs=yardHash(cls);
+  if(typeof YARDPLAN!=='undefined'&&YARDPLAN[cls]&&YARDPLAN[cls].h===hs)return _YP[k]=YARDPLAN[cls].rm;
+  const Y=DES.yard,D0=fresh(cls),A0=analyze(D0),U=D0.units;let cells=0;for(const row of D0.hull)for(const ch of row)if(ch==='#')cells++;
+  const cnt={},left={};U.forEach(u=>{cnt[u.t]=(cnt[u.t]||0)+1});for(const t in cnt){const q=Y.keep[t]||0;left[t]=q?Math.max(1,Math.ceil(cnt[t]*q)):0}
+  const cx=A0.hcx,far=i=>{const d=dims(U[i]);return Math.abs(U[i].c+d.w/2-cx)};
+  const fedN=A=>A.tur.filter(t=>t&&(t.fed||t.ammo!==null)).length,turN=A=>A.tur.filter(t=>t).length;
+  const ok=rm=>{const A=analyze(yardCut(cls,rm));return A.ready&&fedN(A)===turN(A)};
+  const rm=[],target=Math.round(cells*(1-Y.space[0]));let locked=0;const gone=new Set();
+  if(A0.ready)for(let round=0;round<400&&locked<target;round++){let any=false;
+    for(const t of Y.order){if(locked>=target)break;if(!cnt[t]||cnt[t]<=left[t])continue;
+      const L=U.map((u,i)=>i).filter(i=>U[i].t===t&&!gone.has(i)).sort((a,b)=>far(b)-far(a));let tries=0;
+      for(const i of L){if(++tries>(t==='corridor'||t==='hoist'?6:3))break;if(ok(rm.concat([i]))){rm.push(i);gone.add(i);cnt[t]--;const d=dims(U[i]);locked+=d.w*d.h;any=true;break}}}
+    if(!any)break}
+  return _YP[k]=rm}
+// 段ごとに外すユニット：plan.rm[段]＝外す番号、plan.open[段]＝使えるマスの数、plan.cells＝ぜんぶのマス
+function yardPlan(cls){if(_YP[cls])return _YP[cls];const Y=DES.yard,U=DES.classes[cls].start,N=yardMax(),rm=yardOrder(cls);
+  let cells=0;for(const row of DES.classes[cls].hull)for(const ch of row)if(ch==='#')cells++;
+  const sizes=[0];for(const i of rm){const d=dims(U[i]);sizes.push(sizes[sizes.length-1]+d.w*d.h)}
+  const P={cells,rm:[],open:[]};
+  for(let lv=0;lv<=N;lv++){const tg=Math.round(cells*(1-Y.space[lv]));let n=0;while(n<rm.length&&sizes[n]<tg)n++;if(lv===N)n=0;P.rm.push(rm.slice(0,n));P.open.push(cells-sizes[n])}
+  return _YP[cls]=P}
+// 強化の段 lv の最初の船（lv を書かないと最大の強化＝いまの配置）
+function yardFresh(cls,lv){const N=yardMax();if(lv===undefined||lv>=N){const D=fresh(cls);D.lv=N;return D}const D=yardCut(cls,yardPlan(cls).rm[lv]);D.lv=lv;return D}
+// 段 lv でまだ使えないマス
+function yardLock(cls,lv){if(lv>=yardMax())return[];return yardCut(cls,yardPlan(cls).rm[lv]).lock||[]}
 // 隣接ボーナス（となり合わせ方で性能が変わる）。数はここで変えられます
 // mess：食堂と居住区がとなり合うと、乗員の歩く秒×walk（1つごと、max まで）
 // pipe：燃料タンクととなり合わない機関室には、間の区画を通る燃料管で燃料を送る。管の通る区画に弾が当たると p の割合で裂け、
@@ -249,8 +302,9 @@ const doorSide=u=>u.fx?1:-1;
 function doorRow(D,i,r,side){const u=D.units[i];if(u.t==='part')return partPass(u);const T=DES.units[u.t],d=dims(u),k=T.doors||'all';if(T.door1&&side&&side!==doorSide(u))return false;return k==='all'||(k==='low'&&r===u.r+d.h-1)}
 function wallOk(D,c,r,m){m=m||occMap(D);if(!inHull(D,c-1,r)||!inHull(D,c,r))return '外形の中のマスの境目にしか立てられません';const a=m[(c-1)+','+r],b=m[c+','+r];if(a!==undefined&&a===b)return '1つのユニットの中には立てられません';return null}
 // 置けるなら null、置けないならその理由
-function canPlace(D,u,skip){const T=DES.units[u.t],d=dims(u),m=occMap(D,skip);if(T.half){const i=m[u.c+','+u.r];if(i!==undefined){const q=D.units[i];if(q.t!=='part')return 'ほかのユニットと重なります';return partHalves(q).every(h=>h)?'このマスの両半分はもう使っています':null}if(!inHull(D,u.c,u.r))return '外形の外にはみ出します';return null}
-  for(const [c,r] of cellsOf(u)){if(!inHull(D,c,r))return '外形の外にはみ出します';if(m[c+','+r]!==undefined)return 'ほかのユニットと重なります'}
+const LOCK_MSG='このマスは、造船所で艦を強化すると使えるようになります';
+function canPlace(D,u,skip){const T=DES.units[u.t],d=dims(u),m=occMap(D,skip);const lk=lockSet(D);if(T.half){const i=m[u.c+','+u.r];if(i!==undefined){const q=D.units[i];if(q.t!=='part')return 'ほかのユニットと重なります';return partHalves(q).every(h=>h)?'このマスの両半分はもう使っています':null}if(!inHull(D,u.c,u.r))return '外形の外にはみ出します';if(lk&&lk.has(u.c+','+u.r))return LOCK_MSG;return null}
+  for(const [c,r] of cellsOf(u)){if(!inHull(D,c,r))return '外形の外にはみ出します';if(lk&&lk.has(c+','+r))return LOCK_MSG;if(m[c+','+r]!==undefined)return 'ほかのユニットと重なります'}
   for(const k of T.cond){
     if(k==='sky'){for(let x=0;x<d.w;x++)if(inHull(D,u.c+x,u.r-1))return COND_MSG.sky}
     if(k==='bottom'){for(let x=0;x<d.w;x++)if(inHull(D,u.c+x,u.r+d.h))return COND_MSG.bottom}
