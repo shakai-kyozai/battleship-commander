@@ -2,7 +2,7 @@
 // rules_sim.js の //SIM-START〜//SIM-END を取り出し、4つの役を自動にして戦わせる
 const fs=require('fs'),path=require('path');
 const t=fs.readFileSync(path.join(__dirname,'../src/rules_sim.js'),'utf8');
-const code=t.slice(t.indexOf('//SIM-START'),t.indexOf('//SIM-END'))+'\n;return{DES,DATA,fresh,newGame,step,makeBots,ROLES,fleetKills,fameOf,navyFx,navyFoeFx,navyChapter};';
+const code=t.slice(t.indexOf('//SIM-START'),t.indexOf('//SIM-END'))+'\n;return{DES,DATA,fresh,newGame,step,makeBots,ROLES,fleetKills,fameOf,navyFx,navyFoeFx,navyChapter,navyAllyFx};';
 const M=new Function('window','document',code)({},{});
 const N=+process.argv[2]||5,list=(process.argv[3]||'survive:normal').split(','),cls=process.argv[4]||'cr';
 for(const mid of list){let win=0,t=0,kills=0,al=0,fame=0;const why={};
