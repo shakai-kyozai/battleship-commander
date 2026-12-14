@@ -10,7 +10,7 @@
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
 - `src/navy_look.js` … 海軍ごとの見た目（士官・水兵の衣装の表 `NAVY_LOOK`）と水兵の名前の表（`NAVY_NAMES`）、メニューのキャラメイク。`game.js` の `caBake`・`rgDraw` が `nlLook` を呼ぶ
 - `lib/avatar.js` … ソーシャルトレイルのキャラメイクの部品（先生の `TrailAvatar`。中は直さない。顔・髪型だけを士官の頭に使う）
-- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）
+- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
