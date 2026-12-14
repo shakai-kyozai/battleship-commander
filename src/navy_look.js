@@ -197,10 +197,6 @@ function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cos
 
 // ---------- キャラメイクの画面（メニューから開く） ----------
 (function(){const st=document.createElement('style');st.textContent=`
-#title .menu{flex-wrap:wrap;justify-content:center;max-width:1330px}
-#title .menu:has(.mb:nth-child(5)) .mb{width:250px;min-height:124px;padding:13px 15px}
-#title .menu:has(.mb:nth-child(5)) .mb b{font-size:20px;letter-spacing:.08em}
-#title .menu:has(.mb:nth-child(6)) .mb{width:300px;min-height:112px}
 #nlEdit{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.96),rgba(4,9,14,.99) 75%);color:var(--tx)}
 #nlEdit h2{margin:0 0 2px;font-size:26px;letter-spacing:.16em;color:#f4e6c8;text-shadow:0 2px 0 #000}
 #nlEdit .sub0{color:var(--sub);font-size:13px;margin-bottom:8px;max-width:900px;text-align:center}
