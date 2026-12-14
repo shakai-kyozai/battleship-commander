@@ -3379,6 +3379,7 @@ function drawEng(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);drawEngPlan(0,0,C
   L.slice(0,4).forEach((l,i)=>{g.fillStyle=l[0];g.fillText(l[1].length>36?l[1].slice(0,35)+'…':l[1],bx+10,by+20+i*19)});engExtras()}
 // ===== 整備の画面：被害の状況の計器（水面計・傾斜計） =====
 function drawMech(){if(typeof pcCamera==='function')pcCamera(MECH_BOX);g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);if(planOn())drawPlan(MECH_BOX);else drawShip(MECH_BOX,'full');if(typeof pcViewNote==='function')pcViewNote(MECH_BOX);
+  if(!CON.on&&S.pc&&!auto.mech){mechMini();mechExtras();pcHud();return}
   const ft=floodTotal(S),NR=DATA.sinkX.noReturn,fp=ft/NR,x=10,y=8,w=470;const st=!S.sink&&settleOf(S)>.02;const h=st?156:146;
   brPlate(x,y,w,h,'被害の状況（左が艦首）');
   const tr=S.trim||0,bad=Math.abs(tr)>DATA.trim.max*.6;brClino(x+70,y+80,58,tr,DATA.trim.max,'艦首↓','艦尾↓',Math.abs(tr)<.5?'水平':(tr>0?'艦首':'艦尾')+Math.abs(tr).toFixed(1)+'度');
@@ -3392,6 +3393,14 @@ function drawMech(){if(typeof pcCamera==='function')pcCamera(MECH_BOX);g.fillSty
     for(let i=0;i<DATA.ammo.max;i++){const on=!T.gone&&i<T.stock;g.fillStyle=T.gone?'#3a2420':on?BRASS.lt:'#18201e';g.beginPath();g.arc(bx+i*7+3,y+106,2.8,0,7);g.fill();if(on){g.fillStyle=BRASS.hi;g.beginPath();g.arc(bx+i*7+2.4,y+105.4,1,0,7);g.fill()}}bx+=DATA.ammo.max*7+10;if(bx>x+w-40)break}
   if(st){g.font='bold 12px '+FONT;g.fillStyle=Math.floor(S.t*2)%2?'#ff8a7a':'#ffd27a';g.fillText('船が沈みこんでいます。排水・穴ふさぎ・バラストで立て直してください',X,y+132)}
   mechExtras();pcHud()}
+// 歩いているときの被害の状況：画面の下に小さな1本の帯（先生「移動時のUIは小さく、下にちょっと」2026-12-14）
+function mechMini(){const ft=floodTotal(S),NR=DATA.sinkX.noReturn,fp=ft/NR,tr=S.trim||0,w=Math.min(620,CW-330),h=30,x=10,y=CH-(typeof HUD2!=='undefined'&&HUD2.on?HUD2.dockH:0)-h-8;
+  g.fillStyle='rgba(16,24,22,.78)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(184,138,46,.7)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);
+  g.font='bold 12px '+FONT;g.textAlign='left';const bad=fp>DATA.sinkX.settleAt/NR;g.fillStyle='#c9d6d0';g.fillText('浸水',x+10,y+20);brSight(x+44,y+10,110,10,fp,bad?'#d8402e':'#3fa9de',DATA.sinkX.settleAt/NR);
+  g.fillStyle=bad?'#ff8a7a':'#e8eef4';g.fillText(Math.round(fp*100)+'%',x+162,y+20);
+  const tb=Math.abs(tr)>DATA.trim.max*.6;g.fillStyle=tb?'#ff8a7a':'#c9d6d0';g.fillText('傾き '+(Math.abs(tr)<.5?'水平':(tr>0?'艦首':'艦尾')+Math.abs(tr).toFixed(1)+'度'),x+206,y+20);
+  const dc=S.crew.filter(m=>m.alive&&m.div==='dc').length,all=S.crew.filter(m=>m.alive).length;g.fillStyle='#c9d6d0';g.fillText('水兵 '+all+'人　死傷 '+S.lost+'　応急班 '+dc+'人',x+310,y+20);
+  if(!S.sink&&settleOf(S)>.02){g.fillStyle=Math.floor(S.t*2)%2?'#ff8a7a':'#ffd27a';g.fillText('船が沈みこんでいます',x+w-150,y+20)}}
 // 横のメーター（設計の性能・士官の体力など）も真鍮の枠のガラス管に
 function hudBar(x,y,w,h,f,col,mark){const gr=g.createLinearGradient(0,y-2,0,y+h+2);gr.addColorStop(0,BRASS.hi);gr.addColorStop(.5,BRASS.md);gr.addColorStop(1,BRASS.dk);
   g.fillStyle=gr;rrect(x-2,y-2,w+4,h+4,(h+4)/2);g.fill();g.fillStyle='#14100a';rrect(x,y,w,h,h/2);g.fill();
@@ -4012,7 +4021,8 @@ pcHud=function(){if(!S||!S.pc)return;pcBoxUi();if(typeof drawTpad==='function')d
 // 持ち場を離れているときの左の欄：指揮の状態と持ち物の説明だけ（持ち物の札は右の欄）
 itemPanelHTML=function(){const D=S.depS&&S.depS[role],L=stationRooms(S.SH,role),st=L.length?S.SH.byId[L[0]].n.replace(/[①-⑳]/g,''):'持ち場';
   const head=D&&D.on?`指揮は准士官の${depName(depM(S,role))}に任せています。${st}にもどると、指揮を代わります。`:`いまは指揮をしている人がいません。${st}へもどって指揮を引き継ぎます。`;
-  return `<div class="itmw" style="flex:1"><div class="itmh${D&&D.on?'':' lost'}">${head}</div><div class="itmtx"><b>持ち物</b>（右の欄）<div>1〜4 キー（または押す）で使います。</div>`+DATA.items.list.map(d=>`<div><span>${d.n}</span>：${d.txt}</div>`).join('')+`<div class="rf">乾パン・水筒は食堂、包帯・モルヒネは医務室で止まると補充されます。</div><div class="hint" id="itmHint"></div></div></div>`};
+  // 先生「移動時のUIはもっと小さく、画面の下にちょっと」（2026-12-14）：1行の帯と、必要なときだけのヒント。持ち物の説明は札にマウスを乗せると出る
+  return `<div class="itmw mini hkeep"><div class="itmh${D&&D.on?'':' lost'}">${head}<span class="itk">持ち物は 1〜4 キー（右下の札）</span></div><div class="hint" id="itmHint"></div></div>`};
 // ===== 持ち場の画面を図面にする（先生 2026-12-14） =====
 // 整備：応急指揮所の盤では、紙の図面の船内図に火災・浸水・損傷などの印をかく（船の全景・水兵の姿はかかない）。区画をおすと命令できる（今までと同じ）。
 // 機関長：機関室の持ち場では、ボイラー室の計器と、機器のつながり（燃料タンク→ボイラー→タービン→推進軸、発電機→配電盤）の図面が画面いっぱい。

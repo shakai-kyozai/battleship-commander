@@ -4,6 +4,9 @@
 const HUD2={on:false,help:false,rost:false,dockH:0};
 (function(){const st=document.createElement('style');st.textContent=`
 body.hud2.hslim #panel>*:not(.hkeep){display:none!important}
+.hslim #panel .grp.hkeep .note,.hslim #panel .grp.hkeep h3{display:none}.hslim #panel .grp.hkeep{padding:4px 6px}.hslim #panel .grp.hkeep button{font-size:12px;padding:3px 8px}
+.itmw.mini{flex:0 1 auto;gap:2px;pointer-events:none}.itmw.mini .itmh{font-size:12px;padding:3px 10px;font-weight:normal;background:rgba(20,36,28,.78)}.itmw.mini .itk{margin-left:14px;color:#c9d6c4}
+.itmw.mini .hint{color:#f2c14e;font-weight:bold;font-size:13px;background:rgba(10,16,12,.7);border-radius:6px;padding:2px 10px}.itmw.mini .hint:empty{display:none}
 body.hud2 #main{height:724px}body.hud2 #cv{height:724px}
 body.hud2 #bbottom{position:absolute;left:0;right:0;bottom:0;height:auto;background:none;border:none;box-shadow:none;z-index:5;pointer-events:none;align-items:flex-end}
 body.hud2 #panel{background:none;overflow:visible;padding:8px 10px;gap:6px 6px;flex-wrap:wrap-reverse;align-content:flex-end;align-items:flex-end;pointer-events:none;min-height:0}
@@ -47,7 +50,7 @@ const _csHud=conSync;conSync=function(){_csHud();const on=hudWant();
     if(role==='gun'){MINI_BOX.h=96;MINI_BOX.y=300}else{MINI_BOX.h=136;MINI_BOX.y=Math.max(40,CH-Math.max(HUD2.dockH,230)-MINI_BOX.h-6)}IN_BOX.h=Math.max(300,CH-38-HUD2.dockH)}
   else if(!CON.on){MINI_BOX.h=136;MINI_BOX.y=CH-140;IN_BOX.h=CH-38}
   // 艦内の図（持ち場をはなれた・沈没・誘爆）：持ち場でしか使えない操作の札はしまい、船を画面いっぱいに見せる（先生「UIがひどい」2026-12-14）
-  const slim=on&&!!S&&(role!=='mech'&&!!shipView[role]||!!S.sink||!!S.blow);
+  const slim=on&&!!S&&(role!=='mech'&&!!shipView[role]||role==='mech'&&!!S.pc&&!auto.mech&&typeof planOn==='function'&&!planOn()||!!S.sink||!!S.blow);
   if(slim!==HUD2.slim){HUD2.slim=slim;document.body.classList.toggle('hslim',slim)}
   if(slim)IN_BOX.h=CH-38;
   // 拡大・縮小のボタンは右下の「あなた」の欄にかからない所へ
