@@ -72,6 +72,14 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
 function caSprite(cost,col,skin,face,pose){const k=cost.body+cost.hat+col+skin+face+pose;return CA.cache[k]||(CA.cache[k]=caBake(cost,col,skin,face,pose))}
 // x：足もとの中央、y：床、h：画面での高さ（120の箱）
 function caDraw(x,y,h,cost,col,skin,face,pose){const im=caSprite(cost,col,skin,face,pose),w=h*100/120;g.drawImage(im,x-w/2,y-h*117/120,w,h)}
+// 泳ぐ姿勢（先生 2026-12-14「泳いでいる水兵・士官は泳ぐ姿勢に」）：体を横にして水面にうかべ、頭を進む向きに少し上げる。
+// 腕は k1/k2 を交互に（水をかく）、体は少しゆれる。sy＝水面の高さ、dir＝進む向き（1 右・-1 左）。水の中の部分はうすくかく
+function swimPose(x,sy,h,cost,col,skin,face,dir,id,t){dir=dir<0?-1:1;const st=Math.floor(t*3.2+id)%2,a=dir*(Math.PI/2-.32)+Math.sin(t*3.2+id)*.06,cy=sy+h*.04;
+  const body=()=>{g.translate(x,cy);g.rotate(a);caDraw(0,h*.47,h,cost,col,skin,face,st?'k1':'k2')};
+  g.save();g.beginPath();g.rect(x-h*1.2,sy-h*1.2,h*2.4,h*1.2);g.clip();body();g.restore();
+  g.save();g.beginPath();g.rect(x-h*1.2,sy,h*2.4,h);g.clip();g.globalAlpha=.4;body();g.restore();g.globalAlpha=1;
+  // 足のしぶき
+  const fx=x-dir*h*.55;g.fillStyle='rgba(240,250,255,.7)';for(let i=0;i<3;i++){const ph=(t*6+id+i*2.1)%1;g.beginPath();g.arc(fx-dir*ph*h*.15,sy-ph*h*.12,1.2+h*.02*(1-ph),0,7);g.fill()}}
 const caCost=t=>t==='wo'?CA_WO:CA_DIV[t]||CA_DIV.bridge;
 const CA_WO={body:'officer',hat:'cap'};  // 准士官：士官の服に、水兵の帽子
 const CA_OFF={body:'officer',hat:'officer'};
@@ -277,8 +285,8 @@ function drawSwimmers(o){if(!S.swim||!S.swim.length)return;const k=o.cs,h=k*.4,y
       if(q.pc===role){g.fillStyle='#f2c14e';g.beginPath();g.moveTo(x,yy-h*1.25);g.lineTo(x-6,yy-h*1.25-10);g.lineTo(x+6,yy-h*1.25-10);g.fill()}continue}
     if(!q.alive){g.globalAlpha=.85;lying(caSprite(cost,col,skin,q.id%2,'st'),x,yy+h*.25,h,q.dir,1);g.globalAlpha=1;continue}
     // 頭と肩だけ水の上に（体は水の中で暗く）
-    g.save();g.beginPath();g.rect(x-h,yy-h*1.5,2*h,h*1.5-h*.02);g.clip();caDraw(x,yy+h*.62,h,cost,col,skin,q.id%2,Math.floor(t*3+q.id)%2?'k1':'k2');g.restore();
-    g.save();g.beginPath();g.rect(x-h,yy,2*h,h);g.clip();g.globalAlpha=.35;caDraw(x,yy+h*.62,h,cost,col,skin,q.id%2,'st');g.restore();g.globalAlpha=1;
+    {const px=q._px==null?q.x:q._px;if(Math.abs(q.x-px)>1e-4)q._sd=q.x>px?1:-1;q._px=q.x}
+    swimPose(x,yy,h,cost,col,skin,q.id%2,q._sd||q.dir||1,q.id,t);
     g.strokeStyle='rgba(235,248,255,.8)';g.lineWidth=1.2;g.beginPath();g.ellipse(x,yy+1,h*.35+Math.sin(t*5+q.id)*2,h*.08,0,0,7);g.stroke();
     if(q.pc===role){g.fillStyle='#f2c14e';g.beginPath();g.moveTo(x,yy-h*1.25);g.lineTo(x-6,yy-h*1.25-10);g.lineTo(x+6,yy-h*1.25-10);g.fill()}}}
 // 総員退艦の表示（上）と、あなたの士官の状態
@@ -2161,7 +2169,7 @@ function pcXY(o,p){const q=pcPos(p);return[o.x+q[0]*o.cs,o.y+q[1]*o.cs-3]}
 // 士官の体：水兵と同じ大きさ・同じ効果（水・火・暗さ・傾いてすべる・水に流される・泳ぐ）。drawCrew のすぐあと（水・火より前）にかく
 function drawOfficerBodies(o){if(!S.pc)return;const k=o.cs,h=Math.max(10,k*.4);
   for(const r of ROLES){const p=S.pc[r];if(!p.alive)continue;CADIRT=p.dirt||null;let [x,y]=pcXY(o,p);const i=ROLES.indexOf(r),nx=p.path[0],vx=p.vx||0;
-    if(swimAt(S,p.c,p.d)&&roomAt(S,p.c,p.d)){swimFig(o,roomAt(S,p.c,p.d),x,{id:i},CA_OFF,PCCOL[r],i%3,1);p._dy=null;continue}
+    if(swimAt(S,p.c,p.d)&&roomAt(S,p.c,p.d)){swimFig(o,roomAt(S,p.c,p.d),x,{id:i,dir:p.vx<-.01?-1:p.vx>.01?1:(p._sd||1)},CA_OFF,PCCOL[r],i%3,1);if(Math.abs(p.vx||0)>.01)p._sd=p.vx<0?-1:1;p._dy=null;continue}
     const lad=!!(nx&&nx.lad&&!(typeof stairSame==='function'&&stairSame(p.c,p.d,nx.d))),walk=!!nx||Math.abs(vx)>.05,dir=nx?Math.sign(nx.c-p.c)||(vx<0?-1:1):Math.sign(vx)||1,run=Math.abs(vx)>DATA.pc.tr.walk*1.2;
     const FL=lad?null:fallOf(p,o,walk);if(FL){x+=FL.dx;g.save();g.translate(x,y);g.rotate(FL.rot);caDraw(0,0,h,CA_OFF,PCCOL[r],i%3,1,FL.pose);g.restore();continue}
     const sw=sweptPose(p);if(sw){g.save();g.translate(x+sw.dx*k,y);g.rotate(sw.rot);caDraw(0,0,h,CA_OFF,PCCOL[r],i%3,1,'w1');g.restore();continue}
@@ -2188,7 +2196,7 @@ const SWR=[];
 function swimFig(o,rid,x,m,cost,col,skin,face){const r=S.SH.byId[rid];if(!r)return;const k=o.cs,h=k*.4,t=S.t;
   const top=o.y+r.d*k,yy=Math.max(top+h*.55,o.y+wSurf(S,r)*k)+Math.sin(t*2.4+m.id)*k*.02,jx=Math.sin(t*.7+m.id*1.3)*k*.04;
   if(!cost){const V=S.SH.divs[m.div];col=V?V.col:DATA.crewCol.dc;cost=caCost(m.div==='dc'?'dc':V?V.t:'bridge');skin=m.id%3;face=m.id%2}
-  caDraw(x+jx,yy+h*.5,h,cost,col,skin,face,Math.floor(t*3+m.id)%2?'k1':'k2');SWR.push({x:x+jx,y:yy,h,id:m.id})}
+  const dir=m.dir!=null?m.dir:(Math.cos(t*.7+m.id*1.3)>=0?1:-1);swimPose(x+jx,yy,h,cost,col,skin,face,dir,m.id,t);SWR.push({x:x+jx,y:yy,h,id:m.id})}
 function swimDot(o,rid,x,m){const r=S.SH.byId[rid];if(!r)return;const k=o.cs,V=S.SH.divs[m.div],y=Math.max(o.y+r.d*k+3,o.y+wSurf(S,r)*k)+Math.sin(S.t*2.4+m.id);g.fillStyle=V?V.col:DATA.crewCol.dc;g.fillRect(x-1,y-2,2,Math.max(3,k*.07))}
 function drawSwimRings(){g.strokeStyle='rgba(235,248,255,.75)';g.lineWidth=1.2;for(const q of SWR){g.beginPath();g.ellipse(q.x,q.y+1,q.h*.35+Math.sin(S.t*5+q.id)*2,q.h*.08,0,0,7);g.stroke()}SWR.length=0}
 // 砲弾（真鍮の薬きょうと弾頭）と、弾を運ぶ台車
@@ -2308,7 +2316,7 @@ function drawGun(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);if(!S.sel){g.fill
   g.setLineDash([6,4]);ln(dirRel(S),'#2f63c8',2);g.setLineDash([]);ln(T.want,'#b3261e',2);ln(T.brg,'#1d1a14',4);brHub(cx,cy+oy,7);brGlass(cx,cy,R);brTag(cx-62,cy-R-40,'砲塔の向き',13);
   g.fillStyle='#a9bccd';g.font='13px '+FONT;g.textAlign='center';g.fillText('上が船の正面　黒＝砲　赤＝ねらい　青の点線＝照準器',cx,cy+R+34);
   g.textAlign='left';g.font='bold 16px '+FONT;g.fillStyle='#e8eef4';
-  drawGunLoad(S,452,CH-12,500);
+  drawGunLoad(S,452,CH-12-(typeof HUD2!=='undefined'&&HUD2.on?HUD2.dockH:0),500);
   roleFaults(20,322,['主砲の旋回','主砲のねらい','主砲の弾','対空砲火','魚雷','電気']);drawShip(MINI_BOX,'gun')}
 // 艦内の図（操艦・機関・戦闘の役が、自分の分身を動かすとき）
 // 艦内の図では、自分の士官を画面の中央に追う（ドラッグすると止まり、M で開きなおすと再び追う）
