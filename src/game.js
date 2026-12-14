@@ -3500,15 +3500,15 @@ const ROLE_D={helm:'舵と速力で敵弾・魚雷をかわし、目標を決め
 function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.display='none';
   const rc=(i,r)=>`<div class="rc"><b><i style="background:${ROLE_C[r]}">${i}</i>${ROLE_N[r]}</b>${ROLE_D[r]}</div>`;
   const head=`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>`;
-  if(page==='sail'){let pick=SAIL_PICK||(DA.ready?'mine':'cr'),mode='single';
-    const ships=[['mine','設計した船',clsName(DSG.cls)+(DA.ready?'':'（まだ出撃できません）'),!DA.ready],['dd','駆逐艦',clsName('dd')+'・速くて小さい'],['cr','巡洋艦',clsName('cr')+'・つりあいがよい'],['bb','戦艦',clsName('bb')+'・大きくて強い']];
+  if(page==='sail'){let pick=yardPick(SAIL_PICK),mode='single';
+    const ships=yardSailList();   // 持っている艦だけ（src/yard.js）
     const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="h3">遊び方</div><div class="opt">
       <button class="op${mode==='single'?' on':''}" data-md="single">シングルプレイ<small>1人で4つの役を切りかえて動かします</small></button>
       <button class="op" disabled>マルチプレイ（準備中）<small>4人で1隻を動かす通信対戦は、これから作ります</small></button></div>
       <div class="h3">乗る船</div><div class="opt">${ships.map(([k,n,s,dis])=>`<button class="op${pick===k?' on':''}" data-sh="${k}"${dis?' disabled':''}>${n}<small>${s}</small></button>`).join('')}</div>
       <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo">目標をえらぶ</button></div></div>`;
       t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{pick=b.dataset.sh;SAIL_PICK=pick;draw()});
-      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{SAIL=pick==='mine'?null:fresh(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
+      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{SAIL=yardSail(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
     draw();t.style.display='flex';return}
   if(page==='tut'){t.innerHTML=head+`<div class="sub2"><div class="h3">どの役を練習しますか（1つ2〜3分）</div>
       <div class="menu">${ROLES.map((r,i)=>`<button class="mb" data-tr="${r}" style="width:230px;min-height:120px"><small>練習 ${i+1}</small><b style="color:${ROLE_C[r]}">${ROLE_N[r]}</b>${TUT_INTRO[r]}</button>`).join('')}</div>

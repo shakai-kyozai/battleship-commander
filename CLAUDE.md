@@ -8,6 +8,8 @@
 - `src/rules_sim.js` … 先生が書きかえる表 DES・DATA と計算（`//SIM-START`〜`//SIM-END` は node で取り出して自動対戦できる）
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
+- `src/yard.js` … 造船所（艦を名声ポイントで手に入れる・強化してマスを広げる画面）。表は `rules_sim.js` の `DES.yard`、保存は `fameLoad()` の `f.ships`・`f.dsg`
+- `data/YARDPLAN.js` … 強化の段ごとに外すユニットを先に計算した表（`node tools/yard_plan.js` で作る）
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
@@ -17,6 +19,7 @@
 ## 組み立てと確かめ
 - `python3 tools/build.py` → `index.html`（ファイルを読む形、コミットする）と `dist/battleship.html`（1つにまとめた形、コミットしない。アーティファクト・ファイルで配るとき用）
 - 確かめは playwright で `index.html?notitle` を開き、`DSG=fresh('cr2');changed()` → `SAIL=fresh(k);goBattle('survive')` で戦闘を動かし、pageerror が0か見る。
+- `DES.yard` の space・keep・order や艦の最初の配置を変えたら `node tools/yard_plan.js`（全艦が全部の段で「出撃可」か見る）。URL に `?all` を付けると全部の艦を最大の強化で使える（確かめ用）。`fresh(k)` は今までどおり最大の強化、段を指定するときは `yardFresh(k,段)`。
 - 1つにまとめた HTML から分けなおすときは `tools/split_html.py <html> .`（fbnet・net.js の元のファイルの場所は中を見て直す）
 
 ## 決まり

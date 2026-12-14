@@ -19,9 +19,11 @@
  "data/SIDE3D.js",
  "data/SND_B64.js",
  "data/HDART.js",
+ "data/YARDPLAN.js",
  "src/game.js",
  "lib/fbnet.js",
  "src/net.js",
  "src/b_models.js",
- "src/hud2.js"
+ "src/hud2.js",
+ "src/yard.js"
 ]
