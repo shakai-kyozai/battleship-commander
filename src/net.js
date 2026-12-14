@@ -56,7 +56,12 @@ function netName(){let n='';try{n=localStorage.getItem('bsc_name')||''}catch(e){
 
 // ---- 操作を配る：act の関数を包む。画面から直接呼ばれたときだけ送る（計算の中や自動の役からの呼び出しは送らない） ----
 const NET_FN=['pcStep','pcGo','useItem'];
-const NET_NORM={seal:a=>{if(a[1]===undefined)a[1]=!(S.seal&&S.seal[a[0]])}};// 切りかえの操作は、送る前に入/切を決める
+const NET_NORM={seal:a=>{if(a[1]===undefined)a[1]=!(S.seal&&S.seal[a[0]])},
+  // 入/切や「いくつ足す」の操作は、送る前に結果の値を決めておく（ホストの状態でかけなおされても、行ったり来たりしない）
+  lock:a=>{if(a[0]===undefined)a[0]=S.lock?false:(lockPick(S)||{id:null}).id},
+  salvoAuto:a=>{if(a[0]===undefined)a[0]=!S.salvo},
+  nudge:a=>{if(a[1]===undefined){const L=!!(S.lock&&S.lock.k===S.sel);a[1]=L?S.lock.off:(S.dirA!==undefined?S.dirA:n180(S.ship.hdg+dirRel(S)));a[2]=L}},
+  nudgeRange:a=>{if(a[1]===undefined){const L=!!(S.lock&&S.lock.k===S.sel);a[1]=L?S.lock.rOff:S.range;a[2]=L}}};// 切りかえの操作は、送る前に入/切を決める
 function netWrapFn(name,f){const w=function(S0,...a){if(NET.live&&!NET.quiet&&NET.depth===0&&S0===S&&S){if(NET_NORM[name])NET_NORM[name](a);netSend(name,a)}
     NET.depth++;try{return f.call(this,S0,...a)}finally{NET.depth--}};w._net=1;w._f=f;return w}
 for(const k in act)if(typeof act[k]==='function'&&!act[k]._net)act[k]=netWrapFn(k,act[k]);
