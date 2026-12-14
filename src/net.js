@@ -143,13 +143,13 @@ function netCode(){return String(1000+Math.floor(Math.random()*9000))}
 async function netCreate(D,mid){await netConnect();NET.name=netName();
   for(let i=0;i<20;i++){const c=netCode();const m=await NET.db.get('rooms/'+c+'/meta');if(!m){NET.code=c;break}}
   NET.host=true;NET.on=true;NET.my=null;NET.D=JSON.stringify(D);NET.mid=mid;
-  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1},mem:{[NET.uid]:{n:NET.name,r:''}}});
+  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():''}}});
   NET.db.onDisc(netR());netListen();netLobby()}
 async function netJoin(code){await netConnect();NET.name=netName();code=String(code).replace(/\D/g,'');
   const m=await NET.db.get('rooms/'+code+'/meta');if(!m)return '部屋 '+code+' は見つかりません。番号を確かめてください。';
   if(m.st!=='lobby')return '部屋 '+code+' は、もう出航しています。';
   const mem=await NET.db.get('rooms/'+code+'/mem')||{};if(Object.keys(mem).length>=4)return '部屋 '+code+' は満員です（4人まで）。';
-  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
+  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
 function netListen(){netUnlisten();
   NET.unsub.push(NET.db.on(netR('meta'),m=>{const was=NET.meta;NET.meta=m;
     if(!m){if(NET.on&&!NET.host){netLeave(true);netToast('部屋を作った人が抜けたので、部屋はなくなりました。')}return}

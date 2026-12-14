@@ -19,6 +19,7 @@
  "data/SIDE3D.js",
  "data/SND_B64.js",
  "data/HDART.js",
+ "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",
  "src/net.js",
@@ -26,5 +27,6 @@
  "src/hud2.js",
  "src/mech.js",
  "src/wfx.js",
+ "src/navy_look.js",
  "src/navy.js"
 ]
