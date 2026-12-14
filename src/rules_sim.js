@@ -1183,17 +1183,21 @@ const act={
   // 射撃方位盤：ジャイロで方位（北からの向き）を保つ照準器。船体・操艦とは別に360度回せる。b＝船首からの向き
   aim(S,b){b=n180(b);const a=n180(b+S.ship.hdg);if(S.dirA===undefined||Math.abs(n180(S.dirA-a))>.5){S.dirA=a;S.aimMoves=(S.aimMoves||0)+1}},
   // 照準のアシスト：目標を追う。追っている間、← → と ↑ ↓ は「修正」を変える
-  lock(S){if(S.lock){S.lock=null;S.stats.gun++;say(S,'gun','追尾をやめます。');return}const k=S.sel;if(!k)return;const db=dirRel(S);let best=null,bd=DATA.gun.lockArc;
-    for(const e of S.enemies){if(e.kind!=='ship')continue;const d=Math.abs(n180(relOf(S,e).brg-db));if(d<bd){bd=d;best=e}}
+  // 追尾：want なし＝入/切、false＝切る、敵艦の id＝その艦を追う（通信では入/切を送る前に決める。2回かかっても同じ結果になる）
+  lock(S,want){if(want===undefined)want=S.lock?false:(lockPick(S)||{id:null}).id;
+    if(want===false||want===null){if(S.lock){S.lock=null;S.stats.gun++;say(S,'gun','追尾をやめます。')}else if(want===null)say(S,'gun','照準器の中心に敵艦がいません。');return}
+    const k=S.sel;if(!k)return;if(S.lock&&S.lock.id===want&&S.lock.k===k)return;const best=S.enemies.find(e=>e.id===want&&e.kind==='ship');
     if(!best){say(S,'gun','照準器の中心に敵艦がいません。');return}
     S.lock={k,id:best.id,off:0,rOff:0,err:Math.round((S.rng()*2-1)*DATA.gun.lockErr/50)*50};S.stats.gun++;say(S,'gun',DATA.enemy.ships[best.cls].n+'を追尾します。')},
-  nudge(S,d){if(!S.sel)return;if(S.lock&&S.lock.k===S.sel){S.lock.off=Math.max(-10,Math.min(10,S.lock.off+d));S.stats.gun++}else act.aim(S,dirRel(S)+d)},
-  nudgeRange(S,d){if(S.lock&&S.lock.k===S.sel){S.lock.rOff=Math.max(-3000,Math.min(3000,S.lock.rOff+d));S.stats.gun++}else act.setRange(S,S.range+d)},
+  // b＝押したときの値（通信で送る。2回かかっても同じ結果）、lk＝そのとき追尾していたか
+  nudge(S,d,b,lk){if(!S.sel)return;const L=S.lock&&S.lock.k===S.sel;if(L){S.lock.off=Math.max(-10,Math.min(10,(b!==undefined&&lk?b:S.lock.off)+d));S.stats.gun++}
+    else if(b!==undefined&&!lk){const a=n180(b+d);if(S.dirA===undefined||Math.abs(n180(S.dirA-a))>.01){S.dirA=a;S.aimMoves=(S.aimMoves||0)+1}}else act.aim(S,dirRel(S)+d)},
+  nudgeRange(S,d,b,lk){const L=S.lock&&S.lock.k===S.sel;if(L){S.lock.rOff=Math.max(-3000,Math.min(3000,(b!==undefined&&lk?b:S.lock.rOff)+d));S.stats.gun++}else act.setRange(S,(b!==undefined&&!lk?b:S.range)+d)},
   setRange(S,v){v=Math.max(1000,Math.min(10000,v));if(v!==S.range){S.range=v;S.stats.gun++}},
   // 斉射：射界に入って装填がすんだ主砲を、全部いっしょに撃つ
   salvo(S){let n=0;for(const k of S.SH.turrets)if(canFire(S,k)){act.fire(S,k);n++}if(!n)return false;S.stats.gun++;return true},
   // 連続斉射：入れているあいだ、射界にある主砲は装填がすむたびに撃つ
-  salvoAuto(S){S.salvo=!S.salvo;S.stats.gun++;say(S,'gun',S.salvo?'連続斉射、はじめ。':'連続斉射、やめ。');return true},
+  salvoAuto(S,v){const nv=v===undefined?!S.salvo:!!v;if(nv===!!S.salvo)return true;S.salvo=nv;S.stats.gun++;say(S,'gun',S.salvo?'連続斉射、はじめ。':'連続斉射、やめ。');return true},
   fire(S,kk){const k=kk||S.sel;if(!k||!canFire(S,k))return false;const T=S.tur[k],g=T.g;T.reload=g.rl;T.stock--;T.fT=S.t;S.stats.gun++;S.shots=(S.shots||0)+1;
     const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1)*nvK(S,'gunDmg'),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*nvK(S,'disp')*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/DATA.gun.shell,type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
     return true},
@@ -1227,6 +1231,8 @@ const sectN=v=>SECT.find(x=>x.v===v).n;
 const rudText=r=>r===0?'中央':(r>0?'右':'左')+Math.round(Math.abs(r)*35)+'度';
 function brgText(b){b=Math.round(b);return b===0?'正面':Math.abs(b)===180?'真後ろ':(b>0?'右':'左')+Math.abs(b)+'度'}
 const dirRel=S=>S.dirA===undefined?(S.sel?S.tur[S.sel].want:0):n180(S.dirA-S.ship.hdg);
+// 追尾する敵艦をえらぶ：照準器の向きにいちばん近い敵艦（lockArc の中）
+function lockPick(S){if(!S.sel)return null;const db=dirRel(S);let best=null,bd=DATA.gun.lockArc;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.abs(n180(relOf(S,e).brg-db));if(d<bd){bd=d;best=e}}return best}
 function canFire(S,k){const T=S.tur[k];if(T&&S.dirA!==undefined&&Math.abs(n180(T.brg+S.ship.hdg-S.dirA))>1.5)return false;return !!T&&T.reload<=0&&T.stock>0&&roomOk(S,k)&&Math.abs(n180(T.brg-T.want))<1.5&&S.range<=T.g.rng}
 // 被弾：当たる区画を決め、弾が飛んでくる道（絵）を作り、lead 秒後に爆発する（applyHit）
 function hitShip(S,src){if(S.calm)return;S.hits++;const SH=S.SH;let tot=0;for(const r of SH.rooms)tot+=r.nc;let x=(src&&src.pre!==undefined?src.pre:S.rng())*tot,r=SH.rooms[0];for(const q of SH.rooms){x-=q.nc;if(x<0){r=q;break}}if(typeof dirtSplash==='function')dirtSplash(S,r.id,null,'soot',.3,1);
@@ -1356,6 +1362,7 @@ function step(S,dt){
     else{const r=relOf(S,e);S.dirA=n180(r.brg+L.off+sh.hdg);
       S.range=Math.max(1000,Math.min(10000,Math.round((r.dist+L.err+L.rOff)/10)*10))}}
   // 砲塔は射撃方位盤の向きを追う（射界の外なら止まって待つ）
+  if(S.dirA!==undefined&&!isFinite(S.dirA))S.dirA=undefined;if(!isFinite(S.range))S.range=6000;if(S.lock){for(const q of ['off','rOff','err'])if(!isFinite(S.lock[q]))S.lock[q]=0}/* 通信の行きちがいで数がこわれても直す */
   if(S.dirA===undefined)S.dirA=n180(sh.hdg+(S.sel?S.tur[S.sel].want:0));
   for(const k of SH.turrets){const T=S.tur[k],w=n180(S.dirA-sh.hdg);T.wantAbs=S.dirA;if(canBear(S,k,w))T.want=w}
   if(S.salvo&&!S.sink)for(const k of SH.turrets)if(canFire(S,k))act.fire(S,k);
