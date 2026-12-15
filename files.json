@@ -24,6 +24,7 @@
  "src/game.js",
  "lib/fbnet.js",
  "src/net.js",
+ "src/stats.js",
  "src/b_models.js",
  "src/hud2.js",
  "src/mech.js",

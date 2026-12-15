@@ -2150,6 +2150,9 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
   if(S.alIn){for(const s of S.alIn){if(s.done||S.t<s.tLand)continue;s.done=true;const a=S.allies.find(q=>q.id===s.aid);
       if(a&&!a.dead&&Math.hypot(a.x-s.x,a.y-s.y)<A.hitR*(DATA.enemy.size[a.cls]||1))allyHit(S,a,A.dmgIn[s.cls]||12);else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y})}
     S.alIn=S.alIn.filter(s=>!s.done)}}
+// 戦闘の記録（勝率などをスプレッドシートへ送る。src/stats.js・gas/Code.gs）
+//  on＝送る／送らない、url＝GAS のウェブアプリの外から開いたときの送り先（GAS の入口から開くなら空のままでよい）、practice＝練習の海も送る、mock＝試験用のまねの通信も送る
+DATA.rec={on:true,url:'',practice:false,mock:false};
 //SIM-END
 
 // ===== 巡洋艦B型・戦艦B型を先生の新しい模型に入れかえ（2026-12-14）。hv＝外形の版（ちがう保存は最初の船にもどす） =====
