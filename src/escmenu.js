@@ -54,7 +54,7 @@ function escAct(a){const w=escWhere();
   if(a==='back'){ESCM.page='main';return escDraw()}
   if(a==='set'){escClose(true);if(typeof setPanel==='function')setPanel(true);return}
   if(a==='retry'){escClose();const b=document.getElementById('breset');if(b)b.click();return}
-  if(a==='menu'){escClose();if(escNet()&&typeof netLeave==='function'){netLeave();return}if(w==='title')showMenu();else toMenu()}}
+  if(a==='menu'){escClose();if(escNet()&&typeof netLeave==='function'){netLeave();return}if(w==='title'){MENU_GRP=null;showMenu()}else toMenu()}}
 function escOpen(){ESCM.open=true;ESCM.page='main';ESCM.paused=false;
   if(escWhere()==='battle'&&!escNet()&&typeof paused!=='undefined'&&!paused){paused=true;ESCM.paused=true;const b=document.getElementById('pause');if(b)b.textContent='再開'}
   escDraw();escEl().style.display='flex'}
@@ -78,6 +78,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
   b.style.marginLeft='10px';b.onclick=()=>{if(escNet()&&typeof netLeave==='function')netLeave();else toMenu()};d.appendChild(b)})();
 
 // ===== メニュー画面の整理（先生「物語を進めると航海に出るが被っています」2026-12-15） =====
+// 2026-12-15 先生「出撃する・準備するのボタンを用意して、押したらそこから分岐」→ はじめは2つの大きなボタンだけ。押すとその中のカードと「もどる」。
 // 7つのカードを「出撃する」（物語・自由に出撃・チュートリアル）と「準備する」（船を造る・造船所・乗員を鍛える・キャラメイク）の2段に分ける。
 // 「航海に出る」は、物語とは別に船と目標を自分でえらんで1回だけ戦う所なので「自由に出撃」に名前を変える。
 // ほかのファイル（navy.js・yard.js・navy_look.js）がカードを足したあとに並べかえるので、このファイルは files.json のいちばん最後に読む。
@@ -90,14 +91,42 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
 #title .mgrp.m1 .mb b{font-size:22px!important}
 #title .mgrp.m1 #mNavy{border-color:#e0b85a;box-shadow:0 0 0 1px #e0b85a,0 0 18px rgba(224,169,59,.25)}
 #title .mgrp.m2 .mb{width:246px!important;min-height:92px!important;padding:10px 14px!important;font-size:12px!important;line-height:1.5!important}
-#title .mgrp.m2 .mb b{font-size:18px!important;margin-bottom:3px!important}`;document.head.appendChild(st)})();
+#title .mgrp.m2 .mb b{font-size:18px!important;margin-bottom:3px!important}
+#title .mgrp.m0 .mb.big{width:420px!important;min-height:150px!important;padding:18px 22px!important;font-size:14px!important}
+#title .mgrp.m0 .mb.big b{font-size:30px!important;letter-spacing:.3em!important;margin:4px 0 8px!important}
+#title .mgrp.m0 .mb.big:first-child{border-color:#e0b85a;box-shadow:0 0 0 1px #e0b85a,0 0 18px rgba(224,169,59,.25)}
+#title .mgrp{flex-wrap:wrap;justify-content:center}
+#title .mgrp .mback{align-self:center;font:inherit;font-size:15px;padding:10px 16px;color:#f2e8d2;background:#182836;border:1px solid #4a6680;border-radius:6px;cursor:pointer}
+#title .mgrp .mback:hover{border-color:#e0a93b}`;document.head.appendChild(st)})();
+let MENU_GRP=null;// いま開いている分かれ道（null＝はじめの2つのボタン、'go'＝出撃する、'prep'＝準備する）。中の画面からもどると同じ分かれ道へ
 function menuTidy(){const mn=document.querySelector('#title .menu');if(!mn||mn.closest('.mgrp')||!$('mSail'))return;
   const sail=$('mSail');sail.innerHTML='<small>1回だけの戦い・マルチプレイ</small><b>自由に出撃</b>物語とは別に、船と目標（生還・護衛・艦隊決戦など）を自分でえらんで1回だけ戦います。物語の進み具合は変わりません。';
   const g1=['mNavy','mSail','mTut'],g2=['mBuild','mYard','mFame','mChar'];
-  const mk=(cls,h,ids)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.innerHTML=`<div class="mgh">${h}</div>`;const M=document.createElement('div');M.className='menu';
-    for(const id of ids){const b=$(id);if(b)M.appendChild(b)}G.appendChild(M);return G};
-  const A=mk('m1','出撃する',g1),B=mk('m2','準備する',g2);
+  const mk=(cls,h,ids,key)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.dataset.g=key;G.innerHTML=`<div class="mgh">${h}</div>`;const M=document.createElement('div');M.className='menu';
+    for(const id of ids){const b=$(id);if(b){M.appendChild(b);b.addEventListener('click',()=>{MENU_GRP=key},true)}}G.appendChild(M);
+    const bk=document.createElement('button');bk.className='mback';bk.textContent='◀ もどる';bk.onclick=()=>{MENU_GRP=null;menuShowGrp()};G.appendChild(bk);return G};
+  const A=mk('m1','出撃する',g1,'go'),B=mk('m2','準備する',g2,'prep');
   for(const b of [...mn.children])B.querySelector('.menu').appendChild(b);// 知らないカードは「準備する」の後ろへ
-  mn.replaceWith(A);A.after(B)}
+  const T=document.createElement('div');T.className='mgrp m0';T.dataset.g='';
+  T.innerHTML=`<div class="menu"><button class="mb big" id="mGo"><small>物語・自由に出撃・チュートリアル</small><b>出撃する</b>船に乗って戦います。はじめての人は、ここのチュートリアルから始めてください。</button>
+    <button class="mb big" id="mPrep"><small>船を造る・造船所・乗員を鍛える・キャラメイク</small><b>準備する</b>出撃の前に、船の設計や新しい艦、乗員の訓練、あなたの士官の見た目を整えます。</button></div>`;
+  mn.replaceWith(T);T.after(A);A.after(B);
+  $('mGo').onclick=()=>{MENU_GRP='go';menuShowGrp()};$('mPrep').onclick=()=>{MENU_GRP='prep';menuShowGrp()};menuShowGrp()}
+function menuShowGrp(){for(const G of document.querySelectorAll('#title .mgrp'))G.style.display=(G.dataset.g||null)===MENU_GRP?'flex':'none'}
 {const _smT=showMenu;showMenu=function(page){const r=_smT.apply(this,arguments);if(!page)menuTidy();return r}}
 if($('title')&&$('title').style.display!=='none')menuTidy();
+
+// ===== 上のバーの 3D・音・設定を、Esc のメニューの「設定」の中へ（先生 2026-12-15） =====
+// 上のバーには「メニュー（Esc）」のボタンだけを残す。もとのボタン（#b3d・#bsnd・#bset・#todesign）は、ほかのコードが文字を書きかえるので、消さずに隠す。
+(function(){const st=document.createElement('style');st.textContent=`#b3d,#bsnd,#bset,#todesign{display:none!important}
+.setr.sw{align-items:center}.setr.sw b{min-width:92px;display:inline-block}`;document.head.appendChild(st);
+  const pb=document.getElementById('breset');if(pb&&!document.getElementById('bmenu')){const b=document.createElement('button');b.className='tab';b.id='bmenu';b.textContent='メニュー（Esc）';b.title='設定・3D・音・メニューへもどる';b.onclick=()=>escOpen();pb.after(b)}})();
+(function(){if(typeof setPanel!=='function')return;const _sp=setPanel;setPanel=function(show){const r=_sp.apply(this,arguments);const P=document.getElementById('setP');
+  if(P&&!document.getElementById('setSnd')){const box=P.querySelector('.setb'),head=box.querySelector('.seth'),d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;gap:6px;margin-bottom:10px';
+    d.innerHTML=`<label class="setr sw"><input type="checkbox" id="setSnd"><span><b>効果音</b><small>砲声・爆発・機関の音など</small></span></label>
+      <label class="setr sw"><input type="checkbox" id="set3d"><span><b>3Dモード</b><small id="set3dS">照準器の敵艦を3Dでかきます。重い端末では切ってください</small></span></label>`;
+    head.after(d);document.getElementById('setSnd').onchange=e=>{if(typeof Snd!=='undefined')Snd.set(e.target.checked)};
+    document.getElementById('set3d').onchange=e=>{if(typeof s3dSet==='function')s3dSet(e.target.checked);setTimeout(()=>setPanel(true),0)}}
+  if(show&&P){const s=document.getElementById('setSnd'),t=document.getElementById('set3d');if(s&&typeof Snd!=='undefined')s.checked=!!Snd.on;
+    if(t&&typeof S3D!=='undefined'){t.checked=!!S3D.on&&!S3D.fail;const n=document.getElementById('set3dS');if(n&&S3D.fail)n.textContent='この端末では使えません（WebGL がありません）'}}
+  return r}})();
