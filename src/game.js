@@ -3161,7 +3161,7 @@ function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,t
   const grade=`<div class="grade"><div class="mk ${G.mark}">${G.mark}</div><div class="parts"><div style="color:#ffd27a;font-weight:700">目標「${MS.n}」　評価 ${G.score}点</div>${G.parts.map(p=>`<div><span class="n">${p.n}</span><span class="b"><i style="width:${(p.v/p.m*100).toFixed(0)}%"></i></span><span class="v">${p.v}/${p.m}</span></div>`).join('')}</div></div>`;
   $('overIn').innerHTML=`<div class="res"><h2 style="color:${o.win?'#7fe09a':'#ff6b5b'}">${head}</h2><div class="why">${o.why}${o.sunk&&S.pc?'<br>あなたの士官は'+(o.pcSaved.includes(role)?'海を泳いで助かりました。':'助かりませんでした。'):''}</div>
    <div style="text-align:center;color:#8fa8bf;font-size:13px">${clsName(S.SH.D.cls)}（設計した船）　戦闘の時間 ${tm}</div>
-   ${grade}<div class="tiles">${tile(S.kills,'撃破（敵艦・敵機）')}${tile(S.aaKills||0,'うち撃墜')}${tile(S.hits,'被弾')}${tile((S.stats&&S.stats.dodge)||0,'敵弾の回避')}${tile(dead,'戦死')}${tile(S.hurt?S.hurt.length:0,'負傷（いま）')}${tile(S.healed||0,'手当てでもどった')}${tile((S.stats&&S.stats.strafe)||0,'機銃掃射の死傷')}${tile(S.crew.filter(m=>m.alive).length+'/'+S.crew.length,'生きている水兵')}</div>
+   ${grade}<div class="tiles">${tile(S.kills,'撃破（敵艦・敵機）')}${tile(S.aaKills||0,'うち撃墜')}${tile(S.hits,'被弾')}${tile((S.stats&&S.stats.dodge)||0,'敵弾の回避')}${tile(Math.round((S.ship.bp&&S.ship.bp.good)||0)+'秒','良い蒸気を保った')}${tile((S.watch&&S.watch.ok)||0,'すばやい初動')}${tile(dead,'戦死')}${tile(S.hurt?S.hurt.length:0,'負傷（いま）')}${tile(S.healed||0,'手当てでもどった')}${tile((S.stats&&S.stats.strafe)||0,'機銃掃射の死傷')}${tile(S.crew.filter(m=>m.alive).length+'/'+S.crew.length,'生きている水兵')}</div>
    <div style="text-align:center"><button class="b go" onclick="reset()">同じ目標でもう一度</button> <button class="b" onclick="$('over').style.display='none';showMissions(goBattle)">目標をえらびなおす</button> <button class="b" onclick="toDesign()">設計にもどる</button> <button class="b" onclick="toMenu()">メニューへ</button></div></div>`;
   $('over').style.display='flex'}
 // タイトル
@@ -3370,9 +3370,10 @@ function drawEng(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);drawEngPlan(0,0,C
   brGauge(580,134,88,{key:'kn'+kmax,a0:-130,a1:130,min:0,max:kmax,major:10,minor:2,title:'速力',unit:'ノット'},ENGD.spd,{read:(sh.spd<-.3?'後 ':'')+ENGD.spd.toFixed(0)});
   brGauge(780,134,88,{key:'rpm',a0:-130,a1:130,min:0,max:300,major:50,minor:10,title:'推進軸の回転',unit:'回／分'},ENGD.rpm,{read:(pw.th<0?'逆 ':'')+Math.round(ENGD.rpm)});
   const tk=sh.tanks[sh.tank],fu=tk?tk.fuel:0;
+  if(typeof dutyBoiler!=='function'){// 右上は「ボイラーの圧力」の窓（duty.js）。燃料・砲塔へ・ポンプへの数は、系統図と操作盤に出ている
   brGauge(965,96,62,{key:'fuel',a0:-120,a1:120,min:0,max:100,major:25,minor:5,red:[[0,15]],title:'燃料 '+(sh.tank+1)+'番'},fu,{read:Math.round(fu)+'',warn:fu<=0||(tk&&tk.leak)});
   brGauge(1110,96,62,{key:'gf',a0:-120,a1:120,min:0,max:160,major:40,minor:10,title:'砲塔へ',unit:'%'},pw.gf*100,{read:Math.round(pw.gf*100)+''});
-  brGauge(1255,96,62,{key:'pf',a0:-120,a1:120,min:0,max:250,major:50,minor:10,title:'ポンプへ',unit:'%'},pw.pf*100,{read:Math.round(pw.pf*100)+''});
+  brGauge(1255,96,62,{key:'pf',a0:-120,a1:120,min:0,max:250,major:50,minor:10,title:'ポンプへ',unit:'%'},pw.pf*100,{read:Math.round(pw.pf*100)+''});}
   // 知らせの窓（こわれた装置など）
   const L=[],okE=SH.engines.filter(id=>roomOk(S,id)).length;
   if(!okE)L.push(['#ff8a7a','機関室が使えません（火災・浸水・故障）。整備をよんでください。']);else if(okE<SH.engines.length)L.push(['#ffd27a','使える機関室 '+okE+' / '+SH.engines.length]);

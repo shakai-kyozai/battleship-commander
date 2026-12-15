@@ -435,6 +435,19 @@ const DATA={
   env:{span:3,sea:[.4,2.2],gunSea:.2},
   // 機関の判断：非常出力（time 秒のあいだ出力×k、熱が heat/秒ふえる。終わってから cool 秒は使えない）
   boost:{time:20,k:1.3,heat:1.6,cool:35},
+  // ボイラーの圧力（機関の役の小さなゲーム）：士官が燃料の弁と給水の弁（0〜10）を回して、圧力の針を緑の帯 green に、水位を water の帯に保つ。
+  //  k＝両方が帯の中のとき、出力（速力・砲塔とポンプへの動力）が上がる割合（up 秒でいっぱいまで上がり、外れると down 秒で消える）。kBoost＝非常出力の間は、その上がり方が何倍か
+  //  red＝これをこえると、1秒ごとに wearP の確率で蒸気管が wearD 傷む。100 で安全弁がふき、圧力が blowTo に落ち、蒸気を逃がしたのと同じ（出力半分）になり、弁は水兵にもどる
+  //  auto＝士官が弁にさわらない間、水兵が保つ圧力（緑の帯より下＝良いことも悪いことも起きない）
+  //  使う蒸気＝d0＋(1−d0)×出力のレバー（非常出力は×dBoost）。gain＝弁全開で1秒に上がる圧力、eq・ref＝全速で弁 10×eq のとき圧力 ref でつり合う
+  //  feed＝給水の弁全開で1秒に上がる水位、cold＝水を多く入れたとき圧力が下がる強さ、vent＝蒸気を逃がす間に1秒に下がる圧力、flick＝炎の小さなゆれ、drift＝燃え方のむら（driftT 秒ごとに ±drift の間で変わる。弁を合わせ直す理由になる）
+  //  botT＝士官が持ち場をはなれている間、准士官が弁を1つ動かす間隔（秒）。自動の役は弁にさわらない（水兵にまかせたまま）
+  boiler:{green:[60,85],red:92,water:[35,65],k:.10,kBoost:1.5,up:6,down:3,wearP:.15,wearD:30,blowTo:55,auto:50,
+    d0:.4,dBoost:1.2,gain:16,eq:.8,ref:70,feed:5,cold:1.5,vent:6,flick:.06,drift:.18,driftT:[6,12],wMin:12,wMax:88,botT:3},
+  // 被害の見張り盤（整備の役の小さなゲーム）：新しい火災・穴が出ると、見張り盤に time 秒の知らせが出る。その間に応急班を送ると「初動」に成功し、
+  //  dur 秒のあいだ、その区画の火の広がり・穴からの水が cut×(早さ) だけ減り、作業が work×(早さ) だけ速くなる。早さ＝すぐなら1、時間ぎりぎりで kMin。
+  //  bot＝自動の役・准士官が送ったときの倍率、max＝同時に出る知らせの数、send＝知らせをおしたときに送る人数（火災・穴・弾薬庫の火災）
+  watch:{time:12,dur:30,cut:.5,work:.3,kMin:.4,bot:.5,max:5,send:{fire:6,leak:8,mag:14}},
   // 機関の無理：熱が from をこえると、1秒ごとに p×(熱の超え具合) の確率で機関室の装置が傷む（非常出力中は×2）
   wear:{from:60,p:.02,to:[25,45]},
   magFlood:{water:.9,botAt:70},
@@ -1569,7 +1582,7 @@ function pipeBroken(S,e){const P=S.SH.pipes;if(!P||!S.fpipe)return null;const p=
 const pipeK=(S,e)=>pipeBroken(S,e)?DES.adj.pipe.pow:1;
 function pipeHit(S,id){const E=S.SH.pipeRooms&&S.SH.pipeRooms[id];if(!E||S.fpipe&&S.fpipe[id])return false;if(S.rng()>=DES.adj.pipe.p)return false;
   S.fpipe=S.fpipe||{};S.fpipe[id]={t:S.t,fix:0};if(typeof dirtSplash==='function')dirtSplash(S,id,null,'oil',.6,1);say(S,'eng',S.SH.byId[id].n+'を通る燃料管が裂けました。'+E.map(e=>S.SH.byId[e].n).join('・')+'に燃料が届きません。');return true}
-function power(S){const SH=S.SH,sh=S.ship;let hf=0,hp0=0;for(const id of SH.engines){const e=S.rooms[id],y=SH.byId[id].ty;hp0+=y.pow;hf+=roomOk(S,id)?y.pow*devF(e,y)*(.2+.8*crewF(S,id))*(1+(cheerK(S,id)-1)*.5)*pipeK(S,id)*(S.vl&&S.vl.eng[id]?1+DATA.duct.eng:1):0}hf=hp0?hf/hp0:0;
+function power(S){const SH=S.SH,sh=S.ship;let hf=0,hp0=0;for(const id of SH.engines){const e=S.rooms[id],y=SH.byId[id].ty;hp0+=y.pow;hf+=roomOk(S,id)?y.pow*devF(e,y)*(.2+.8*crewF(S,id))*(1+(cheerK(S,id)-1)*.5)*pipeK(S,id)*(S.vl&&S.vl.eng[id]?1+DATA.duct.eng:1):0}hf=hp0?hf/hp0:0;hf*=boilerK(S);
   const tk=sh.tanks[sh.tank],fuelOk=tk&&tk.fuel>0;const bo=sh.boost>0?DATA.boost.k:1;const th=DATA.orders[sh.thE===undefined?sh.th:sh.thE].v*(fuelOk?1:0)*(sh.vent>0?.5:1)*bo;
   const P=hf===0?.2:(.4+.6*Math.min(1,Math.abs(th)))*hf*bo;
   hf*=devK(S,tk&&tk.room,'tank_valve');
@@ -1675,6 +1688,12 @@ const act={
   throttle(S,i){if(S.ship.th!==i){S.ship.th=i;S.stats.eng++}},
   shares(S,p,g,u){const s=S.ship.shares;if(Math.abs(s.prop-p)+Math.abs(s.gun-g)>.001){S.ship.shares={prop:p,gun:g,pump:u};S.stats.eng++}},
   vent(S){if(S.ship.vent<=0){S.ship.vent=DATA.heat.ventTime;S.stats.eng++}},
+  // ボイラーの弁：k＝'f'（燃料）・'w'（給水）、v＝開き（0〜10）。さわると、士官が自分で調整する形（man）になる
+  bvalve(S,k,v){const b=boilerOf(S);v=Math.max(0,Math.min(10,Math.round(v)));if(!b.man){b.man=true;S.stats.eng++}if(k==='f')b.fv=v;else b.wv=v},
+  // ボイラーの弁を水兵にまかせる
+  bauto(S){const b=boilerOf(S);if(b.man){b.man=false;say(S,'eng','ボイラーの弁を水兵にまかせます。')}},
+  // 見張り盤の知らせをおす：その区画へ、決まった人数（DATA.watch.send）の応急班を送る
+  watchGo(S,id){const W=S.watch,a=W&&W.L.find(a=>String(a.id)===String(id));if(!a)return;id=a.id;const n=Math.max(S.dc.orders[id]||0,watchSend(S,a));if((S.dc.orders[id]||0)!==n){S.dc.orders[id]=n;S.stats.mech++}},
   // 区画の閉鎖：扉・はしご口を閉めて、水と煙を止める（中では応急班が作業できない）
   seal(S,id,on){const r=S.SH.byId[id];if(!r)return false;S.seal=S.seal||{};if(on===undefined)on=!S.seal[id];if(!!S.seal[id]===on)return false;if(on)S.seal[id]=true;else delete S.seal[id];S.stats.mech++;
     say(S,'mech',r.n+(on?'を閉鎖しました。水と煙は止まりますが、中では作業できません。':'の閉鎖をときました。'));return true},
@@ -1833,6 +1852,43 @@ function shellHits(S,px,py,x,y,hdg){const E=evadeHalf(S);return segDist(px,py,x,
 // t 秒後の自分の船の位置。arc＝今の旋回を続けるとして読む（false はまっすぐ）
 function leadPos(S,t,arc){const sh=S.ship,k=DATA.sea.k,w=arc?(sh.yawR||0):0,n=Math.max(1,Math.ceil(t/.5)),dt=t/n;let x=sh.x,y=sh.y,h=sh.hdg;for(let i=0;i<n;i++){h+=w*dt;x+=Math.sin(rad(h))*sh.spd*k*dt;y+=Math.cos(rad(h))*sh.spd*k*dt}return{x,y,h}}
 function segDist(px,py,x,y,hdg,L){const ux=Math.sin(rad(hdg)),uy=Math.cos(rad(hdg)),t=Math.max(-L/2,Math.min(L/2,(px-x)*ux+(py-y)*uy));return Math.hypot(px-(x+ux*t),py-(y+uy*t))}
+// ===== ボイラーの圧力（機関の役の小さなゲーム。数は DATA.boiler） =====
+function boilerDemand(S){const sh=S.ship,B=DATA.boiler,ath=Math.abs(DATA.orders[sh.thE===undefined?sh.th:sh.thE].v);return (B.d0+(1-B.d0)*ath)*(sh.boost>0?B.dBoost:1)}
+// いまの使う蒸気で、圧力 p につり合う弁の開き（0〜10）
+function boilerValveFor(S,p){const B=DATA.boiler;return Math.max(0,Math.min(10,Math.round(10*B.eq*boilerDemand(S)*p/B.ref)))}
+function boilerOf(S){const sh=S.ship;if(!sh.bp){const B=DATA.boiler;sh.bp={p:B.auto,w:50,fv:0,wv:0,q:0,man:false,good:0,blow:0};sh.bp.fv=sh.bp.wv=boilerValveFor(S,B.auto)}return sh.bp}
+function boilerIn(S){const b=S.ship.bp,B=DATA.boiler;return !!b&&b.man&&b.p>=B.green[0]&&b.p<=B.green[1]&&b.w>=B.water[0]&&b.w<=B.water[1]}
+// 良い蒸気のときの出力の倍率
+function boilerK(S){const b=S.ship.bp;return b?1+DATA.boiler.k*b.q*(S.ship.boost>0?DATA.boiler.kBoost:1):1}
+function boilerStep(S,dt){const B=DATA.boiler,sh=S.ship,b=boilerOf(S),SH=S.SH;
+  if(S.sink||!SH.engines.some(id=>roomOk(S,id))){b.p=Math.max(0,b.p-4*dt);b.q=0;b.man=false;return}
+  if(!b.man){// 水兵にまかせている：圧力は auto、水位はまん中へ。良いことも悪いことも起きない
+    b.p+=(B.auto-b.p)*Math.min(1,dt*.6);b.w+=(50-b.w)*Math.min(1,dt*.4);b.fv=b.wv=boilerValveFor(S,B.auto);b.q=Math.max(0,b.q-dt/B.down);return}
+  if(!(S.t<b.dT)){b.dT=S.t+B.driftT[0]+S.rng()*(B.driftT[1]-B.driftT[0]);b.dG=(S.rng()*2-1)*B.drift}b.dr=(b.dr||0)+((b.dG||0)-(b.dr||0))*Math.min(1,dt*.5);
+  const d=boilerDemand(S),fl=1+b.dr+B.flick*(Math.sin(S.t*.37)+.6*Math.sin(S.t*.91+1.3))/1.6,steam=d*b.p/B.ref,feed=B.feed*b.wv/10,evap=B.feed*B.eq*steam;
+  b.w=Math.max(B.wMin,Math.min(B.wMax,b.w+(feed-evap)*dt));
+  b.p+=(B.gain*b.fv/10*fl-B.gain*B.eq*steam-B.cold*Math.max(0,feed-evap))*dt;if(sh.vent>0)b.p-=B.vent*dt;b.p=Math.max(0,b.p);
+  if(boilerIn(S)){b.q=Math.min(1,b.q+dt/B.up);b.good+=dt}else b.q=Math.max(0,b.q-dt/B.down);
+  if(b.p>=100){b.p=B.blowTo;b.q=0;b.man=false;b.blow++;sh.vent=Math.max(sh.vent,DATA.heat.ventTime);say(S,'eng','ボイラーの圧力が上がりすぎて、安全弁がふきました。'+DATA.heat.ventTime+'秒のあいだ出力が半分になります。弁は水兵がもどします。')}
+  else if(b.p>B.red){b.q=0;if(S.rng()<B.wearP*dt){const E=SH.engines.filter(id=>roomOk(S,id)&&S.rooms[id].dev&&S.rooms[id].dev.pipe!==undefined);if(E.length){const id=E[Math.floor(S.rng()*E.length)],R=S.rooms[id];
+    R.dev.pipe=Math.max(0,R.dev.pipe-B.wearD);R.hp=devAvg(R);say(S,'eng',SH.byId[id].n+'：圧力が高すぎて、蒸気管が傷みました。燃料の弁をしめてください。')}}}}
+// ===== 被害の見張り盤（整備の役の小さなゲーム。数は DATA.watch） =====
+function watchOf(S){return S.watch||(S.watch={pf:{},pl:{},L:[],ok:0,miss:0})}
+function watchSend(S,a){const r=S.SH.byId[a.id],Z=DATA.watch.send;return r.t==='mag'&&a.k==='fire'?Z.mag:Z[a.k]}
+// 初動に成功した区画：火の広がり・穴からの水の倍率（firstC）と、作業の速さの倍率（firstW）
+function firstC(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1-DATA.watch.cut*f.k:1}
+function firstW(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1+DATA.watch.work*f.k:1}
+function watchStep(S,dt){const Z=DATA.watch,W=watchOf(S);if(S.sink){W.L.length=0;return}
+  for(const r of S.SH.rooms){if(r.part||r.t==='corridor')continue;const R=S.rooms[r.id];
+    for(const [k,on,P] of [['fire',R.fire>0,W.pf],['leak',!!R.leak,W.pl]]){
+      if(on&&!P[r.id]&&!(S.dc.orders[r.id]>0)&&!(S.seal&&S.seal[r.id])&&W.L.length<Z.max&&!W.L.some(a=>a.id===r.id))W.L.push({id:r.id,k,t0:S.t});
+      if(on)P[r.id]=1;else if(P[r.id])delete P[r.id]}}
+  const hum=!!(S.hum&&S.hum.mech)&&(!S.pc||atStation(S,'mech'));
+  for(const a of W.L){const R=S.rooms[a.id],on=a.k==='fire'?R.fire>0:!!R.leak;
+    if((S.dc.orders[a.id]||0)>0){const f=Math.max(0,1-(S.t-a.t0)/Z.time),kq=(Z.kMin+(1-Z.kMin)*f)*(hum?1:Z.bot);R.first={until:S.t+Z.dur,k:kq,t:S.t};W.ok++;a.done=1;
+      if(hum)say(S,'mech',S.SH.byId[a.id].n+'：すばやい初動です。'+Z.dur+'秒のあいだ、被害の広がりをおさえます。')}
+    else if(!on)a.done=1;else if(S.t-a.t0>=Z.time){a.done=1;W.miss++}}
+  if(W.L.some(a=>a.done))W.L=W.L.filter(a=>!a.done)}
 function step(S,dt){
   if(S.inc&&S.inc.length){for(const h of S.inc)if(S.t>=h.t){h.done=1;applyHit(S,h)}S.inc=S.inc.filter(h=>!h.done)}
   if(S.over){if(!S.over.g)S.over.g=gradeOf(S);return}S.t+=dt;const sh=S.ship,SH=S.SH;if(typeof dirtStep==='function')dirtStep(S,dt);
@@ -1856,7 +1912,7 @@ function step(S,dt){
   {const Z=DATA.screen;S.smk=S.smk||[];if(sh.smoke>0){sh.smoke-=dt;sh.smT=(sh.smT||0)-dt;if(sh.smT<=0){sh.smT=Z.every;const L=(S.SH.hullLen||20)*6;S.smk.push({x:sh.x-Math.sin(rad(sh.hdg))*L,y:sh.y-Math.cos(rad(sh.hdg))*L,t:S.t})}if(sh.smoke<=0)sh.smokeCool=Z.cool}
    else if(sh.smokeCool>0)sh.smokeCool-=dt;
    for(const p of S.smk){p.x+=Z.drift*dt;p.y+=Z.drift*.4*dt}S.smk=S.smk.filter(p=>S.t-p.t<Z.life)}
-  sh.heat=Math.max(0,sh.heat);
+  sh.heat=Math.max(0,sh.heat);boilerStep(S,dt);
   {const Wr=DATA.wear;if(sh.heat>Wr.from&&!S.sink){const p=Wr.p*(sh.heat-Wr.from)/(100-Wr.from)*(sh.boost>0?2:1)*dt;if(S.rng()<p){const E=SH.engines.filter(id=>roomOk(S,id)&&S.rooms[id].dev);if(E.length){const id=E[Math.floor(S.rng()*E.length)],R=S.rooms[id],q=DEVS[Math.floor(S.rng()*DEVS.length)];
     if(R.dev[q]>=50){R.dev[q]=Wr.to[0]+S.rng()*(Wr.to[1]-Wr.to[0]);R.hp=devAvg(R);say(S,'eng',SH.byId[id].n+'：無理な運転で'+DEVN[q]+'が傷みました。')}}}}}
   if(sh.heat>=100){for(const id of SH.engines)dmgRoom(S,id,30,'heat');sh.heat=70;say(S,'sys','機関が過熱して、こわれました。')}
@@ -2032,13 +2088,14 @@ function step(S,dt){
     else{const k=m.task.to;if(!atRoom(S,m,k)){pathTo(S,m,k);continue}const T=S.tur[k];if(T.stock>=AM.max)continue;m.work+=dt;if(m.work>=AM.unload){m.work=0;m.carry=0;T.stock++;S.stats.mech+=.25}}}
   repStep(S,dt);
   {const e=elecOf(S);if(S.elec!==undefined&&e!==S.elec)say(S,'eng',e?'電気がもどりました。艦内の灯りがつきました。':'発電機が止まり、艦内が停電しました。非常灯の赤い光だけです。ポンプ・揚弾機・対空・射撃盤の力が落ちます。');S.elec=e}
+  watchStep(S,dt);
   // 区画の仕事：送られた応急班の人数で進む
   for(const id in S.rooms)S.rooms[id].fought=false;
-  for(const rm of SH.rooms){if(S.seal&&S.seal[rm.id])continue;const n0=dcWorkers(S,rm.id)+pcWorkers(S,rm.id);if(!n0)continue;const n=n0*(1-DATA.smoke.slow*(S.rooms[rm.id].smoke||0)/100)*elK(S,'dc')*airWork(S.rooms[rm.id])*upF(S,'dcWork')*cheerK(S,rm.id);const R=S.rooms[rm.id],k=rm.t==='turret'?rm.id:null,tpm=rm.t==='torp'?S.tp[rm.id]:null,lt=rm.t==='tank'?sh.tanks.find(t=>t.room===rm.id&&t.leak):null;
+  for(const rm of SH.rooms){if(S.seal&&S.seal[rm.id])continue;const n0=dcWorkers(S,rm.id)+pcWorkers(S,rm.id);if(!n0)continue;const n=n0*(1-DATA.smoke.slow*(S.rooms[rm.id].smoke||0)/100)*elK(S,'dc')*airWork(S.rooms[rm.id])*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id);const R=S.rooms[rm.id],k=rm.t==='turret'?rm.id:null,tpm=rm.t==='torp'?S.tp[rm.id]:null,lt=rm.t==='tank'?sh.tanks.find(t=>t.room===rm.id&&t.leak):null;
     // 整備がえらんだ対応を先に。その仕事がなければ、急ぐ順（消火 → 穴ふさぎ → 弾種の交換 → タンク → 修理）
     const JOBS={fire:()=>R.fire>0,patch:()=>needPatch(S,rm.id),switch:()=>k&&S.tur[k].req,torp:()=>!!tpm&&tpm.ready===0&&tpm.spare>0,tank:()=>!!lt,fline:()=>!!(S.fpipe&&S.fpipe[rm.id]),repair:()=>R.hp<100,r_boiler:()=>!!R.dev&&R.dev.boiler<100,r_turbine:()=>!!R.dev&&R.dev.turbine<100,r_pipe:()=>!!R.dev&&R.dev.pipe<100,r_panel:()=>!!R.dev&&R.dev.panel<100};if(R.dev)for(const q in R.dev)JOBS['r_'+q]=()=>R.dev[q]<100;
     const ch=S.dc.jobs[rm.id],job=ch&&JOBS[ch]&&JOBS[ch]()?ch:['fire','patch','switch','torp','tank','fline','repair'].find(j=>JOBS[j]());
-    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
+    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
     else if(job==='patch'){R.patch+=n*dt*dcK(S,'dc_rack');if(R.patch>=C.patch){R.patch=0;if(R.leak)R.leak=false;else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;say(S,'mech',rm.n+'の穴をふさぎました。')}}
     else if(job==='switch'){const T=S.tur[k];T.prog+=n*dt;if(T.prog>=C.switchWork){T.ammo=T.req;T.req=null;T.prog=0;S.stats.mech++;say(S,'mech',rm.n+'、'+ammoN(T.ammo)+'にかえました。')}}
     else if(job==='torp'){tpm.work+=n*dt*devK(S,rm.id,'torp_spare')*devK(S,rm.id,'torp_air')*nvK(S,'torpLoad');if(tpm.work>=DATA.torp.reloadWork){tpm.work=0;const m=Math.min(DATA.torp.tubes,tpm.spare);tpm.ready=m;tpm.spare-=m;S.stats.mech++;say(S,'mech',rm.n+'、次の魚雷'+m+'本を装填しました。')}}
@@ -2054,11 +2111,11 @@ function step(S,dt){
   let pumpK=0;for(const id of SH.pumps)if(roomOk(S,id))pumpK+=devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump');const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(r.part&&R.fire)R.fire=0;
-    if(R.fire>0&&!R.fought){R.fire=Math.min(100,R.fire+DATA.fire.grow*nvK(S,'fire')*dt/(r.t==='mag'?devK(S,r.id,'mag_powder')/nvK(S,'magFire'):1));dmgRoom(S,r.id,R.fire*DATA.fire.dmg*dt,'all');
+    if(R.fire>0&&!R.fought){R.fire=Math.min(100,R.fire+DATA.fire.grow*nvK(S,'fire')*firstC(S,r.id)*dt/(r.t==='mag'?devK(S,r.id,'mag_powder')/nvK(S,'magFire'):1));dmgRoom(S,r.id,R.fire*DATA.fire.dmg*dt,'all');
       if(R.flood>50)R.fire=0;
       for(const q of r.nb){const hot=r.t==='engine'&&S.SH.hotMags&&S.SH.hotMags.includes(q);if(R.fire>=DATA.fire.spreadAt*(hot?.5:1)&&S.rooms[q].fire===0&&S.rng()<DATA.fire.spread*(hot?DES.adj.magHot.spread:1)*dt){S.rooms[q].fire=15;say(S,'sys','火災が'+SH.byId[q].n+'に広がりました。')}}}
     // 穴から海水が入る（部屋の水面が喫水線に届くまで）
-    const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)R.water=Math.min(100*r.nc,R.water+DATA.flood.leak*(R.leakK||1)*dt);
+    const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)R.water=Math.min(100*r.nc,R.water+DATA.flood.leak*(R.leakK||1)*firstC(S,r.id)*dt);
     // 傷ついた区画の外板から：耐久力に応じて（0で最大）、海面より下に沈んだ分だけ
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
@@ -2154,6 +2211,11 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
     if(sh.heat>85&&want===4){want=3;if(S.t>S.flags.heatWarn){S.flags.heatWarn=S.t+15;act.voice(S,'eng','熱が限界です。半速に落とします。')}}
     if(sh.heat>72&&sh.vent<=0&&sh.th===4&&sh.boost<=0)act.vent(S);
     act.throttle(S,want);
+    // ボイラーの弁：自動の役は自分からはさわらない（水兵にまかせたまま＝良いことも悪いことも起きない）。
+    // 士官が調整を始めたあとで持ち場をはなれたとき（准士官）だけ、圧力を緑の帯のまん中へ、水位をまん中へ保つ（botT 秒に1つずつ）
+    {const b=boilerOf(S),B=DATA.boiler;if(b.man&&S.SH.engines.some(id=>roomOk(S,id))&&(!m.bT||S.t>=m.bT)){m.bT=S.t+B.botT;const mid=(B.green[0]+B.green[1])/2,w0=boilerValveFor(S,mid);let f=b.fv;
+      if(b.p>B.green[1]-4)f=Math.min(f,w0)-1;else if(b.p<B.green[0]+4)f=Math.max(f,w0)+1;else f+=Math.sign(w0-f);f=Math.max(0,Math.min(10,f));if(f!==b.fv)act.bvalve(S,'f',f);
+      const wv=Math.max(0,Math.min(10,Math.round(10*B.eq*boilerDemand(S)*b.p/B.ref)+(b.w<45?1:b.w>55?-1:0)));if(wv!==b.wv)act.bvalve(S,'w',wv)}}
     // 非常出力：魚雷が近い・突破で急ぐとき（熱に余裕があれば）。煙幕：20秒で2発以上くらったとき
     const tq=(S.torps||[]).some(q=>!q.own&&!q.done&&Math.hypot(q.x-sh.x,q.y-sh.y)<1800);
     if(sh.heat<40&&(tq||S.ms&&S.ms.id==='breakout'&&sh.th===4)&&act.boost(S))act.voice(S,'eng',tq?'魚雷をよけるため、非常出力。':'非常出力で急ぎます。');
