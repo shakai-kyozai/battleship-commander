@@ -163,7 +163,7 @@ function mapSvg(k,L,C,sel,LL){const P=[];LL=LL||L;
 let SLOT='solo';
 window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.story,P0=PT(),L=(ST.ch[k]||[]).map((c,i)=>Object.assign({no:i+1},c));let sel=0,sure=false,note='',vp=0;
   const AN=DATA.ally.n,alN=a=>{const q=a.split('@');return(q[1]?navyGet(q[1]).short+'の':'')+AN[q[0]]};
-  const draw=()=>{const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
+  const draw=()=>{if(netHost())SLOT='coop';const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
     const c=C.ev?chOf(sel,C.ev):L[sel-1],M=DATA.missions[c.ms]||{n:c.ms,sub:''},F=navyGet(c.foe),act=ST.acts[((C.ev?L[sel-1]:c).act||1)-1],DK=DATA.diff.find(x=>x.k===DIFF)||DATA.diff[1],r=C.ev?'':C.res[sel-1],cur=!!C.ev||(sel===C.step&&!over);
     const tm=c.time||M.time,oth=[...new Set((c.al||[]).map(a=>a.split('@')[1]).filter(Boolean))],end=over?campEnd(k,C):null,atSea=C.sea&&!C.ev&&!over;
     const free=campFree(C),need=Math.ceil((100-C.crew)/P0.cost),pay=Math.min(need,f.pts||0),pRisk=C.last==='L'?P0.pLost:(C.dmg>=P0.hurtDmg||C.crew<=P0.hurtCrew)?P0.pHurt:0;
@@ -180,14 +180,15 @@ window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.stor
       <p><b>味方</b>　${(c.al||[]).length?(c.al||[]).map(alN).map(esc).join('・'):'なし（1隻で戦います）'}${oth.map(o=>`<span class="tg">${esc(navyGet(o).short)}の艦：${navyAllyFx(navyGet(o)).map(x=>esc(x.n)+' '+x.txt).join('・')}</span>`).join('')}</p>
       <div class="dif">${DATA.diff.map(x=>`<button data-d="${x.k}" class="${x.k===DIFF?'on':''}" style="--dc:${x.col}">${x.n}</button>`).join('')}</div>
       <div class="ft"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="bk sm" id="syFame">乗員を鍛える</button><button class="bk sm" id="syNavy">海軍を変える</button><button class="bk sm" id="syRe">${sure?'本当に最初から（進み具合が消えます）':'最初からやりなおす'}</button><button class="bk sm" id="syBack">もどる</button></span>
-       <button class="go" id="syGo">${cur?(SLOT==='coop'?'部屋を作って出撃':C.sea&&C.ship?(C.ev?'この艦で出撃する':'寄港せずに、この艦で出撃'):'出撃する'):'もう一度戦う'}</button></div>
+       <button class="go" id="syGo">${cur?(netHost()?'全員で出撃する':SLOT==='coop'?'部屋を作って出撃':C.sea&&C.ship?(C.ev?'この艦で出撃する':'寄港せずに、この艦で出撃'):'出撃する'):'もう一度戦う'}</button></div>
       <div style="color:var(--sub);font-size:12px;text-align:right;margin-top:3px">${cur?(atSea&&(C.crew<100||C.dmg)?'寄港しないと、乗員と損傷はそのままで、同じ艦で戦います。':''):'もう一度戦っても、戦況と艦のようすは変わりません。名声ポイントはもらえます。'}</div></div></div>`;
+    if(netHost()){el.querySelectorAll('[data-sl],#syNavy,#syFame').forEach(b=>{b.disabled=true;b.style.opacity=.4});$('syBack').textContent='部屋の画面へもどる';if(!cur)$('syGo').textContent='全員でもう一度戦う';campShare()}
     el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const no=+b.dataset.ch;if(!C.ev&&no<=top){sel=no;vp=partOf(no);sure=false;note='';draw()}});
     el.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{vp=+b.dataset.vp;sel=Math.min(top,vp*PN());if(partOf(sel)!==vp)sel=(vp-1)*PN()+1;sure=false;note='';const v=vp;draw();vp=v});
     if($('syFix'))$('syFix').onclick=()=>showRepair(SLOT,()=>showStory(back));
     el.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{SLOT=b.dataset.sl;sel=0;vp=0;sure=false;note='';draw()});
     el.querySelectorAll('.dif button').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;LS.set('bsc_diff',DIFF);draw()});
-    const close=()=>{el.style.display='none'};
+    const close=()=>{el.style.display='none';campUnshare()};
     $('syBack').onclick=()=>{close();if(back)back()};
     $('syNavy').onclick=()=>showNavy(()=>showStory(back));
     $('syFame').onclick=()=>{close();showFame(()=>showStory(back))};
@@ -195,9 +196,24 @@ window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.stor
     // 寄港する：負けたあとは追撃、勝っても艦が傷ついていれば待ちぶせにあうことがある。何もなければ寄港して修理し、乗員が free% まで配属される
     if($('syPort'))$('syPort').onclick=()=>{const ev=Math.random()<pRisk?(C.last==='L'?'pursuit':'ambush'):'';if(ev){C.ev=ev;note='寄港地へ向かう途中で、敵に見つかりました。「'+ST.ev[ev].t+'」に出撃します。'}else{arrive(C);note='寄港しました。艦を修理し、'+(C.crew<100?'新しい水兵が配属されて乗員は'+C.crew+'%になりました。':'乗員もそろっています。')}campPut(SLOT,C);sel=0;vp=0;draw()};
     if($('syCrew'))$('syCrew').onclick=()=>{if(!pay)return;C.crew=Math.min(100,C.crew+pay*P0.cost);campPut(SLOT,C,pay);note='名声ポイント'+pay+'点で、乗員を'+C.crew+'%まで補充しました。';draw()};
-    $('syGo').onclick=()=>{close();if(cur&&SLOT==='solo'&&C.sea&&C.ship){let D=null;try{D=JSON.parse(C.ship)}catch(e){}if(D&&D.units){SAIL=D;MENU_BACK=true;$('title').style.display='none';goBattle(chMid(c,SLOT));return}}
+    $('syGo').onclick=()=>{close();
+      // 協力プレイの部屋にいるとき：部屋にもどらずに、えらんだ戦いへ全員で出航する（艦と役はそのまま）
+      if(netHost()&&NET.D){NET.mid=chMid(c,'coop');Promise.resolve(NET.db.update(netR('meta'),{mid:NET.mid})).then(()=>netStart()).catch(e=>{console.error(e);if(typeof netLobby==='function')netLobby()});return}
+      if(cur&&SLOT==='solo'&&C.sea&&C.ship){let D=null;try{D=JSON.parse(C.ship)}catch(e){}if(D&&D.units){SAIL=D;MENU_BACK=true;$('title').style.display='none';goBattle(chMid(c,SLOT));return}}
       NVCH={no:sel,slot:SLOT,ev:C.ev||''};if(typeof MENU_BACK!=='undefined')MENU_BACK=true;showMenu(SLOT==='coop'?'multi':'sail')}};
   draw();el.style.display='flex'};
+// ----- 協力プレイの物語：部屋を作った人の海図（と艦内の確認）を、部屋の全員の画面に出す -----
+// 部屋を作った人が画面をかくたびに、その中身を rooms/<番号>/camp に書く。ほかの人はそれを同じ場所に出す（ボタンは押せない）。
+// 部屋を作った人が海図で次の戦いをえらんで「全員で出撃する」をおすと、部屋にもどらずに、同じ艦・同じ役のまま全員が出航する
+const netOn=()=>typeof NET!=='undefined'&&NET.on,netHost=()=>netOn()&&NET.host;
+function campShare(){if(!netHost()||!NET.db)return;try{NET.db.set(netR('camp'),{h:el.innerHTML,t:Date.now()})}catch(e){console.warn('camp',e)}}
+function campUnshare(){if(!netHost()||!NET.db)return;try{NET.db.remove(netR('camp'))}catch(e){}}
+function campShow(v){if(!netOn()||NET.host)return;if(!v||!v.h||NET.live){if(el._remote){el._remote=false;el.style.display='none'}return}
+  el.innerHTML=v.h;el._remote=true;el.querySelectorAll('button').forEach(b=>{b.disabled=true;b.style.cursor='default'});el.querySelectorAll('[data-ch],[data-rm],[data-rw]').forEach(g=>g.style.cursor='default');
+  const h=el.querySelector('.sub0');if(h)h.insertAdjacentHTML('afterend','<div style="color:#ffd27a;font-size:13.5px;margin:-6px 0 8px">部屋を作った人が、次の戦いをえらんでいます。決まると、全員がそのまま出航します。</div>');el.style.display='flex'}
+if(typeof netListen==='function'){const _nl=netListen;netListen=function(){_nl();if(typeof NET!=='undefined'&&NET.db&&!NET.host)NET.unsub.push(NET.db.on(netR('camp'),campShow))};
+  const _nb=netBeginLocal;netBeginLocal=function(D,mid){el._remote=false;el.style.display='none';return _nb(D,mid)};
+  const _nv=netLeave;netLeave=function(q){if(el._remote){el._remote=false;el.style.display='none'}return _nv(q)}}
 // 艦内の確認：戦いのあと、こわれた部屋・浸水・火災を見て、かぎられた手数で修理と応急処置をえらぶ。えらんだあとの状態で、次の戦い（追撃戦など）が始まる
 window.showRepair=function(slot,back){const C=campGet(slot),P0=PT();let D=null;try{D=JSON.parse(C.ship)}catch(e){}
   if(!D||!D.units||!C.wear){if(back)back();return}
@@ -222,6 +238,7 @@ window.showRepair=function(slot,back){const C=campGet(slot),P0=PT();let D=null;t
     el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{pick=b.dataset.rm;draw();const q=el.querySelector('[data-rw="'+pick+'"]');if(q)q.scrollIntoView({block:'nearest'})});
     el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=e=>{if(e.target.tagName==='BUTTON')return;pick=b.dataset.rw;draw()});
     el.querySelectorAll('[data-jr]').forEach(b=>b.onclick=()=>{const w=by()[b.dataset.jr],j=jobs(w).find(x=>x.k===b.dataset.jk);if(!j||j.off||hands<j.c)return;hands-=j.c;act(w,j.k);pick=w.id;L=wearParse(wearStr(L));draw()});
+    campShare();
     $('fxRe').onclick=()=>{L=wearParse(W0);hands=H0;draw()};
     // 決める：のこした火と穴は、次の戦いまでに被害が進む。決めたあとは、えらびなおせない
     $('fxOk').onclick=()=>{const C2=campGet(slot);for(const w of L){if(w.fire>=1){w.hp=Math.max(0,w.hp-P0.leftFire);w.dev=w.dev.map(v=>Math.max(0,v-P0.leftFire))}if(w.leak)w.water=Math.min(100,w.water+P0.leftLeak)}
@@ -278,7 +295,8 @@ const _so=showOver;showOver=function(){_so();const b=document.querySelector('#ov
     if(bx&&(!document.getElementById('ovCh')||document.getElementById('ovCh')._i!==!!S.over.chInfo)){const I=S.over.chInfo,net=typeof NET!=='undefined'&&NET.on,old=document.getElementById('ovCh');if(old)old.remove();
       bx.insertAdjacentHTML('afterend',`<div class="fame" id="ovCh" style="line-height:1.6"><b>物語　${c.ev?'続きの戦闘':'第'+partOf(c.no)+'部 '+((c.no-1)%PN()+1)}「${esc(c.t)}」${win?'　勝利':'　敗北'}</b><br>${esc(win?c.win:c.lose)}
        ${I?(I.part?`<br><b>第${I.part.no}部の判定：${I.part.n}</b>（${I.part.w}勝${PN()-I.part.w}敗）　戦況：<b>${I.td}</b>（${I.fx}）・寄港地での無料の補充 ${I.part.free}%まで`:c.ev?'':`<br>第${partOf(c.no)}部　${(c.no-1)%PN()+1}つめの戦い（${PN()}つ終わると、勝った数で部の判定が出ます）`)+`<br>艦のようす：${I.ship}　${I.sea?'いまは海の上です。'+(I.fix?'艦内を確認して、修理と応急処置をえらびます。':'海図で、寄港するか、このまま進むかを決めます。'):'寄港地にいます。'}${S.over.chNote?'<br>'+esc(S.over.chNote):''}`:netGuest()?'<br>進み具合は、部屋を作った人の画面に保存されます。':'<br>前に戦った章なので、戦況も艦のようすも変わりません。'}
-       ${I&&I.end?`<br><b>結末「${I.end.n}」</b>　${esc(I.end.txt)}`:''} ${net?'':`<button class="b" id="ovStory">${I&&I.fix?'艦内を確認する（修理・応急処置）':'海図へもどる'}</button>`}</div>`);document.getElementById('ovCh')._i=!!I;
+       ${I&&I.end?`<br><b>結末「${I.end.n}」</b>　${esc(I.end.txt)}`:''} ${net?(netHost()?`<button class="b go" id="ovNet">${I&&I.fix?'艦内を確認して、海図へ（全員に出します）':'海図へ（全員に出します）'}</button>`:'<br><b style="color:#ffd27a">部屋を作った人が海図を開くと、全員の画面に海図が出ます。そのままお待ちください。</b>'):`<button class="b" id="ovStory">${I&&I.fix?'艦内を確認する（修理・応急処置）':'海図へもどる'}</button>`}</div>`);document.getElementById('ovCh')._i=!!I;
+      if($('ovNet'))$('ovNet').onclick=async()=>{const I=S.over.chInfo,bk=()=>{if(typeof netLobby==='function')netLobby()};await netBackToLobby();SLOT='coop';if(I&&I.fix)showRepair('coop',()=>showStory(bk));else showStory(bk)};
       if($('ovStory'))$('ovStory').onclick=()=>{const o=$('over');if(o)o.style.display='none';if(typeof toDesign==='function')toDesign();showMenu();const I=S.over.chInfo;if(I&&I.fix)showRepair(slot,()=>showStory(()=>showMenu()));else showStory(()=>showMenu())}}}};
 // このファイルは game.js のあとに読むので、もう出ているメニューを作りなおす
 if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu();
