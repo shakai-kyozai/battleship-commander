@@ -9,6 +9,11 @@
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
 - `src/stats.js` … 戦闘の記録を1戦1行で GAS（`gas/Code.gs` の recBattle・doPost）へ送り、スプレッドシートに書く。表は `DATA.rec`。項目を足すときは recBuild と Code.gs の REC_COLS の両方に（列は右に足す）。名前・メールアドレスは送らない
+- `src/yard.js` … 造船所（艦を名声ポイントで手に入れる・強化してマスを広げる画面）。表は `rules_sim.js` の `DES.yard`、保存は `fameLoad()` の `f.ships`・`f.dsg`
+- `data/YARDPLAN.js` … 強化の段ごとに外すユニットを先に計算した表（`node tools/yard_plan.js` で作る）
+- `src/navy_look.js` … 海軍ごとの見た目（士官・水兵の衣装の表 `NAVY_LOOK`）と水兵の名前の表（`NAVY_NAMES`）、メニューのキャラメイク。`game.js` の `caBake`・`rgDraw` が `nlLook` を呼ぶ
+- `lib/avatar.js` … ソーシャルトレイルのキャラメイクの部品（先生の `TrailAvatar`。中は直さない。顔・髪型だけを士官の頭に使う）
+- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
@@ -18,6 +23,7 @@
 ## 組み立てと確かめ
 - `python3 tools/build.py` → `index.html`（ファイルを読む形、コミットする）と `dist/battleship.html`（1つにまとめた形、コミットしない。アーティファクト・ファイルで配るとき用）
 - 確かめは playwright で `index.html?notitle` を開き、`DSG=fresh('cr2');changed()` → `SAIL=fresh(k);goBattle('survive')` で戦闘を動かし、pageerror が0か見る。
+- `DES.yard` の space・keep・order や艦の最初の配置を変えたら `node tools/yard_plan.js`（全艦が全部の段で「出撃可」か見る）。URL に `?all` を付けると全部の艦を最大の強化で使える（確かめ用）。`fresh(k)` は今までどおり最大の強化、段を指定するときは `yardFresh(k,段)`。
 - 1つにまとめた HTML から分けなおすときは `tools/split_html.py <html> .`（fbnet・net.js の元のファイルの場所は中を見て直す）
 
 ## 決まり

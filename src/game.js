@@ -29,7 +29,8 @@ const CA_POSE={st:[0,0,0,0],w1:[.45,-.45,-.35,.35],w2:[-.45,.45,.35,-.35],wm:[.1
 function caDark(c,k){const n=parseInt(c.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')'}
 const CAP={};const caP=d=>CAP[d]||(CAP[d]=new Path2D(d));
 function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.ceil(120*CA.sc),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.scale(CA.sc,CA.sc);
-  const C=CA_COL[cost.body],sk=CA.skins[skin],P=CA_POSE[pose];
+  // NL＝海軍ごとの見た目（navy_look.js）。ないときは、もとの衣装でかく
+  const NL=typeof nlLook==='function'?nlLook(cost,col):null,C=NL?NL.C:CA_COL[cost.body],sk=NL?NL.sk(skin):CA.skins[skin],P=CA_POSE[pose];
   const rot=(px,py,a,f)=>{x.save();x.translate(px,py);x.rotate(a);x.translate(-px,-py);f();x.restore()};
   // 影
   x.fillStyle='rgba(0,0,0,.16)';x.beginPath();x.ellipse(50,117,26,3.2,0,0,7);x.fill();
@@ -38,7 +39,8 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
   leg(42.5,P[1]);leg(57.5,P[0]);
   // 胴
   x.fillStyle=C.top;x.fill(caP('M30 62 Q50 56 70 62 L72 99 Q50 103 28 99z'));
-  if(cost.body==='jumper'){x.strokeStyle='#eef0f2';x.lineWidth=2;x.beginPath();x.moveTo(37,60);x.lineTo(50,74);x.lineTo(63,60);x.stroke();
+  if(NL){x.save();x.translate(50,118);NL.torso(x,'F',true);x.restore()}
+  else if(cost.body==='jumper'){x.strokeStyle='#eef0f2';x.lineWidth=2;x.beginPath();x.moveTo(37,60);x.lineTo(50,74);x.lineTo(63,60);x.stroke();
     x.fillStyle=col;x.beginPath();x.moveTo(44,66);x.lineTo(56,66);x.lineTo(50,82);x.closePath();x.fill();x.fillStyle=caDark(col,.75);x.beginPath();x.arc(50,67,3,0,7);x.fill();
     x.fillStyle='rgba(0,0,0,.25)';x.fillRect(29,92,42,3)}
   else if(cost.body==='cover'){x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=1.5;x.beginPath();x.moveTo(50,60);x.lineTo(50,100);x.stroke();x.fillStyle='#2b3440';x.fillRect(29,87,42,4);
@@ -54,13 +56,15 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
   arm(31,-6,-P[3],false);arm(69,6,P[2],cost.body==='officer');
   // 頭
   x.fillStyle=sk;x.beginPath();x.arc(50,38,23,0,7);x.fill();
-  x.fillStyle='#f19c8b';x.globalAlpha=.5;for(const cx of [37,63]){x.beginPath();x.arc(cx,47,3.5,0,7);x.fill()}x.globalAlpha=1;
-  x.fillStyle=CA.hair;x.fill(caP('M27 31 Q27 40 30 45 L33 32z M73 31 Q73 40 70 45 L67 32z'));
+  let AH=false;if(NL&&NL.head){x.save();x.translate(50,38);AH=NL.head(x,'F');x.restore()}
+  if(!AH){x.fillStyle='#f19c8b';x.globalAlpha=.5;for(const cx of [37,63]){x.beginPath();x.arc(cx,47,3.5,0,7);x.fill()}x.globalAlpha=1;
+  x.fillStyle=NL?NL.hr(skin):CA.hair;x.fill(caP('M27 31 Q27 40 30 45 L33 32z M73 31 Q73 40 70 45 L67 32z'));
   x.fillStyle='#fff';for(const ex of [42,58]){x.beginPath();x.arc(ex,40,4.5,0,7);x.fill()}x.fillStyle=CA.ink;for(const ex of [43,57]){x.beginPath();x.arc(ex,41,2,0,7);x.fill()}
   x.strokeStyle=CA.ink;x.lineWidth=2.4;x.lineCap='round';x.beginPath();
-  if(face){x.moveTo(36,33);x.lineTo(46,35);x.moveTo(64,33);x.lineTo(54,35);x.moveTo(45,51);x.lineTo(55,51)}else{x.moveTo(37,34);x.lineTo(46,33);x.moveTo(63,34);x.lineTo(54,33);x.moveTo(44,50);x.quadraticCurveTo(50,54,56,50)}x.stroke();
+  if(face){x.moveTo(36,33);x.lineTo(46,35);x.moveTo(64,33);x.lineTo(54,35);x.moveTo(45,51);x.lineTo(55,51)}else{x.moveTo(37,34);x.lineTo(46,33);x.moveTo(63,34);x.lineTo(54,33);x.moveTo(44,50);x.quadraticCurveTo(50,54,56,50)}x.stroke()}
   // 帽子
-  if(cost.hat==='cap'){x.fillStyle=col;x.fill(caP('M25 33 Q25 11 50 11 Q75 11 75 33z'));x.fillStyle=caDark(col,.7);x.beginPath();x.roundRect(23,28,54,6,3);x.fill();
+  if(NL){x.save();x.translate(50,38);NL.hat(x,'F');x.restore()}
+  else if(cost.hat==='cap'){x.fillStyle=col;x.fill(caP('M25 33 Q25 11 50 11 Q75 11 75 33z'));x.fillStyle=caDark(col,.7);x.beginPath();x.roundRect(23,28,54,6,3);x.fill();
     x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.ellipse(40,18,7,3,-.3,0,7);x.fill()}
   else if(cost.hat==='helmet'){x.fillStyle=col;x.fill(caP('M21 35 Q21 5 50 5 Q79 5 79 35z'));x.fillStyle=caDark(col,.65);x.beginPath();x.ellipse(50,35,31,4.2,0,0,7);x.fill();
     x.strokeStyle=caDark(col,.5);x.lineWidth=1.6;x.beginPath();x.moveTo(25,37);x.quadraticCurveTo(28,52,36,56);x.moveTo(75,37);x.quadraticCurveTo(72,52,64,56);x.stroke();
@@ -69,7 +73,7 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
     x.fillStyle='#f4f4f0';x.fill(caP('M19 21 Q50 4 81 21 L75 30 L25 30z'));x.fillStyle=col;x.fillRect(25,27,50,7);
     x.fillStyle='#14171c';x.fill(caP('M27 33 Q50 41 73 33 L71 31 L29 31z'));x.fillStyle='#d9b45a';x.beginPath();x.arc(50,22,3.6,0,7);x.fill()}
   return c}
-function caSprite(cost,col,skin,face,pose){const k=cost.body+cost.hat+col+skin+face+pose;return CA.cache[k]||(CA.cache[k]=caBake(cost,col,skin,face,pose))}
+function caSprite(cost,col,skin,face,pose){const k=cost.body+cost.hat+col+skin+face+pose+(typeof nlTag==='function'?nlTag(cost,col):'');return CA.cache[k]||(CA.cache[k]=caBake(cost,col,skin,face,pose))}
 // x：足もとの中央、y：床、h：画面での高さ（120の箱）
 function caDraw(x,y,h,cost,col,skin,face,pose){const im=caSprite(cost,col,skin,face,pose),w=h*100/120;g.drawImage(im,x-w/2,y-h*117/120,w,h)}
 // 泳ぐ姿勢（先生 2026-12-14「泳いでいる水兵・士官は泳ぐ姿勢に」）：体を横にして水面にうかべ、頭を進む向きに少し上げる。
@@ -488,7 +492,7 @@ function blWounds(id,kind,pose){const W=[],P=CA_POSE[pose||'st'],n=kind==='blast
     const big=kind==='blast'||kind==='hurtH',rr=(big?6.5:4)+(big?4:2)*gh(id,550+i),d=kind==='shot'?2:kind==='hurt'?(gh(id,560+i)<.5?1:2):kind==='hurtH'?3:(gh(id,560+i)<.4?3:2);
     W.push({u,v,r:pt[0]==='head'?rr*.85:rr,d,s:id*13+i})}return W}
 // 層を重ねた体の絵。W＝傷の一覧 [{u,v,r,d(1 表面だけ・2 筋肉まで・3 内臓まで),s}]、key＝使い回すための名前
-function blBody(cost,col,skin,face,pose,W,key){if(!blReady())return null;const P=CA_POSE[pose]||CA_POSE.st,base=cost.body+cost.hat+col+skin+face+pose;
+function blBody(cost,col,skin,face,pose,W,key){if(!blReady())return null;const P=CA_POSE[pose]||CA_POSE.st,base=cost.body+cost.hat+col+skin+face+pose+(typeof nlTag==='function'?nlTag(cost,col):'');
   return blGet('B'+base+'|'+key,()=>{const[c,x]=blCanvas(),[t,y]=blCanvas();
     const cut=(src,f)=>{y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,t.width,t.height);y.drawImage(src,0,0);y.setTransform(BL.sc,0,0,BL.sc,0,0);f();x.setTransform(1,0,0,1,0,0);x.drawImage(t,0,0);x.setTransform(BL.sc,0,0,BL.sc,0,0)};
     const hole=(w,k,seed)=>{y.globalCompositeOperation='destination-out';blRag(y,w.u,w.v,w.r*k,seed);y.fill();y.globalCompositeOperation='source-over'};
@@ -3511,15 +3515,15 @@ const ROLE_D={helm:'舵と速力で敵弾・魚雷をかわし、目標を決め
 function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.display='none';
   const rc=(i,r)=>`<div class="rc"><b><i style="background:${ROLE_C[r]}">${i}</i>${ROLE_N[r]}</b>${ROLE_D[r]}</div>`;
   const head=`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>`;
-  if(page==='sail'){let pick=SAIL_PICK||(DA.ready?'mine':'cr'),mode='single';
-    const ships=[['mine','設計した船',clsName(DSG.cls)+(DA.ready?'':'（まだ出撃できません）'),!DA.ready],['dd','駆逐艦',clsName('dd')+'・速くて小さい'],['cr','巡洋艦',clsName('cr')+'・つりあいがよい'],['bb','戦艦',clsName('bb')+'・大きくて強い']];
+  if(page==='sail'){let pick=yardPick(SAIL_PICK),mode='single';
+    const ships=yardSailList();   // 持っている艦だけ（src/yard.js）
     const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="h3">遊び方</div><div class="opt">
       <button class="op${mode==='single'?' on':''}" data-md="single">シングルプレイ<small>1人で4つの役を切りかえて動かします</small></button>
       <button class="op" disabled>マルチプレイ（準備中）<small>4人で1隻を動かす通信対戦は、これから作ります</small></button></div>
       <div class="h3">乗る船</div><div class="opt">${ships.map(([k,n,s,dis])=>`<button class="op${pick===k?' on':''}" data-sh="${k}"${dis?' disabled':''}>${n}<small>${s}</small></button>`).join('')}</div>
       <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo">目標をえらぶ</button></div></div>`;
       t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{pick=b.dataset.sh;SAIL_PICK=pick;draw()});
-      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{SAIL=pick==='mine'?null:fresh(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
+      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{SAIL=yardSail(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
     draw();t.style.display='flex';return}
   if(page==='tut'){t.innerHTML=head+`<div class="sub2"><div class="h3">どの役を練習しますか（1つ2〜3分）</div>
       <div class="menu">${ROLES.map((r,i)=>`<button class="mb" data-tr="${r}" style="width:230px;min-height:120px"><small>練習 ${i+1}</small><b style="color:${ROLE_C[r]}">${ROLE_N[r]}</b>${TUT_INTRO[r]}</button>`).join('')}</div>
@@ -4456,7 +4460,7 @@ const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),lerp=(a,b,u)=>a+(b-a)*u,mix2=(A,B,u)=>[
 function rgKey(K,u){u=((u%1)+1)%1;for(let i=0;i<K.length-1;i++){const [t0,v0]=K[i],[t1,v1]=K[i+1];if(u>=t0&&u<=t1){const e=ease((u-t0)/Math.max(1e-6,t1-t0));return Array.isArray(v0)?mix2(v0,v1,e):lerp(v0,v1,e)}}const v=K[K.length-1][1];return Array.isArray(v)?v.slice():v}
 // ----- 体をかく -----
 const RGINK='rgba(10,14,22,.92)',RGLC={},rgLite=c=>RGLC[c]||(RGLC[c]=c[0]==='#'?caDark(c,1.32):c);
-function rgDraw(x,y,h,cost,col,skinI,face,st){const C=CA_COL[cost.body],sk=CA.skins[skinI],s=h/120,f=st.f,side=f===1||f===-1,cr=(st.crouch||0),lean=st.lean||0;
+function rgDraw(x,y,h,cost,col,skinI,face,st){const NL=typeof nlLook==='function'?nlLook(cost,col):null,C=NL?NL.C:CA_COL[cost.body],sk=NL?NL.sk(skinI):CA.skins[skinI],s=h/120,f=st.f,side=f===1||f===-1,cr=(st.crouch||0),lean=st.lean||0;
   g.save();g.translate(x,y);g.scale(s*(side?f:1),s);g.lineCap='round';g.lineJoin='round';
   // 影
   g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(0,-1,24,3.2,0,0,7);g.fill();
@@ -4480,7 +4484,8 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const C=CA_COL[cost.body],sk=CA.sk
   if(side){g.moveTo(-12,RIG.sh-8);g.quadraticCurveTo(2,RIG.sh-13,13,RIG.sh-6);g.lineTo(15,hipY+2-cr*9+cr*9);g.quadraticCurveTo(0,hipY+6,-13,hipY+2);g.closePath()}
   else{g.moveTo(-20,RIG.sh-6);g.quadraticCurveTo(0,RIG.sh-12,20,RIG.sh-6);g.lineTo(22,hipY+2);g.quadraticCurveTo(0,hipY+6,-22,hipY+2);g.closePath()}g.fill();g.strokeStyle=RGINK;g.lineWidth=2.4;g.stroke();
   g.fillStyle='rgba(0,0,0,.22)';g.fillRect(side?-13:-21,hipY-6,side?28:42,3);
-  if(cost.body==='jumper'){if(f==='B'){g.fillStyle='#2f4c7a';g.fillRect(-15,RIG.sh-10,30,18);g.strokeStyle='#eef0f2';g.lineWidth=1.6;g.strokeRect(-13,RIG.sh-8,26,14)}
+  if(NL)NL.torso(g,(f==='B'?'B':side?'S':'F'),false);
+  else if(cost.body==='jumper'){if(f==='B'){g.fillStyle='#2f4c7a';g.fillRect(-15,RIG.sh-10,30,18);g.strokeStyle='#eef0f2';g.lineWidth=1.6;g.strokeRect(-13,RIG.sh-8,26,14)}
     else if(side){g.fillStyle='#2f4c7a';g.beginPath();g.moveTo(-12,RIG.sh-9);g.lineTo(-2,RIG.sh-9);g.lineTo(-12,RIG.sh+8);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(8,RIG.sh-4);g.lineTo(14,RIG.sh-3);g.lineTo(11,RIG.sh+10);g.fill()}
     else{g.strokeStyle='#eef0f2';g.lineWidth=2;g.beginPath();g.moveTo(-13,RIG.sh-8);g.lineTo(0,RIG.sh+6);g.lineTo(13,RIG.sh-8);g.stroke();g.fillStyle=col;g.beginPath();g.moveTo(-6,RIG.sh-2);g.lineTo(6,RIG.sh-2);g.lineTo(0,RIG.sh+14);g.fill()}}
   else if(cost.body==='cover'){g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1.5;g.beginPath();if(side){g.moveTo(10,RIG.sh-6);g.lineTo(12,hipY)}else{g.moveTo(0,RIG.sh-8);g.lineTo(0,hipY)}g.stroke()}
@@ -4490,9 +4495,11 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const C=CA_COL[cost.body],sk=CA.sk
   // 頭
   const [hx,hy]=headC,ht=(st.tilt||0);g.save();g.translate(hx,hy);g.rotate(ht);
   g.fillStyle=sk;g.beginPath();g.arc(0,0,RIG.hr,0,7);g.fill();
-  if(f==='B'){g.fillStyle=CA.hair;g.beginPath();g.arc(0,2,RIG.hr-1,Math.PI*.95,Math.PI*2.05);g.fill();g.beginPath();g.ellipse(0,4,RIG.hr-2,12,0,0,7);g.fill();
+  const AH=!!(NL&&NL.head&&NL.head(g,(f==='B'?'B':side?'S':'F'))),hairC=NL?NL.hr(skinI):CA.hair;
+  if(AH){}
+  else if(f==='B'){g.fillStyle=hairC;g.beginPath();g.arc(0,2,RIG.hr-1,Math.PI*.95,Math.PI*2.05);g.fill();g.beginPath();g.ellipse(0,4,RIG.hr-2,12,0,0,7);g.fill();
     g.fillStyle=caDark(sk,.85);g.beginPath();g.ellipse(-RIG.hr+1,2,3,5,0,0,7);g.ellipse(RIG.hr-1,2,3,5,0,0,7);g.fill()}
-  else if(side){g.fillStyle=CA.hair;g.beginPath();g.moveTo(-RIG.hr+1,-6);g.quadraticCurveTo(-RIG.hr-1,10,-10,16);g.lineTo(-6,-4);g.fill();
+  else if(side){g.fillStyle=hairC;g.beginPath();g.moveTo(-RIG.hr+1,-6);g.quadraticCurveTo(-RIG.hr-1,10,-10,16);g.lineTo(-6,-4);g.fill();
     g.fillStyle=caDark(sk,.86);g.beginPath();g.ellipse(-4,2,4,5.5,0,0,7);g.fill();
     g.fillStyle='#fff';g.beginPath();g.ellipse(12,-1,3.6,4.4,0,0,7);g.fill();g.fillStyle=CA.ink;g.beginPath();g.ellipse(13.4,0,1.9,2.8,0,0,7);g.fill();
     g.strokeStyle=CA.ink;g.lineWidth=2.2;g.beginPath();g.moveTo(8,-8);g.lineTo(16,-7);g.stroke();
@@ -4502,7 +4509,8 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const C=CA_COL[cost.body],sk=CA.sk
   else{g.fillStyle='#fff';for(const ex of [-8,8]){g.beginPath();g.arc(ex,2,4.5,0,7);g.fill()}g.fillStyle=CA.ink;for(const ex of [-7,7]){g.beginPath();g.arc(ex,3,2,0,7);g.fill()}
     g.strokeStyle=CA.ink;g.lineWidth=2.2;g.beginPath();g.moveTo(-6,12);g.quadraticCurveTo(0,15,6,12);g.stroke()}
   // 帽子
-  if(cost.hat==='helmet'){g.fillStyle=col;g.beginPath();g.moveTo(-29,-3);g.quadraticCurveTo(-29,-33,0,-33);g.quadraticCurveTo(29,-33,29,-3);g.closePath();g.fill();g.fillStyle=caDark(col,.65);g.beginPath();g.ellipse(0,-3,31,4,0,0,7);g.fill();
+  if(NL)NL.hat(g,(f==='B'?'B':side?'S':'F'));
+  else if(cost.hat==='helmet'){g.fillStyle=col;g.beginPath();g.moveTo(-29,-3);g.quadraticCurveTo(-29,-33,0,-33);g.quadraticCurveTo(29,-33,29,-3);g.closePath();g.fill();g.fillStyle=caDark(col,.65);g.beginPath();g.ellipse(0,-3,31,4,0,0,7);g.fill();
     g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(side?6:-10,-24,8,3.5,-.3,0,7);g.fill()}
   else if(cost.hat==='cap'){g.fillStyle=col;g.beginPath();g.moveTo(-25,-5);g.quadraticCurveTo(-25,-27,0,-27);g.quadraticCurveTo(25,-27,25,-5);g.closePath();g.fill();g.fillStyle=caDark(col,.7);g.beginPath();g.roundRect(-26,-10,52,6,3);g.fill()}
   else{g.fillStyle='#f4f4f0';g.beginPath();g.moveTo(-31,-17);g.quadraticCurveTo(0,-34,31,-17);g.lineTo(25,-8);g.lineTo(-25,-8);g.closePath();g.fill();g.fillStyle=col;g.fillRect(-25,-11,50,7);

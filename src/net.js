@@ -143,13 +143,13 @@ function netCode(){return String(1000+Math.floor(Math.random()*9000))}
 async function netCreate(D,mid){await netConnect();NET.name=netName();
   for(let i=0;i<20;i++){const c=netCode();const m=await NET.db.get('rooms/'+c+'/meta');if(!m){NET.code=c;break}}
   NET.host=true;NET.on=true;NET.my=null;NET.D=JSON.stringify(D);NET.mid=mid;
-  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1},mem:{[NET.uid]:{n:NET.name,r:''}}});
+  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():''}}});
   NET.db.onDisc(netR());netListen();netLobby()}
 async function netJoin(code){await netConnect();NET.name=netName();code=String(code).replace(/\D/g,'');
   const m=await NET.db.get('rooms/'+code+'/meta');if(!m)return '部屋 '+code+' は見つかりません。番号を確かめてください。';
   if(m.st!=='lobby')return '部屋 '+code+' は、もう出航しています。';
   const mem=await NET.db.get('rooms/'+code+'/mem')||{};if(Object.keys(mem).length>=4)return '部屋 '+code+' は満員です（4人まで）。';
-  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
+  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
 function netListen(){netUnlisten();
   NET.unsub.push(NET.db.on(netR('meta'),m=>{const was=NET.meta;NET.meta=m;
     if(!m){if(NET.on&&!NET.host){netLeave(true);netToast('部屋を作った人が抜けたので、部屋はなくなりました。')}return}
@@ -194,8 +194,8 @@ function netToast(s){if(typeof toast==='function'){try{toast(s);return}catch(e){
   el.style.cssText="position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#10202e;color:#e8eef4;border:1px solid #f2c14e;padding:8px 16px;border-radius:8px;z-index:10000;font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;font-size:15px";document.body.appendChild(el)}
   el.textContent=s;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',3500)}
 const NET_HEAD=()=>`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>`;
-function netMulti(){const t=$('title');let pick=SAIL_PICK||(DA.ready?'mine':'cr'),err='';
-  const ships=[['mine','設計した船',clsName(DSG.cls)+(DA.ready?'':'（まだ出撃できません）'),!DA.ready],['dd','駆逐艦',clsName('dd')],['cr','巡洋艦',clsName('cr')],['bb','戦艦',clsName('bb')]];
+function netMulti(){const t=$('title');let pick=yardPick(SAIL_PICK),err='';
+  const ships=yardSailList();   // 持っている艦だけ（src/yard.js）
   const draw=()=>{t.innerHTML=NET_HEAD()+`<div class="sub2" style="max-width:860px">
     <div class="h3">マルチプレイ（2〜4人で1隻を動かす）</div>
     <div style="color:#c9d6e2;font-size:14px;margin-bottom:8px">船内で呼ばれる名前：<input id="netNm" maxlength="8" value="${netName().replace(/[<>"&]/g,'')}" style="font:inherit;width:9em;padding:3px 6px">　<small style="color:#8fa8bf">本名は入れないでください（8文字まで）</small></div>
@@ -209,7 +209,7 @@ function netMulti(){const t=$('title');let pick=SAIL_PICK||(DA.ready?'mine':'cr'
     const nm=()=>{const v=($('netNm').value||'').trim().slice(0,8);if(v)try{localStorage.setItem('bsc_name',v)}catch(e){}};
     t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{nm();pick=b.dataset.sh;SAIL_PICK=pick;draw()});
     $('mnBack').onclick=()=>showMenu('sail');
-    $('netMk').onclick=()=>{nm();const D=pick==='mine'?DSG:fresh(pick);SAIL=pick==='mine'?null:D;t.style.display='none';
+    $('netMk').onclick=()=>{nm();const D=pick==='mine'?DSG:yardSail(pick);SAIL=pick==='mine'?null:D;t.style.display='none';
       showMissions(mid=>{lastMission=mid;netCreate(JSON.parse(JSON.stringify(D)),mid).catch(e=>{console.error(e);NET.on=false;showMenu('multi');netToast(e.message||'部屋を作れませんでした。')})})};
     $('netIn').onclick=async()=>{nm();const c=$('netCd').value;if(!/^\d{4}$/.test(c)){err='4けたの番号を入れてください。';draw();return}
       $('netIn').disabled=true;try{const e=await netJoin(c);if(e){err=e;draw()}}catch(e){console.error(e);NET.on=false;err=e.message||'つながりませんでした。';draw()}}};

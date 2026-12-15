@@ -13,7 +13,7 @@ function recBuild(S){const o=S.over||{},M=S.ms||{},net=typeof NET!=='undefined'&
   const humans=net?Object.keys(netRolesOf()):[typeof role!=='undefined'?role:''],crew=(S.crew||[]).length;
   const D=(S.SH&&S.SH.D)||{},CH=(S.chap&&typeof S.chap==='object'&&S.chap)||{},n=v=>Math.round(+v||0);
   return {v:1,pid:recPid(),mode:net?'multi':'solo',players:net?Object.keys(NET.mem||{}).length:1,roles:humans.filter(Boolean).sort().join(' '),
-    mission:M.id||'',diff:(S.dk&&S.dk.k)||'normal',navy:S.nv||'',foe:CH.foe||'',chap:CH.no!=null?String(CH.no)+(CH.ev?' '+CH.ev:''):(typeof S.chap==='number'||typeof S.chap==='string'?String(S.chap):''),tide:S.tide==null?'':n(S.tide),
+    mission:M.id||'',diff:(S.dk&&S.dk.k)||'normal',navy:S.nv||'',foe:CH.foe||S.fnv||'',chap:CH.no!=null?String(CH.no)+(CH.ev?' '+CH.ev:''):(typeof S.chap==='number'||typeof S.chap==='string'?String(S.chap):''),tide:S.tide==null?'':n(S.tide),
     cls:D.cls||'',win:o.win?1:0,end:o.win?'win':o.blow?'blow':o.sunk?'sunk':'fail',sec:n(S.t),score:n(G.score),mark:G.mark||'',
     crew,lost:n(S.lost),dead:(S.dead||[]).filter(d=>!d.role).length,kills:n(S.shipKills),allyKills:n(S.allyKills),planes:n(S.kills)-n(S.shipKills)-n(S.allyKills),
     shots:n(S.shots),hitsTaken:n(S.hits),torpTaken:n(S.torpTaken),flood:typeof floodTotal==='function'?Math.round(floodTotal(S)*100)/100:0,
