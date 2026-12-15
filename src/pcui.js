@@ -65,7 +65,7 @@ function pcuiMg(p,y){const J=p.job,M=J.mg,I=DATA.inter.mg,W=520,H=150,x=CW/2-W/2
   else if(fl==='ok'){g.fillStyle='#9be08a';g.fillText('よし！ ゲージ +'+I.ok,bx,ty)}
   else{g.font='13px '+FONT;g.fillStyle='#cfe0ee';g.fillText('白い線が緑の所に来たときに止めます。黄色は多くたまり、外すとけがをします。',bx,ty)}
   g.restore()}
-function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role],y=46;
+function pcuiDraw(){PCUI.mgBox=null;if(!(performance.now()-(PCUI.pillT||0)<250))PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role],y=46;
   if(PCUI.cover&&role===PCUI.cover.r){pcuiPill(['兼任中：'+ROLE_N[role]+'（M でもとの役へもどります）'],y,'#6fc3ff');return}
   if(!p)return;
   if(p.out){pcuiPill(['あなたの士官は交代を3回使いきりました',pcuiNet()?'船全体を自由に見られます（ドラッグで動かす・ホイールで拡大）。ほかの人があなたの役を兼任できます。':'船全体を自由に見られます。1〜4 でほかの役に切りかえ、その士官で持ち場へ行くと兼任できます。'],y,'#e05a48');return}
@@ -76,13 +76,13 @@ function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)
   if(p.job&&p.job.mg){if(L.length)pcuiPill(L,y);pcuiMg(p,y+(L.length?44:0));return}
   if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
     L.push(p.job.k==='spray'?'放水中（動くと止めます）':n+'中… '+Math.min(99,Math.round(p.job.t/Math.max(.01,I.t)*100))+'%')}
-  else{const o=pcOpts(S,role)[0];if(o){L.push('F：'+o.n+(TPAD.on?'（ここをタップ）':''));var fPill=1}}
+  // F でできることの札は、士官のそばに出す（pcuiFNear）
   // 閉鎖した区画の中にいる・ロックされた扉を通ろうとした
   {const hh=p.mv&&p.mv.h?Math.sign(p.mv.h):0;if(hh&&S.seal&&sealLock(S,p.c,p.d,p.c+hh,p.d)&&S.SH.nbf(p.c,p.d).some(([C,R])=>C===p.c+hh&&R===p.d))p.lockT=S.t}
   {const here=roomAt(S,p.c,p.d),inS=S.seal&&S.seal[here];if(inS)L.push('この区画は閉鎖中です。水密扉とはしご口はロックされ、中からは解除できません（外にいる士官が「解除」をおすと開きます）');else if(p.lockT!==undefined&&S.t-p.lockT<2.5)L.push('この先の区画は閉鎖中です。水密扉はロックされています');
     if(inS&&PCUI.sealIn!==here&&typeof toast==='function')toast('水密扉ロック','この区画は閉鎖されました。中からは解除できません。外にいる士官にたのみます。','red');PCUI.sealIn=inS?here:null}
   const st=[];{const G=pcuiCarryGoal(p);if(G)L.push(G.say)}if(S.hum&&S.hum[role])st.push('交代 あと'+Math.max(0,DATA.pc.lives-(p.resp||0))+'回');
-  if(st.length)L.push(st.join('・'));if(L.length){const b=pcuiPill(L,y);if(typeof fPill!=='undefined'&&fPill)PCUI.pill=b}}
+  if(st.length)L.push(st.join('・'));if(L.length)pcuiPill(L,y)}
 // 艦内の図：ホース（消火栓から士官まで）・かかえた砲弾・作業の進み。drawDeckIn（艦内の図をかくたびに呼ばれる）のあとにかく
 {const dd0=drawDeckIn;drawDeckIn=function(o){dd0(o);if(!S||!S.pc)return;const k=o.cs,X=c=>o.x+c*k,Y=d=>o.y+d*k;g.save();
   for(const r of ROLES){const p=S.pc[r];if(!p||!p.alive)continue;const px=X(pcFx(p)),py=Y(p.d+.62);
@@ -90,7 +90,7 @@ function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)
       g.strokeStyle='rgba(255,220,180,.35)';g.lineWidth=Math.max(1,k*.012);g.stroke();
       if(p.job&&p.job.k==='spray'){const dir=p.dir||1,t=performance.now()/1000,K=Math.min(k,90);g.strokeStyle='rgba(200,235,255,.85)';for(let i=0;i<5;i++){const a=-.35+i*.12+Math.sin(t*12+i)*.04;g.lineWidth=Math.max(1.5,K*(.03-.004*i));g.beginPath();g.moveTo(px,py-K*.05);g.quadraticCurveTo(px+Math.cos(a)*K*.7*dir,py+Math.sin(a)*K*.5,px+Math.cos(a)*K*1.2*dir,py+K*.3);g.stroke()}}}
     if(p.job&&p.job.k!=='spray'){const I=DATA.inter[p.job.k],f=p.job.mg?Math.min(1,p.job.mg.g/100):Math.min(1,p.job.t/Math.max(.01,I.t)),bw=k*.5,bx=px-bw/2,by=Y(p.d)+k*.06;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx,by,bw,5);g.fillStyle='#7fd06a';g.fillRect(bx,by,bw*f,5)}}
-  g.restore();try{pcuiCarryGuide(o)}catch(e){}}}
+  g.restore()}}
 
 // ===== 閉鎖した区画の赤い警告灯（艦内の図）：天井の回る灯がくりかえし光り、区画が赤くそまる。扉の所に錠の印。見た目だけ =====
 function sealLamps(o){if(!S||!S.seal)return;const k=o.cs;if(k<14)return;const t=performance.now()/1000,ph=(t/1.1)%1,on=ph<.5?Math.sin(ph/.5*Math.PI):0,nb=S.SH.nbf;g.save();
@@ -139,3 +139,34 @@ if(p.carry==='shell'){const dir=p.dir||((p.vx||0)<0?-1:1),len=k*.15,rr=k*.024,sx
       g.fillStyle='#b58a2e';g.fillRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='#8a6a22';g.fillRect(-len/2,-rr,len*.06,2*rr);g.fillStyle='#59616b';g.beginPath();g.moveTo(len*.1,-rr);g.lineTo(len*.3,-rr);g.quadraticCurveTo(len*.52,0,len*.3,rr);g.lineTo(len*.1,rr);g.closePath();g.fill();
       g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=Math.max(.8,k*.004);g.strokeRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(-len/2,-rr,len*.6,rr*.5);
       g.fillStyle='#e8b48c';for(const hx of [-len*.22,len*.12]){g.beginPath();g.arc(hx,rr*.6,rr*.85,0,7);g.fill()}g.restore()}}}
+
+// ===== F の札を士官のそばに出し、F で使う相手（装置・人・消火栓・区画）を光る枠でかこむ =====
+// drawShip のあと（船の傾きの外）でかくので、位置は rotPt で直す。行き先の案内（pcuiCarryGuide）もここで呼ぶ
+function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*k),box=(c,d,w,h)=>{const [x,y]=P(c,d);return{x:x-w*k/2,y:y-h*k/2,w:w*k,h:h*k}},
+    rid=roomAt(S,p.c,p.d),rm=rid&&SH.byId[rid],room=r=>{if(!r)return null;const [x,y]=P(r.c+r.w/2,r.d+r.h/2);return{x:x-r.w*k/2+4,y:y-r.h*k/2+4,w:r.w*k-8,h:r.h*k-8,room:1}};
+  switch(op.k){
+    case 'treat':{const h=(S.hurt||[]).find(q=>q.id===op.tg);return h?box(h.c+.5,h.d+.86,.56,.3):null}
+    case 'treatPc':{const q=S.pc[op.tg];if(!q)return null;const a=pcPos(q);return box(a[0],a[1]-.26,.34,.54)}
+    case 'pick':{const D=(S.dead||[]).find(q=>q.id+':'+q.t===op.tg);return D?box(D.c+.5,D.d+.88,.5,.26):null}
+    case 'fix':{if(!rm)return null;const a=phyDevX(rm,op.tg);return box(a[0],Math.min(a[1],rm.d+rm.h-.36),.42,.62)}
+    case 'shell':{if(!rm)return null;if(rm.h>rm.w)return room(rm);const L=typeof DEVLAY!=='undefined'&&DEVLAY[rm.t],a=L&&L[0]?phyDevX(rm,L[0][0]):[rm.c+rm.w/2,rm.d+rm.h-.4];return box(a[0],rm.d+rm.h-.34,.6,.6)}
+    case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
+    case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
+    default:return room(SH.byId[op.tg]||rm)}}
+function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role];if(!p||!p.alive||p.out||p.path.length)return;if(p.job)return;const op=pcOpts(S,role)[0];if(!op)return;
+  const k=o.cs,t=performance.now()/1000,bl=.5+.5*Math.sin(t*5),T=pcuiTarget(o,p,op);g.save();
+  // 相手を光る枠でかこむ（四すみのかぎと、うすい光）
+  if(T){const m=T.room?0:4+2*bl,x=T.x-m,y=T.y-m,w=T.w+2*m,h=T.h+2*m,c=Math.min(22,Math.min(w,h)*.3);
+    g.fillStyle='rgba(255,226,120,'+((T.room?.05:.12)+.08*bl).toFixed(3)+')';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();
+    g.shadowColor='rgba(255,220,90,.9)';g.shadowBlur=10+8*bl;g.strokeStyle='rgba(255,236,150,'+(.75+.25*bl).toFixed(2)+')';g.lineWidth=T.room?3:3.5;g.lineJoin='round';g.beginPath();
+    g.moveTo(x,y+c);g.lineTo(x,y);g.lineTo(x+c,y);g.moveTo(x+w-c,y);g.lineTo(x+w,y);g.lineTo(x+w,y+c);g.moveTo(x+w,y+h-c);g.lineTo(x+w,y+h);g.lineTo(x+w-c,y+h);g.moveTo(x+c,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h-c);g.stroke();
+    g.shadowBlur=0;if(!T.room){g.strokeStyle='rgba(255,236,150,.45)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([])}}
+  // 札：士官の頭のよこ。［F］のキーと、することの名前
+  const a=pcPos(p),[px,py]=rotPt(o,o.x+a[0]*k,o.y+a[1]*k),tx=op.n+(TPAD.on?'（タップ）':'');g.font='bold 15px '+FONT;const tw=g.measureText(tx).width,W=tw+52,H=30;
+  let x=px+Math.min(k*.2,70),y=py-Math.min(k*.62,230)-H/2;if(x+W>CW-8)x=px-Math.min(k*.2,70)-W;x=Math.max(8,x);y=Math.max(96,Math.min(y,CH-H-8));
+  g.fillStyle='rgba(8,16,26,.9)';g.beginPath();g.roundRect(x,y,W,H,8);g.fill();g.strokeStyle='#ffd65a';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#ffd65a';g.beginPath();g.roundRect(x+6,y+5,24,20,4);g.fill();g.fillStyle='#231a04';g.textAlign='center';g.fillText('F',x+18,y+21);g.fillStyle='#f4e6c8';g.textAlign='left';g.fillText(tx,x+38,y+21);
+  // 札と相手をつなぐ細い線
+  if(T&&!T.room){g.strokeStyle='rgba(255,226,120,.6)';g.lineWidth=1.5;g.beginPath();g.moveTo(x+W/2,y+H);g.lineTo(T.x+T.w/2,T.y);g.stroke()}
+  g.restore();g.textAlign='left';PCUI.pill={x,y,w:W,h:H};PCUI.pillT=performance.now()}
+{const _d=drawShip;drawShip=function(box,mode){const o=_d(box,mode);try{if(S&&S.pc&&!S.sink&&typeof role!=='undefined'&&!auto[role]&&box===roleBox()&&pcuiWalk()&&!(role==='mech'&&typeof planOn==='function'&&planOn())){pcuiCarryGuide(o);pcuiFNear(o)}}catch(e){console.error('pcuiFNear '+e.message)}return o}}
