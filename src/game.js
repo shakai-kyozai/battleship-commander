@@ -2999,7 +2999,7 @@ function holdUnit(){if(!hold||!hov)return null;const d=dims(hold);return{t:hold.
 function hatchAt(x,y){const r=Math.round((y-Y0)/CELL),c=Math.floor((x-X0)/CELL);return Math.abs(y-cy(r))<Math.max(8,CELL*.28)?[c,r]:null}
 function wallAt(x,y){const c=Math.round((x-X0)/CELL),r=Math.floor((y-Y0)/CELL);return Math.abs(x-cx(c))<Math.max(8,CELL*.28)?[c,r]:null}
 function dDraw(){dView();g.clearRect(0,0,CW,CH);const D=DSG,o={x:X0,y:Y0,cs:CELL},yD=cy(DES.deck);
-  const sky=g.createLinearGradient(0,0,0,CH);sky.addColorStop(0,'#7fb0d6');sky.addColorStop(1,'#cfe3ef');g.fillStyle=sky;g.fillRect(0,0,CW,CH);
+  if(typeof dsgBoard==='function')dsgBoard();else{const sky=g.createLinearGradient(0,0,0,CH);sky.addColorStop(0,'#7fb0d6');sky.addColorStop(1,'#cfe3ef');g.fillStyle=sky;g.fillRect(0,0,CW,CH)}// 製図板（board.js）
   if(dmode==='hull'){g.strokeStyle='rgba(30,50,70,.25)';g.lineWidth=1;for(let r=0;r<=DES.frame.rows;r++){g.beginPath();g.moveTo(X0,cy(r));g.lineTo(cx(DES.frame.cols),cy(r));g.stroke()}for(let c=0;c<=DES.frame.cols;c++){g.beginPath();g.moveTo(cx(c),Y0);g.lineTo(cx(c),cy(DES.frame.rows));g.stroke()}}
   const E=drawHullEnds(D,o,true);drawTopParts(D,o,null);drawVentTops(D,o);let wl=null;
   if(E){const f=Math.min(1.25,DA.W/Math.max(1,DA.maxW)),depth=E.yB-E.yD,tilt=Math.max(-1,Math.min(1,DA.trim/2))*18;const fr=f<=1?.62*f:.62+(f-1)*1.52;wl={y:E.yB-depth*fr,tilt}}
@@ -3011,7 +3011,7 @@ function dDraw(){dView();g.clearRect(0,0,CW,CH);const D=DSG,o={x:X0,y:Y0,cs:CELL
     if(!inHull(D,c,r-1)){g.moveTo(x,y);g.lineTo(x+CELL,y)}if(!inHull(D,c,r+1)){g.moveTo(x,y+CELL);g.lineTo(x+CELL,y+CELL)}
     if(!inHull(D,c-1,r)){g.moveTo(x,y);g.lineTo(x,y+CELL)}if(!inHull(D,c+1,r)){g.moveTo(x+CELL,y);g.lineTo(x+CELL,y+CELL)}}g.stroke();
   if(E){g.strokeStyle='#1c252e';g.lineWidth=4;g.beginPath();g.moveTo(E.xL-E.tB*CELL,yD);g.lineTo(E.xR+E.tS*CELL,yD);g.stroke()}
-  if(wl){g.fillStyle='rgba(20,70,110,.55)';g.beginPath();g.moveTo(0,wl.y+wl.tilt*(CW/2)/300);g.lineTo(CW,wl.y-wl.tilt*(CW/2)/300);g.lineTo(CW,CH);g.lineTo(0,CH);g.fill();
+  if(wl&&typeof dsgSea==='function')dsgSea(wl);else if(wl){g.fillStyle='rgba(20,70,110,.55)';g.beginPath();g.moveTo(0,wl.y+wl.tilt*(CW/2)/300);g.lineTo(CW,wl.y-wl.tilt*(CW/2)/300);g.lineTo(CW,CH);g.lineTo(0,CH);g.fill();
     g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.beginPath();g.moveTo(0,wl.y+wl.tilt*(CW/2)/300);g.lineTo(CW,wl.y-wl.tilt*(CW/2)/300);g.stroke()}
   if(DA.adj&&dmode!=='hull')drawAdjLinks(D,DA.adj,o,true);drawStairsAll(D,o);
   // 隔壁モード：さしている境目
