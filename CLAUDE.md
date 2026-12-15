@@ -14,6 +14,10 @@
 - `src/navy_look.js` … 海軍ごとの見た目（士官・水兵の衣装の表 `NAVY_LOOK`）と水兵の名前の表（`NAVY_NAMES`）、メニューのキャラメイク。`game.js` の `caBake`・`rgDraw` が `nlLook` を呼ぶ
 - `lib/avatar.js` … ソーシャルトレイルのキャラメイクの部品（先生の `TrailAvatar`。中は直さない。顔・髪型だけを士官の頭に使う）
 - `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
+- `src/wfx.js` … 艦内に流れこむ水の絵（泡・しぶきの小さな絵を一度だけ作って貼る）
+- `src/board.js` … 設計の画面の背景（製図板）
+- `src/pcui.js` … 士官の操作の画面側：「M：持ち場につく」・兼任（交代を使いきった役の持ち場で M）・F の案内（計算は rules_sim.js の `pcOpts`・`act.interact`、数は `DATA.inter`、交代の回数は `DATA.pc.lives`）
+- `src/escmenu.js` … Esc のメニュー・設定の画面の 3D と音・メニュー画面の「出撃する／準備する」（ほかのファイルのカードを並べかえるので files.json の最後）
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）

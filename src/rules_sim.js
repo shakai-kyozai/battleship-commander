@@ -498,7 +498,7 @@ const DATA={
   strafe:{r:420,p:.22},   // 敵機の機銃掃射：距離 r（m）で1回、外の射撃員1人ずつが死傷する確率 p
   pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
-  cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12},
+  cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12,lives:3},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
   // 部屋の装置。pick＝被弾でその装置に当たる重み、rep＝直す速さ、k＝[50未満のときの力, 0のときの力]
   dev:{pick:{vent_fan:.5,vent_duct:.5,boiler:.35,turbine:.3,pipe:.2,panel:.15,br_helm:.4,br_tele:.3,br_chart:.3,tur_hoist:.4,tur_train:.3,tur_fcs:.3,aa_rack:.5,aa_lift:.5,mag_shell:.45,mag_powder:.4,mag_flood:.15,tank_body:.7,tank_valve:.3,pump_main:.6,pump_board:.4,dc_rack:.5,dc_hose:.5,berth_bunk:.7,berth_table:.3,hoist_cage:.6,hoist_winch:.4,torp_spare:.5,torp_air:.5,sb_table:.35,sb_cot:.4,sb_cab:.25,mor_rack:.6,mor_str:.4,gen_main:.55,gen_board:.45},
     dmgK:1.6,rep:{boiler:1.4,turbine:.9,pipe:2.4,panel:2.4},repDef:2,steam:.012,lag:4,pipePow:.85,
@@ -1091,15 +1091,19 @@ const STATION={helm:[['bridge']],eng:[['engine']],gun:[['cic'],['turret','bridge
 const stationRooms=(SH,r)=>{for(const G of STATION[r]){const L=SH.rooms.filter(q=>G.includes(q.t)&&!q.fake).map(q=>q.id);if(L.length)return L}return SH.rooms.filter(q=>q.t==='bridge').map(q=>q.id)};
 const pcRoom=(S,r)=>{const p=S.pc[r];return roomAt(S,p.c,p.d)};
 // 持ち場で操作できるか（生きていて、持ち場の区画に立っていて、作業中でない）
-const atStation=(S,r)=>{const p=S.pc&&S.pc[r];if(!p)return true;return p.alive&&!p.path.length&&!p.working&&stationRooms(S.SH,r).includes(pcRoom(S,r))};
+const atStation=(S,r)=>{const p=S.pc&&S.pc[r];if(!p)return true;if(p.out)return !!coverBy(S,r);return p.alive&&!p.path.length&&!p.working&&stationRooms(S.SH,r).includes(pcRoom(S,r))};
+// 兼任：交代を使いきった役 r の持ち場に、ほかの役の士官（生きていて、止まっている）がいれば、その役を r の操作に使える。いれば、その役の名前
+function coverBy(S,r){if(!S.pc||!S.SH)return null;const st=stationRooms(S.SH,r);for(const q of ROLES){if(q===r)continue;const p=S.pc[q];if(p&&p.alive&&!p.out&&!p.path.length&&st.includes(pcRoom(S,q)))return q}return null}
 // 士官を区画 id へ歩かせる。持ち場なら操作、ほかの区画なら作業する
 function pcGo(S,r,id){const p=S.pc[r];if(!p.alive||!S.SH.byId[id])return;p.working=!stationRooms(S.SH,r).includes(id);if(roomAt(S,p.c,p.d)===id&&!p.path.length)return;pathTo(S,p,id)}
-function pcHurt(S,p,v,why){if(!p.alive)return;if(typeof dirtAddP==='function'&&v>=8&&why!=='酸欠'&&why!=='一酸化炭素'&&why!=='浸水')dirtAddP(S,p,why==='火災'||why==='蒸気'?'soot':'blood',Math.min(.6,v/70));p.hp=Math.max(0,p.hp-v);p.hurtT=S.t;if(p.hp<=0){p.alive=false;p.downT=S.t;deadMark(S,p,why==='火災'?'fire':why==='酸欠'||why==='一酸化炭素'?'gas':why==='浸水'?'drown':why==='蒸気'?'steam':((p.id+S.hits)%2?'shell':'blast'),'off',p.role);p.path=[];say(S,'sys',ROLE_N[p.role]+'の士官が倒れました（'+why+'）。'+DATA.pc.next+'秒後に交代の士官が来ます。')}}
+function pcHurt(S,p,v,why){if(!p.alive)return;if(typeof dirtAddP==='function'&&v>=8&&why!=='酸欠'&&why!=='一酸化炭素'&&why!=='浸水')dirtAddP(S,p,why==='火災'||why==='蒸気'?'soot':'blood',Math.min(.6,v/70));p.hp=Math.max(0,p.hp-v);p.hurtT=S.t;if(p.hp<=0){p.alive=false;p.downT=S.t;deadMark(S,p,why==='火災'?'fire':why==='酸欠'||why==='一酸化炭素'?'gas':why==='浸水'?'drown':why==='蒸気'?'steam':((p.id+S.hits)%2?'shell':'blast'),'off',p.role);p.path=[];const hum=S.hum&&S.hum[p.role],left=DATA.pc.lives-(p.resp||0);say(S,'sys',ROLE_N[p.role]+'の士官が倒れました（'+why+'）。'+(hum&&left<=0?'交代できる士官はもういません。ほかの士官がこの持ち場に行けば、兼任できます。':DATA.pc.next+'秒後に交代の士官が来ます。'+(hum?'（交代はあと'+left+'回）':'')))}}
 // 交代：その役の班の水兵が士官になる（いた場所から持ち場へ歩く）
 const PCDIV={helm:['bridge'],eng:['engine'],gun:['turret','aa'],mech:['dc']};
-function pcRespawn(S,r){const p=S.pc[r],SH=S.SH;const m=S.crew.find(m=>m.alive&&!m.dep&&(m.div==='dc'?PCDIV[r].includes('dc'):SH.divs[m.div]&&PCDIV[r].includes(SH.divs[m.div].t)))||S.crew.find(m=>m.alive&&!m.dep&&m.div==='dc');
+function pcRespawn(S,r){const p=S.pc[r],SH=S.SH;if(p.out)return;
+  // 人が動かす役は、交代は DATA.pc.lives 回まで。使いきると p.out（その役は兼任でだけ動かせる）。自動の役は今までどおり何回でも
+  if(S.hum&&S.hum[r]&&(p.resp||0)>=DATA.pc.lives){p.out=true;say(S,'sys',ROLE_N[r]+'の士官は交代を使いきりました。ほかの士官がこの持ち場に行き、M を押すと兼任できます。');return}const m=S.crew.find(m=>m.alive&&!m.dep&&(m.div==='dc'?PCDIV[r].includes('dc'):SH.divs[m.div]&&PCDIV[r].includes(SH.divs[m.div].t)))||S.crew.find(m=>m.alive&&!m.dep&&m.div==='dc');
   if(!m){if(!p.noOne){p.noOne=true;say(S,'sys',ROLE_N[p.role]+'の代わりになる水兵がいません。')}return}
-  m.alive=false;m.promoted=true;Object.assign(p,{c:m.c,d:m.d,path:[],stepT:0,hp:100,alive:true,working:false,hurtT:-9});pathTo(S,p,stationRooms(SH,r)[0]);say(S,'sys',ROLE_N[r]+'の交代の士官が持ち場へ向かいます。')}
+  if(S.hum&&S.hum[r])p.resp=(p.resp||0)+1;m.alive=false;m.promoted=true;Object.assign(p,{c:m.c,d:m.d,path:[],stepT:0,hp:100,alive:true,working:false,hurtT:-9});pathTo(S,p,stationRooms(SH,r)[0]);say(S,'sys',ROLE_N[r]+'の交代の士官が持ち場へ向かいます。')}
 // ===== 士官を自分で動かす（トレイルランナーと同じ操作感） =====
 // p.x＝横の位置（マス、小数）、p.vx＝速さ（マス/秒）。p.mv＝押している向き {h:-1/0/1, v:-1/0/1（上が-1）, run}
 // 速さは目標へ毎こま .8 の割合で近づき、はなすと毎こま .5 倍で止まる。はしご・タラップは、その位置に来てから ↑↓ で上り下りする
@@ -1575,7 +1579,58 @@ function canBear(S,k,b){const a=S.SH.byId[k].arc||{fwd:true,aft:true},x=Math.abs
 function gauss(S){return Math.sqrt(-2*Math.log(1-S.rng()))*Math.cos(2*Math.PI*S.rng())}
 const turN=(S,k)=>S.SH.byId[k].n;
 // ----- 操作（画面からも自動操作からも、ここを通します） -----
+// ===== F キーで、近くの人の手当て・部屋の設備にふれる（先生 2026-12-15） =====
+// pcOpts(S,r)：いま士官 r ができること（近い順・大事な順）。act.interact で始め、p.job に時間をためて、終わると効きめが出る。歩くと取りやめ。
+// 数は DATA.inter：treat＝水兵の手当て、treatPc＝士官の手当て（体力 hp もどる）、ext＝消火器（火 fire へる）、fix＝装置の応急修理（dev ふえる）。t＝かかる秒
+DATA.inter={near:1.2,treat:{t:4},treatPc:{t:3,hp:35},ext:{t:2,fire:30,cd:6},fix:{t:3,dev:15},rep:{t:3,hp:10},magflood:{t:1.5},bal:{t:1},
+  med:{t:1.5},food:{t:1.5},shell:{t:1},give:{t:.5},hose:{t:.6,len:10},drop:{t:.3},pick:{t:3},spray:{t:0,fire:14}};  // spray＝ホースの放水（1秒に fire を14へらす、動くまで続ける）・hose.len＝消火栓からはなれられるマス
+function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.over)return[];const I=DATA.inter,x=pcFx(p),L=[],id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.SH.byId[id];
+  const near=(c,d)=>d===p.d&&Math.abs(c+.5-x)<=I.near;
+  for(const h of (S.hurt||[]))if(!h.bay&&h.by===null&&near(h.c,h.d))L.push({k:'treat',tg:h.id,n:'倒れた水兵の手当て（包帯）'});
+  for(const q of ROLES){if(q===r)continue;const o=S.pc[q];if(o&&o.alive&&o.hp<100&&near(o.c,o.d))L.push({k:'treatPc',tg:q,n:ROLE_N[q]+'の士官の手当て（包帯）'})}
+  if(R&&rm){if(rm.t==='mag'&&R.fire>0&&!R.wetMag)L.push({k:'magflood',tg:id,n:'弾薬庫の注水弁を開ける'});
+    if(R.fire>0&&S.t>=(p.extT||0))L.push({k:'ext',tg:id,n:'消火器で火を消す'});
+    if(R.dev){let w=null;for(const dq in R.dev)if(R.dev[dq]<100&&(!w||R.dev[dq]<R.dev[w]))w=dq;if(w)L.push({k:'fix',tg:w,n:(typeof DEVN!=='undefined'&&DEVN[w]?DEVN[w]:'装置')+'の応急修理'})}
+    if(rm.t==='ballast'&&S.bal&&S.bal[id]){const B=S.bal[id];L.push({k:'bal',tg:id,n:B.mode>0?'注水弁をしめる':'注水弁を開ける'})}
+    if(!R.dev&&R.hp<100&&R.hp>0&&!(p.hose&&R.fire>0))L.push({k:'rep',tg:id,n:rm.n+'の修理'});
+    // 受け取る・渡す
+    const inv=p.inv||{},full=k=>{const d=typeof DATA.items!=='undefined'&&DATA.items.list.find(q=>q.k===k);return !d||(inv[k]!=null?inv[k]:d.max)>=d.max};
+    if(rm.t==='sickbay'&&roomOk(S,id)&&!(full('band')&&full('morph')))L.push({k:'med',tg:id,n:'医薬品（包帯・モルヒネ）を受け取る'});
+    if(rm.t==='mess'&&roomOk(S,id)&&!(full('food')&&full('water')))L.push({k:'food',tg:id,n:'乾パンと水を受け取る'});
+    if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
+    if(p.carry==='shell'&&S.tur&&S.tur[id]&&!S.tur[id].gone&&S.tur[id].stock<DATA.ammo.max)L.push({k:'give',tg:id,n:'砲弾を砲塔へ渡す'})}
+  // 粉々になった遺体を拾ってバケツへ（水兵の pickStep と同じ形。拾った分はその部屋・段のバケツ S.bkt に入る）
+  if(S.dead&&!p.carry&&!p.hose)for(const D of S.dead){if(D.cause!=='shell'||D.bk||D.out||D.mv||D.mor||!D.rid||D.rid!==id||!near(D.c,D.d))continue;L.push({k:'pick',tg:D.id+':'+D.t,n:'散らばった遺体を拾ってバケツに入れる'});break}
+  // 消火栓とホース
+  const H=(S.SH.hyd||[]).find(h=>h[1]===p.d&&Math.abs(h[0]+.5-x)<=I.near);
+  if(p.hose){if(R&&R.fire>0)L.unshift({k:'spray',tg:id,n:'ホースで放水する'});if(H&&H[0]===p.hose[0]&&H[1]===p.hose[1])L.push({k:'drop',tg:0,n:'ホースを消火栓にもどす'})}
+  else if(H&&!p.carry)L.push({k:'hose',tg:H[0]+','+H[1],n:'消火栓のホースをつかむ'});
+  return L}
+function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES){const p=S.pc[r],J=p.job;if(!J)continue;
+  if(!p.alive||S.sink){p.job=null;continue}if(Math.abs(p.vx||0)>.15||p.path.length){p.job=null;say(S,r,'作業をやめました（動くとやめます）。');continue}
+  if(J.k==='spray'){const R=S.rooms[J.tg];if(!R||R.fire<=0||!p.hose||roomAt(S,p.c,p.d)!==J.tg){p.job=null;if(R&&R.fire<=0)say(S,r,'火を消しました。');continue}R.fire=Math.max(0,R.fire-I.spray.fire*dt);R.temp=Math.max(DATA.temp?DATA.temp.base||26:26,(R.temp||26)-8*dt);continue}
+  J.t+=dt;if(J.t<I[J.k].t)continue;p.job=null;const inv=p.inv||(typeof itemInv==='function'?itemInv(p):{});
+  if(J.k==='treat'){const h=(S.hurt||[]).find(q=>q.id===J.tg);if(!h||h.bay){continue}if(inv.band>0)inv.band--;
+    if(h.sev==='L'){hurtBack(S,h);say(S,r,'水兵の手当てをしました。水兵は持ち場へもどります。')}else{h.sev='L';say(S,r,'水兵の出血を止めました。まだ医務室での手当てが必要です。')}}
+  else if(J.k==='treatPc'){const o=S.pc[J.tg];if(o&&o.alive){if(inv.band>0)inv.band--;o.hp=Math.min(100,o.hp+I.treatPc.hp);say(S,r,ROLE_N[J.tg]+'の士官の傷に包帯を巻きました。')}}
+  else if(J.k==='ext'){const R=S.rooms[J.tg];if(R){R.fire=Math.max(0,R.fire-I.ext.fire);p.extT=S.t+I.ext.cd;say(S,r,R.fire>0?'消火器で火を弱めました。':'消火器で火を消しました。')}}
+  else if(J.k==='fix'){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id];if(R&&R.dev&&R.dev[J.tg]!=null){R.dev[J.tg]=Math.min(100,R.dev[J.tg]+I.fix.dev);say(S,r,'応急修理をしました。')}}
+  else if(J.k==='magflood')act.magFlood(S,J.tg);
+  else if(J.k==='bal'){const B=S.bal&&S.bal[J.tg];if(B)act.ballast(S,J.tg,B.mode>0?0:1)}
+  else if(J.k==='rep'){const R=S.rooms[J.tg];if(R&&R.hp>0){R.hp=Math.min(100,R.hp+I.rep.hp);say(S,r,'修理をしました（'+Math.round(R.hp)+'）。')}}
+  else if(J.k==='med'||J.k==='food'){if(typeof DATA.items!=='undefined')for(const d of DATA.items.list)if(J.k==='med'?(d.k==='band'||d.k==='morph'):(d.k==='food'||d.k==='water'))inv[d.k]=d.max;p.inv=inv;say(S,r,J.k==='med'?'衛生兵から包帯とモルヒネを受け取りました。':'炊事兵から乾パンと水筒の水をもらいました。')}
+  else if(J.k==='shell'){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}
+  else if(J.k==='give'){const T=S.tur&&S.tur[J.tg];if(T&&T.stock<DATA.ammo.max){T.stock++;p.carry=0;say(S,r,'砲弾を砲塔へ渡しました（すぐ撃てる弾 '+T.stock+'発）。')}}
+  else if(J.k==='hose'){p.hose=J.tg.split(',').map(Number);say(S,r,'ホースをつかみました。火の出ている区画で F を押すと放水します。')}
+  else if(J.k==='pick'){const D=(S.dead||[]).find(q=>q.id+':'+q.t===J.tg);if(D&&!D.bk){if(D.pkBy!=null){const m=S.crew.find(q=>q.id===D.pkBy);if(m)m.pk=null;D.pkBy=null}D.pk=1;D.bk=1;S.bkt=S.bkt||{};const key=D.rid+':'+D.d;S.bkt[key]=(S.bkt[key]||0)+1;say(S,r,'遺体を拾い、バケツに入れました。')}}
+  else if(J.k==='drop'){p.hose=null;say(S,r,'ホースを消火栓にもどしました。')}}
+  // ホースは消火栓から hose.len マスまで。はなれすぎると手から離れる。死んだら離す
+  for(const r of ROLES){const p=S.pc[r];if(!p.hose)continue;if(!p.alive||Math.abs(p.c-p.hose[0])+Math.abs(p.d-p.hose[1])*2>I.hose.len){p.hose=null;if(p.alive)say(S,r,'ホースが届かなくなり、手からはなれました。')}if(!p.alive)p.carry=0}}
 const act={
+  // F キー：士官 r が、できることの1つめ（または k・tg で指定したもの）を始める。手当ては包帯が要る
+  interact(S,r,k,tg){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.job)return;const L=pcOpts(S,r),o=k?L.find(q=>q.k===k&&q.tg===tg):L[0];if(!o){say(S,r,'ここでは、F で使えるものがありません。');return}
+    if(typeof itemInv==='function')itemInv(p);if((o.k==='treat'||o.k==='treatPc')&&!((p.inv||{}).band>0)){say(S,r,'包帯がありません。医務室で止まると補充できます。');return}
+    p.job={k:o.k,tg:o.tg,t:0};p.mv=null;p.vx=0;if(DATA.inter[o.k].t>=1.5||o.k==='spray')say(S,r,o.k==='spray'?'ホースで放水します（動くと止めます）。':o.n+'をします。')},
   cheer(S,r){const p=S.pc&&S.pc[r],C=DATA.pc.cheer;if(!p||!p.alive||S.sink)return false;const id=roomAt(S,p.c,p.d),rm=id&&S.SH.byId[id];
     if(!rm||rm.t==='corridor'||!cheerWork(S,id)){say(S,r,'ここには作業している水兵がいません。激励は、水兵が働いている部屋で行います。');return false}
     if(p.chT&&S.t-p.chT<C.cd){say(S,r,'さっき激を飛ばしたばかりです（あと'+Math.ceil(C.cd-(S.t-p.chT))+'秒）。');return false}
@@ -2153,6 +2208,7 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
 // 戦闘の記録（勝率などをスプレッドシートへ送る。src/stats.js・gas/Code.gs）
 //  on＝送る／送らない、url＝GAS のウェブアプリの外から開いたときの送り先（GAS の入口から開くなら空のままでよい）、practice＝練習の海も送る、mock＝試験用のまねの通信も送る
 DATA.rec={on:true,url:'',practice:false,mock:false};
+{const _stJ=step;step=function(S,dt){_stJ(S,dt);if(!S.over)pcJobStep(S,dt)}}
 //SIM-END
 
 // ===== 巡洋艦B型・戦艦B型を先生の新しい模型に入れかえ（2026-12-14）。hv＝外形の版（ちがう保存は最初の船にもどす） =====
