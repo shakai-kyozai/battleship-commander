@@ -447,6 +447,10 @@ const DATA={
   // 被害の見張り盤（整備の役の小さなゲーム）：新しい火災・穴が出ると、見張り盤に time 秒の知らせが出る。その間に応急班を送ると「初動」に成功し、
   //  dur 秒のあいだ、その区画の火の広がり・穴からの水が cut×(早さ) だけ減り、作業が work×(早さ) だけ速くなる。早さ＝すぐなら1、時間ぎりぎりで kMin。
   //  bot＝自動の役・准士官が送ったときの倍率、max＝同時に出る知らせの数、send＝知らせをおしたときに送る人数（火災・穴・弾薬庫の火災）
+  // 現場で指揮：整備の士官が、応急班の働いている区画（持ち場の外）で立ち止まると、その区画の作業が k 倍になる。歩いている間・泳いでいる間はきかない
+  lead:{k:1.6},
+  // 応急班の3つの班（消火・防水・修理）。def＝最初の人数の割合、priK＝優先の区画に送る人数の倍率、minor＝急ぎの度合いがこれより低い仕事（小さな修理など）は、手のあいた人だけで行う
+  dcg:{def:{fire:.45,flood:.35,rep:.2},priK:1.4,minor:50,n:{fire:'消火班',flood:'防水班',rep:'修理班'}},
   watch:{time:12,dur:30,cut:.5,work:.3,kMin:.4,bot:.5,max:5,send:{fire:6,leak:8,mag:14}},
   // 機関の無理：熱が from をこえると、1秒ごとに p×(熱の超え具合) の確率で機関室の装置が傷む（非常出力中は×2）
   wear:{from:60,p:.02,to:[25,45]},
@@ -1711,7 +1715,7 @@ const act={
   // ボイラーの弁を水兵にまかせる
   bauto(S){const b=boilerOf(S);if(b.man){b.man=false;say(S,'eng','ボイラーの弁を水兵にまかせます。')}},
   // 見張り盤の知らせをおす：その区画へ、決まった人数（DATA.watch.send）の応急班を送る
-  watchGo(S,id){const W=S.watch,a=W&&W.L.find(a=>String(a.id)===String(id));if(!a)return;id=a.id;const n=Math.max(S.dc.orders[id]||0,watchSend(S,a));if((S.dc.orders[id]||0)!==n){S.dc.orders[id]=n;S.stats.mech++}},
+  watchGo(S,id){const W=S.watch,a=W&&W.L.find(a=>String(a.id)===String(id));if(!a)return;id=a.id;if(dcgOn(S)){a.ack=1;act.dcPri(S,id,true);return}const n=Math.max(S.dc.orders[id]||0,watchSend(S,a));if((S.dc.orders[id]||0)!==n){S.dc.orders[id]=n;S.stats.mech++}},
   // 区画の閉鎖：扉・はしご口を閉めて、水と煙を止める（中では応急班が作業できない）
   seal(S,id,on){const r=S.SH.byId[id];if(!r)return false;S.seal=S.seal||{};if(on===undefined)on=!S.seal[id];if(!!S.seal[id]===on)return false;if(on)S.seal[id]=true;else delete S.seal[id];S.stats.mech++;
     say(S,'mech',r.n+(on?'を閉鎖しました。水と煙は止まりますが、中では作業できません。':'の閉鎖をときました。'));return true},
@@ -1764,6 +1768,10 @@ const act={
   dcOrder(S,id,n,job){n=Math.max(0,Math.min(DATA.crew.cap+4,Math.round(n)));if(job)S.dc.jobs[id]=job;if(!n)delete S.dc.jobs[id];if((S.dc.orders[id]||0)!==n){S.dc.orders[id]=n;S.stats.mech++}},
   // バラストタンク：mode 1＝注水 −1＝排水 0＝止める
   ballast(S,id,mode){const b=S.bal[id];if(!b||b.mode===mode)return;b.mode=mode;S.stats.mech++;const n=S.SH.byId[id].n;say(S,'mech',mode>0?n+'に注水します。':mode<0?n+'の水を出します（排水）。':n+'の弁をしめました。')},
+  // 3つの班の人数（k＝fire・flood・rep、d＝足す人数。未配分の人からとる）と、優先の区画（おすたびに入・切）
+  dcGroup(S,k,d){const G=dcgOf(S);if(!(k in G))return;d=Math.round(d);if(d>0)d=Math.min(d,Math.max(0,dcgFree(S)));const n=Math.max(0,G[k]+d);if(n!==G[k]){S.dc.resv=Math.max(0,(S.dc.resv||0)-(n-G[k]));G[k]=n;S.stats.mech++}},
+  dcManual(S,on){S.dc.manAM=!!on},
+  dcPri(S,id,on){dcgOf(S);const r=S.SH.byId[id];if(!r)return;const want=on===undefined?!S.dc.pri[id]:!!on;if(want){if(!dcgNeed(S,r))return;if(!S.dc.pri[id]){S.dc.pri[id]=1;S.stats.mech++;say(S,'mech',r.n+'を優先します。')}}else if(S.dc.pri[id]){delete S.dc.pri[id];S.stats.mech++}S.dcT=0},
   dcMed(S,n){n=Math.max(0,Math.min(16,n));if(S.dc.med!==n){S.dc.med=n;S.stats.mech++}},
   dcAmmo(S,n){n=Math.max(0,Math.min(20,n));if(S.dc.ammo!==n){S.dc.ammo=n;S.stats.mech++}},
   // ほかの班から応急班へ応援を出す・もどす
@@ -1896,14 +1904,50 @@ function watchSend(S,a){const r=S.SH.byId[a.id],Z=DATA.watch.send;return r.t==='
 // 初動に成功した区画：火の広がり・穴からの水の倍率（firstC）と、作業の速さの倍率（firstW）
 function firstC(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1-DATA.watch.cut*f.k:1}
 function firstW(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1+DATA.watch.work*f.k:1}
-function watchStep(S,dt){const Z=DATA.watch,W=watchOf(S);if(S.sink){W.L.length=0;return}
+// 現場で指揮している区画（なければ null）と、作業の倍率
+// ---- 応急班の3つの班（人が整備のとき）：班ごとの人数を決めると、班が自分で区画へ向かう。優先の区画（S.dc.pri）を先にする ----
+const dcgOn=S=>!!(S.hum&&S.hum.mech);
+function dcgOf(S){const D=S.dc;if(!D.grp){const n=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length,f=Math.max(0,n-D.ammo-D.med),d=DATA.dcg.def;D.grp={fire:Math.round(f*d.fire),flood:Math.round(f*d.flood),rep:0};D.grp.rep=Math.max(0,f-D.grp.fire-D.grp.flood);D.pri={};D.asg={}}return D.grp}
+function dcgFree(S){const G=dcgOf(S);return S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length-S.dc.ammo-S.dc.med-G.fire-G.flood-G.rep}
+function dcgNeed(S,r){const R=S.rooms[r.id],id=r.id;if(r.t==='ballast'||(S.seal&&S.seal[id]))return null;
+  if(R.fire>0)return{g:'fire',n:r.t==='mag'?16:Math.min(14,5+Math.ceil(R.fire/8)),u:(r.t==='mag'?300:200)+R.fire};
+  // 修理班の仕事（弾種の交換・魚雷の装填・タンク・消火の管・こわれた装置・区画）
+  let rp=null;const bad=!!R.dev&&Object.keys(R.dev).some(q=>R.dev[q]<50&&DEVEFF[q]!=='絵だけ');
+  if(r.t==='turret'&&S.tur[id]&&S.tur[id].req)rp={g:'rep',n:8,u:90};
+  else if(r.t==='torp'&&S.tp[id]&&S.tp[id].ready===0&&S.tp[id].spare>0)rp={g:'rep',n:6,u:60};
+  else if(r.t==='tank'&&S.ship.tanks.some(t=>t.room===id&&t.leak))rp={g:'rep',n:7,u:85};
+  else if(R.hp<70||bad)rp={g:'rep',n:r.t==='engine'?8:5,u:(bad?80:50)+(100-R.hp)/5+(['engine','bridge','turret','mag','pump'].includes(r.t)?15:0)};
+  else if(S.fpipe&&S.fpipe[id])rp={g:'rep',n:4,u:70};
+  else if(R.hp<100)rp={g:'rep',n:2,u:10};
+  // 防水班の仕事（水もれ・穴）。穴をふさいでから修理するので、修理に要る人数も合わせて送る
+  const wet=R.leak||(R.seep||0)>.3,hole=holesOf(S,id).length>0,low=r.lowN||R.water>0;
+  if(wet||hole)return{g:'flood',n:Math.max(wet?8:low?5:2,rp?rp.n:0),u:wet?150+(R.flood||0):low?120:Math.max(40,rp?rp.u:0)};
+  return rp}
+function dcGroupStep(S){const D=S.dc,G=dcgOf(S),Z=DATA.dcg,SH=S.SH;
+  // 人が減ったら、多い班から順に減らす
+  for(let f=dcgFree(S);f<0;f++){const k=['fire','flood','rep'].sort((a,b)=>G[b]-G[a])[0];if(G[k]<=0)break;G[k]--}
+  // 予備は、整備が自分で班から外した人だけ（D.resv）。弾運び・担架係からもどった人や応援の人は、最初の割合にくらべて少ない班へ入れる
+  {const f=Math.max(0,dcgFree(S));D.resv=Math.min(D.resv||0,f);for(let i=f-D.resv;i>0;i--){const k=['fire','flood','rep'].sort((a,b)=>G[a]/Z.def[a]-G[b]/Z.def[b])[0];G[k]++}}
+  const L={fire:[],flood:[],rep:[]},asg={};for(const r of SH.rooms){const q=dcgNeed(S,r);if(q){q.id=r.id;q.p=D.pri[r.id]?1:0;q.k=q.p*4+(q.u>=300?2:0)+(D.asg[r.id]&&D.asg[r.id].n>0?1:0);L[q.g].push(q)}}
+  for(const id in D.pri)if(!SH.byId[id]||!dcgNeed(S,SH.byId[id]))delete D.pri[id];
+  let spare=0;const all=[];for(const k in L){let left=G[k];L[k].sort((a,b)=>b.k-a.k||b.u-a.u);for(const q of L[k]){const want=Math.min(DATA.crew.cap+4,Math.ceil(q.n*(q.p?Z.priK:1))),n=q.u<Z.minor&&!q.p?0:Math.min(want,left);left-=n;all.push(asg[q.id]={g:k,n,want,p:q.p,u:q.u,k:q.k,h:0})}spare+=left}
+  // 並べる順：優先の区画 → 弾薬庫の火災 → もう向かっている区画（行ったり来たりさせない）→ 急ぐ順
+  // 手のあいた班は、人が足りない区画を手伝う（優先の区画 → 急ぐ順）
+  for(const a of all.sort((a,b)=>b.k-a.k||b.u-a.u)){if(spare<=0)break;const h=Math.min(a.want-a.n,spare);if(h>0){a.n+=h;a.h=h;spare-=h}}
+  for(const r of SH.rooms){const a=asg[r.id],n=a?a.n:0,was=D.orders[r.id]||0;if(was!==n){D.orders[r.id]=n;if(!n&&D.hot)delete D.hot[r.id];
+    if(n&&(!D.asg[r.id]||D.asg[r.id].g!==a.g||!D.asg[r.id].n))say(S,'mech',Z.n[a.g]+'の'+n+'人が、'+r.n+'へ向かいます。'+(a.p?'（優先）':''))}delete D.jobs[r.id]}
+  D.asg=asg}
+function leadRoom(S){const p=S.pc&&S.pc.mech;if(!p||!p.alive||p.out||p.job||p.path.length||Math.abs(p.vx||0)>.05||(p.mv&&(p.mv.h||p.mv.v)))return null;if(atStation(S,'mech')||swimAt(S,p.c,p.d))return null;
+  const id=roomAt(S,p.c,p.d);if(!id||(S.seal&&S.seal[id])||dcWorkers(S,id)<=0)return null;return id}
+function leadK(S,id){return S.lead===id?DATA.lead.k:1}
+function watchStep(S,dt){S.lead=leadRoom(S);if(S.lead)S.leadT=(S.leadT||0)+dt;const Z=DATA.watch,W=watchOf(S),GM=dcgOn(S);if(S.sink){W.L.length=0;return}
   for(const r of S.SH.rooms){if(r.part||r.t==='corridor')continue;const R=S.rooms[r.id];
     for(const [k,on,P] of [['fire',R.fire>0,W.pf],['leak',!!R.leak,W.pl]]){
-      if(on&&!P[r.id]&&!(S.dc.orders[r.id]>0)&&!(S.seal&&S.seal[r.id])&&W.L.length<Z.max&&!W.L.some(a=>a.id===r.id))W.L.push({id:r.id,k,t0:S.t});
+      if(on&&!P[r.id]&&(GM||!(S.dc.orders[r.id]>0))&&!(S.seal&&S.seal[r.id])&&W.L.length<Z.max&&!W.L.some(a=>a.id===r.id))W.L.push({id:r.id,k,t0:S.t});
       if(on)P[r.id]=1;else if(P[r.id])delete P[r.id]}}
   const hum=!!(S.hum&&S.hum.mech)&&(!S.pc||atStation(S,'mech'));
   for(const a of W.L){const R=S.rooms[a.id],on=a.k==='fire'?R.fire>0:!!R.leak;
-    if((S.dc.orders[a.id]||0)>0){const f=Math.max(0,1-(S.t-a.t0)/Z.time),kq=(Z.kMin+(1-Z.kMin)*f)*(hum?1:Z.bot);R.first={until:S.t+Z.dur,k:kq,t:S.t};W.ok++;a.done=1;
+    if(GM?(a.ack||!hum):(S.dc.orders[a.id]||0)>0){const f=Math.max(0,1-(S.t-a.t0)/Z.time),kq=(Z.kMin+(1-Z.kMin)*f)*(hum?1:Z.bot);R.first={until:S.t+Z.dur,k:kq,t:S.t};W.ok++;a.done=1;
       if(hum)say(S,'mech',S.SH.byId[a.id].n+'：すばやい初動です。'+Z.dur+'秒のあいだ、被害の広がりをおさえます。')}
     else if(!on)a.done=1;else if(S.t-a.t0>=Z.time){a.done=1;W.miss++}}
   if(W.L.some(a=>a.done))W.L=W.L.filter(a=>!a.done)}
@@ -2083,7 +2127,8 @@ function step(S,dt){
     S.dc.hot=S.dc.hot||{};for(const id of Object.keys(S.dc.orders)){if(!(S.dc.orders[id]>0))continue;const R=S.rooms[id];if(!R)continue;
       const work=R.fire>0||R.leak||(R.seep||0)>.3||holesOf(S,id).length>0||R.hp<100||R.flood>5||(R.dev&&Object.values(R.dev).some(v=>v<100));
       if(work)S.dc.hot[id]=1;else if(S.dc.hot[id]){delete S.dc.hot[id];S.dc.orders[id]=0;delete S.dc.jobs[id];for(const m of dc)if(m.task&&m.task.room===id)m.task=null;say(S,'mech',SH.byId[id].n+'の作業が終わりました。応急班は詰所へもどります。')}}
-    const ids=Object.keys(S.dc.orders).filter(id=>S.dc.orders[id]>0).sort((a,b)=>urg(b)-urg(a));
+    if(dcgOn(S))dcGroupStep(S);
+    const ids=Object.keys(S.dc.orders).filter(id=>S.dc.orders[id]>0).sort((a,b)=>(dcgOn(S)?((S.dc.pri[b]?1:0)-(S.dc.pri[a]?1:0)):0)||urg(b)-urg(a));
     for(const id of Object.keys(S.dc.orders)){const want=S.dc.orders[id]||0,have=dc.filter(m=>m.task&&m.task.room===id);
       if(have.length>want)for(const m of have.sort((a,b)=>dist(S,b,id)-dist(S,a,id)).slice(0,have.length-want))m.task=null}
     const am=dc.filter(m=>m.task&&m.task.ammo);if(am.length>S.dc.ammo)for(const m of am.filter(m=>!m.carry).slice(0,am.length-S.dc.ammo))m.task=null;
@@ -2109,11 +2154,11 @@ function step(S,dt){
   watchStep(S,dt);
   // 区画の仕事：送られた応急班の人数で進む
   for(const id in S.rooms)S.rooms[id].fought=false;
-  for(const rm of SH.rooms){if(S.seal&&S.seal[rm.id])continue;const n0=dcWorkers(S,rm.id)+pcWorkers(S,rm.id);if(!n0)continue;const n=n0*(1-DATA.smoke.slow*(S.rooms[rm.id].smoke||0)/100)*elK(S,'dc')*airWork(S.rooms[rm.id])*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id);const R=S.rooms[rm.id],k=rm.t==='turret'?rm.id:null,tpm=rm.t==='torp'?S.tp[rm.id]:null,lt=rm.t==='tank'?sh.tanks.find(t=>t.room===rm.id&&t.leak):null;
+  for(const rm of SH.rooms){if(S.seal&&S.seal[rm.id])continue;const n0=dcWorkers(S,rm.id)+pcWorkers(S,rm.id);if(!n0)continue;const n=n0*(1-DATA.smoke.slow*(S.rooms[rm.id].smoke||0)/100)*elK(S,'dc')*airWork(S.rooms[rm.id])*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id)*leadK(S,rm.id);const R=S.rooms[rm.id],k=rm.t==='turret'?rm.id:null,tpm=rm.t==='torp'?S.tp[rm.id]:null,lt=rm.t==='tank'?sh.tanks.find(t=>t.room===rm.id&&t.leak):null;
     // 整備がえらんだ対応を先に。その仕事がなければ、急ぐ順（消火 → 穴ふさぎ → 弾種の交換 → タンク → 修理）
     const JOBS={fire:()=>R.fire>0,patch:()=>needPatch(S,rm.id),switch:()=>k&&S.tur[k].req,torp:()=>!!tpm&&tpm.ready===0&&tpm.spare>0,tank:()=>!!lt,fline:()=>!!(S.fpipe&&S.fpipe[rm.id]),repair:()=>R.hp<100,r_boiler:()=>!!R.dev&&R.dev.boiler<100,r_turbine:()=>!!R.dev&&R.dev.turbine<100,r_pipe:()=>!!R.dev&&R.dev.pipe<100,r_panel:()=>!!R.dev&&R.dev.panel<100};if(R.dev)for(const q in R.dev)JOBS['r_'+q]=()=>R.dev[q]<100;
     const ch=S.dc.jobs[rm.id],job=ch&&JOBS[ch]&&JOBS[ch]()?ch:['fire','patch','switch','torp','tank','fline','repair'].find(j=>JOBS[j]());
-    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
+    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id)*leadK(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
     else if(job==='patch'){R.patch+=n*dt*dcK(S,'dc_rack');if(R.patch>=C.patch){R.patch=0;if(R.leak)R.leak=false;else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;say(S,'mech',rm.n+'の穴をふさぎました。')}}
     else if(job==='switch'){const T=S.tur[k];T.prog+=n*dt;if(T.prog>=C.switchWork){T.ammo=T.req;T.req=null;T.prog=0;S.stats.mech++;say(S,'mech',rm.n+'、'+ammoN(T.ammo)+'にかえました。')}}
     else if(job==='torp'){tpm.work+=n*dt*devK(S,rm.id,'torp_spare')*devK(S,rm.id,'torp_air')*nvK(S,'torpLoad');if(tpm.work>=DATA.torp.reloadWork){tpm.work=0;const m=Math.min(DATA.torp.tubes,tpm.spare);tpm.ready=m;tpm.spare-=m;S.stats.mech++;say(S,'mech',rm.n+'、次の魚雷'+m+'本を装填しました。')}}
@@ -2268,12 +2313,12 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
     for(const r of SH.rooms){const R=S.rooms[r.id];let n=0;
       if(R.fire>0)n=r.t==='mag'?16:Math.min(14,5+Math.ceil(R.fire/8));else if(R.leak||(R.seep||0)>.3)n=8;else if(holesOf(S,r.id).length&&(r.lowN||R.water>0))n=5;else if(r.t==='turret'&&S.tur[r.id].req)n=8;else if(r.t==='torp'&&S.tp[r.id].ready===0&&S.tp[r.id].spare>0)n=6;
       else if(r.t==='tank'&&S.ship.tanks.some(t=>t.room===r.id&&t.leak))n=7;else if(R.hp<70||(R.dev&&Object.keys(R.dev).some(q=>R.dev[q]<50&&DEVEFF[q]!=='絵だけ')))n=r.t==='engine'?8:5;else if(R.hp<100)n=2;
-      if(r.t==='ballast')n=0;act.dcOrder(S,r.id,n)}
+      if(r.t==='ballast')n=0;if(!dcgOn(S))act.dcOrder(S,r.id,n)}
     // 注排水：傾きが大きければ、上がっている端のバラストタンクに注水。逆に効いているタンクは排水
     if(!S.sink){const BA=DATA.ballast,tr=S.trim||0,[a,b]=shipSpan(S),mid=(a+b)/2;for(const id in S.bal){const B=S.bal[id],r=SH.byId[id],s=Math.sign(mid-(r.c+r.w/2)),k=tr*s;
       act.ballast(S,id,k<0&&Math.abs(tr)>BA.on&&B.w<100*r.nc?1:k<0&&B.mode>0&&Math.abs(tr)>BA.off?1:k>0&&Math.abs(tr)>BA.off&&B.w>0?-1:0)}}
-    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
-    {const w=S.hurt.filter(h=>!h.bay&&h.by===null).length;const nd=S.crew.filter(m=>m.alive&&m.div==='dc').length;const bw=morgues(S).length&&S.dead?S.dead.some(D=>!D.mv&&!D.mor&&!D.role&&D.cause!=='shell'):false;act.dcMed(S,Math.min(12,(bays(S).length?2+4*w:0)+(bw?4:0),Math.max(2,Math.floor(nd*.2))))}
+    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));if(!S.dc.manAM)act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
+    {const w=S.hurt.filter(h=>!h.bay&&h.by===null).length;const nd=S.crew.filter(m=>m.alive&&m.div==='dc').length;const bw=morgues(S).length&&S.dead?S.dead.some(D=>!D.mv&&!D.mor&&!D.role&&D.cause!=='shell'):false;if(!S.dc.manAM)act.dcMed(S,Math.min(12,(bays(S).length?2+4*w:0)+(bw?4:0),Math.max(2,Math.floor(nd*.2))))}
     if(floodTotal(S)>60&&S.ship.shares.pump<.3&&S.t>(m.asked||0)){m.asked=S.t+20;act.voice(S,'mech','機関、ポンプに動力を回してください。')}}
   }}
 
