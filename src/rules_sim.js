@@ -498,7 +498,7 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、沈みきる前に結果へ  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、沈みきる前に結果へ  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
@@ -1468,7 +1468,9 @@ function trimStep(S,dt){const T=DATA.trim;if(S.trim===undefined)S.trim=0;
   const t0=S.sink.trim0||0;if(Math.abs(t0)<T.level)return;const want=Math.sign(t0)*Math.min(T.sinkMax,Math.abs(t0)+T.grow*sinkF(S));S.trim+=(want-S.trim)*Math.min(1,dt*.8)}
 // 沈没が避けられなくなった：船はゆっくり沈んでいく。総員退艦を命じるのは船長（操艦）。命令が出るまで、乗員は持ち場にとどまる
 function sinkStart(S,why){S.sink={t0:S.t,f:0,rate:1/DATA.sink.durMax,dur:DATA.sink.dur,trim0:S.trim||0,base:settleOf(S),order:false};if(why)say(S,'sys',why);S.swim=[];S.salvos=[];S.inc=[];
-  say(S,'sys','沈没は避けられません。総員退艦を命じるのは船長（操艦）です。命令が出るまで、乗員は持ち場にとどまります。')}
+  say(S,'sys','沈没は避けられません。総員退艦を命じるのは船長（操艦）です。命令が出るまで、乗員は持ち場にとどまります。');
+  // 通信の協力プレイ：船長の画面が先に沈没を計算して命令を出し、部屋を作った人の画面がまだ沈没になっていなかったとき、命令をなくさない
+  if(S.abWant!==undefined&&S.t-S.abWant<DATA.sink.abWait)abandonShip(S)}
 // 総員退艦の命令（船長＝操艦）
 function abandonShip(S){if(!S.sink||S.sink.order)return false;S.sink.order=true;S.sink.tOrd=S.t;say(S,'helm','総員退艦！ 出口（甲板や屋根の下の部屋）から海へ飛びこみ、船からできるだけはなれよ。');
   for(const m of S.crew)if(m.alive){m.task=null;m.carry=0;pathExit(S,m)}return true}
@@ -1680,7 +1682,7 @@ const act={
     const L=CHEERL[rm.t]||CHEERL[r]||CHEERL.dc,i=Math.floor(S.rng()*L.length);S.bub=S.bub||[];S.bub.push({who:'pc',id:r,text:L[i],t0:S.t});
     const m=S.crew.find(m=>m.alive&&!m.dep&&roomAt(S,Math.round(m.c),Math.round(m.d))===id);if(m)S.bub.push({who:'crew',id:m.id,text:CHEERA[Math.floor(S.rng()*CHEERA.length)],t0:S.t+.8});
     say(S,r,ROLE_N[r]+'の士官が'+rm.n+'で激を飛ばしました。'+C.dur+'秒のあいだ、この部屋の作業が'+Math.round((C.k-1)*100)+'%速くなります。');return true},
-  abandon(S){if(!S.sink){say(S,'helm','船はまだ救えます。総員退艦は、沈没が避けられなくなってから命じます。');return}abandonShip(S)},
+  abandon(S){if(!S.sink){S.abWant=S.t;say(S,'helm','船はまだ救えます。総員退艦は、沈没が避けられなくなってから命じます。');return}abandonShip(S)},
   rudder(S,v){v=Math.max(-1,Math.min(1,Math.round(v*4)/4));if(S.ship.rudder!==v){S.ship.rudder=v;S.stats.helm++}},
   order(S,i){if(S.ship.order!==i){S.ship.order=i;S.stats.helm++;say(S,'helm','機関、'+DATA.orders[i].n+'。')}},
   designate(S,id){const e=S.enemies.find(e=>e.id===id);if(!e)return;const r=relOf(S,e);
