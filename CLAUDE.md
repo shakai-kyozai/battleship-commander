@@ -17,6 +17,8 @@
 - `src/wfx.js` … 艦内に流れこむ水の絵（泡・しぶきの小さな絵を一度だけ作って貼る）
 - `src/board.js` … 設計の画面の背景（製図板）
 - `src/pcui.js` … 士官の操作の画面側：「M：持ち場につく」・兼任（交代を使いきった役の持ち場で M）・F の案内（計算は rules_sim.js の `pcOpts`・`act.interact`、数は `DATA.inter`、交代の回数は `DATA.pc.lives`）
+- `src/guide.js` … チュートリアル（案内つきの練習）。練習の表は `GD_LESSONS`（8つ：画面の見かた・士官を動かす・操艦・機関・戦闘・整備・船を造る・メニュー）。押す所を明るく残して吹き出しを出す。終わった練習は localStorage `bsc_tut`。もとの game.js の tutTick・startTut は、ここで置きかえている
+- `src/credits.js` … クレジット（素材の作者とライセンスの表 `CREDITS`、メニューの右下の「クレジット」）。素材を足したらここに行を足す
 - `src/escmenu.js` … Esc のメニュー・設定の画面の 3D と音・メニュー画面の「出撃する／準備する」（ほかのファイルのカードを並べかえるので files.json の最後）
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
@@ -26,6 +28,7 @@
 
 ## 組み立てと確かめ
 - `python3 tools/build.py` → `index.html`（ファイルを読む形、コミットする）と `dist/battleship.html`（1つにまとめた形、コミットしない。アーティファクト・ファイルで配るとき用）
+- チュートリアルの確かめ：メニュー → 出撃する → チュートリアル → 各練習を、見る手順は Enter、操作の手順は光っている枠をクリックして最後まで進むか見る（操作盤のボタンの名前や画面の配置を変えたら、`GD_LESSONS` の tg も直す）。
 - 確かめは playwright で `index.html?notitle` を開き、`DSG=fresh('cr2');changed()` → `SAIL=fresh(k);goBattle('survive')` で戦闘を動かし、pageerror が0か見る。
 - `DES.yard` の space・keep・order や艦の最初の配置を変えたら `node tools/yard_plan.js`（全艦が全部の段で「出撃可」か見る）。URL に `?all` を付けると全部の艦を最大の強化で使える（確かめ用）。`fresh(k)` は今までどおり最大の強化、段を指定するときは `yardFresh(k,段)`。
 - 1つにまとめた HTML から分けなおすときは `tools/split_html.py <html> .`（fbnet・net.js の元のファイルの場所は中を見て直す）
