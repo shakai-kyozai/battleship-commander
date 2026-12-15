@@ -75,7 +75,7 @@ const GD_LESSONS=[
   {see:1,any:1,t:'Esc のメニュー',h:'開いているあいだは、時間が止まります。<br>「設定」では、効果音・3Dモード・画質・流血の表現を変えられます。「最初からやり直す」「メニューへもどる」もここです。',tg:'dom:#escm .eb',side:'right'},
   {t:'メニューを閉じる',h:'「続ける」をおすか、もう一度 <kbd>Esc</kbd> を押します。',keys:['Esc'],any:1,tg:'dom:#escm [data-a="close"]',side:'right',ok:()=>!ESCM.open}]},
 
-{id:'officer',n:'士官を動かす',sub:'WASD で歩く・走る・はしご・M で持ち場・F で作業',min:4,scr:'battle',role:'helm',steps:S=>{const BR=S.SH.bridge,p=S.pc.helm,R=S.rooms[BR];return[
+{id:'officer',n:'士官を動かす',sub:'WASD で歩く・走る・はしご・M で持ち場・F で作業と修理',min:4,scr:'battle',role:'helm',steps:S=>{const BR=S.SH.bridge,p=S.pc.helm,R=S.rooms[BR];return[
   {see:1,t:'あなたは艦内にいる士官です',h:'あなたは、役ごとの「士官」として艦内にいます。<br>持ち場（操艦なら艦橋）にいるあいだだけ、その役の操作ができます。持ち場をはなれると、艦内を歩いて、消火・手当て・修理を自分の手で手伝えます。'},
   {t:'M で艦内の図に出る',h:'<kbd>M</kbd> を押すと、役の画面と艦内の図が切りかわります。',keys:['M'],any:1,ok:()=>shipView.helm},
   {see:1,view:'in',t:'黄色い▼の下が、あなたの士官',h:'艦内を横から見た図です。黄色い▼の印の下にいるのが、あなたの士官です。画面は士官を追いかけます。',tg:gdPc},
@@ -86,7 +86,9 @@ const GD_LESSONS=[
   {t:'W ではしごを上る',view:'in',h:'<kbd>W</kbd> を押しつづけると、いちばん近いはしごまで歩いて、上の甲板へ上ります。',keys:['W'],tg:()=>[gdPc(),gdLadder(-1)],dim:0,setup:()=>{TUT.d0=p.d},ok:()=>p.d<TUT.d0&&!p.path.length},
   {see:1,view:'in',t:'歩きかたのまとめ',h:'<kbd>A</kbd><kbd>D</kbd> 左右に歩く　<kbd>W</kbd><kbd>S</kbd> はしごを上る・下りる　<kbd>Shift</kbd> 走る<br>持ち場をはなれているあいだは、矢印キー（<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>）でも同じように歩けます。行きたい区画をおして、そこまで歩かせることもできます。<br>火災の区画に長くいると、士官もけがをします。',tg:gdPc},
   {t:'持ち場（艦橋）へもどる',view:'in',home:1,h:'下の「持ち場へもどす」をおすと、士官が持ち場（艦橋）まで自分で歩きます。着くまで待ちます。<br>自分で歩いてもどっても、艦橋の区画をおして歩かせてもかまいません。',ok:()=>atStation(S,'helm')&&!p.path.length},
-  {t:'F で作業する',view:'in',h:'艦橋の舵輪がこわれました。こわれた装置や火災の近くで止まると、画面の上に「F：〜」と出ます。<br><kbd>F</kbd> を押し、終わるまで動かずに待ちます（動くとやめます）。<br>F では、手当て・消火器・応急修理・ホースでの放水・砲弾の受け渡しなどができます。',keys:['F'],tg:()=>({x:CW/2-230,y:42,w:460,h:84}),setup:()=>{R.dev.br_helm=55;TUT.f=0},keep:()=>{if(p.job&&p.job.k==='fix')TUT.f=1;if(!TUT.f&&R.dev.br_helm>60)R.dev.br_helm=55},ok:()=>TUT.f&&!p.job},
+  {t:'F で修理を始める',view:'in',h:'艦橋の舵輪がこわれました。こわれた装置や火災の近くで止まると、画面の上に「F：〜」と出ます。<br><kbd>F</kbd> を押すと、舵輪の応急修理が始まります（上の「F：〜」の札をおしても始められます）。',keys:['F'],tg:()=>({x:CW/2-270,y:42,w:540,h:84}),setup:()=>{R.dev.br_helm=55;TUT.f=0},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60)R.dev.br_helm=55},ok:()=>!!(p.job&&p.job.mg)},
+  {t:'バーを緑の所で止める',view:'in',h:'白い線が左右に行き来します。緑の所に来たときに <kbd>F</kbd>（または「止める」のボタン）で止めると、修理ゲージがたまります。まんなかの黄色で止めると、多くたまります。<br>緑の外で止めると失敗で、ゲージがへり、士官がけがをします。あわてて連打しないで、線をよく見て止めます。<br>ゲージが100になると装置が直ります。歩くと修理をやめます（やめたときは、もう一度 <kbd>F</kbd> で始めます）。',keys:['F'],tg:()=>PCUI.mgBox?{x:PCUI.mgBox.x-8,y:42,w:PCUI.mgBox.w+16,h:PCUI.mgBox.y+PCUI.mgBox.h-34}:{x:CW/2-270,y:42,w:540,h:84},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60&&R.dev.br_helm<95)R.dev.br_helm=55;if(p.hp<40)p.hp=60},ok:()=>!p.job&&R.dev.br_helm>=95},
+  {see:1,view:'in',t:'F でできるほかの作業',h:'<kbd>F</kbd> では、倒れた水兵の手当て（包帯）・消火器・ホースでの放水・砲弾の受け渡しなどもできます。これらは、終わるまで動かずに待ちます（動くとやめます）。<br>ボイラーなどの複雑な装置ほど、修理の緑の所はせまくなります。こわれきった装置では、線が速く動きます。',tg:gdPc},
   {t:'M で持ち場につく',view:'in',h:'持ち場にいるときは、画面の上に「M：持ち場につく」と出ます。<kbd>M</kbd> を押すと、役の操作の画面にもどります。',keys:['M'],tg:()=>({x:CW/2-230,y:42,w:460,h:84}),ok:()=>!shipView.helm&&atStation(S,'helm')},
   {see:1,t:'士官が倒れたとき',h:'士官が倒れると、交代の士官が来ます。交代は'+DATA.pc.lives+'回までです。<br>使いきった役は、ほかの役の士官がその持ち場まで歩いて <kbd>M</kbd> を押すと、兼任できます。'},
   {see:1,t:'ほかのキー',h:'<kbd>V</kbd>：水兵が働いている部屋で激励します（作業が速くなります）。<br><kbd>1</kbd>〜<kbd>4</kbd>：役の切りかえ。<kbd>Esc</kbd>：メニュー。<br>持ち場をはなれているあいだは、その役の操作はできません。'}]}},
@@ -145,7 +147,7 @@ const GD_LESSONS=[
   {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。光っている、区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙がほかへ広がりません（中では作業できません）。',tg:()=>gdBtnIn('閉鎖',B2)||gdRoom(B2),setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true;selRoom=B2},keep:()=>{if(!(S.seal&&S.seal[B2]))selRoom=B2},ok:()=>!!(S.seal&&S.seal[B2])},
   {t:'弾薬庫の火災に注水する',h:N(MG)+'が燃えています。火が大きくなると誘爆して、船が沈みます（練習では起きません）。赤い「注水する」をおします。その弾薬庫の弾は使えなくなります。',tg:()=>{const b=gdRes('btn:注水する');return b.length?'btn:注水する':gdRoom(MG)},setup:()=>{TUT.mg=1;R(MG).fire=30},keep:()=>{if(!R(MG).wetMag&&R(MG).fire<15)R(MG).fire=28},ok:()=>!!R(MG).wetMag},
   {see:1,t:'弾運びと担架係',h:'応急班の一部は、砲塔へ弾を運ぶ「弾運び」と、負傷者を医務室へ運ぶ「担架係」になります。ここで人数を変えます。<br>火災や浸水が多いときは、減らして応急にまわします。',tg:['acts:dca:','acts:dcm:']},
-  {see:1,t:'自分で歩いて手伝う',h:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で士官を歩かせると、まわりの図に変わります。火災の区画で <kbd>F</kbd> を押すと、自分で消火器やホースを使えます。'}]}},
+  {see:1,t:'自分で歩いて手伝う',h:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で士官を歩かせると、まわりの図に変わります。火災の区画で <kbd>F</kbd> を押すと、自分で消火器やホースを使えます。<br>こわれた装置の前で <kbd>F</kbd> を押すと、自分で応急修理ができます。行き来する白い線を緑の所で止めて、修理ゲージをためます。外すと士官がけがをします（くわしくは「士官を動かす」の練習）。'}]}},
 
 {id:'design',n:'設計の画面の見かた',sub:'船を造る①　ユニットの一覧・性能・チェック',min:2,scr:'design',steps:()=>[
   {see:1,t:'船の設計',h:'ここでは、船体の中に部屋（ユニット）を置いて、自分の船を設計します。<br>斜めの線のマスが、ユニットを置ける所です。',tg:'cv:150,200,1070,250'},
