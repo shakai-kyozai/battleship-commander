@@ -145,9 +145,10 @@ const GD_LESSONS=[
   // 練習では、火がほかの区画へ燃えうつらないようにする（練習に使う居住区と弾薬庫だけが燃える）
   tick:S=>{const low=S.SH.rooms.filter(x=>x.t==='berth'),B1=(low[0]||S.SH.rooms[0]).id,MG=S.SH.mags[0];for(const r of S.SH.rooms)if(r.id!==B1&&!(r.id===MG&&TUT.mg)&&S.rooms[r.id].fire>0)S.rooms[r.id].fire=0},steps:S=>{const SH=S.SH,R=id=>S.rooms[id],N=id=>SH.byId[id].n;
   const low=SH.rooms.filter(x=>x.t==='berth'),B1=(low[0]||SH.rooms[0]).id,B2=(low[1]||low[0]||SH.rooms[1]).id,BR=SH.bridge,MG=SH.mags[0];return[
-  {see:1,t:'整備の仕事',h:'整備は、応急班を火災・浸水・こわれた装置へ送り、船を沈ませない役です。<br>まんなかは船の全体図です。火災・穴・浸水・煙・故障の印が、区画ごとに出ます。',tg:'cv:150,200,1000,280'},
+  {see:1,t:'整備の仕事',h:'整備は、応急班を火災・浸水・こわれた装置へ送り、船を沈ませない役です。<br>まんなかは、艦内の様子を遠くから見た図です。火・水・煙・働く水兵・倒れた人が、そのまま見えます。区画の左上の札は、損傷・浸水の割合と、負傷・戦死の人数です。',tg:'cv:150,200,1000,280'},
   {t:'火災の区画に応急班を送る',h:N(B1)+'で火災です。区画の下の［＋］を何回かおして、そこへ行く応急班の人数を決めます（5人ほど）。',tg:()=>gdChip(B1,1),setup:()=>{R(B1).fire=30},keep:()=>{if(R(B1).fire<12&&!(S.dc.orders[B1]>0))R(B1).fire=24},ok:()=>(S.dc.orders[B1]||0)>=3||R(B1).fire<=0},
   {t:'火が消えるまで待つ',h:'応急班が歩いて行き、火を消します。区画の赤い色が消えるまで待ちます。<br>待機の人がいないと、行く人は来ません。左下で、待機と作業中の人数がわかります。',tg:()=>gdRoom(B1),dim:0,ok:()=>R(B1).fire<=0},
+  {see:1,t:'被害のまとめ（報告用）',h:'左下の窓は、被害の重い区画を上から順にならべたものです。水兵の人数、戦死・負傷の人数もここでわかります。<br>「全員に報告する」をおすと、浸水・火災・死傷者・いちばん重い区画を、ほかの役に声で伝えます。操艦や機関が判断するための大事な知らせです。<br>動きが重いときは、「図面にする」で、紙の図面に切りかえられます。',tg:()=>({x:DUTY.wx,y:DUTY.wy+(DUTY.wh||84)+10,w:DUTY.ww,h:200})},
   {see:1,t:'被害の見張り盤',h:'新しい火災や穴が出ると、左の「被害の見張り盤」に知らせが出て、全体図のその区画に輪が出ます。知らせは'+DATA.watch.time+'秒で消えます。<br>消える前に応急班を送ると「すばやい初動」になり、'+DATA.watch.dur+'秒のあいだ、その区画の火の広がりと穴からの水が最大で'+Math.round(DATA.watch.cut*100)+'%へり、作業も速くなります。早く送るほど、大きくききます。',tg:()=>({x:DUTY.wx,y:DUTY.wy,w:DUTY.ww,h:96})},
   {t:'知らせをおして、すぐに応急班を送る',h:N(B1)+'で、また火災です。見張り盤の知らせ（または区画の輪）をおすと、決まった人数の応急班がすぐに向かいます。区画の［＋］で送っても同じです。<br>知らせがいくつも出たときは、弾薬庫や機関室など、失うとこまる区画を先にします。',tg:()=>{const b=gdRes('acts:wgo:');return b.length?'acts:wgo:':gdRoom(B1)},
     setup:()=>{S.dc.orders[B1]=0;delete watchOf(S).pf[B1];R(B1).first=null;R(B1).fire=25},keep:()=>{const W=watchOf(S),f=R(B1).first;if(!(f&&f.until>S.t)&&!W.L.some(a=>a.id===B1)){S.dc.orders[B1]=0;delete W.pf[B1];R(B1).fire=Math.max(R(B1).fire,25)}},ok:()=>{const f=R(B1).first;return !!f&&f.until>S.t}},
