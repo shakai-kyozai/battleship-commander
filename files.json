@@ -34,6 +34,7 @@
  "src/navy.js",
  "src/board.js",
  "src/pcui.js",
+ "src/duty.js",
  "src/guide.js",
  "src/credits.js",
  "src/escmenu.js"

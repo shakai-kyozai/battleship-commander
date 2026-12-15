@@ -93,7 +93,7 @@ const GD_LESSONS=[
   {t:'敵艦をおして、目標を伝える',h:()=>'海図に敵艦が出ました。敵艦の印をおすと、戦闘の役に「目標、駆逐艦、右〇度、距離〇〇」と声で伝わります。'+gdNear(),tg:gdEnemy,ok:()=>!!S.des},
   {see:1,t:'目標の指示と、艦内の警報',h:'伝えた目標は左の窓に出ます。下の窓には、火災・浸水などの警報が出ます。<br>沈没が避けられなくなったら、船長として総員退艦を命じるのも操艦の役です。',tg:()=>({x:18,y:CH-CON.bot-16+20,w:320,h:160})}]}},
 
-{id:'eng',n:'機関',sub:'レバー・修理のコマンド・非常出力・蒸気・煙幕・燃料タンク',min:4,scr:'battle',role:'eng',steps:S=>{const SH=S.SH,sh=S.ship,E=SH.engines[0],R=id=>S.rooms[id],N=id=>SH.byId[id].n;return[
+{id:'eng',n:'機関',sub:'レバー・修理のコマンド・非常出力・蒸気・煙幕・燃料タンク・ボイラーの圧力',min:4,scr:'battle',role:'eng',steps:S=>{const SH=S.SH,sh=S.ship,E=SH.engines[0],R=id=>S.rooms[id],N=id=>SH.byId[id].n;return[
   {see:1,t:'機関の仕事',h:'機関は、艦橋の指示どおりに速力を出し、ボイラーの熱と燃料を見はり、機関の装置を直す役です。<br>上の段は計器です。いちばん左の速力通信機の赤い針が、艦橋からの指示です。',tg:'cv:8,4,1350,262'},
   {t:'レバーを艦橋の指示（全速）に合わせる',h:'艦橋から「全速」の指示が来ました（黄色い点線のボタン）。<kbd>↑</kbd> を押すか、「全速」をおして、レバーを合わせます。',keys:['↑'],tg:'act:th:4',setup:()=>{sh.order=4;say(S,'helm','機関、全速。')},ok:()=>sh.th===4},
   {see:1,t:'機関系統図',h:'燃料タンク → ボイラー → タービン → 推進軸、発電機 → 配電盤 のつながりです。<br>こわれた装置はここに出ます。発電機がこわれると停電し、ポンプ・揚弾機・対空砲が弱くなります。',tg:'cv:8,272,1050,258'},
@@ -103,6 +103,12 @@ const GD_LESSONS=[
   {t:'煙幕を張る',h:'煙幕の中を通る弾は、敵の弾も味方の弾もばらつきます。燃料を'+DATA.screen.fuel+'使います。',tg:'act:smoke',ok:()=>sh.smoke>0},
   {t:'もれたタンクを切りかえる',h:()=>'使っている'+(TUT.tk0+1)+'番の燃料タンクがもれています。系統図で、別の番号のタンクをおして切りかえます。',tg:()=>ENGTK.filter((r,i)=>i!==TUT.tk0),setup:()=>{TUT.tk0=sh.tank;sh.tanks[sh.tank].leak=true},ok:()=>sh.tank!==TUT.tk0},
   {t:'タンクのもれを直す',h:'もれの報告が来ます。札の矢印と同じ順に、矢印キーを打って、もれを止めます。',keys:['↑','→','↓','←'],tg:()=>GD.rep&&gdNow()-GD.rep.t<250?GD.rep:{x:918,y:288,w:440,h:150},ok:()=>!sh.tanks.some(t=>t.leak)},
+  {see:1,t:'ボイラーの圧力と水位',h:'計器盤の右上は、ボイラーの圧力計・水位計と、燃料の弁・給水の弁のハンドルです。<br>ふだんは水兵が弁を調整します。士官が自分でハンドルを回して、圧力の針と水位の両方を緑の帯に保つと「良い蒸気」になり、出力（速力と、砲塔・ポンプへの動力）が最大で'+Math.round(DATA.boiler.k*100)+'%上がります。',tg:()=>({x:DUTY.bx,y:DUTY.by,w:454,h:158})},
+  {t:'燃料の弁で、圧力を緑の帯に入れる',h:()=>'燃料の弁のハンドルの右側（▶）をおすと弁がひらき、圧力が上がります。左側（◀）をおすとしまり、圧力が下がります。<br>針はゆっくり動きます。1つおしては針を見て、緑の帯（'+DATA.boiler.green[0]+'〜'+DATA.boiler.green[1]+'）に入れます。赤まで上げると蒸気管が傷み、100 で安全弁がふきます。',
+    tg:()=>{const b=boilerOf(S),G=DATA.boiler.green;return b.p<G[0]?'act:bv:f:1':b.p>G[1]?'act:bv:f:-1':['act:bv:f:-1','act:bv:f:1']},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>{const b=boilerOf(S),G=DATA.boiler.green;return b.man&&b.p>=G[0]+3&&b.p<=G[1]-3}},
+  {t:'給水の弁で水位を保ち、良い蒸気にする',h:'蒸気を作ると、ボイラーの水がへります。いま、水位が緑の印より下がりました。給水の弁（▶でひらく）で、水位を緑の印の間に保ちます。水を多く入れると、圧力は少し下がります。<br>下の文が、どちらの弁をどちらへ回すかを教えます。右の「出力」が ＋'+Math.round(DATA.boiler.k*50)+'% 以上になるまで、圧力と水位を保ちます。<br>出力のレバーを動かすと、使う蒸気の量が変わるので、弁も合わせ直します。',
+    tg:()=>{const b=boilerOf(S),B=DATA.boiler;return b.p<B.green[0]?'act:bv:f:1':b.p>B.green[1]?'act:bv:f:-1':b.w<B.water[0]?'act:bv:w:1':b.w>B.water[1]?'act:bv:w:-1':{x:DUTY.bx,y:DUTY.by,w:454,h:158}},setup:()=>{const b=boilerOf(S);b.w=DATA.boiler.water[0]-10;b.q=0},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>boilerOf(S).q>=.5},
+  {see:1,t:'水兵にまかせる',h:'いそがしいときは「まかせる」をおすと、水兵が弁を調整します。圧力は緑の帯より下で落ち着き、良いことも悪いことも起きません。<br>余裕ができたら、もう一度ハンドルを回して、良い蒸気をねらいます。',tg:'act:bauto'},
   {see:1,t:'動力の配分',h:'機関の力を、推進・砲塔・ポンプに分けます。浸水が多いときはポンプへ、撃ち合いのときは砲塔へ回します。残りが推進（速力）になります。',tg:'acts:sh:'}]}},
 
 {id:'gun',n:'戦闘',sub:'砲塔をえらぶ・目標を追う・撃つ・弾種・対空砲火',min:4,scr:'battle',role:'gun',steps:S=>{const SH=S.SH,T2=SH.turrets[1]||SH.turrets[0];return[
@@ -117,13 +123,16 @@ const GD_LESSONS=[
   {t:'対空砲火の向きを決める',h:'航空機が来る方向に対空砲火を集中すると、撃ち落としやすくなります。「対空砲火の向き」のつまみで、いまとちがう向きをおします。',tg:'acts:aa:',setup:()=>{TUT.aa0=S.aaSector},ok:()=>S.aaSector!==TUT.aa0},
   {see:1,t:'斉射と連続',h:'「斉射」（<kbd>F</kbd>）は、撃てる砲塔を全部いっしょに撃ちます。「連続」（<kbd>G</kbd>）を入れると、装填が終わるたびに撃ちます。<br>照準器の倍率は <kbd>Z</kbd> で変えられます。',tg:['act:salvo','act:salvoOn','acts:scz:']}]}},
 
-{id:'mech',n:'整備',sub:'応急班を送る・修理のコマンド・区画の閉鎖・弾薬庫に注水',min:4,scr:'battle',role:'mech',
+{id:'mech',n:'整備',sub:'応急班を送る・被害の見張り盤・修理のコマンド・区画の閉鎖・弾薬庫に注水',min:4,scr:'battle',role:'mech',
   // 練習では、火がほかの区画へ燃えうつらないようにする（練習に使う居住区と弾薬庫だけが燃える）
   tick:S=>{const low=S.SH.rooms.filter(x=>x.t==='berth'),B1=(low[0]||S.SH.rooms[0]).id,MG=S.SH.mags[0];for(const r of S.SH.rooms)if(r.id!==B1&&!(r.id===MG&&TUT.mg)&&S.rooms[r.id].fire>0)S.rooms[r.id].fire=0},steps:S=>{const SH=S.SH,R=id=>S.rooms[id],N=id=>SH.byId[id].n;
   const low=SH.rooms.filter(x=>x.t==='berth'),B1=(low[0]||SH.rooms[0]).id,B2=(low[1]||low[0]||SH.rooms[1]).id,BR=SH.bridge,MG=SH.mags[0];return[
   {see:1,t:'整備の仕事',h:'整備は、応急班を火災・浸水・こわれた装置へ送り、船を沈ませない役です。<br>まんなかは船の全体図です。火災・穴・浸水・煙・故障の印が、区画ごとに出ます。',tg:'cv:150,200,1000,280'},
   {t:'火災の区画に応急班を送る',h:N(B1)+'で火災です。区画の下の［＋］を何回かおして、そこへ行く応急班の人数を決めます（5人ほど）。',tg:()=>gdChip(B1,1),setup:()=>{R(B1).fire=30},keep:()=>{if(R(B1).fire<12&&!(S.dc.orders[B1]>0))R(B1).fire=24},ok:()=>(S.dc.orders[B1]||0)>=3||R(B1).fire<=0},
   {t:'火が消えるまで待つ',h:'応急班が歩いて行き、火を消します。区画の赤い色が消えるまで待ちます。<br>待機の人がいないと、行く人は来ません。左下で、待機と作業中の人数がわかります。',tg:()=>gdRoom(B1),dim:0,ok:()=>R(B1).fire<=0},
+  {see:1,t:'被害の見張り盤',h:'新しい火災や穴が出ると、左の「被害の見張り盤」に知らせが出て、全体図のその区画に輪が出ます。知らせは'+DATA.watch.time+'秒で消えます。<br>消える前に応急班を送ると「すばやい初動」になり、'+DATA.watch.dur+'秒のあいだ、その区画の火の広がりと穴からの水が最大で'+Math.round(DATA.watch.cut*100)+'%へり、作業も速くなります。早く送るほど、大きくききます。',tg:()=>({x:DUTY.wx,y:DUTY.wy,w:DUTY.ww,h:96})},
+  {t:'知らせをおして、すぐに応急班を送る',h:N(B1)+'で、また火災です。見張り盤の知らせ（または区画の輪）をおすと、決まった人数の応急班がすぐに向かいます。区画の［＋］で送っても同じです。<br>知らせがいくつも出たときは、弾薬庫や機関室など、失うとこまる区画を先にします。',tg:()=>{const b=gdRes('acts:wgo:');return b.length?'acts:wgo:':gdRoom(B1)},
+    setup:()=>{S.dc.orders[B1]=0;delete watchOf(S).pf[B1];R(B1).first=null;R(B1).fire=25},keep:()=>{const W=watchOf(S),f=R(B1).first;if(!(f&&f.until>S.t)&&!W.L.some(a=>a.id===B1)){S.dc.orders[B1]=0;delete W.pf[B1];R(B1).fire=Math.max(R(B1).fire,25)}},ok:()=>{const f=R(B1).first;return !!f&&f.until>S.t}},
   {t:'こわれた装置に応急班を送る',h:N(BR)+'の舵輪がこわれました。'+N(BR)+'の下の［＋］をおして、応急班を送ります。',tg:()=>gdChip(BR,1),setup:()=>{R(BR).dev.br_helm=0},ok:()=>(S.dc.orders[BR]||0)>0||R(BR).dev.br_helm>=50},
   {t:'修理の報告に答える（↑→↓←）',h:'応急班が着くと、修理している水兵から報告が来ます。札の矢印と同じ順に、矢印キーを打ちます（札の矢印をおしても打てます）。',keys:['↑','→','↓','←'],tg:()=>GD.rep&&gdNow()-GD.rep.t<250?GD.rep:gdRoom(BR),ok:()=>R(BR).dev.br_helm>=50},
   {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。光っている、区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙がほかへ広がりません（中では作業できません）。',tg:()=>gdBtnIn('閉鎖',B2)||gdRoom(B2),setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true;selRoom=B2},keep:()=>{if(!(S.seal&&S.seal[B2]))selRoom=B2},ok:()=>!!(S.seal&&S.seal[B2])},
