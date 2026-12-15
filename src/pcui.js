@@ -79,8 +79,8 @@ function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)
   else{const o=pcOpts(S,role)[0];if(o){L.push('F：'+o.n+(TPAD.on?'（ここをタップ）':''));var fPill=1}}
   // 閉鎖した区画の中にいる・ロックされた扉を通ろうとした
   {const hh=p.mv&&p.mv.h?Math.sign(p.mv.h):0;if(hh&&S.seal&&sealLock(S,p.c,p.d,p.c+hh,p.d)&&S.SH.nbf(p.c,p.d).some(([C,R])=>C===p.c+hh&&R===p.d))p.lockT=S.t}
-  {const here=roomAt(S,p.c,p.d),inS=S.seal&&S.seal[here];if(inS)L.push('この区画は閉鎖中です。水密扉とはしご口はロックされています（右上の「解除」で開きます）');else if(p.lockT!==undefined&&S.t-p.lockT<2.5)L.push('この先の区画は閉鎖中です。水密扉はロックされています');
-    if(inS&&PCUI.sealIn!==here&&typeof toast==='function')toast('水密扉ロック','この区画は閉鎖されました。出るときは右上の「解除」をおします。','red');PCUI.sealIn=inS?here:null}
+  {const here=roomAt(S,p.c,p.d),inS=S.seal&&S.seal[here];if(inS)L.push('この区画は閉鎖中です。水密扉とはしご口はロックされ、中からは解除できません（外にいる士官が「解除」をおすと開きます）');else if(p.lockT!==undefined&&S.t-p.lockT<2.5)L.push('この先の区画は閉鎖中です。水密扉はロックされています');
+    if(inS&&PCUI.sealIn!==here&&typeof toast==='function')toast('水密扉ロック','この区画は閉鎖されました。中からは解除できません。外にいる士官にたのみます。','red');PCUI.sealIn=inS?here:null}
   const st=[];{const G=pcuiCarryGoal(p);if(G)L.push(G.say)}if(S.hum&&S.hum[role])st.push('交代 あと'+Math.max(0,DATA.pc.lives-(p.resp||0))+'回');
   if(st.length)L.push(st.join('・'));if(L.length){const b=pcuiPill(L,y);if(typeof fPill!=='undefined'&&fPill)PCUI.pill=b}}
 // 艦内の図：ホース（消火栓から士官まで）・かかえた砲弾・作業の進み。drawDeckIn（艦内の図をかくたびに呼ばれる）のあとにかく

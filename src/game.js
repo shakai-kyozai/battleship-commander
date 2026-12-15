@@ -3484,7 +3484,7 @@ function sealButtons(box,r0){const o=shipLayout(S.SH.D,box);if(o.cs<22||auto[r0]
     if(r0==='mech'&&typeof planOn==='function'&&planOn()&&r.id!==selRoom&&!sealed&&!(S.rooms[r.id].flood>35||S.rooms[r.id].fire>40))continue;/* 図面では、えらんだ区画・閉鎖中・危ない区画だけ */
     if(sealed){const [ax,ay]=rotPt(o,q.x,q.y);g.strokeStyle='rgba(255,210,122,.9)';g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(ax+2,ay+2,q.w-4,q.h-4);g.setLineDash([]);
       if(o.cs>=30){g.font='bold 10px '+FONT;g.fillStyle='#ffd27a';g.textAlign='right';g.fillText('閉鎖中',ax+q.w-4,ay+q.h-5);g.textAlign='left'}}
-    const t=sealed?'解除':'閉鎖',bw=30,bh=15,[bx,by]=rotPt(o,q.x+q.w-bw-3,q.y+3);cBtn(bx,by,bw,bh,t,()=>{if(!S.pc||S.pc[r0]&&S.pc[r0].alive)act.seal(S,r.id,!sealed)},{fs:10,red:!sealed&&(S.rooms[r.id].flood>35||S.rooms[r.id].fire>40)})}}
+    const t=sealed?'解除':'閉鎖',bw=30,bh=15,[bx,by]=rotPt(o,q.x+q.w-bw-3,q.y+3);cBtn(bx,by,bw,bh,t,()=>{/* 閉鎖した区画の中にいる士官からは解除できない（先生 2026-12-15）。外にいる士官がおす */if(sealed&&S.pc&&S.pc[r0]&&S.pc[r0].alive&&roomAt(S,S.pc[r0].c,S.pc[r0].d)===r.id){toast('中からは解除できません',(typeof NET!=='undefined'&&NET.on?'外にいる士官に、解除をたのみます。':'外にいる士官が解除します。1〜4 でほかの役に切りかえます。'),'red');return}if(!S.pc||S.pc[r0]&&S.pc[r0].alive)act.seal(S,r.id,!sealed)},{fs:10,red:!sealed&&(S.rooms[r.id].flood>35||S.rooms[r.id].fire>40)})}}
 // 停電：艦内を真っ暗にして、非常灯の赤い光だけ（火は明るく見える）
 function drawBlackout(o){const t=S.t;g.save();
   // あなたの士官のまわりは手さげ灯で明るい（停電でも自分の動きが見える）
