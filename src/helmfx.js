@@ -49,6 +49,11 @@ function hfxChartFx(W,sc){const sh=S.ship;
   const T=Math.max(HFX.ahead,Math.min(90,26/Math.max(.2,Math.abs(sh.spd)*DATA.sea.k*sc))),P=hfxPath(T,24);g.save();g.setLineDash([5,5]);g.strokeStyle='#1f7a3c';g.lineWidth=2;g.beginPath();P.forEach((p,i)=>{const q=W(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke();g.setLineDash([]);
   for(const s of S.salvos){if(s.done)continue;const fl=s.tLand-S.t,th=hfxThreat(s),p=W(s.x,s.y),r=Math.max(12,evadeHalf(S).L*.5*sc*1.4)+Math.max(0,fl)*1.2,bl=.55+.45*Math.sin(S.t*10);
     g.strokeStyle=th?'rgba(214,40,40,'+bl+')':'#1f7a3c';g.lineWidth=th?3:1.5;g.beginPath();g.arc(p.x,p.y,r,0,7);g.stroke()}
+  // 沈めた艦の位置（×の印と艦種。沈みきったあとも残す）
+  {const L=(S.graves||[]).concat((S.wrecks||[]).filter(w=>wreckF(w)>=1));g.font='bold 12px '+FONT;g.textAlign='center';
+    for(const w of L){const p=W(w.x,w.y),col=w.ally?'#2f5f9e':'#9b2c1f',n=w.ally?'味方の'+(DATA.ally.n[w.cls]||'艦')+' 沈没':(w.boom?'轟沈 ':'撃沈 ')+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n;
+      g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.moveTo(p.x-6,p.y-6);g.lineTo(p.x+6,p.y+6);g.moveTo(p.x+6,p.y-6);g.lineTo(p.x-6,p.y+6);g.stroke();g.lineWidth=1;g.beginPath();g.arc(p.x,p.y,10,0,7);g.stroke();
+      const dy=L.some(q=>q!==w&&L.indexOf(q)<L.indexOf(w)&&Math.hypot(W(q.x,q.y).x-p.x,W(q.x,q.y).y-p.y)<40)?-16:25;g.fillStyle=col;g.fillText(n,p.x,p.y+dy)}}
   for(const f of S.fx){const a=S.t-f.t;if(a<0||a>2.5)continue;const p=W(f.x,f.y),u=a/2.5;
     if(f.k==='splash'){g.strokeStyle='rgba(40,80,130,'+(1-u)+')';g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,3+u*9,0,7);g.stroke()}
     else if(f.k==='hitE'||f.k==='hitMe'){g.strokeStyle='rgba(200,50,30,'+(1-u)+')';g.lineWidth=2.5;const r=5+u*10;g.beginPath();for(let i=0;i<4;i++){const an=i*Math.PI/4+.4;g.moveTo(p.x-Math.cos(an)*r,p.y-Math.sin(an)*r);g.lineTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r)}g.stroke()}}

@@ -1952,6 +1952,8 @@ function step(S,dt){
     (S.wrecks=S.wrecks||[]).push({id:e.id,cls:e.cls,x:e.x,y:e.y,hdg:e.hdg,spd:(DATA.enemy.ships[e.cls]||{spd:8}).spd*.5,t:S.t,boom,dur:boom?W.boomDur:W.dur[e.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});
     if(boom){S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:true});say(S,'gun',(DATA.enemy.ships[e.cls]||{n:'敵艦'}).n+'が大爆発！ 轟沈しました。')}}
   if(S.wrecks&&S.wrecks.length){for(const w of S.wrecks){w.spd=Math.max(0,w.spd-dt*.4);const a=w.hdg*Math.PI/180;w.x+=Math.sin(a)*w.spd*dt;w.y+=Math.cos(a)*w.spd*dt}
+    // 沈みきった艦は、海図に残す印（S.graves：位置・艦種）に移す（先生 2026-12-15）
+    for(const w of S.wrecks)if(!(S.t-w.t<w.dur+6))(S.graves=S.graves||[]).push({id:w.id,cls:w.cls,x:w.x,y:w.y,t:w.t,ally:!!w.ally,boom:!!w.boom});
     S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
