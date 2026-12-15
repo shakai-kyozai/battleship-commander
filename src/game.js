@@ -1271,6 +1271,7 @@ uniform float uT;uniform float uHz;uniform float uCx;uniform float uPx;uniform f
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 wv(vec2 p,vec2 d,float L,float fp){float f=smoothstep(1.6,4.5,L/fp);if(f<=0.0)return vec3(0.0);float k=6.2832/L,A=L*.013*uWind*f,ph=dot(d,p)*k-uT*sqrt(9.8*k);return vec3(d*(A*k*cos(ph)),A*sin(ph));}
 vec2 wave(vec2 p,vec2 d,float L,float A,float sp){float k=6.2832/L;float ph=dot(d,p)*k-uT*sqrt(9.8*k)*sp;return d*(A*k*cos(ph));}
 void main(void){vec4 m=texture(uTexture,vTextureCoord);vec2 P=vPos;
   float az=radians(uBrg+(P.x-uCx)/uPx),el=radians((uHz-P.y)/uPx);
@@ -1286,21 +1287,31 @@ void main(void){vec4 m=texture(uTexture,vTextureCoord);vec2 P=vPos;
     vec3 cc=mix(vec3(.62,.66,.72),vec3(.97,.97,.96),smoothstep(.45,.95,c2+sd*.3));col=mix(col,cc,cov*.85*smoothstep(0.0,radians(.8),el));
     col=mix(col,hor,exp(-el*60.0)*.65);
   }else{
+    // 海：うねり（長い波）から小さな波まで7つの波を重ね、画面の1ピクセルより細かい波は消す（遠くがぎざぎざ・ちらちらしない）
     float t=max(-el,1e-5),D=uEye/tan(t);vec2 wp=vec2(uSX,uSY)+vec2(sin(az),cos(az))*D;
-    float lod=clamp(1.0-D/2600.0,0.0,1.0),lod2=clamp(1.0-D/900.0,0.0,1.0);
-    vec2 g=wave(wp,normalize(vec2(.8,.6)),95.0,1.1*uWind,1.0)+wave(wp,normalize(vec2(.3,.95)),52.0,.55*uWind,1.0)+wave(wp,normalize(vec2(-.6,.8)),31.0,.3*uWind,1.0);
-    g*=clamp(1.0-D/9000.0,.15,1.0);
-    float e=.6;float f0=fbm(wp*.09+vec2(uT*.12,uT*.07));float fx=fbm((wp+vec2(e,0))*.09+vec2(uT*.12,uT*.07)),fy=fbm((wp+vec2(0,e))*.09+vec2(uT*.12,uT*.07));
-    g+=vec2(fx-f0,fy-f0)/e*1.6*lod*uWind;
-    float f1=fbm(wp*.45-vec2(uT*.3,uT*.2));float gx=fbm((wp+vec2(.2,0))*.45-vec2(uT*.3,uT*.2)),gy=fbm((wp+vec2(0,.2))*.45-vec2(uT*.3,uT*.2));g+=vec2(gx-f1,gy-f1)/.2*.35*lod2;
+    float fp=D*radians(1.0/uPx)/max(sin(t),.002);
+    vec3 w=wv(wp,normalize(vec2(.8,.6)),150.0,fp)+wv(wp,normalize(vec2(.35,.94)),97.0,fp)+wv(wp,normalize(vec2(-.55,.83)),61.0,fp)+wv(wp,normalize(vec2(.95,-.3)),39.0,fp)
+      +wv(wp,normalize(vec2(.1,1.0)),23.0,fp)+wv(wp,normalize(vec2(-.8,.45)),13.0,fp)+wv(wp,normalize(vec2(.6,.8)),7.5,fp);
+    vec2 g=w.xy;float hh=w.z/(2.2*uWind+.001);
+    // さざ波（ノイズ）。これも細かさに合わせて消す
+    float l1=smoothstep(1.8,5.0,11.0/fp),l2=smoothstep(2.0,6.0,2.4/fp);
+    if(l1>0.0){float e=.6;vec2 q=wp*.09+vec2(uT*.12,uT*.07);float f0=fbm(q),fx=fbm(q+vec2(e*.09,0)),fy=fbm(q+vec2(0,e*.09));g+=vec2(fx-f0,fy-f0)/e*1.3*l1*uWind;}
+    if(l2>0.0){vec2 q=wp*.45-vec2(uT*.3,uT*.2);float f1=fbm(q),gx=fbm(q+vec2(.09,0)),gy=fbm(q+vec2(0,.09));g+=vec2(gx-f1,gy-f1)/.2*.3*l2;}
     vec3 n=normalize(vec3(-g.x,1.0,-g.y));
     vec3 r=reflect(vd,n);r.y=abs(r.y);
     vec3 sky=mix(hor,zen,pow(clamp(r.y*2.2,0.0,1.0),.6));
     float fr=.02+.98*pow(1.0-clamp(dot(-vd,n),0.0,1.0),5.0);
-    vec3 water=mix(vec3(.02,.13,.21),vec3(.05,.24,.30),clamp(dot(n,sunD)*.5+.3,0.0,1.0));
+    // 水の色：波の谷は深い紺、峰は光がすけて青緑。太陽の側の斜面は明るい
+    float lit=clamp(dot(n,sunD)*.6+.35,0.0,1.0);
+    vec3 water=mix(vec3(.015,.10,.18),vec3(.04,.25,.31),lit);water=mix(water,vec3(.07,.36,.40),clamp(hh*.5+.2,0.0,1.0)*.55);
     col=mix(water,sky,clamp(fr,0.0,1.0));
-    col+=vec3(1.0,.93,.80)*pow(max(dot(r,sunD),0.0),220.0)*2.2;
-    float wc=smoothstep(.70,.80,fbm(wp*.035+vec2(uT*.05,0.0)))*smoothstep(.0,.8,uWind-.5)*lod;col+=vec3(.75)*wc*.35;
+    // 太陽のきらめき：細かい波を消した遠くでは、広くやわらかい光の帯にする
+    float rough=1.0-l1;float sp=max(dot(r,sunD),0.0);col+=vec3(1.0,.93,.80)*(pow(sp,mix(220.0,28.0,rough))*mix(2.2,.35,rough));
+    // 白波：波の峰に、風が強いほど多く
+    float fo=fbm(wp*.22+vec2(uT*.09,-uT*.05));float wc=smoothstep(.42,.8,hh+fo*.45-.25)*smoothstep(.2,1.3,uWind)*smoothstep(1.5,5.0,23.0/fp);
+    col=mix(col,vec3(.93,.96,.97),clamp(wc*.7,0.0,.8));
+    // 遠くの白波は、うすい白のむらで表す
+    float far=smoothstep(.62,.82,fbm(wp*.012+vec2(uT*.02,0.0)))*smoothstep(.5,1.6,uWind)*(1.0-smoothstep(1.5,5.0,23.0/fp));col+=vec3(.5)*far*.12;
     col=mix(col,vec3(.74,.81,.86),clamp(pow(D/16000.0,.8),0.0,.9));
   }
   finalColor=vec4(clamp(col,0.0,1.0)*m.a,m.a);}`;
@@ -1624,7 +1635,12 @@ function scopeProj(V,wx,wy){const sh=S.ship,dx=wx-sh.x,dy=wy-sh.y,D=Math.max(60,
 const scopeHaze=D=>Math.min(.75,Math.pow(D/22000,.85));
 function scopeBg2D(V){const{x,y,w,h,hz}=V;let gr=g.createLinearGradient(0,y,0,hz);gr.addColorStop(0,'#4a7db0');gr.addColorStop(1,'#cfdbe3');g.fillStyle=gr;g.fillRect(x,y,w,hz-y);
   gr=g.createLinearGradient(0,hz,0,y+h);gr.addColorStop(0,'#bccbd5');gr.addColorStop(.08,'#5d8098');gr.addColorStop(1,'#0d3550');g.fillStyle=gr;g.fillRect(x,hz,w,y+h-hz);
-  g.strokeStyle='rgba(220,235,245,.25)';g.lineWidth=1;for(let i=0;i<40;i++){const v=(i+.5)/40,yy=hz+(y+h-hz)*v*v,o=((S.t*12*(1+v*3)+i*97+V.brg*V.px)%(w+80))-40;g.beginPath();g.moveTo(x+o-20*v-6,yy);g.lineTo(x+o+20*v+6,yy);g.stroke()}}
+  // 軽い画質の海：遠くは細く近くは太い、やわらかいうねりの帯（明るい背と暗い谷）を重ねる。方位を回すと横へ流れる
+  g.save();g.beginPath();g.rect(x,hz,w,y+h-hz);g.clip();const N=22,sp=w+240;for(let i=0;i<N;i++){const v=(i+.5)/N,yy=hz+(y+h-hz)*v*v+2,th=1+v*v*11,len=30+v*150;
+    for(let j=0;j<5;j++){const o=((S.t*(5+v*16)+gh(i,j)*sp+j*sp/5-V.brg*V.px*(.25+v*.75))%sp+sp)%sp-120,a=.5+.5*Math.sin(S.t*.9+i*1.7+j*2.3);
+      g.fillStyle='rgba(5,28,46,'+(.10+.16*v).toFixed(3)+')';g.beginPath();g.ellipse(x+o,yy+th*.9,len*1.1,th*.8,0,0,7);g.fill();
+      g.fillStyle='rgba(214,232,242,'+((.07+.13*v)*(.5+.5*a)).toFixed(3)+')';g.beginPath();g.ellipse(x+o+len*.15,yy,len,th*.5,0,0,7);g.fill()}}
+  g.restore()}
 // 敵艦1隻
 // ===== 沈めた敵艦の残がい（S.wrecks、先生 2026-12-14「倒したら消えるのは変」） =====
 // f＝沈みぐあい 0〜1（はじめはゆっくり、終わりは早く）。轟沈は大爆発ですぐ沈む
@@ -1737,6 +1753,11 @@ function drawScopeView(X,Y,W,H,T){updZoomBtns();const sh=S.ship,px=W/SCOPE.fov*S
   for(const{e}of L){const p=pos[e.id];if(!p||!(S.lock&&S.lock.id===e.id&&S.lock.k===S.sel))continue;const by=p.y-(e.kind==='ship'?12:0),w=Math.max(30,e.kind==='ship'?(SCOPE.len[e.cls]||150)/p.D*180/Math.PI*px*.6:20);
     g.strokeStyle='#f2c14e';g.lineWidth=2;g.beginPath();g.moveTo(p.x-w+6,by-16);g.lineTo(p.x-w,by-16);g.lineTo(p.x-w,by+12);g.lineTo(p.x-w+6,by+12);g.moveTo(p.x+w-6,by-16);g.lineTo(p.x+w,by-16);g.lineTo(p.x+w,by+12);g.lineTo(p.x+w-6,by+12);g.stroke();
     g.fillStyle='#f2c14e';g.font='bold 13px '+FONT;g.textAlign='center';g.fillText('追尾 '+Math.round(p.D/100)*100+'m',p.x,by-22)}
+  // 追尾できる敵艦をとらえたときの知らせ（まだ追尾していないとき）：点線の枠と「T：追尾できます」
+  if(!(S.lock&&S.lock.k===S.sel)&&!auto.gun&&typeof lockPick==='function'){const e=lockPick(S),p=e&&pos[e.id];if(p){const bl=.6+.4*Math.sin(performance.now()/160),w=Math.max(34,(SCOPE.len[e.cls]||150)/p.D*180/Math.PI*px*.6),by=p.y-12;
+      g.globalAlpha=bl;g.strokeStyle='#7dfca6';g.lineWidth=2;g.setLineDash([6,5]);g.strokeRect(p.x-w,by-18,2*w,32);g.setLineDash([]);g.globalAlpha=1;
+      g.font='bold 14px '+FONT;g.textAlign='center';const tx='T：この敵艦を追尾できます',tw=g.measureText(tx).width+18,ty=Math.max(Y+34,by-46);g.fillStyle='rgba(6,26,14,.82)';g.fillRect(p.x-tw/2,ty,tw,22);g.strokeStyle='#7dfca6';g.lineWidth=1;g.strokeRect(p.x-tw/2+.5,ty+.5,tw-1,21);g.fillStyle='#b9ffd0';g.fillText(tx,p.x,ty+16);
+      const t2='敵艦をとらえました。T キー（操作盤の「追尾 T」）をおすと、砲が敵艦を追いつづけます';g.font='bold 13px '+FONT;const t2w=g.measureText(t2).width+24;g.fillStyle='rgba(6,26,14,.78)';g.fillRect(V.cx-t2w/2,Y+H-34,t2w,24);g.fillStyle='#d6ffe2';g.fillText(t2,V.cx,Y+H-17)}}
   // 味方の砲弾の水柱（遠いほど小さい）
   // 粒子でかけるとき（fx3d.js）は、2Dの絵はかかない
   const fx=typeof s3dFx==='function'&&s3dFx(V);
