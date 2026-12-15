@@ -20,6 +20,8 @@
  "data/SND_B64.js",
  "data/HDART.js",
  "data/YARDPLAN.js",
+ "data/WCOL.js",
+ "data/WSPL.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",

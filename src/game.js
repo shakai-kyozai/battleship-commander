@@ -1607,6 +1607,7 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
 function scopeSplash(x,y,a,hit){const SP=FXS.spr;if(!SP)return;
   if(hit){if(a<.35){g.globalCompositeOperation='lighter';g.globalAlpha=(1-a/.35)*.9;const r=26;g.drawImage(SP.fire,x-r,y-14-r,2*r,2*r);g.globalCompositeOperation='source-over'}
     for(let i=0;i<6;i++){const t=a-i*.12;if(t<=0)continue;const r=(8+t*9),al=Math.min(1,t/.2)*Math.exp(-t/2.2)*.8;g.globalAlpha=al;g.drawImage(SP.dark,x+(i-2.5)*5+t*8-r,y-12-t*16-i*3-r,2*r,2*r)}g.globalAlpha=1;return}
+  if(typeof wcolDraw==='function'&&wcolDraw(x,y,96,a))return;
   const up=Math.sin(Math.min(1,a/.45)*Math.PI/2),fall=Math.max(0,(a-.7)/1.6),h=70*up*(1-fall*.85),al=Math.max(0,1-fall);
   for(let i=0;i<9;i++){const f=i/8,r=(5+f*6+a*4),yy=y-h*f;g.globalAlpha=al*(.9-f*.3);g.drawImage(SP.spray,x+Math.sin(i*1.7)*3*(1+a)-r,yy-r,2*r,2*r)}
   g.globalAlpha=al*.6;g.drawImage(SP.spray,x-22-a*8,y-8,44+a*16,14);g.globalAlpha=1}

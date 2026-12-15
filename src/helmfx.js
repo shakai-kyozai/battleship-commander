@@ -91,6 +91,27 @@ function hfxChartEnd(){hfxInkOff();const C=HFX.C,sc=MAPR/HV.range;
   // 紙のわく
   g.strokeStyle='#5b4a2c';g.lineWidth=3;hfxRR(C.x,C.y,C.w,C.h,6);g.stroke();g.strokeStyle='rgba(91,74,44,.6)';g.lineWidth=1;hfxRR(C.x+7,C.y+7,C.w-14,C.h-14,3);g.stroke()}
 
+// ----- 水柱の絵（先生の素材。data/WCOL.js＝水柱が上がって消えるまでの連番、data/WSPL.js＝水しぶき10種。背景をぬいて小さくまとめてある） -----
+const WCI={col:null,spl:null};
+if(typeof WCOL!=='undefined'){WCI.col=new Image();WCI.col.src=WCOL.src}
+if(typeof WSPL!=='undefined'){WCI.spl=new Image();WCI.spl.src=WSPL.src}
+const wciOk=im=>!!im&&im.complete&&im.naturalWidth>0;
+// 連番の水柱を1本かく。x,y＝根元、H＝絵の高さ（px）、age＝着弾からの秒、al＝濃さ
+function wcolDraw(x,y,H,age,al){const im=WCI.col;if(!wciOk(im)||age<0)return false;const C=WCOL,i=Math.floor(age*C.fps);if(i>=C.n)return true;
+  const k=Math.min(1,.35+age/.18*.65),h=H*k,w=h*C.w/C.h,fade=i>=C.n-4?(C.n-i)/4:1;g.globalAlpha=(al===undefined?1:al)*fade;
+  g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,x-w*.47,y-h*C.base,w,h);g.globalAlpha=1;return true}
+// 水しぶきの絵（k＝0〜9）を、上がって消える動きでかく
+function wsplDraw(k,x,y,H,age,al){const im=WCI.spl;if(!wciOk(im)||age<0)return false;const C=WSPL,up=Math.min(1,age/.3),fall=age>.8?Math.min(1,(age-.8)/1.8):0;if(fall>=1)return true;
+  const h=H*(.25+.75*up)*(1-fall*.35),w=H*C.w/C.h*(.8+.2*up+fall*.25);g.globalAlpha=(al===undefined?1:al)*(1-fall);g.drawImage(im,(k%C.n)*C.w,0,C.w,C.h,x-w/2,y-h*.86,w,h);g.globalAlpha=1;return true}
+// 近くの海の水柱：敵の砲弾は連番の水柱（斉射は3本）、そのほか（爆弾のはずれなど）は水しぶきの絵
+function hfxColumns(W){if(!wciOk(WCI.col)||!wciOk(WCI.spl))return false;const L=[];
+  for(const f of S.fx){if(f.k!=='splash')continue;const age=S.t-f.t;if(age<0||age>4)continue;const p=W(f.x,f.y),n=f.big?3:1,sd=Math.round(f.t*100);
+    // 白い泡の輪
+    g.strokeStyle='rgba(235,245,255,'+(.6*(1-age/4)).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,8+age*14,(8+age*14)*.55,0,0,7);g.stroke();
+    for(let i=0;i<n;i++){const h=hash(sd,i);L.push({x:p.x+(n>1?(h-.5)*46:0),y:p.y+(n>1?(hash(i,sd)-.5)*26:0),big:f.big,H:(f.big?(f.near?96:84):62)*(.85+.3*h),age:age-(n>1?i*.12:0),k:Math.floor(hash(sd+3,i)*10)})}}
+  L.sort((a,b)=>a.y-b.y);for(const q of L){if(q.big)wcolDraw(q.x,q.y,q.H,q.age);else wsplDraw(q.k,q.x,q.y,q.H,q.age)}
+  return true}
+
 // ----- 近くの海の窓 -----
 function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=L.w,Hd=L.h,E=evadeHalf(S);const W=(x,y)=>({x:cx+(x-sh.x)*sc,y:cy-(y-sh.y)*sc});
   let danger=false;for(const s of S.salvos)if(!s.done&&hfxThreat(s))danger=true;
@@ -127,7 +148,7 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
     g.fillStyle='#e3e8ec';g.strokeStyle='#26323c';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-mL/2);g.quadraticCurveTo(B/2,-mL/4,B/2,mL/3);g.lineTo(B/3,mL/2);g.lineTo(-B/3,mL/2);g.lineTo(-B/2,mL/3);g.quadraticCurveTo(-B/2,-mL/4,0,-mL/2);g.fill();g.stroke();
     g.fillStyle='#6d7a86';g.fillRect(-B*.28,-mL*.12,B*.56,mL*.24);g.restore()}
   // エフェクト：水柱・爆発・煙・対空砲火・沈むときの渦（game.js の海図用の絵を、この窓の縮尺でかく）
-  try{drawFX(W,2.2);mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  try{drawFX(W,2.2);if(!hfxColumns(W))mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const o of L.pops){if(o.k!=='hit')continue;const a=S.t-o.t;if(a<.8){g.fillStyle='rgba(255,150,60,'+(.8-a)+')';g.beginPath();g.arc(cx,cy,30+a*40,0,7);g.fill()}}
   g.restore();
   // わくの線と、窓の外の落下点・魚雷の矢印
