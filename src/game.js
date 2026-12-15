@@ -1508,7 +1508,7 @@ function mapSwell(W2S,sc){const sh=S.ship,a=rad(SEA.dir),ux=Math.sin(a),uy=Math.
       for(let s=-R;s<=R+1;s+=R/24){const ss=sv+s,w=Math.sin(ss/260+n*1.7+S.t*.5)*SEA.len*.12+Math.sin(ss/97+n)*SEA.len*.04,q=W2S(ux*(d+off+w)+px*ss,uy*(d+off+w)+py*ss);
         if(s===-R)g.moveTo(q.x,q.y);else g.lineTo(q.x,q.y)}g.stroke()}}}
 // 船首の白波と、船の横の波（速いほど大きい）
-function mapBow(p,hdg,L,spd){if(Math.abs(spd)<1)return;const k=Math.min(1,Math.abs(spd)/16);g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));
+function mapBow(p,hdg,L,spd){if(Math.abs(spd)<1||HFX.chart)return;const k=Math.min(1,Math.abs(spd)/16);g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));
   g.strokeStyle='rgba(240,250,255,'+(.35+.4*k)+')';g.lineWidth=1.2+k*1.5;for(let i=0;i<3;i++){const o=(S.t*1.5*k+i/3)%1,y0=-L/2+o*L*1.2,sp=(o*L*.9+3)*(.5+k*.6);g.globalAlpha=1-o;
     g.beginPath();g.moveTo(-sp*.55,y0+sp);g.quadraticCurveTo(0,y0-2,sp*.55,y0+sp);g.stroke()}g.globalAlpha=1;g.restore()}
 // 至近弾の水柱：海図はほぼ真上から見るので、少しななめから見た柱で高さを表す（立ち上がる→くずれる→白い輪が広がる）
@@ -1533,15 +1533,15 @@ function hash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0
 function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   const W2S=(x,y)=>({x:M.cx+(x-sh.x)*sc,y:M.cy-(y-sh.y)*sc});
   // 海面
-  if(PXB.ok){g.clearRect(0,0,CW,CH);PXB.mapF={sc}}else{const grd=g.createLinearGradient(0,0,0,CH);grd.addColorStop(0,'#0f5a86');grd.addColorStop(1,'#0a4466');g.fillStyle=grd;g.fillRect(0,0,CW,CH)}
+  if(HFX.chart)hfxChartBg(sc);else if(PXB.ok){g.clearRect(0,0,CW,CH);PXB.mapF={sc}}else{const grd=g.createLinearGradient(0,0,0,CH);grd.addColorStop(0,'#0f5a86');grd.addColorStop(1,'#0a4466');g.fillStyle=grd;g.fillRect(0,0,CW,CH)}
   const cell=44/sc,i0=Math.floor((sh.x-M.cx/sc)/cell)-1,i1=Math.ceil((sh.x+M.cx/sc)/cell)+1,j0=Math.floor((sh.y-M.cy/sc)/cell)-1,j1=Math.ceil((sh.y+(CH-M.cy)/sc)/cell)+1;
   g.lineWidth=1.5;
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const h=hash(i,j);if(h>.55)continue;const wx=(i+hash(j,i))*cell,wy=(j+hash(i+7,j))*cell,p=W2S(wx,wy);
+  if(!HFX.chart)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const h=hash(i,j);if(h>.55)continue;const wx=(i+hash(j,i))*cell,wy=(j+hash(i+7,j))*cell,p=W2S(wx,wy);
     const a=.10+.18*(.5+.5*Math.sin(S.t*1.3+h*40));g.strokeStyle='rgba(200,230,255,'+a+')';const L=8+h*14;
     g.beginPath();g.moveTo(p.x-L,p.y);g.quadraticCurveTo(p.x-L/2,p.y-4,p.x,p.y);g.quadraticCurveTo(p.x+L/2,p.y+4,p.x+L,p.y);g.stroke()}
-  if(!PXB.ok)mapSwell(W2S,sc);
+  if(!PXB.ok&&!HFX.chart)mapSwell(W2S,sc);
   // 3Dモード：船を3Dでかき、海図の線と印は同じ角度でななめに（文字はつぶさない）
-  const H3=typeof h3Draw==='function'&&h3Draw(sc);let ft0=null;if(H3){const c=HV.c;g.save();g.translate(0,M.cy);g.scale(1,c);g.translate(0,-M.cy);ft0=g.fillText;g.fillText=function(t,x,y,m){this.save();this.translate(x,y);this.scale(1,1/c);m===undefined?ft0.call(this,t,0,0):ft0.call(this,t,0,0,m);this.restore()}}
+  const H3=!HFX.chart&&typeof h3Draw==='function'&&h3Draw(sc);let ft0=null;if(H3){const c=HV.c;g.save();g.translate(0,M.cy);g.scale(1,c);g.translate(0,-M.cy);ft0=g.fillText;g.fillText=function(t,x,y,m){this.save();this.translate(x,y);this.scale(1,1/c);m===undefined?ft0.call(this,t,0,0):ft0.call(this,t,0,0,m);this.restore()}}
   // 海図の格子（1km）
   g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;const gs=HV.range>6000?2000:1000;
   for(let x=Math.floor((sh.x-M.cx/sc)/gs)*gs;x<sh.x+M.cx/sc;x+=gs){const p=W2S(x,0);g.beginPath();g.moveTo(p.x,0);g.lineTo(p.x,CH);g.stroke()}
@@ -1588,8 +1588,9 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   // 発砲の光
   for(const o of S.shells)if(o.x0!==undefined&&S.t-o.tFire<.25){const p=W2S(o.x0,o.y0);g.fillStyle='rgba(255,220,120,'+(1-(S.t-o.tFire)/.25)+')';g.beginPath();g.arc(p.x,p.y,9,0,7);g.fill()}
   for(const e of S.enemies)if(e.flash&&S.t-e.flash<.3){const p=W2S(e.x,e.y);g.fillStyle='rgba(255,170,90,'+(1-(S.t-e.flash)/.3)+')';g.beginPath();g.arc(p.x,p.y,10,0,7);g.fill()}
-  drawFX(W2S,Math.sqrt(9000/HV.range));mapColumns(W2S);mapVortex(W2S,9000/HV.range);
+  if(HFX.chart)hfxChartFx(W2S,sc);else{drawFX(W2S,Math.sqrt(9000/HV.range));mapColumns(W2S);mapVortex(W2S,9000/HV.range)}
   if(H3){g.restore();delete g.fillText}
+  if(HFX.chart)hfxChartEnd();
   // 文字
   // 艦橋の計器：羅針儀・舵角・速力・速力通信機（真鍮の計器）
   {brPlate(8,6,500,168,'艦橋の計器');const kmax=Math.max(20,Math.ceil(S.SH.maxSpeed*1.94*1.15/10)*10);
@@ -1600,7 +1601,7 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
    g.fillText('舵 '+rudText(sh.rudder)+(Math.abs((sh.rudA||0)-sh.rudder)>.02?'（いま '+rudText(Math.abs(sh.rudA)<.02?0:sh.rudA)+'）':''),198,166);
    g.fillText(Math.abs(sh.yawR||0)>.3?'旋回 '+(sh.yawR>0?'右':'左')+Math.abs(sh.yawR).toFixed(1)+'度/秒':'まっすぐ',320,166);
    g.fillStyle=sh.order!==sh.th?'#ffd27a':'#e8eef4';g.fillText('機関へ '+DATA.orders[sh.order].n,440,166);g.textAlign='left';roleFaults(10,182,['舵','速力の命令','電気'])}
-  g.font='bold 15px '+FONT;g.textAlign='center';g.fillText('北',CW-30,30);g.beginPath();g.moveTo(CW-30,38);g.lineTo(CW-36,52);g.lineTo(CW-24,52);g.fill();
+  if(!HFX.chart){g.font='bold 15px '+FONT;g.textAlign='center';g.fillText('北',CW-30,30);g.beginPath();g.moveTo(CW-30,38);g.lineTo(CW-36,52);g.lineTo(CW-24,52);g.fill()}
   drawShip(MINI_BOX,'lamps')}
 
 function scopeSplash(x,y,a,hit){const SP=FXS.spr;if(!SP)return;
