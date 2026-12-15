@@ -76,8 +76,10 @@ const NL_HX=[null,['金','#c9a45c'],['赤茶','#9a4a2a'],['灰','#8d9096']];   /
 const NLA={mine:undefined,imgs:{},ver:0,onload:null};
 const NL_HAIR=1;   // 髪型は1種類（avatar.js の「ふつう」。先生 2026-12-14「ヘアスタイルは一種類でよい。髪色だけ」）
 const NL_KEYS=['face','hair','bang','hc','skin','gls','lash','frk','hx'];
+const NL_MORE={mf:7,jaw:4,brd:4,scar:2};   // こちらで足した項目（軍人らしい表情・輪郭・ひげ・傷）と、えらべる数
 function nlClean(o){if(!o||typeof o!=='object'||typeof TrailAvatar==='undefined')return null;const n=TrailAvatar.normalize(Object.assign({},o,{hat:3,wear:5,eq:null})),a={};
-  for(const k of NL_KEYS)if(k!=='hx'&&n[k]!=null)a[k]=n[k];a.hair=NL_HAIR;delete a.bang;const hx=Math.floor(Number(o.hx));if(hx>=1&&hx<NL_HX.length)a.hx=hx;return a}
+  for(const k of NL_KEYS)if(k!=='hx'&&n[k]!=null)a[k]=n[k];a.hair=NL_HAIR;delete a.bang;const hx=Math.floor(Number(o.hx));if(hx>=1&&hx<NL_HX.length)a.hx=hx;
+  for(const k in NL_MORE){const v=Math.floor(Number(o[k]));if(v>=1&&v<NL_MORE[k])a[k]=v}return a}
 function nlParse(s){try{return nlClean(typeof s==='string'?JSON.parse(s):s)}catch(e){return null}}
 function nlMine(){if(NLA.mine===undefined){let s=null;try{s=localStorage.getItem('bsc_avatar')}catch(e){}NLA.mine=s?nlParse(s):null}return NLA.mine}
 function nlMyAvStr(){const a=nlMine();return a?JSON.stringify(a):''}
@@ -85,9 +87,13 @@ function nlSaveMine(a){NLA.mine=a?nlClean(a):null;try{if(NLA.mine)localStorage.s
 const nlAvT=a=>Object.assign({},a,{hat:3,wear:5,pants:1,pack:0,hc:a.hx?3:(a.hc==null?1:a.hc)});
 const nlHairCol=a=>a.hx?NL_HX[a.hx][1]:TrailAvatar.colors.hc[a.hc==null?1:a.hc];
 const nlFixCol=(s,a)=>a.hx?s.split(TrailAvatar.colors.hc[3]).join(NL_HX[a.hx][1]):s;
-// 頭の絵（前 F・後ろ B）を 4倍の大きさのキャンバスに作っておく。できるまでは null（そのあいだは、もとの顔でかく）
+// 顔のない頭（髪・耳・ほお・そばかすだけ）：avatar.js の頭の絵を3つの表情で作り、同じ所だけを残す（表情の部分が落ちる）。めがねは外しておき、こちらでかく
+function nlNoFace(a){const h=f=>TrailAvatar.rig(Object.assign(nlAvT(a),{face:f,gls:0,lash:0})).front.head,A=h(0),B=h(6),C=h(8);let i=0,j=0;
+  while(i<A.length&&A[i]===B[i]&&A[i]===C[i])i++;i=A.lastIndexOf('<',i);while(j<A.length-i&&A[A.length-1-j]===B[B.length-1-j]&&A[A.length-1-j]===C[C.length-1-j])j++;
+  const k=A.indexOf('<',A.length-j);return A.slice(0,i)+(k<0?'</g>':A.slice(k))}
+// 頭の絵（前 F・後ろ B・顔なし N）を 4倍の大きさのキャンバスに作っておく。できるまでは null（そのあいだは、もとの顔でかく）
 function nlHeadImg(a,v){const key=JSON.stringify(a)+v;let e=NLA.imgs[key];if(e)return e.c;e=NLA.imgs[key]={c:null};
-  try{const R=TrailAvatar.rig(nlAvT(a)),svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="400" height="480">'+nlFixCol(v==='B'?R.back.head:R.front.head,a)+'</svg>',im=new Image();
+  try{const R=TrailAvatar.rig(nlAvT(a)),svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="400" height="480">'+nlFixCol(v==='B'?R.back.head:v==='N'?nlNoFace(a):R.front.head,a)+'</svg>',im=new Image();
     im.onload=()=>{const c=document.createElement('canvas');c.width=400;c.height=480;c.getContext('2d').drawImage(im,0,0,400,480);e.c=c;NLA.ver++;if(NLA.onload)NLA.onload()};
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}catch(err){}
   return null}
@@ -164,7 +170,7 @@ function nlHat(g,L,cost,col,v){g.lineCap='round';g.lineJoin='round';
     g.fillStyle=K.crown;g.beginPath();g.moveTo(-31,-17);g.quadraticCurveTo(0,K.high?-41:-34,31,-17);g.lineTo(25,-8);g.lineTo(-25,-8);g.closePath();g.fill();
     g.strokeStyle=dark?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)';g.lineWidth=.9;g.stroke();
     g.fillStyle=col;g.fillRect(-25,-11,50,7);if(K.gold){g.fillStyle=NL_GOLD;g.fillRect(-25,-11.4,50,1.2);g.fillRect(-25,-5.2,50,1.2)}
-    g.fillStyle='#14171c';if(v==='S'){nlPoly(g,[12,-5,31,-2,26,-7]);g.fill()}else if(v==='F'){g.beginPath();g.moveTo(-23,-5);g.quadraticCurveTo(0,3,23,-5);g.lineTo(21,-7);g.lineTo(-21,-7);g.closePath();g.fill()}
+    g.fillStyle='#14171c';if(v==='S'){nlPoly(g,[12,-5,31,-2,26,-7]);g.fill()}else if(v==='F'){g.beginPath();g.moveTo(-23,-5);g.quadraticCurveTo(0,.5,23,-5);g.lineTo(21,-7);g.lineTo(-21,-7);g.closePath();g.fill()}
     if(v!=='B'){const bx=v==='S'?20:0,by=K.high?-21:-19,s=v==='S'?.7:1;g.fillStyle=NL_GOLD;g.strokeStyle=NL_GOLD;
       if(K.badge==='star'){g.beginPath();g.arc(bx,by,4.3*s,0,7);g.fill();g.fillStyle='#c62f2a';nlStar(g,bx,by,3.6*s)}
       else if(K.badge==='anchor'){g.fillStyle=dark?'#11151f':'#f4f4f0';g.beginPath();g.arc(bx,by,4.6*s,0,7);g.fill();g.lineWidth=1;g.stroke();nlAnchor(g,bx,by,.72*s)}
@@ -191,13 +197,73 @@ function nlSideHead(g,a){const hc=nlHairCol(a),ink='#1c252c';g.lineCap='round';g
   if(a.frk){g.fillStyle='rgba(150,84,52,.7)';for(const [x,y] of [[6,8],[9,10.5],[11,7.5]]){g.beginPath();g.arc(x,y,.9,0,7);g.fill()}}
   if(a.lash){g.strokeStyle=ink;g.lineWidth=1.3;nlLine(g,[10,-4.5,7.5,-7]);nlLine(g,[12,-5.2,11,-8])}
   if(a.gls){g.strokeStyle=ink;g.lineWidth=1.5;g.fillStyle='rgba(255,255,255,.14)';g.beginPath();if(a.gls===2)g.roundRect(6.5,-7,12.5,11.5,2);else g.arc(12.6,-.6,6.6,0,7);g.fill();g.stroke();nlLine(g,[6.2,-2,-3,-2.6])}}
+// ---------- 顔の型（輪郭・目・まゆ・口・ひげ・傷）。頭の中心が原点、前向き ----------
+// 自分の姿：軍人らしい表情 mf（1〜6）・輪郭 jaw（0 まるい・1 角ばったあご・2 面長・3 がっしり）・ひげ brd・傷 scar
+// 水兵：班の色・はだの番号・表情の番号から、同じ人はいつも同じ顔になるように型を決める（nlSailorSpec）
+const NL_INK='#1c252c';
+const NL_MF=[null,{n:'りりしい',eye:0,brow:2,mouth:1},{n:'にらむ',eye:2,brow:5,mouth:3},{n:'不敵な笑み',eye:0,brow:4,mouth:4},{n:'歯を食いしばる',eye:0,brow:2,mouth:5},{n:'号令',eye:0,brow:2,mouth:6},{n:'古参',eye:3,brow:1,mouth:1}];
+const NL_JAW_N=['まるい','角ばったあご','面長','がっしり'],NL_BRD_N=['なし','口ひげ','無精ひげ','あごひげ'];
+function nlJaw(g,j,sk){if(!j)return;g.fillStyle=sk;g.beginPath();if(j===1)g.roundRect(-21,-6,42,30.5,[4,4,10,10]);else if(j===2)g.ellipse(0,5.5,20.5,24.5,0,0,7);else g.roundRect(-24.5,-3,49,27.5,[6,6,13,13]);g.fill()}
+function nlFace(g,F,sk){g.lineCap='round';g.lineJoin='round';
+  for(const s of [-1,1]){const ex=8*s;g.fillStyle='#fff';g.beginPath();
+    if(F.eye===1)g.arc(ex,2.4,3.7,0,7);else if(F.eye===2)g.ellipse(ex,2.6,4.9,3,0,0,7);else g.arc(ex,2,4.6,0,7);g.fill();
+    g.fillStyle=NL_INK;g.beginPath();g.arc(ex-s,F.eye===2?2.9:3,F.eye===1?1.8:2.05,0,7);g.fill();
+    if(F.eye===2){g.strokeStyle=NL_INK;g.lineWidth=1.7;nlLine(g,[ex-5.2,.4,ex+5.2,.4])}
+    if(F.eye===3){g.fillStyle=sk;g.fillRect(ex-5.4,-3.4,10.8,4.3);g.strokeStyle=NL_INK;g.lineWidth=1.6;nlLine(g,[ex-5,.9,ex+5,.9]);g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=1;g.beginPath();g.arc(ex,3.6,5.4,.25*Math.PI,.75*Math.PI);g.stroke()}
+    g.strokeStyle=NL_INK;const b=F.brow;g.lineWidth=b===0?2.2:b===3?2.2:3.1;g.save();g.translate(0,1.8);g.beginPath();   // まゆは帽子のつばにかくれないよう、目のすぐ上に
+    
+    if(b===0){g.moveTo(13*s,-4);g.lineTo(4*s,-5)}else if(b===1){g.moveTo(13.5*s,-5.2);g.lineTo(3.5*s,-5.2)}
+    else if(b===2){g.moveTo(14*s,-7);g.lineTo(3.4*s,-3.2)}else if(b===3){g.moveTo(13.5*s,-4.4);g.quadraticCurveTo(8.5*s,-8.4,3.6*s,-5)}
+    else if(b===4){if(s<0){g.moveTo(-13.5,-5.4);g.lineTo(-3.6,-3.8)}else{g.moveTo(3.6,-7);g.quadraticCurveTo(9,-10.6,14,-8)}}
+    else{g.moveTo(14*s,-5.2);g.lineTo(3.2*s,-1.6)}g.stroke();g.restore()}
+  g.strokeStyle=NL_INK;g.lineWidth=2.4;const m=F.mouth;g.beginPath();
+  if(m===0){g.moveTo(-6,12);g.quadraticCurveTo(0,16,6,12);g.stroke()}
+  else if(m===1){g.moveTo(-5,12.6);g.lineTo(5,12.6);g.stroke()}
+  else if(m===2){g.fillStyle='#fff';g.moveTo(-6.5,11);g.quadraticCurveTo(0,20,6.5,11);g.closePath();g.fill();g.lineWidth=1.8;g.stroke()}
+  else if(m===3){g.moveTo(-5.5,14);g.quadraticCurveTo(0,10.6,5.5,14);g.stroke()}
+  else if(m===4){g.moveTo(-5,13);g.lineTo(1.5,13.2);g.quadraticCurveTo(5,13,6.6,10.4);g.stroke()}
+  else if(m===5){g.fillStyle='#fff';g.roundRect(-6.2,9.8,12.4,5.6,1.8);g.fill();g.lineWidth=1.6;g.stroke();g.lineWidth=1;nlLine(g,[-2.1,10,-2.1,15.2]);nlLine(g,[2.1,10,2.1,15.2]);nlLine(g,[-6,12.6,6,12.6])}
+  else{g.fillStyle='#5a1c1c';g.ellipse(0,13.6,4.8,5.2,0,0,7);g.fill();g.lineWidth=1.6;g.stroke();g.fillStyle='#fff';g.fillRect(-3,9.6,6,1.9);g.fillStyle='#c9655a';g.beginPath();g.ellipse(0,16.6,2.8,1.6,0,0,7);g.fill()}}
+// ひげ（1 口ひげ・2 無精ひげ・3 あごひげ）と、ほおの傷・ほくろ・そばかす
+function nlExtra(g,X,hair,jaw){g.lineCap='round';
+  if(X.brd===2){g.save();g.globalAlpha=.24;g.strokeStyle=hair;g.lineWidth=9;g.beginPath();g.arc(0,jaw===2?5:2,jaw===2?19:17.5,.13*Math.PI,.87*Math.PI);g.stroke();g.fillStyle=hair;g.beginPath();g.ellipse(0,9.4,7.5,2.6,0,0,7);g.fill();g.restore()}
+  if(X.brd===1||X.brd===3){g.fillStyle=hair;g.beginPath();g.moveTo(-7.6,9.6);g.quadraticCurveTo(-3.4,5.6,0,7.8);g.quadraticCurveTo(3.4,5.6,7.6,9.6);g.quadraticCurveTo(3.4,10.4,0,9.4);g.quadraticCurveTo(-3.4,10.4,-7.6,9.6);g.fill()}
+  if(X.brd===3){const b=jaw===2?29:jaw?24:22.6;g.fillStyle=hair;g.beginPath();g.moveTo(-7.5,16);g.quadraticCurveTo(0,14,7.5,16);g.quadraticCurveTo(7,b,0,b+.8);g.quadraticCurveTo(-7,b,-7.5,16);g.fill()}
+  if(X.scar){g.strokeStyle='#b05f50';g.lineWidth=1.5;nlLine(g,[11,-1,15.5,9.5]);g.lineWidth=1.1;nlLine(g,[10.6,2.6,14.6,1.4]);nlLine(g,[12,6.4,16,5.2])}
+  if(X.mole){g.fillStyle='#5a3a2c';g.beginPath();g.arc(-9.5,10.5,1.15,0,7);g.fill()}
+  if(X.frk){g.fillStyle='rgba(150,84,52,.7)';for(const [x,y] of [[-15,6],[-12.4,8.2],[-16.6,8.8],[15,6],[12.4,8.2],[16.6,8.8]]){g.beginPath();g.arc(x,y,.9,0,7);g.fill()}}}
+// 水兵の顔の型：班の色 col・はだの番号 si・表情の番号 fc（0 にこやか・1 まじめ）から決める
+const NL_SP={};
+function nlSailorSpec(col,si,fc){const key=col+'|'+si+'|'+fc;let p=NL_SP[key];if(p)return p;let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+  const r=k=>{const x=Math.sin((h%9973)*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)},pk=(a,k)=>a[Math.floor(r(k)*a.length)];
+  const ex=pk([0,0,0,1,2,3,4,5],5);
+  return NL_SP[key]=p={jaw:pk([0,0,1,2,3],1),eye:pk([0,0,1,2],2),brow:fc?pk([1,2,5,0],3):pk([0,3,1,0],3),mouth:fc?pk([1,1,3,4],4):pk([0,0,2,4],4),
+    brd:ex===1?2:ex===2?1:0,scar:ex===3?1:0,mole:ex===4?1:0,frk:ex===5?1:0,tuft:pk([0,0,1,2],6)}}
+function nlSailorHead(g,P,sk,hair){nlJaw(g,P.jaw,sk);g.fillStyle='#f19c8b';g.globalAlpha=.5;for(const cx of [-13,13]){g.beginPath();g.arc(cx,9,3.5,0,7);g.fill()}g.globalAlpha=1;
+  if(P.tuft!==1){g.fillStyle=hair;for(const s of [-1,1]){g.beginPath();g.moveTo(23*s,-7);if(P.tuft===2){g.quadraticCurveTo(24*s,5,20.5*s,13);g.lineTo(17.5*s,3)}else g.quadraticCurveTo(23*s,2,20*s,7);g.lineTo(17*s,-6);g.closePath();g.fill()}}
+  nlFace(g,P,sk);nlExtra(g,P,hair,P.jaw);return true}
+// 横向き（右向き）：game.js がかいた横顔の上に、あごの形・ひげを足し、口とほおをかきなおす。帽子はこのあとにかく
+function nlSideFace(g,P,sk,hair){g.lineCap='round';
+  if(P.jaw){g.fillStyle=sk;g.beginPath();if(P.jaw===2)g.ellipse(2,7,19.5,23,0,0,7);else{const w=P.jaw===3?1.5:0;g.moveTo(21+w,5);g.quadraticCurveTo(23+w,22,12,24.5);g.lineTo(-6,23.5);g.quadraticCurveTo(-13-w,18,-11-w,8);g.closePath()}g.fill();
+    g.fillStyle='#f19c8b';g.globalAlpha=.45;g.beginPath();g.arc(8,9,3.5,0,7);g.fill();g.globalAlpha=1;g.strokeStyle=NL_INK;g.lineWidth=2;nlLine(g,[12,13,17,12.5])}
+  if(P.brd===2){g.save();g.globalAlpha=.24;g.fillStyle=hair;g.beginPath();g.ellipse(9,16,11.5,7,-.15,0,7);g.fill();g.restore()}
+  if(P.brd===1||P.brd===3){g.fillStyle=hair;g.beginPath();g.ellipse(15.5,9.6,4.6,1.7,.1,0,7);g.fill()}
+  if(P.brd===3){g.fillStyle=hair;g.beginPath();g.ellipse(P.jaw===2?8.5:12.5,P.jaw===2?24.5:20,6,4.6,-.2,0,7);g.fill()}
+  if(P.mole){g.fillStyle='#5a3a2c';g.beginPath();g.arc(5,13,1.1,0,7);g.fill()}}
+// 自分の姿の頭（前 F・後ろ B）。帽子の帯より上の髪はかかない（clip）。絵がまだできていなければ false
+function nlAvHead(g,a,v,clip){if(v==='S')return false;const im=nlHeadImg(a,v==='B'?'B':a.mf?'N':'F');if(!im)return false;const sk=TrailAvatar.colors.skin[a.skin||0];
+  nlJaw(g,a.jaw||0,sk);g.save();if(clip){g.beginPath();g.rect(-60,-12,120,110);g.clip()}g.drawImage(im,-50,-38,100,120);g.restore();
+  if(v==='F'){if(a.mf&&NL_MF[a.mf]){nlFace(g,NL_MF[a.mf],sk);if(a.lash){g.strokeStyle=NL_INK;g.lineWidth=1.3;for(const s of [-1,1]){nlLine(g,[12.4*s,-.6,14.6*s,-2.4]);nlLine(g,[11*s,-1.8,12.6*s,-4])}}
+      if(a.gls){g.strokeStyle=NL_INK;g.lineWidth=1.5;g.fillStyle='rgba(255,255,255,.12)';for(const s of [-1,1]){g.beginPath();if(a.gls===2)g.roundRect(8*s-6.6,-3.6,13.2,11.6,2);else g.arc(8*s,2,6.8,0,7);g.fill();g.stroke()}nlLine(g,[-1.2,2,1.2,2]);nlLine(g,[-14.8,1,-22,-1]);nlLine(g,[14.8,1,22,-1])}}
+    nlExtra(g,{brd:a.brd,scar:a.scar},nlHairCol(a),a.jaw||0)}
+  return true}
 // game.js の caBake・rgDraw が呼ぶ：この衣装（cost）と色（col）の、いまの海軍での見た目
 function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cost.hat+col+(a?JSON.stringify(a):'');let o=NLK.looks[key];if(o)return o;
   const L=NAVY_LOOK[k],B=cost.body==='jumper'?L.sailor:cost.body==='cover'?L.cover:L.officer;
   o={C:{top:B.top,leg:B.leg},sk:i=>a?TrailAvatar.colors.skin[a.skin||0]:L.people[i%3][0],hr:i=>a?nlHairCol(a):L.people[i%3][1],
-    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v)=>{if(a&&v==='S')nlSideHead(g,a);nlHat(g,L,cost,col,v)},
+    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v,si,fc)=>{if(v==='S'){if(a){nlSideFace(g,{jaw:a.jaw||0,brd:a.brd||0},TrailAvatar.colors.skin[a.skin||0],nlHairCol(a));nlSideHead(g,a)}else nlSideFace(g,nlSailorSpec(col,si||0,fc?1:0),L.people[(si||0)%3][0],L.people[(si||0)%3][1])}nlHat(g,L,cost,col,v)},
     // 自分の姿の頭。帽子の帯より上の髪はかかない（帽子からはみ出さない）。横向きは game.js の横顔に nlSideHead で髪・めがねを足す
-    head:a?(g,v)=>{if(v==='S')return false;const im=nlHeadImg(a,v);if(!im)return false;g.save();g.beginPath();g.rect(-60,-12,120,110);g.clip();g.drawImage(im,-50,-38,100,120);g.restore();return true}:null};
+    head:a?(g,v)=>nlAvHead(g,a,v,true):(g,v,si,fc)=>v==='F'?nlSailorHead(g,nlSailorSpec(col,si||0,fc?1:0),L.people[(si||0)%3][0],L.people[(si||0)%3][1]):false};
   return NLK.looks[key]=o}
 
 // ---------- 水兵の名前・出身・経歴を、海軍に合わせる ----------
@@ -239,10 +305,15 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
       NLK.pv=null;const cc=DATA.crewCol||{},cols=[cc.bridge||'#90caf9',cc.turret||'#ef9a9a',cc.engine||'#a5d6a7',cc.dc||'#4dd0e1'];
       [[CA_DIV.bridge,0],[CA_DIV.turret,1],[CA_DIV.engine,2],[CA_WO,3]].forEach(([co,i],j)=>{const col=typeof cols[i]==='string'?cols[i]:'#90caf9';CA.sc=1;x.drawImage(caBake(co,col,j%3,j%2,'st'),8+j*92,412,80,96)})}
     catch(e){console.error(e)}finally{CA.sc=sv;g=g0;NLK.pv=null}};
+  // 軍人らしい表情の小さな見本（いまの髪・はだ・輪郭・ひげで）
+  const thumbs=()=>{el.querySelectorAll('canvas.mfc').forEach(c=>{const x=c.getContext('2d'),a=nlClean(Object.assign({},av,{mf:Number(c.dataset.mf)}));x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,76,76);x.setTransform(1.36,0,0,1.36,38,34);
+    x.fillStyle=T.colors.skin[a.skin||0];x.beginPath();x.arc(0,0,23,0,7);x.fill();nlAvHead(x,a,'F',false)})};
   const draw=()=>{const hcCur=av.hx?'x'+av.hx:'c'+(av.hc==null?1:av.hc);
-    el.innerHTML=`<h2>キャラメイク</h2><div class="sub0">あなたの士官の顔・髪の色・はだの色をえらびます。あなたが動かす役の士官が、この姿になります。制服と帽子は、えらんだ海軍のものです。</div>
+    el.innerHTML=`<h2>キャラメイク</h2><div class="sub0">あなたの士官の表情・顔の輪郭・髪の色・はだの色をえらびます。あなたが動かす役の士官が、この姿になります。制服と帽子は、えらんだ海軍のものです。</div>
      <div class="wrap"><div class="pv"><canvas id="nlPv" width="380" height="530" style="width:380px;height:530px"></canvas><div><b>${nn?esc(nn)+'の士官':'士官の制服'}</b><br>上：あなた（前・横・後ろ）　下：この海軍の水兵・砲員・機関班・准士官</div></div>
-     <div class="ops">${pics('顔','face',T.names.face,'24 12 52 52',(f,i)=>{f.face=i},i=>av.face===i)}
+     <div class="ops">${pics('顔（やわらかい表情）','face',T.names.face,'24 12 52 52',(f,i)=>{f.face=i;delete f.mf},i=>!av.mf&&av.face===i)}
+      <div><div class="lb">顔（軍人らしい表情）</div><div class="ch pic">${NL_MF.slice(1).map((F,i)=>`<button type="button" data-k="mf" data-v="${i+1}" aria-pressed="${av.mf===i+1}"><canvas class="mfc" data-mf="${i+1}" width="76" height="76" style="width:38px;height:38px"></canvas><span>${F.n}</span></button>`).join('')}</div></div>
+      <div class="row2">${row('顔の輪郭','jaw',NL_JAW_N.map((n,i)=>[i,n]),av.jaw||0)}${row('ひげ','brd',NL_BRD_N.map((n,i)=>[i,n]),av.brd||0)}${row('ほおの傷','scar',[[0,'なし'],[1,'あり']],av.scar||0)}</div>
       ${row('めがね','gls',[[0,'なし'],[1,'丸めがね'],[2,'四角めがね']],av.gls||0)}
       ${row('髪の色','hcx',T.names.hc.map((n,i)=>['c'+i,n,T.colors.hc[i]]).concat(NL_HX.slice(1).map((h,i)=>['x'+(i+1),h[0],h[1]])),hcCur)}
       <div class="row2">${row('はだの色','skin',T.names.skin.map((v,i)=>[v,String(i+1),T.colors.skin[v]]),av.skin||0)}
@@ -250,12 +321,12 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
      </div></div>
      <div class="bt"><button id="nlNo">やめる</button>${mine?'<button id="nlDel">姿を消して、もとの士官にもどす</button>':''}<button class="ok" id="nlOk">この姿にする</button></div>`;
     el.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;
-      if(k==='hcx'){if(v[0]==='x'){av.hx=Number(v.slice(1))}else{delete av.hx;av.hc=Number(v.slice(1))}}else{av[k]=Number(v);if(k==='hair')delete av.bang}draw()});
+      if(k==='hcx'){if(v[0]==='x'){av.hx=Number(v.slice(1))}else{delete av.hx;av.hc=Number(v.slice(1))}}else{av[k]=Number(v);if(k==='face')delete av.mf}draw()});
     $('nlNo').onclick=close;$('nlOk').onclick=()=>{nlSaveMine(av);close()};const d=$('nlDel');if(d)d.onclick=()=>{nlSaveMine(null);close()};
-    preview()};
-  NLA.onload=preview;draw();el.style.display='flex'}
+    preview();thumbs()};
+  NLA.onload=()=>{preview();thumbs()};draw();el.style.display='flex'}
 // メニューに「キャラメイク」を足す（顔の絵つき）
 {const _sm=showMenu;showMenu=function(page){_sm(page);if(page)return;const mn=document.querySelector('#title .menu');if(!mn||$('mChar')||typeof TrailAvatar==='undefined')return;const a=nlMine();
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mChar"><small>あなたの士官${a?'（作成ずみ）':''}</small><b>キャラメイク</b>${a?`<svg viewBox="20 8 60 60" width="46" height="46" style="float:right;margin:-34px 0 0 6px" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`:''}士官の顔と髪の色をえらびます。制服は、えらんだ海軍のものになります。</button>`);
+  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mChar"><small>あなたの士官${a?'（作成ずみ）':''}</small><b>キャラメイク</b>${a?`<svg viewBox="20 8 60 60" width="46" height="46" style="float:right;margin:-34px 0 0 6px" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`:''}士官の表情・顔の輪郭・髪の色をえらびます。制服は、えらんだ海軍のものになります。</button>`);
   $('mChar').onclick=()=>nlEditor(()=>showMenu())};
   if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu()}
