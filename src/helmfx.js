@@ -103,14 +103,19 @@ function wcolDraw(x,y,H,age,al){const im=WCI.col;if(!wciOk(im)||age<0)return fal
 // 水しぶきの絵（k＝0〜9）を、上がって消える動きでかく
 function wsplDraw(k,x,y,H,age,al){const im=WCI.spl;if(!wciOk(im)||age<0)return false;const C=WSPL,up=Math.min(1,age/.3),fall=age>.8?Math.min(1,(age-.8)/1.8):0;if(fall>=1)return true;
   const h=H*(.25+.75*up)*(1-fall*.35),w=H*C.w/C.h*(.8+.2*up+fall*.25);g.globalAlpha=(al===undefined?1:al)*(1-fall);g.drawImage(im,(k%C.n)*C.w,0,C.w,C.h,x-w/2,y-h*.86,w,h);g.globalAlpha=1;return true}
-// 近くの海の水柱：敵の砲弾は連番の水柱（斉射は3本）、そのほか（爆弾のはずれなど）は水しぶきの絵
-function hfxColumns(W){if(!wciOk(WCI.col)||!wciOk(WCI.spl))return false;const L=[];
-  for(const f of S.fx){if(f.k!=='splash')continue;const age=S.t-f.t;if(age<0||age>4)continue;const p=W(f.x,f.y),n=f.big?3:1,sd=Math.round(f.t*100);
-    // 白い泡の輪
-    g.strokeStyle='rgba(235,245,255,'+(.6*(1-age/4)).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,8+age*14,(8+age*14)*.55,0,0,7);g.stroke();
-    for(let i=0;i<n;i++){const h=hash(sd,i);L.push({x:p.x+(n>1?(h-.5)*46:0),y:p.y+(n>1?(hash(i,sd)-.5)*26:0),big:f.big,H:(f.big?(f.near?96:84):62)*(.85+.3*h),age:age-(n>1?i*.12:0),k:Math.floor(hash(sd+3,i)*10)})}}
-  L.sort((a,b)=>a.y-b.y);for(const q of L){if(q.big)wcolDraw(q.x,q.y,q.H,q.age);else wsplDraw(q.k,q.x,q.y,q.H,q.age)}
-  return true}
+
+// ----- 砲煙の絵（先生の素材。data/GSMK.js＝発砲の火の玉が黒い煙に変わるまでの連番。絵は砲口が右、煙が左へ出る） -----
+if(typeof GSMK!=='undefined'){WCI.gun=new Image();WCI.gun.src=GSMK.src}
+// x,y＝砲口、rot＝回す角度（ラジアン。0 で煙が左へ）、w＝絵の幅（px）、age＝発砲からの秒、flip＝左右を返す（煙が右へ）
+function gsmkDraw(x,y,rot,w,age,flip,al){const im=WCI.gun;if(!wciOk(im)||age<0)return false;const C=GSMK,T=C.n/C.fps,i=Math.min(C.n-1,Math.floor(age*C.fps));if(age>T+.9)return true;
+  const k=Math.min(1,.3+age/.12*.7)*(1+Math.max(0,age-T)*.25),ww=w*k,hh=ww*C.h/C.w,fade=age>T-.5?Math.max(0,1-(age-(T-.5))/1.4):1;
+  g.save();g.translate(x,y);g.rotate(rot);if(flip)g.scale(-1,1);g.globalAlpha=(al===undefined?1:al)*fade;g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,-ww*C.mx,-hh*C.my,ww,hh);g.restore();g.globalAlpha=1;return true}
+// 近くの海：自分の船の主砲の砲煙（撃った所に残り、船は先へ進む）
+function hfxGunSmoke(W,sc,mL){if(!wciOk(WCI.gun))return;const sh=S.ship,hl=S.SH.hullLen||13,kk=DATA.sea.k;
+  for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age<0||age>3.4)continue;
+    const h=rad(sh.hdg),off=S.SH.off(id)*mL*.88/hl/sc,back=sh.spd*kk*age,th=rad(sh.hdg+T.brg),bl=mL*.16/sc;
+    const p=W(sh.x+Math.sin(h)*(off-back)+Math.sin(th)*bl,sh.y+Math.cos(h)*(off-back)+Math.cos(th)*bl);
+    gsmkDraw(p.x,p.y,th+Math.PI/2,mL*(1.0+.25*(T.g?T.g.bar:2)/3),age,false,.95)}}
 
 // ----- 近くの海の窓 -----
 function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=L.w,Hd=L.h,E=evadeHalf(S);const W=(x,y)=>({x:cx+(x-sh.x)*sc,y:cy-(y-sh.y)*sc});
@@ -147,8 +152,9 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
     const k=Math.min(1,Math.abs(sh.spd)/14);if(k>.08){g.strokeStyle='rgba(255,255,255,'+(.75*k)+')';g.lineWidth=2;const ph=(S.t*1.6)%1;for(let i=0;i<3;i++){const f=(i+ph)/3,y=-mL/2+f*mL*.9,w=B*(.6+f*2.2*k);g.globalAlpha=1-f;g.beginPath();g.moveTo(-w,y+6);g.quadraticCurveTo(0,y-10*k,w,y+6);g.stroke()}g.globalAlpha=1}
     g.fillStyle='#e3e8ec';g.strokeStyle='#26323c';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-mL/2);g.quadraticCurveTo(B/2,-mL/4,B/2,mL/3);g.lineTo(B/3,mL/2);g.lineTo(-B/3,mL/2);g.lineTo(-B/2,mL/3);g.quadraticCurveTo(-B/2,-mL/4,0,-mL/2);g.fill();g.stroke();
     g.fillStyle='#6d7a86';g.fillRect(-B*.28,-mL*.12,B*.56,mL*.24);g.restore()}
+  try{hfxGunSmoke(W,sc,Math.max(30,E.L*sc))}catch(e){}
   // エフェクト：水柱・爆発・煙・対空砲火・沈むときの渦（game.js の海図用の絵を、この窓の縮尺でかく）
-  try{drawFX(W,2.2);if(!hfxColumns(W))mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  try{drawFX(W,2.2);mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const o of L.pops){if(o.k!=='hit')continue;const a=S.t-o.t;if(a<.8){g.fillStyle='rgba(255,150,60,'+(.8-a)+')';g.beginPath();g.arc(cx,cy,30+a*40,0,7);g.fill()}}
   g.restore();
   // わくの線と、窓の外の落下点・魚雷の矢印
