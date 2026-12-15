@@ -17,12 +17,14 @@ const gdNow=()=>performance.now();
 function gdPage(r){const c=document.getElementById('cv'),b=c.getBoundingClientRect(),sx=b.width/c.width,sy=b.height/c.height;return{x:b.left+r.x*sx,y:b.top+r.y*sy,w:r.w*sx,h:r.h*sy}}
 function gdRes(t){if(!t)return[];if(typeof t==='function'){try{t=t()}catch(e){return[]}}if(!t)return[];if(Array.isArray(t))return t.flatMap(gdRes);if(typeof t==='object')return[gdPage(t)];
   const n=gdNow(),i=t.indexOf(':'),k=t.slice(0,i),v=t.slice(i+1);
-  if(k==='dom'){const e=[...document.querySelectorAll(v)].find(e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2});if(!e)return[];const r=e.getBoundingClientRect();return[{x:r.left,y:r.top,w:r.width,h:r.height}]}
+  if(k==='dom'){const e=[...document.querySelectorAll(v)].find(e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2});if(!e)return[];gdInView(e);const r=e.getBoundingClientRect();return[{x:r.left,y:r.top,w:r.width,h:r.height}]}
   if(k==='act'){const a=GD.acts[v];return a&&n-a.t<250?[gdPage(a)]:[]}
   if(k==='acts'){const L=[];for(const a in GD.acts)if(a.startsWith(v)&&n-GD.acts[a].t<250)L.push(gdPage(GD.acts[a]));return L}
   if(k==='btn'){const L=GD.btns.filter(b=>b.label===v&&n-b.t<200);if(!L.length)return[];const t1=Math.max(...L.map(b=>b.t));return L.filter(b=>t1-b.t<25).map(gdPage)}
   if(k==='cv'){const [x,y,w,h]=v.split(',').map(Number);return[gdPage({x,y:y<0?CH+y:y,w,h})]}
   return[]}
+// 光らせる部品が、スクロールする欄（設計の一覧・まんなかの欄）の外にかくれているときは、見える所まで動かす
+function gdInView(e){let p=e.parentElement;while(p&&p!==document.body){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+2){const a=e.getBoundingClientRect(),b=p.getBoundingClientRect();if(a.top<b.top-1||a.bottom>b.bottom+1)try{e.scrollIntoView({block:'nearest'})}catch(_){}return}p=p.parentElement}}
 // 艦内の図・全体図の中の区画
 function gdRoom(id){const r=S&&S.SH.byId[id];if(!r)return null;const o=planOn()?PLAN.o:(GD.o&&gdNow()-GD.o.t<250?GD.o:null);return o?roomRect(r,o):null}
 // 全体図の、区画の下に出る人数のつまみ（plus＝［＋］だけ）
@@ -35,6 +37,10 @@ function gdPc(){if(!S||!S.pc||!GD.o||gdNow()-GD.o.t>250)return null;const p=S.pc
 function gdLadder(dd){if(!S||!S.pc||!GD.o||gdNow()-GD.o.t>250)return null;const p=S.pc[role],nb=S.SH.nbf,o=GD.o,has=(c,d)=>nb(c,d).some(([C,R])=>C===c&&R===d+dd);let best=null;
   if(has(p.c,p.d))best={k:0,c:p.c};else for(const sx of [-1,1]){let c=p.c,k=0;while(k<40){if(!nb(c,p.d).find(([C,R])=>C===c+sx&&R===p.d))break;c+=sx;k++;if(has(c,p.d)){if(!best||k<best.k)best={k,c};break}}}
   return best?{x:o.x+best.c*o.cs,y:o.y+p.d*o.cs,w:o.cs,h:o.cs}:null}
+// 設計の画面：その種類のユニット（置いてあるもの全部）・船体全体・一覧のカード
+function gdUnits(ts){return DSG.units.filter(u=>ts.includes(u.t)).map(u=>{const d=dims(u);return{x:cx(u.c),y:cy(u.r),w:d.w*CELL,h:d.h*CELL}})}
+function gdHull(){let c0=99,c1=-1,r0=99,r1=-1;DSG.hull.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(inHull(DSG,c,r)){c0=Math.min(c0,c);c1=Math.max(c1,c);r0=Math.min(r0,r);r1=Math.max(r1,r)}});return c1<0?null:{x:cx(c0),y:cy(r0),w:(c1-c0+1)*CELL,h:(r1-r0+1)*CELL}}
+function gdCard(k){const e=document.querySelector('#pal [data-k="'+k+'"]');if(e)try{e.scrollIntoView({block:'nearest'})}catch(_){}}
 // 海図の上の敵艦
 function gdEnemy(){const e=S&&S.enemies.find(e=>e.kind==='ship');if(!e)return null;const sc=MAPR/HV.range,px=MAP.cx+(e.x-S.ship.x)*sc,py=MAP.cy-(e.y-S.ship.y)*sc*(HV.c||1);return{x:px-24,y:py-24,w:48,h:48}}
 function gdNear(){const e=S.enemies.find(e=>e.kind==='ship');if(!e)return'';const q=relOf(S,e);return'（敵艦はいま '+brgText(Math.round(q.brg/5)*5)+'・'+(Math.round(q.dist/100)*100)+'m）'}
@@ -124,7 +130,7 @@ const GD_LESSONS=[
   {see:1,t:'弾運びと担架係',h:'応急班の一部は、砲塔へ弾を運ぶ「弾運び」と、負傷者を医務室へ運ぶ「担架係」になります。ここで人数を変えます。<br>火災や浸水が多いときは、減らして応急にまわします。',tg:['acts:dca:','acts:dcm:']},
   {see:1,t:'自分で歩いて手伝う',h:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で士官を歩かせると、まわりの図に変わります。火災の区画で <kbd>F</kbd> を押すと、自分で消火器やホースを使えます。'}]}},
 
-{id:'design',n:'船を造る',sub:'設計の画面の見かた（ユニット・性能・チェック）',min:2,scr:'design',steps:()=>[
+{id:'design',n:'設計の画面の見かた',sub:'船を造る①　ユニットの一覧・性能・チェック',min:2,scr:'design',steps:()=>[
   {see:1,t:'船の設計',h:'ここでは、船体の中に部屋（ユニット）を置いて、自分の船を設計します。<br>斜めの線のマスが、ユニットを置ける所です。',tg:'cv:150,200,1070,250'},
   {see:1,t:'艦の種類と型',h:'駆逐艦・巡洋艦・戦艦と、その型をえらびます。<br>「まだ持っていない」型は、造船所で名声ポイントを使って手に入れます。',tg:['dom:#dtop .tab.sm','dom:#dtpl']},
   {see:1,t:'ユニットの一覧',h:'置けるユニットの一覧です。カードをおしてえらび、船体のマスをおして置きます。<br>右下の数字は、いま置いてある数です。置いたユニットはドラッグで動かせます。右クリックで外せます。',tg:'dom:#pal'},
@@ -134,12 +140,62 @@ const GD_LESSONS=[
   {see:1,t:'造船所（強化）',h:'艦を強化すると、ユニットを置けるマスが広がります。強化は造船所で行います。',tg:'dom:#dyard'},
   {see:1,t:'この船で出撃',h:'チェックがそろったら、「この船で出撃」で目標をえらんで戦えます。<br>メニューの「自由に出撃」「物語を進める」でも、設計した船に乗れます。',tg:'dom:#go'}]},
 
+// ---- 船を造る②：ユニットの置き方（練習用の巡洋艦で、じっさいに置く・外す・もどす・はしご・隔壁） ----
+// sample：練習用の船（DES.classes のキー）。練習のあいだだけこの船にし、終わると自分の設計にもどす
+{id:'dplace',n:'ユニットの置き方',sub:'船を造る②　置く・動かす・外す・はしご・隔壁',min:4,scr:'design',sample:'cr',steps:()=>{
+  // 練習の場所：最初の船から、対空砲座1つ・はしご1つ・隔壁1つを外しておき、同じ所に置きなおしてもらう
+  const A=DSG.units.findIndex(u=>u.t==='aa'),ua=Object.assign({},DSG.units[A]),H=Object.assign({},DSG.hatches[0]),W=Object.assign({},DSG.walls[0]);
+  DSG.units.splice(A,1);DSG.hatches.splice(0,1);DSG.walls.splice(0,1);sel=-1;hold=null;changed();
+  const at=()=>DSG.units.findIndex(u=>u.t==='aa'&&u.c===ua.c&&u.r===ua.r),cell=()=>({x:cx(ua.c),y:cy(ua.r),w:CELL,h:CELL});
+  const hasH=()=>DSG.hatches.some(h=>h.c===H.c&&h.r===H.r),hasW=()=>DSG.walls.some(w=>w.c===W.c&&w.r===W.r),card=k=>'dom:#pal [data-k="'+k+'"]',show=k=>()=>gdCard(k);
+  return[
+  {see:1,t:'練習用の船で練習します',h:'この練習は、練習用の巡洋艦で行います。あなたの設計はそのまま残してあり、練習が終わると元にもどります。<br>斜めの線のマスが、まだ何も置いていない所です。',tg:()=>gdHull()},
+  {t:'一覧から「対空砲座」をえらぶ',h:'下の一覧の「対空砲座」のカードをおします。カードには、大きさ（マスの数）・置ける所・重さ・水兵の数が書いてあります。',tg:card('aa'),setup:show('aa'),ok:()=>!!hold&&hold.t==='aa'},
+  {t:'光っているマスに置く',h:'マウスを図の上で動かすと、置く形が出ます。置ける所は緑、置けない所は赤で、理由が出ます。<br>対空砲座は「上が空いた所」にしか置けません。光っているマスをおして置きます。',tg:cell,ok:()=>at()>=0},
+  {t:'置くのをやめる',h:'同じユニットを続けて置けるようになっています。やめるときは <kbd>Esc</kbd> を押すか、まんなかの「やめる」をおします。',keys:['Esc'],tg:'dom:#mid [data-a="cancel"]',ok:()=>!hold},
+  {t:'置いた対空砲座をえらぶ',h:'置いたユニットをおすと、えらべます。',tg:cell,ok:()=>sel>=0&&sel===at()},
+  {see:1,t:'えらんだユニットの欄',h:'まんなかの欄に、えらんだユニットの説明・重さ・水兵の数が出ます。<br>ここで装甲の厚さを決めたり、「動かす」「外す」をおしたりできます。主砲塔と機関室は形（種類）、居住区・弾薬庫・医務室は大きさ（2×1か1×1）も選べます。',tg:'dom:#mid'},
+  {t:'外す',h:'まんなかの「外す」をおすか、<kbd>Delete</kbd> を押します。図の上でユニットを右クリックしても外せます。',keys:['Delete'],tg:'dom:#mid [data-a="del"]',ok:()=>at()<0},
+  {t:'「1つもどす」で元にもどす',h:'まちがえたときは、上の「1つもどす」で1手前にもどせます。おして、対空砲座をもどします。',tg:'dom:#undo',ok:()=>at()>=0},
+  {see:1,t:'動かす・回す',h:'置いたユニットは、ドラッグ（おしたまま動かす）で別の所へ動かせます。置けない所で手をはなすと、元の所にもどります。<br>居住区と弾薬庫は、えらんで「回す」（置く前なら <kbd>R</kbd>）で、たて向きにできます。',tg:cell},
+  {t:'「はしご」をえらぶ',h:'上下の段は、境目に置く「はしご」で行き来します。はしごがないと、水兵は上や下のユニットへ行けません。<br>一覧のいちばん後ろにある「はしご」のカードをおします。',tg:card('_hatch'),setup:show('_hatch'),ok:()=>dmode==='hatch'||hasH()},
+  {t:'光っている境目に、はしごを置く',h:'上のマスと下のマスの境目（よこの線）をおすと、はしごを置く・外すが入れかわります。光っている所をおします。',tg:()=>({x:cx(H.c)+3,y:cy(H.r)-13,w:CELL-6,h:26}),ok:hasH},
+  {t:'「隔壁」をえらぶ',h:'隔壁は、マスの境目に立てる壁です。浸水と火災が、となりへ広がるのを止めます。<br>一覧の「隔壁」のカードをおします。',tg:card('_wall'),setup:show('_wall'),ok:()=>dmode==='wall'||hasW()},
+  {t:'光っている境目に、隔壁を立てる',h:'左のマスと右のマスの境目（たての線）をおすと、隔壁を立てる・外すが入れかわります。光っている所をおします。',tg:()=>({x:cx(W.c)-13,y:cy(W.r)+3,w:26,h:CELL-6}),ok:hasW},
+  {t:'隔壁をやめる',h:'<kbd>Esc</kbd> を押すか、まんなかの「隔壁をやめる」をおして、ユニットを置く形にもどします。',keys:['Esc'],tg:'dom:#mid [data-a="wallend"]',ok:()=>dmode==='build'},
+  {see:1,t:'歩いて行けるか',h:'となり合うユニットは、扉（黄色い戸）が向かい合う所で行き来できます。上下は、はしごか、大きなユニットの中の階段です。<br>艦橋から歩いて行けないユニットは赤くなり、チェックに ✗ が出ます。通路やはしごを足して、つなぎます。',tg:'dom:#chk'},
+  {see:1,t:'図の大きさ',h:'右下の ＋・－ で図を大きく・小さくできます（マウスのホイールでもできます）。「全体」で船全体にもどります。',tg:()=>({x:CW-154,y:CH-44,w:150,h:38})}]}},
+
+// ---- 船を造る③：ユニットの働きとつながり（練習用の巡洋艦の上で、ユニットを光らせて説明する） ----
+{id:'dunits',n:'ユニットの働きとつながり',sub:'船を造る③　必須のユニット・弾と燃料の道・となり合わせの効果',min:5,scr:'design',sample:'cr',steps:()=>{
+  const U=(...ts)=>()=>gdUnits(ts),C=(...ks)=>()=>gdCard(ks[0]),A=DES.adj,pct=v=>Math.round(Math.abs(1-v)*100);
+  const both=(...ts)=>()=>{const r=gdUnits(ts);return r.length?r:ts.map(k=>'dom:#pal [data-k="'+k+'"]')};
+  return[
+  {see:1,t:'ユニットには役目があります',h:'船は、役目のちがうユニットの組み合わせでできています。この練習では、練習用の巡洋艦の上で、ユニットの働きと、ユニットどうしのつながりを順に見ていきます。<br>光っている所が、説明しているユニットです。',tg:()=>gdHull()},
+  {see:1,t:'艦橋（必須・1つ）',h:'操艦の士官の持ち場で、船を動かす所です。必ず1つ要ります。外が見えるよう、甲板より上の、上が空いた所に置きます。<br>こわれると、舵や速力の指示が伝わりにくくなります。',tg:both('bridge'),setup:C('bridge')},
+  {see:1,t:'機関室と燃料タンク（必須）',h:'機関室はボイラーとタービンです。多いほど速くなりますが、重くなります。燃料タンクは機関の燃料です。どちらも甲板より下に置きます。<br>水兵の数がいちばん多いユニットなので、寝床（居住区）も多く要ります。',tg:both('engine','tank'),setup:C('engine')},
+  {see:1,t:'つながり①　燃料の道',h:'機関室と燃料タンクがとなり合っていると「直結」で、安全です。<br>はなれていると、あいだの区画に燃料管が通ります。その区画に弾が当たると、管が裂けて燃料がもれ、その機関の力が'+Math.round(A.pipe.pow*100)+'%に落ち、火災のもとになります。<br>図の点線が燃料管です。',tg:both('engine','tank'),setup:C('tank')},
+  {see:1,t:'主砲塔',h:'主砲です。上の段が砲塔、下の段が給弾室で、上が空いた所に置きます。<br>前か後ろに高い物（艦橋やほかの砲塔）があると、その向きには撃てません。えらぶと「射界」が出ます。',tg:both('turret'),setup:C('turret')},
+  {see:1,t:'つながり②　弾の道（弾薬庫 → 揚弾機 → 主砲塔）',h:'弾薬庫は主砲の弾をしまう所で、いちばん下の段に置きます。主砲塔があるなら必須です。<br>弾薬庫と主砲塔のあいだを、揚弾機（何マスつないでもよい）でつなぐと、弾が自動で上がります。つながっていないと、応急班の弾運びが歩いて運ぶので、撃つのが遅くなります。',tg:both('mag','hoist','turret'),setup:C('mag')},
+  {see:1,t:'つながり③　弾薬庫と機関室をとなりにしない',h:'弾薬庫に火が回ると誘爆して、船が折れます。<br>機関室ととなり合わせにすると、機関室の火が弾薬庫へ広がる確率が'+A.magHot.spread+'倍になります（図に「熱」の札が出ます）。あいだに別のユニットをはさみます。',tg:both('mag','engine'),setup:C('mag')},
+  {see:1,t:'居住区（寝床）',h:'水兵がねる所です。ユニットを置くと水兵がふえ、そのぶんの寝床が要ります（交代でねるので、水兵の数より少なくてすみます）。足りないと出撃できません。<br>性能の「寝床」と、チェックで確かめます。',tg:both('berth'),setup:C('berth')},
+  {see:1,t:'つながり④　食堂は居住区のとなりに',h:'食堂を居住区ととなり合わせに置くと、食事と交代が早く回り、乗員みんなの歩く速さが'+pct(A.mess.walk)+'%上がります（'+A.mess.max+'つまで）。<br>はなして置くと、この効果はありません。',tg:both('mess','berth'),setup:C('mess')},
+  {see:1,t:'応急班の詰所・ポンプ室',h:'応急班の詰所は、整備の応急班25人が待つ所です。ここから消火・穴ふさぎ・修理に走るので、船の前・まんなか・後ろに分けて置くと、どこへも早く着きます。<br>ポンプ室は、浸水した水をくみ出します。',tg:both('shop','pump'),setup:C('shop')},
+  {see:1,t:'つながり⑤　医務室は詰所のとなりに',h:'医務室では、軍医と衛生兵が負傷者を手当てします。ないと、重い傷の水兵は助かりません。<br>応急班の詰所ととなり合わせに置くと、担架で運ぶ速さが'+A.sick.carry+'倍になります。遺体安置所は、戦死した水兵を安置する所です。',tg:both('sickbay','shop','morgue'),setup:C('sickbay')},
+  {see:1,t:'発電機室・換気室',h:'発電機室は電気をつくります。こわれると停電して、ポンプ・揚弾機・対空砲・射撃盤の力が落ちます。<br>換気室は、艦内に外の空気を送り、煙を外へ出します。通風塔からエアダクトを機関室までつなぐと、換気と機関の吸気がよくなります。',tg:both('gen','vent','vtower','duct'),setup:C('gen')},
+  {see:1,t:'バラストタンク',h:'海水を入れて、船の傾きをもどすためのタンクです。前が浸水したら後ろに注水する、というように使うので、船の前と後ろの両方に置きます。水を出すにはポンプが要ります。',tg:both('ballast'),setup:C('ballast')},
+  {see:1,t:'対空砲座・魚雷発射管',h:'対空砲座は、航空機を自動で撃ちます。上が空いた所に置き、前後左右に散らすと、どの向きにも撃てます。<br>魚雷発射管は駆逐艦だけが積めます。',tg:both('aa'),setup:C('aa')},
+  {see:1,t:'指揮所と艦長室',h:'戦闘指揮所は戦闘の士官、応急指揮所は整備の士官の持ち場です（ないときは主砲塔・応急班の詰所が持ち場になります）。入口は片側だけです。<br>艦長室があると、応急班の作業と主砲の装填が5%速くなります。',tg:both('cic','dcc','cabin'),setup:C('cic')},
+  {see:1,t:'通路・隔壁・装甲',h:'通路は水兵が歩く道で、重さは0tです。空いたマスをうめて、ユニットをつなぎます。<br>隔壁は浸水と火災を止めます。装甲は、ユニットをえらんで厚さと面を決めます。厚いほど弾を止めますが、重くなります。',tg:both('corridor'),setup:C('corridor')},
+  {see:1,t:'重さと速力・釣り合い',h:'ユニットを足すほど重くなり、速力が落ちます。「積める残り」が0をこえると出撃できません。<br>重い物を前か後ろにかたよらせると「前後の釣り合い」が悪くなり、上の方に重い物を積むと「重心」が高くなって傾きやすくなります。',tg:'cv:10,8,402,202'},
+  {see:1,t:'まとめ',h:'① 必須は 艦橋・機関室・燃料タンク・（主砲塔があれば）弾薬庫・寝床。<br>② 燃料は直結、弾は揚弾機でつなぐ。弾薬庫と機関室ははなす。<br>③ 食堂は居住区のとなり、医務室は詰所のとなり。<br>④ 全部のユニットへ、艦橋から歩いて行けるようにする。<br>チェックの欄に、できている所（✓）と直す所（✗・！）が出ます。',tg:'dom:#chk'}]}},
+
 {id:'menu',n:'メニューの歩きかた',sub:'物語・自由に出撃・造船所・乗員・キャラメイク',min:2,scr:'menu',steps:()=>{const grp=k=>()=>{MENU_GRP=k;if(typeof menuShowGrp==='function')menuShowGrp()};return[
   {see:1,t:'出撃する／準備する',h:'メニューは2つに分かれています。「出撃する」は船に乗って戦う所、「準備する」は出撃の前に船や乗員を整える所です。',tg:['dom:#mGo','dom:#mPrep'],setup:grp(null)},
   {see:1,t:'物語を進める',h:'えらんだ海軍の物語を、海図の上で進めます。戦いに勝つと戦況が有利に、負けると不利になります。<br>寄港地では、修理や補給ができます。進み具合は自動で保存されます。',tg:'dom:#mNavy',setup:grp('go')},
   {see:1,t:'自由に出撃',h:'物語とは別に、船と目標（生還・護衛・突破・撃滅・艦隊決戦など）と難しさをえらんで、1回だけ戦います。<br>マルチプレイ（4人で1隻）の部屋も、ここから作ります。',tg:'dom:#mSail',setup:grp('go')},
   {see:1,t:'チュートリアル',h:'いま見ている練習の一覧です。忘れたときは、いつでもやり直せます。',tg:'dom:#mTut',setup:grp('go')},
-  {see:1,t:'船を造る',h:'船体にユニットを置いて、自分の船を設計します（練習「船を造る」）。',tg:'dom:#mBuild',setup:grp('prep')},
+  {see:1,t:'船を造る',h:'船体にユニットを置いて、自分の船を設計します。設計の画面の「チュートリアル」のボタンから、造りかたの練習ができます。',tg:'dom:#mBuild',setup:grp('prep')},
   {see:1,t:'造船所',h:'戦いで貯めた名声ポイントで、新しい艦を手に入れたり、艦を強化してマスを広げたりします。',tg:'dom:#mYard',setup:grp('prep')},
   {see:1,t:'乗員を鍛える',h:'名声ポイントで、乗員の力（消火・修理・装填など）を上げます。',tg:'dom:#mFame',setup:grp('prep')},
   {see:1,t:'キャラメイク',h:'あなたの士官の顔と髪型を決めます。衣装は、所属する海軍のものになります。',tg:'dom:#mChar',setup:grp('prep')},
@@ -149,7 +205,8 @@ const GD_LESSONS=[
 // ===== 進み具合の保存 =====
 function gdDone(){try{return JSON.parse(localStorage.getItem('bsc_tut')||'{}')||{}}catch(e){return{}}}
 function gdMark(id){const d=gdDone();d[id]=1;try{localStorage.setItem('bsc_tut',JSON.stringify(d))}catch(e){}}
-function gdNextId(){const d=gdDone(),L=GD_LESSONS.find(l=>!d[l.id]);return L?L.id:null}
+// 設計の画面から始めたときは、船を造る練習の中から次をえらぶ
+function gdNextId(dz){const d=gdDone(),L=GD_LESSONS.find(l=>!d[l.id]&&(!dz||l.scr==='design'));return L?L.id:null}
 
 // ===== 画面の部品（暗くする幕・光る枠・吹き出し） =====
 (function(){const st=document.createElement('style');st.textContent=`
@@ -180,8 +237,9 @@ function gdNextId(){const d=gdDone(),L=GD_LESSONS.find(l=>!d[l.id]);return L?L.i
 #gdBub .arw{position:absolute;width:1em;height:1em;background:#2c210d;border:2px solid #d9a83a;transform:rotate(45deg)}
 #gdBub .arw.b{border-left:none;border-top:none}#gdBub .arw.t{border-right:none;border-bottom:none;background:#3a2c12}
 #gdBub .arw.l{border-right:none;border-top:none}#gdBub .arw.r{border-left:none;border-bottom:none}
-#title .gdl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:1120px}
-#title .gdl .mb{width:auto!important;min-height:104px!important;padding:10px 14px!important;font-size:12px!important;line-height:1.5!important;position:relative}
+#title .gdl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:1180px}
+#title.gdT h1{font-size:44px!important;margin-top:-30px}
+#title .gdl .mb{width:auto!important;min-height:92px!important;padding:8px 14px!important;font-size:12px!important;line-height:1.5!important;position:relative}
 #title .gdl .mb b{font-size:19px!important;margin:2px 0 3px!important;display:block}
 #title .gdl .mb{border-color:#8a6a2a!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.12)!important}
 #title .gdl .mb.next{border-color:#ffd27a!important;box-shadow:0 0 0 1px #ffd27a,0 0 18px rgba(224,169,59,.35)!important}
@@ -194,18 +252,23 @@ function gdHide(){if(GD.svg.style.display!=='none'){GD.svg.style.display='none';
 function gdScale(){const a=document.getElementById('app');return a?Math.max(.7,Math.min(1.8,a.getBoundingClientRect().width/1366)):1}
 
 // ===== 練習を始める・進める・やめる =====
-function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;
+// 練習用の船にする前の、自分の設計をとっておく（端末にも残し、練習の途中でページを閉じても次に開いたときにもどす）
+function gdSampleOn(k){if(!GD.bak){GD.bak=JSON.stringify(DSG);try{localStorage.setItem('bsc_tut_bak',GD.bak)}catch(e){}}DSG=fresh(k);sel=-1;hold=null;if(dmode!=='build')setMode('build');changed()}
+function gdSampleOff(){if(!GD.bak)return;const b=GD.bak;GD.bak=null;try{localStorage.removeItem('bsc_tut_bak')}catch(e){}
+  try{DSG=JSON.parse(b)}catch(e){return}sel=-1;hold=null;undoS.length=0;if(dmode!=='build')setMode('build');changed();drawMid()}
+(function(){let b=null;try{b=localStorage.getItem('bsc_tut_bak')}catch(e){}if(!b)return;try{const d=JSON.parse(b);if(d&&d.hull&&d.units){localStorage.setItem(DKEY,b);DSG=dLoad();changed()}}catch(e){}try{localStorage.removeItem('bsc_tut_bak')}catch(e){}})();
+function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;GD.from=t.style.display==='none'&&scr==='design'?'design':'menu';gdPick(false);gdSampleOff();
   if(L.scr==='battle'){t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
     for(const k of ROLES){auto[k]=k!==r;shipView[k]=false}if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}
     role=r;HV.range=6000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
-  else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
+  else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();if(L.sample)gdSampleOn(L.sample);else if(dmode!=='build')setMode('build');TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   else{if(scr==='battle')toDesign();MENU_GRP=null;showMenu();TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   gdGo(0)}
 function gdGo(i){if(!TUT)return;TUT.i=i;GD.okT=0;GD.key='';const s=TUT.steps[i];
   if(!s){gdMark(TUT.id);if(TUT.L.scr==='battle'&&typeof paused!=='undefined'&&!ESCM.open){paused=false;$('pause').textContent='一時停止'}return}
   if(s.setup)try{s.setup()}catch(e){}
   if(TUT.L.scr==='battle'&&typeof paused!=='undefined'&&!ESCM.open){paused=!!s.see;$('pause').textContent=paused?'再開':'一時停止'}}
-function gdQuit(){const was=TUT;gdHide();if(typeof paused!=='undefined'&&paused&&!ESCM.open){paused=false;$('pause').textContent='一時停止'}
+function gdQuit(){const was=TUT;gdHide();if(GD.from==='design'&&scr==='design'){TUT=null;gdSampleOff();return was}if(typeof paused!=='undefined'&&paused&&!ESCM.open){paused=false;$('pause').textContent='一時停止'}
   if(scr==='battle')toDesign();MENU_GRP='go';showMenu('tut');return was}
 // 役の画面（持ち場）にもどす
 function gdHome(){if(!S||!S.pc||!TUT)return;const r=TUT.role;if(role!==r){role=r;buildTabs();buildPanel()}
@@ -221,6 +284,7 @@ function gdDoneFlash(){return GD.okT&&gdNow()-GD.okT<650}
 
 // ===== 毎こま：手順が終わったかを見て、幕・枠・吹き出しをかく =====
 function gdFrame(){requestAnimationFrame(gdFrame);
+  if(GD.bak&&!(TUT&&TUT.L&&TUT.L.sample))gdSampleOff();
   if(!TUT||!TUT.L){gdHide();return}const L=TUT.L,t=document.getElementById('title'),tOn=t&&t.style.display!=='none';
   if(L.scr==='battle'&&(scr!=='battle'||!S||tOn)){gdHide();return}
   if(L.scr==='design'&&(scr!=='design'||tOn)){gdHide();return}
@@ -244,9 +308,9 @@ function gdDraw(s,rects,gq){const sv=GD.svg,B=GD.el,vw=innerWidth,vh=innerHeight
   R.forEach((r,i)=>{const e=G.children[i];e.setAttribute('class','ring'+(ok?' ok':''));e.setAttribute('x',r.x);e.setAttribute('y',r.y);e.setAttribute('width',r.w);e.setAttribute('height',r.h)});
   // 吹き出しの中身（変わったときだけ書きなおす）
   let h='',key;const kb=t=>String(t).replace(/<kbd>スペース<\/kbd>/g,'<kbd>スペース</kbd>');
-  if(s.fin){key='fin';const nx=gdNextId(),NL=nx&&GD_LESSONS.find(l=>l.id===nx);
-    h=`<div class="gt" style="font-size:1.3em">練習「${L.n}」がおわりました</div><div class="gb">${NL?'よくできました。つぎは「'+NL.n+'」に進みましょう。':'全部の練習がおわりました。「物語を進める」か「自由に出撃」で、じっさいに戦ってみましょう。'}</div>
-      <div class="gf">${NL?`<button class="go" data-g="next">つぎの練習：${NL.n}</button>`:''}<button data-g="again">もう一度</button><button data-g="list">練習の一覧へ</button></div>`}
+  if(s.fin){key='fin';const dz=GD.from==='design',nx=gdNextId(dz),NL=nx&&GD_LESSONS.find(l=>l.id===nx);
+    h=`<div class="gt" style="font-size:1.3em">練習「${L.n}」がおわりました</div><div class="gb">${NL?'よくできました。つぎは「'+NL.n+'」に進みましょう。':dz?'船を造る練習は、これで全部おわりました。自分の船を設計してみましょう。':'全部の練習がおわりました。「物語を進める」か「自由に出撃」で、じっさいに戦ってみましょう。'}</div>
+      <div class="gf">${NL?`<button class="go" data-g="next">つぎの練習：${NL.n}</button>`:''}<button data-g="again">もう一度</button><button data-g="list">${GD.from==='design'?'設計の画面にもどる':'練習の一覧へ'}</button></div>`}
   else{const body=gq?gq.h:typeof s.h==='function'?s.h():s.h;key=TUT.i+'|'+(gq?'g':'')+(ok?'k':'')+'|'+body;
     h=`<div class="gh"><span>練習：${L.n}</span><span class="gbar"><i style="width:${Math.round((TUT.i+(ok?1:0))/N*100)}%"></i></span><span>${TUT.i+1} / ${N}</span></div>
       <div class="gt"><span class="do${s.see?' see':''}">${s.see?'見る':'やってみる'}</span>${s.t}</div><div class="gb">${kb(body)}</div>
@@ -268,7 +332,7 @@ function gdDraw(s,rects,gq){const sv=GD.svg,B=GD.el,vw=innerWidth,vh=innerHeight
   B.style.left=x.toFixed(0)+'px';B.style.top=y.toFixed(0)+'px'}
 function gdBtn(a){if(!TUT)return;const L=TUT.L;
   if(a==='ok'||a==='skip')gdGo(TUT.i+1);else if(a==='prev')gdGo(Math.max(0,TUT.i-1));else if(a==='home')gdHome();else if(a==='quit'||a==='list')gdQuit();
-  else if(a==='again')gdStart(L.id);else if(a==='next'){const n=gdNextId();if(n)gdStart(n);else gdQuit()}}
+  else if(a==='again')gdStart(L.id);else if(a==='next'){const n=gdNextId(GD.from==='design');if(n)gdStart(n);else gdQuit()}}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.repeat||!TUT||!TUT.L||GD.svg.style.display==='none')return;const s=TUT.steps[TUT.i];if(s&&s.see&&!gdGuard(s)){gdGo(TUT.i+1);e.preventDefault();e.stopImmediatePropagation()}},true);
 requestAnimationFrame(gdFrame);
 
@@ -285,3 +349,21 @@ startTut=function(r){gdStart(TUT&&TUT.L&&TUT.role===r?TUT.id:r)};
     <div class="gdl">${GD_LESSONS.map((l,i)=>`<button class="mb${l.id===nx?' next':''}" data-gl="${l.id}"><small>練習 ${i+1}・${ic[l.scr]}・約${l.min}分</small>${d[l.id]?'<span class="ck">✓ おわり</span>':l.id===nx?'<span class="nx">つぎはこれ</span>':''}<b style="color:${l.role&&l.id===l.role?ROLE_C[l.role]:'#f4e6c8'}">${l.n}</b>${l.sub}</button>`).join('')}</div>
     <button class="back" id="mnBack">もどる</button></div>`;
   t.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>gdStart(b.dataset.gl));$('mnBack').onclick=()=>showMenu();t.style.display='flex'}}
+
+// ===== 設計の画面の「チュートリアル」のボタン（先生 2026-12-15「船を造るもチュートリアルを、設計画面で呼び出せるように」） =====
+// おすと、船を造る練習（scr が design のもの）の一覧が出る。えらぶと、その場で練習が始まる
+(function(){const st=document.createElement('style');st.textContent=`
+#dguide{margin-left:6px;border-color:#e0a93b!important;color:#ffe2a0!important;font-size:13px!important;padding-left:8px!important;padding-right:8px!important}
+#dtop .tab{white-space:nowrap}#dtplSel{max-width:150px}#dtop #dmenu{margin-left:6px!important}
+#gdPick{position:fixed;z-index:9990;display:none;width:330px;padding:10px;font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;background:linear-gradient(180deg,#3a2c12,#1d160a);border:2px solid #d9a83a;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#gdPick h4{margin:0 0 6px;font-size:14px;color:#ffe2a0;letter-spacing:.06em}
+#gdPick button{display:block;width:100%;margin:5px 0 0;padding:8px 10px;text-align:left;font:inherit;font-size:15px;font-weight:bold;color:#f4ecd8;background:rgba(0,0,0,.35);border:1px solid #6b5a2e;border-radius:5px;cursor:pointer}
+#gdPick button:hover{border-color:#ffd98a}
+#gdPick button small{display:block;font-size:12px;font-weight:normal;color:#cdb98a;margin-top:2px}
+#gdPick button .ck{float:right;font-size:12px;color:#8ff0a4}`;document.head.appendChild(st);
+  const P=document.createElement('div');P.id='gdPick';document.body.appendChild(P);
+  const d=document.getElementById('dtop');if(d&&!document.getElementById('dguide')){const b=document.createElement('button');b.className='tab';b.id='dguide';b.textContent='チュートリアル';b.title='船の造りかたの練習（ユニットの置き方・働き・つながり）';b.onclick=e=>{e.stopPropagation();gdPick(P.style.display==='none'||!P.style.display)};d.appendChild(b)}
+  document.addEventListener('mousedown',e=>{if(P.style.display==='block'&&!P.contains(e.target)&&e.target.id!=='dguide')gdPick(false)})})();
+function gdPick(on){const P=document.getElementById('gdPick');if(!P)return;if(!on){P.style.display='none';return}const b=document.getElementById('dguide'),r=b.getBoundingClientRect(),dn=gdDone();
+  P.innerHTML='<h4>船を造るチュートリアル</h4>'+GD_LESSONS.filter(l=>l.scr==='design').map(l=>`<button data-gl="${l.id}">${dn[l.id]?'<span class="ck">✓ おわり</span>':''}${l.n}<small>${l.sub.replace(/^船を造る.　/,'')}・約${l.min}分${l.sample?'（練習用の船で行い、終わると自分の設計にもどります）':''}</small></button>`).join('');
+  P.querySelectorAll('[data-gl]').forEach(x=>x.onclick=()=>gdStart(x.dataset.gl));P.style.display='block';P.style.left=Math.max(8,Math.min(innerWidth-346,r.right-330))+'px';P.style.top=(r.bottom+6)+'px'}
