@@ -56,14 +56,14 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
   arm(31,-6,-P[3],false);arm(69,6,P[2],cost.body==='officer');
   // 頭
   x.fillStyle=sk;x.beginPath();x.arc(50,38,23,0,7);x.fill();
-  let AH=false;if(NL&&NL.head){x.save();x.translate(50,38);AH=NL.head(x,'F');x.restore()}
+  let AH=false;if(NL&&NL.head){x.save();x.translate(50,38);AH=NL.head(x,'F',skin,face);x.restore()}
   if(!AH){x.fillStyle='#f19c8b';x.globalAlpha=.5;for(const cx of [37,63]){x.beginPath();x.arc(cx,47,3.5,0,7);x.fill()}x.globalAlpha=1;
   x.fillStyle=NL?NL.hr(skin):CA.hair;x.fill(caP('M27 31 Q27 40 30 45 L33 32z M73 31 Q73 40 70 45 L67 32z'));
   x.fillStyle='#fff';for(const ex of [42,58]){x.beginPath();x.arc(ex,40,4.5,0,7);x.fill()}x.fillStyle=CA.ink;for(const ex of [43,57]){x.beginPath();x.arc(ex,41,2,0,7);x.fill()}
   x.strokeStyle=CA.ink;x.lineWidth=2.4;x.lineCap='round';x.beginPath();
   if(face){x.moveTo(36,33);x.lineTo(46,35);x.moveTo(64,33);x.lineTo(54,35);x.moveTo(45,51);x.lineTo(55,51)}else{x.moveTo(37,34);x.lineTo(46,33);x.moveTo(63,34);x.lineTo(54,33);x.moveTo(44,50);x.quadraticCurveTo(50,54,56,50)}x.stroke()}
   // 帽子
-  if(NL){x.save();x.translate(50,38);NL.hat(x,'F');x.restore()}
+  if(NL){x.save();x.translate(50,38);NL.hat(x,'F',skin,face);x.restore()}
   else if(cost.hat==='cap'){x.fillStyle=col;x.fill(caP('M25 33 Q25 11 50 11 Q75 11 75 33z'));x.fillStyle=caDark(col,.7);x.beginPath();x.roundRect(23,28,54,6,3);x.fill();
     x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.ellipse(40,18,7,3,-.3,0,7);x.fill()}
   else if(cost.hat==='helmet'){x.fillStyle=col;x.fill(caP('M21 35 Q21 5 50 5 Q79 5 79 35z'));x.fillStyle=caDark(col,.65);x.beginPath();x.ellipse(50,35,31,4.2,0,0,7);x.fill();
@@ -4496,7 +4496,7 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const NL=typeof nlLook==='function
   // 頭
   const [hx,hy]=headC,ht=(st.tilt||0);g.save();g.translate(hx,hy);g.rotate(ht);
   g.fillStyle=sk;g.beginPath();g.arc(0,0,RIG.hr,0,7);g.fill();
-  const AH=!!(NL&&NL.head&&NL.head(g,(f==='B'?'B':side?'S':'F'))),hairC=NL?NL.hr(skinI):CA.hair;
+  const AH=!!(NL&&NL.head&&NL.head(g,(f==='B'?'B':side?'S':'F'),skinI,face)),hairC=NL?NL.hr(skinI):CA.hair;
   if(AH){}
   else if(f==='B'){g.fillStyle=hairC;g.beginPath();g.arc(0,2,RIG.hr-1,Math.PI*.95,Math.PI*2.05);g.fill();g.beginPath();g.ellipse(0,4,RIG.hr-2,12,0,0,7);g.fill();
     g.fillStyle=caDark(sk,.85);g.beginPath();g.ellipse(-RIG.hr+1,2,3,5,0,0,7);g.ellipse(RIG.hr-1,2,3,5,0,0,7);g.fill()}
@@ -4510,7 +4510,7 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const NL=typeof nlLook==='function
   else{g.fillStyle='#fff';for(const ex of [-8,8]){g.beginPath();g.arc(ex,2,4.5,0,7);g.fill()}g.fillStyle=CA.ink;for(const ex of [-7,7]){g.beginPath();g.arc(ex,3,2,0,7);g.fill()}
     g.strokeStyle=CA.ink;g.lineWidth=2.2;g.beginPath();g.moveTo(-6,12);g.quadraticCurveTo(0,15,6,12);g.stroke()}
   // 帽子
-  if(NL)NL.hat(g,(f==='B'?'B':side?'S':'F'));
+  if(NL)NL.hat(g,(f==='B'?'B':side?'S':'F'),skinI,face);
   else if(cost.hat==='helmet'){g.fillStyle=col;g.beginPath();g.moveTo(-29,-3);g.quadraticCurveTo(-29,-33,0,-33);g.quadraticCurveTo(29,-33,29,-3);g.closePath();g.fill();g.fillStyle=caDark(col,.65);g.beginPath();g.ellipse(0,-3,31,4,0,0,7);g.fill();
     g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(side?6:-10,-24,8,3.5,-.3,0,7);g.fill()}
   else if(cost.hat==='cap'){g.fillStyle=col;g.beginPath();g.moveTo(-25,-5);g.quadraticCurveTo(-25,-27,0,-27);g.quadraticCurveTo(25,-27,25,-5);g.closePath();g.fill();g.fillStyle=caDark(col,.7);g.beginPath();g.roundRect(-26,-10,52,6,3);g.fill()}

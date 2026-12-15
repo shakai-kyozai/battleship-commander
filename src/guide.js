@@ -44,6 +44,15 @@ function gdCard(k){const e=document.querySelector('#pal [data-k="'+k+'"]');if(e)
 // 海図の上の敵艦
 function gdEnemy(){const e=S&&S.enemies.find(e=>e.kind==='ship');if(!e)return null;const sc=MAPR/HV.range,px=MAP.cx+(e.x-S.ship.x)*sc,py=MAP.cy-(e.y-S.ship.y)*sc*(HV.c||1);return{x:px-24,y:py-24,w:48,h:48}}
 function gdNear(){const e=S.enemies.find(e=>e.kind==='ship');if(!e)return'';const q=relOf(S,e);return'（敵艦はいま '+brgText(Math.round(q.brg/5)*5)+'・'+(Math.round(q.dist/100)*100)+'m）'}
+// 操艦の画面：左の「近くの海」・右の紙の海図（位置は helmfx.js の HFX）
+const gdLens=()=>({x:HFX.x-4,y:HFX.y-4,w:HFX.w+8,h:HFX.h+8});
+const gdChart=()=>({x:HFX.C.x-3,y:HFX.C.y-3,w:HFX.C.w+6,h:HFX.C.h+6});
+// 練習用の敵弾を1発撃たせる（まっすぐ進むと当たる所へ。練習の戦闘では当たっても被害は出ない）
+function gdSalvo(){const e=S.enemies.find(e=>e.kind==='ship'),fl=16,lp=leadPos(S,fl,false);S.salvos=S.salvos.filter(s=>!s.gd);
+  S.salvos.push({x:lp.x,y:lp.y,ax:lp.x,ay:lp.y,tLand:S.t+fl,x0:e?e.x:S.ship.x+4000,y0:e?e.y:S.ship.y+4000,tFire:S.t,cls:'dd',pre:.5,gd:1});if(e)e.flash=S.t;TUT.sv=1;TUT.th=true}
+// 練習用の「撃沈」の印を海図に1つ置く
+function gdGrave(){S.graves=S.graves||[];let w=S.graves.find(w=>w.id==='gd');if(!w){w={id:'gd',cls:'dd',x:S.ship.x-2600,y:S.ship.y-1500,t:S.t,ally:false,boom:false};S.graves.push(w)}return w}
+function gdGraveRect(){const w=S.graves&&S.graves.find(w=>w.id==='gd');if(!w)return null;const sc=MAPR/HV.range,px=MAP.cx+(w.x-S.ship.x)*sc,py=MAP.cy-(w.y-S.ship.y)*sc*(HV.c||1);return{x:px-46,y:py-20,w:92,h:56}}
 const gdConsole=()=>({x:8,y:CH-CON.bot-16,w:CW-316,h:CON.bot+12});
 
 // ===== 練習の表 =====
@@ -56,7 +65,8 @@ const GD_LESSONS=[
   {t:'「機関」の画面に切りかえる',h:'キーボードの <kbd>2</kbd> を押すか、上の「機関」のタブをおします。',keys:['2'],tg:'dom:#tabs [data-r="eng"]',any:1,ok:()=>role==='eng'},
   {t:'「操艦」の画面にもどる',h:'役ごとに画面と操作盤が変わります。<kbd>1</kbd> を押すか、「操艦」のタブをおしてもどります。',keys:['1'],tg:'dom:#tabs [data-r="helm"]',any:1,ok:()=>role==='helm'},
   {see:1,t:'艦橋の計器',h:'左から、針路（船の向き）、舵の角度、速力、機関への指示です。操艦の役は、ここを見ながら船を動かします。',tg:'cv:8,4,502,172'},
-  {see:1,t:'海図',h:'まんなかの白い船があなたの船で、北が上です。点線の輪は距離の目盛りです。<br>敵艦・敵の航空機・敵弾が落ちる所（赤い円）は、この海図に出ます。外が見えるのは操艦の役だけです。',tg:'cv:446,14,474,474'},
+  {see:1,t:'近くの海',h:'左の青い窓は、自分の船のまわりを大きく見せます。白い航跡で、船が動いているのが分かります。<br>点線は、今の舵のまま進む先です。敵弾の水柱や爆発も、この窓に出ます。',tg:gdLens},
+  {see:1,t:'海図',h:'右の紙の海図は、遠くまでの全体を見る所です。まんなかがあなたの船で、北が上です。点線の輪は距離の目盛りです。<br>敵艦・敵の航空機・飛んでくる砲弾は、この海図に出ます。沈めた艦の位置には×の印が残ります。外が見えるのは操艦の役だけです。',tg:gdChart},
   {see:1,t:'操作盤',h:'下の段が操作盤です。役ごとにちがう盤が出ます。<br>舵輪・レバー・つまみ・ボタンは、マウス（タッチ）でおすか、キーで動かします。',tg:gdConsole},
   {see:1,t:'艦内の小さな図',h:'船を横から見た図です。火災の区画は赤、浸水の区画は青で出ます。<br>くわしく見るときは <kbd>M</kbd> で艦内の図に出ます（次の練習「士官を動かす」で行います）。',tg:()=>MINI_BOX},
   {see:1,t:'時間・目標・浸水・火災',h:'右上には、たった時間、いまの目標、浸水の割合、火災の数が出ます。<br>浸水が100%になると、沈没が避けられません。',tg:'dom:#info'},
@@ -65,7 +75,7 @@ const GD_LESSONS=[
   {see:1,any:1,t:'Esc のメニュー',h:'開いているあいだは、時間が止まります。<br>「設定」では、効果音・3Dモード・画質・流血の表現を変えられます。「最初からやり直す」「メニューへもどる」もここです。',tg:'dom:#escm .eb',side:'right'},
   {t:'メニューを閉じる',h:'「続ける」をおすか、もう一度 <kbd>Esc</kbd> を押します。',keys:['Esc'],any:1,tg:'dom:#escm [data-a="close"]',side:'right',ok:()=>!ESCM.open}]},
 
-{id:'officer',n:'士官を動かす',sub:'WASD で歩く・走る・はしご・M で持ち場・F で作業',min:4,scr:'battle',role:'helm',steps:S=>{const BR=S.SH.bridge,p=S.pc.helm,R=S.rooms[BR];return[
+{id:'officer',n:'士官を動かす',sub:'WASD で歩く・走る・はしご・M で持ち場・F で作業と修理',min:4,scr:'battle',role:'helm',steps:S=>{const BR=S.SH.bridge,p=S.pc.helm,R=S.rooms[BR];return[
   {see:1,t:'あなたは艦内にいる士官です',h:'あなたは、役ごとの「士官」として艦内にいます。<br>持ち場（操艦なら艦橋）にいるあいだだけ、その役の操作ができます。持ち場をはなれると、艦内を歩いて、消火・手当て・修理を自分の手で手伝えます。'},
   {t:'M で艦内の図に出る',h:'<kbd>M</kbd> を押すと、役の画面と艦内の図が切りかわります。',keys:['M'],any:1,ok:()=>shipView.helm},
   {see:1,view:'in',t:'黄色い▼の下が、あなたの士官',h:'艦内を横から見た図です。黄色い▼の印の下にいるのが、あなたの士官です。画面は士官を追いかけます。',tg:gdPc},
@@ -76,21 +86,29 @@ const GD_LESSONS=[
   {t:'W ではしごを上る',view:'in',h:'<kbd>W</kbd> を押しつづけると、いちばん近いはしごまで歩いて、上の甲板へ上ります。',keys:['W'],tg:()=>[gdPc(),gdLadder(-1)],dim:0,setup:()=>{TUT.d0=p.d},ok:()=>p.d<TUT.d0&&!p.path.length},
   {see:1,view:'in',t:'歩きかたのまとめ',h:'<kbd>A</kbd><kbd>D</kbd> 左右に歩く　<kbd>W</kbd><kbd>S</kbd> はしごを上る・下りる　<kbd>Shift</kbd> 走る<br>持ち場をはなれているあいだは、矢印キー（<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>）でも同じように歩けます。行きたい区画をおして、そこまで歩かせることもできます。<br>火災の区画に長くいると、士官もけがをします。',tg:gdPc},
   {t:'持ち場（艦橋）へもどる',view:'in',home:1,h:'下の「持ち場へもどす」をおすと、士官が持ち場（艦橋）まで自分で歩きます。着くまで待ちます。<br>自分で歩いてもどっても、艦橋の区画をおして歩かせてもかまいません。',ok:()=>atStation(S,'helm')&&!p.path.length},
-  {t:'F で作業する',view:'in',h:'艦橋の舵輪がこわれました。こわれた装置や火災の近くで止まると、画面の上に「F：〜」と出ます。<br><kbd>F</kbd> を押し、終わるまで動かずに待ちます（動くとやめます）。<br>F では、手当て・消火器・応急修理・ホースでの放水・砲弾の受け渡しなどができます。',keys:['F'],tg:()=>({x:CW/2-230,y:42,w:460,h:84}),setup:()=>{R.dev.br_helm=55;TUT.f=0},keep:()=>{if(p.job&&p.job.k==='fix')TUT.f=1;if(!TUT.f&&R.dev.br_helm>60)R.dev.br_helm=55},ok:()=>TUT.f&&!p.job},
+  {t:'F で修理を始める',view:'in',h:'艦橋の舵輪がこわれました。こわれた装置や火災の近くで止まると、画面の上に「F：〜」と出ます。<br><kbd>F</kbd> を押すと、舵輪の応急修理が始まります（上の「F：〜」の札をおしても始められます）。',keys:['F'],tg:()=>({x:CW/2-270,y:42,w:540,h:84}),setup:()=>{R.dev.br_helm=55;TUT.f=0},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60)R.dev.br_helm=55},ok:()=>!!(p.job&&p.job.mg)},
+  {t:'バーを緑の所で止める',view:'in',h:'白い線が左右に行き来します。緑の所に来たときに <kbd>F</kbd>（または「止める」のボタン）で止めると、修理ゲージがたまります。まんなかの黄色で止めると、多くたまります。<br>緑の外で止めると失敗で、ゲージがへり、士官がけがをします。あわてて連打しないで、線をよく見て止めます。<br>ゲージが100になると装置が直ります。歩くと修理をやめます（やめたときは、もう一度 <kbd>F</kbd> で始めます）。',keys:['F'],tg:()=>PCUI.mgBox?{x:PCUI.mgBox.x-8,y:42,w:PCUI.mgBox.w+16,h:PCUI.mgBox.y+PCUI.mgBox.h-34}:{x:CW/2-270,y:42,w:540,h:84},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60&&R.dev.br_helm<95)R.dev.br_helm=55;if(p.hp<40)p.hp=60},ok:()=>!p.job&&R.dev.br_helm>=95},
+  {see:1,view:'in',t:'F でできるほかの作業',h:'<kbd>F</kbd> では、倒れた水兵の手当て（包帯）・消火器・ホースでの放水・砲弾の受け渡しなどもできます。これらは、終わるまで動かずに待ちます（動くとやめます）。<br>ボイラーなどの複雑な装置ほど、修理の緑の所はせまくなります。こわれきった装置では、線が速く動きます。',tg:gdPc},
   {t:'M で持ち場につく',view:'in',h:'持ち場にいるときは、画面の上に「M：持ち場につく」と出ます。<kbd>M</kbd> を押すと、役の操作の画面にもどります。',keys:['M'],tg:()=>({x:CW/2-230,y:42,w:460,h:84}),ok:()=>!shipView.helm&&atStation(S,'helm')},
   {see:1,t:'士官が倒れたとき',h:'士官が倒れると、交代の士官が来ます。交代は'+DATA.pc.lives+'回までです。<br>使いきった役は、ほかの役の士官がその持ち場まで歩いて <kbd>M</kbd> を押すと、兼任できます。'},
   {see:1,t:'ほかのキー',h:'<kbd>V</kbd>：水兵が働いている部屋で激励します（作業が速くなります）。<br><kbd>1</kbd>〜<kbd>4</kbd>：役の切りかえ。<kbd>Esc</kbd>：メニュー。<br>持ち場をはなれているあいだは、その役の操作はできません。'}]}},
 
 {id:'helm',n:'操艦',sub:'舵・速力の指示・海図の広さ・目標を伝える',min:3,scr:'battle',role:'helm',steps:S=>{const sh=S.ship;return[
-  {see:1,t:'操艦の仕事',h:'操艦は、舵と速力で敵弾と魚雷をかわし、ねらう目標を決める役です。外（海図）が見えるのは操艦だけなので、ほかの役に指示を出します。',tg:'cv:446,14,474,474'},
-  {t:'舵を「右いっぱい」にする',h:'<kbd>→</kbd> を何回か押すか、舵輪の右がわ・「右いっぱい」をおします。船が右へ回りはじめます。',keys:['→'],tg:['act:rudd:0.25','act:rud:1'],ok:()=>sh.rudder>=1},
+  {see:1,t:'操艦の仕事',h:'操艦は、舵と速力で敵弾と魚雷をかわし、ねらう目標を決める役です。外（海）が見えるのは操艦だけなので、ほかの役に指示を出します。<br>海は2つの画面で見ます。左が「近くの海」、右が紙の海図です。',tg:()=>[gdLens(),gdChart()]},
+  {see:1,t:'近くの海',h:'自分の船のまわり（およそ600m）を大きく見せる窓です。うしろにのびる白い線が航跡です。<br>前にのびる点線は、今の舵と速力のまま進む先で、5秒ごとに印があります。敵弾をかわすときは、この窓を見ます。',tg:gdLens},
+  {see:1,t:'紙の海図',h:'遠くまでの全体を見る地図です。まんなかがあなたの船、点線の輪が距離の目盛り、左下がものさしです。<br>敵艦・航空機・味方の艦はここに出ます。どちらへ向かうか、どの敵をねらうかは、この海図で決めます。',tg:gdChart},
+  {t:'舵を「右いっぱい」にする',h:'<kbd>→</kbd> を何回か押すか、舵輪の右がわ・「右いっぱい」をおします。船が右へ回りはじめ、「近くの海」の点線が右へ曲がります。',keys:['→'],tg:['act:rudd:0.25','act:rud:1'],ok:()=>sh.rudder>=1},
   {t:'舵を「中央」にもどす',h:'<kbd>←</kbd> か「中央」で舵をもどします。舵を切ったままだと、船は回りつづけます。',keys:['←'],tg:['act:rud:0','act:rudd:-0.25'],ok:()=>sh.rudder===0},
   {t:'速力の指示を「全速」にする',h:'<kbd>↑</kbd> を押すか、レバーの「全速」をおします。',keys:['↑'],tg:'acts:ord:',ok:()=>sh.order===4},
-  {see:1,t:'指示と、じっさいの出力',h:'レバーは機関への「指示」です。機関の役がレバーを合わせると、船が速くなります。<br>黄色い印が、機関がいま出している出力です。',tg:'acts:ord:'},
-  {t:'海図の広さを「3km」にする',h:'つまみの「3km」をおします。近くが大きく見えます。遠くの敵艦は画面の外に出ます。',tg:'acts:zoom:',ok:()=>HV.range===3000},
+  {see:1,t:'指示と、じっさいの出力',h:'レバーは機関への「指示」です。機関の役がレバーを合わせると、船が速くなります。<br>黄色い印が、機関がいま出している出力です。速いほど、敵弾をかわしやすくなります。',tg:'acts:ord:'},
+  {t:'海図の広さを「3km」にする',h:'つまみの「3km」をおします。右の海図で近くが大きく見えます。遠くの敵艦は海図の外に出ます。左の「近くの海」の広さは変わりません。',tg:'acts:zoom:',ok:()=>HV.range===3000},
   {t:'海図の広さを「9km」にもどす',h:'つまみの「9km」をおします。遠くの敵艦が見えます。',tg:'acts:zoom:',setup:()=>tutEnemy(S,50,6500),ok:()=>HV.range===9000},
-  {see:1,t:'「近くの海」で敵弾をかわす',h:'左の「近くの海」は、自分の船のまわりを大きく見せます。水柱や爆発もここに出ます。右の紙の海図は、遠くまでの全体を見る所です。点線は、今の舵で進む先です。<br>敵が撃つと、落下点に細長い形が出ます。赤は「このまま進むと当たる」、緑は「それる」です。赤が出たら舵を切り、緑に変わるのを見てください。<br>敵は同じ動きを続けると先を読んできます。敵が撃った光を見てから舵を切ると、かわしやすくなります。',tg:()=>({x:HFX.x-4,y:HFX.y-4,w:HFX.w+8,h:HFX.h+8})},
+  {see:1,t:'飛んでくる砲弾と、落下点',h:'敵が撃つと、右の海図で、赤い砲弾が弧をえがいて飛んできます（味方の砲弾は紺色です）。海の上の影が、砲弾の真下です。<br>左の「近くの海」には、落下点に細長い形と、落ちるまでの秒数が出ます。赤は「このまま進むと当たる」、緑は「それる」です。',tg:()=>[gdLens(),gdChart()]},
+  {t:'舵を切って、敵弾をかわす',h:()=>'練習用の敵弾が1発、飛んできます（当たっても被害は出ません）。<br><kbd>←</kbd> か <kbd>→</kbd> で舵をいっぱいに切り、落下点の形が赤から緑に変わるのを見てください。'+(TUT.miss?'<br><b>いまのは当たりました。もう1発来ます。早めに舵を切ります。</b>':TUT.sv&&!TUT.th?'<br><b>緑になりました。そのまま着弾を待ちます。</b>':''),keys:['←','→'],tg:['act:rud:1','act:rud:-1',gdLens],
+    setup:()=>{TUT.dg=0;TUT.miss=0;gdSalvo()},keep:()=>{const v=S.salvos.find(s=>s.gd);if(v){TUT.th=hfxThreat(v);return}if(!TUT.sv)return;TUT.sv=0;if(TUT.th){TUT.miss=1;gdSalvo()}else TUT.dg=1},ok:()=>TUT.dg===1},
+  {see:1,t:'敵は先を読んでくる',h:'いまのように、落下点からそれると「回避」に数えられます。回避と被弾の数は「近くの海」の右上に出ます。<br>敵は、同じ動きを続ける船の先を読んで撃ってきます。敵が撃った光を見てから舵を切ると、かわしやすくなります。',tg:gdLens,setup:()=>{if(sh.rudder)panelAct('rud:0')}},
   {t:'敵艦をおして、目標を伝える',h:()=>'海図に敵艦が出ました。敵艦の印をおすと、戦闘の役に「目標、駆逐艦、右〇度、距離〇〇」と声で伝わります。'+gdNear(),tg:gdEnemy,ok:()=>!!S.des},
+  {see:1,t:'沈めた艦の印',h:'敵艦を沈めると、沈んだ位置に×の印と艦種（「撃沈 駆逐艦」など）が海図に残ります。弾薬庫の誘爆で沈んだ艦は「轟沈」、味方の艦は青い印です。<br>練習のため、印を1つ置いてあります。どこで戦ったかをふり返る目印になります。',tg:gdGraveRect,setup:gdGrave},
   {see:1,t:'目標の指示と、艦内の警報',h:'伝えた目標は左の窓に出ます。下の窓には、火災・浸水などの警報が出ます。<br>沈没が避けられなくなったら、船長として総員退艦を命じるのも操艦の役です。',tg:()=>({x:18,y:CH-CON.bot-16+20,w:320,h:160})}]}},
 
 {id:'eng',n:'機関',sub:'レバー・修理のコマンド・非常出力・蒸気・煙幕・燃料タンク・ボイラーの圧力',min:4,scr:'battle',role:'eng',steps:S=>{const SH=S.SH,sh=S.ship,E=SH.engines[0],R=id=>S.rooms[id],N=id=>SH.byId[id].n;return[
@@ -138,7 +156,7 @@ const GD_LESSONS=[
   {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。光っている、区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙がほかへ広がりません（中では作業できません）。',tg:()=>gdBtnIn('閉鎖',B2)||gdRoom(B2),setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true;selRoom=B2},keep:()=>{if(!(S.seal&&S.seal[B2]))selRoom=B2},ok:()=>!!(S.seal&&S.seal[B2])},
   {t:'弾薬庫の火災に注水する',h:N(MG)+'が燃えています。火が大きくなると誘爆して、船が沈みます（練習では起きません）。赤い「注水する」をおします。その弾薬庫の弾は使えなくなります。',tg:()=>{const b=gdRes('btn:注水する');return b.length?'btn:注水する':gdRoom(MG)},setup:()=>{TUT.mg=1;R(MG).fire=30},keep:()=>{if(!R(MG).wetMag&&R(MG).fire<15)R(MG).fire=28},ok:()=>!!R(MG).wetMag},
   {see:1,t:'弾運びと担架係',h:'応急班の一部は、砲塔へ弾を運ぶ「弾運び」と、負傷者を医務室へ運ぶ「担架係」になります。ここで人数を変えます。<br>火災や浸水が多いときは、減らして応急にまわします。',tg:['acts:dca:','acts:dcm:']},
-  {see:1,t:'自分で歩いて手伝う',h:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で士官を歩かせると、まわりの図に変わります。火災の区画で <kbd>F</kbd> を押すと、自分で消火器やホースを使えます。'}]}},
+  {see:1,t:'自分で歩いて手伝う',h:'<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で士官を歩かせると、まわりの図に変わります。火災の区画で <kbd>F</kbd> を押すと、自分で消火器やホースを使えます。<br>こわれた装置の前で <kbd>F</kbd> を押すと、自分で応急修理ができます。行き来する白い線を緑の所で止めて、修理ゲージをためます。外すと士官がけがをします（くわしくは「士官を動かす」の練習）。'}]}},
 
 {id:'design',n:'設計の画面の見かた',sub:'船を造る①　ユニットの一覧・性能・チェック',min:2,scr:'design',steps:()=>[
   {see:1,t:'船の設計',h:'ここでは、船体の中に部屋（ユニット）を置いて、自分の船を設計します。<br>斜めの線のマスが、ユニットを置ける所です。',tg:'cv:150,200,1070,250'},
@@ -208,7 +226,7 @@ const GD_LESSONS=[
   {see:1,t:'船を造る',h:'船体にユニットを置いて、自分の船を設計します。設計の画面の「チュートリアル」のボタンから、造りかたの練習ができます。',tg:'dom:#mBuild',setup:grp('prep')},
   {see:1,t:'造船所',h:'戦いで貯めた名声ポイントで、新しい艦を手に入れたり、艦を強化してマスを広げたりします。',tg:'dom:#mYard',setup:grp('prep')},
   {see:1,t:'乗員を鍛える',h:'名声ポイントで、乗員の力（消火・修理・装填など）を上げます。',tg:'dom:#mFame',setup:grp('prep')},
-  {see:1,t:'キャラメイク',h:'あなたの士官の顔と髪型を決めます。衣装は、所属する海軍のものになります。',tg:'dom:#mChar',setup:grp('prep')},
+  {see:1,t:'キャラメイク',h:'あなたの士官の顔を決めます。やわらかい表情と軍人らしい表情、顔の輪郭、ひげ、ほおの傷、髪型、髪とはだの色をえらべます。<br>制服と帽子は、所属する海軍のものになります。',tg:'dom:#mChar',setup:grp('prep')},
   {see:1,t:'設定とクレジット',h:'右上の「設定」で、効果音・3Dモード・画質・流血の表現を変えられます。<br>右下の「クレジット」には、使わせていただいた素材の作者とライセンスをまとめています。',tg:['dom:#mSet','dom:#mCred'],setup:grp(null)}]}}
 ];
 
