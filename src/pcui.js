@@ -10,7 +10,7 @@ const PCUI={cover:null,outSeen:false,mgBox:null,pill:null};
 // F を押した（キー・タッチの両方）：ミニゲーム中ならバーを止める。そうでなければ近くのものを使う
 function pcuiF(){if(!S||!S.pc||!pcuiWalk()||auto[role])return false;const p=S.pc[role];if(!p||!p.alive||p.out)return false;
   if(p.job&&p.job.mg){const res=act.mgHit(S,role,mgPos(p.job.mg));try{if(res&&window.Snd&&Snd.cue)Snd.cue(res==='done'?'keyDone':'key')}catch(e){}return true}
-  if(!p.job||p.job.k==='spray')act.interact(S,role);return true}
+  if(!p.job){const L=pcOpts(S,role),o=L.length?L[(PCUI.sel||0)%L.length]:null;if(o)act.interact(S,role,o.k,o.tg);else act.interact(S,role);PCUI.sel=0}return true}
 const pcuiIn=(B,x,y)=>B&&x>=B.x&&x<=B.x+B.w&&y>=B.y&&y<=B.y+B.h;
 cv.addEventListener('pointerdown',e=>{if(typeof scr==='undefined'||scr!=='battle'||!S||!S.pc||S.over)return;const [x,y]=bPos(e),p=S.pc[role];
   const mg=p&&p.job&&p.job.mg&&pcuiIn(PCUI.mgBox,x,y),pill=!mg&&pcuiIn(PCUI.pill,x,y)&&p&&p.alive&&!p.job&&pcOpts(S,role).length;if(!mg&&!pill)return;
@@ -74,7 +74,7 @@ function pcuiDraw(){PCUI.mgBox=null;if(!(performance.now()-(PCUI.pillT||0)<250))
   const ct=pcuiCoverTarget();if(ct)L.push('M：'+ROLE_N[ct]+'の持ち場を兼任する');
   else if(role!=='mech'&&atStation(S,role))L.push('M：持ち場につく（'+ROLE_N[role]+'の操作の画面へ）');
   if(p.job&&p.job.mg){if(L.length)pcuiPill(L,y);pcuiMg(p,y+(L.length?44:0));return}
-  if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
+  if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',put:'砲弾を下ろし',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
     L.push(p.job.k==='spray'?'放水中（動くと止めます）':n+'中… '+Math.min(99,Math.round(p.job.t/Math.max(.01,I.t)*100))+'%')}
   // F でできることの札は、士官のそばに出す（pcuiFNear）
   // 閉鎖した区画の中にいる・ロックされた扉を通ろうとした
@@ -115,7 +115,7 @@ function pcuiCarryGoal(p){if(!S||S.sink||!p||!p.alive)return null;const SH=S.SH;
     if(!ids.length)return{cells:[],say:'砲弾をかかえています（渡せる砲塔がありません）'};const full=!need.length;if(!full)ids=need;const cells=[];for(const id of ids)for(const c of SH.byId[id].cells)cells.push(c);
     return{cells,ids,label:'砲塔',at:'F：砲弾を渡す',say:full?'砲弾をかかえています：どの砲塔も弾がいっぱいです。砲塔の弾がへるまで待ちます':'砲弾をかかえています：黄色の点線の先の砲塔へ運び、F で渡します'}}
   if(p.hose){const cells=[],ids=[];for(const r of SH.rooms)if(S.rooms[r.id].fire>0){ids.push(r.id);for(const c of r.cells)cells.push(c)}
-    if(cells.length)return{cells,ids,label:'火災',at:'F：放水する',say:'ホースを持っています：黄色の点線の先の火災の区画で、F で放水します（ホースは'+DATA.inter.hose.len+'マスまで）'};
+    if(cells.length)return{cells,ids,label:'火災',at:'スペース：放水する',say:'ホースを持っています：黄色の点線の先の火災へ向かい、火の方を向いてスペースで放水します（ホースは'+DATA.inter.hose.len+'マスまで）'};
     return{cells:[[p.hose[0],p.hose[1]]],ids:[],label:'消火栓',at:'F：ホースをもどす',say:'ホースを持っています：火災はありません。黄色の点線の先の消火栓へもどします'}}
   return null}
 function pcuiCarryGuide(o){if(typeof role==='undefined'||auto[role]||!S.pc)return;const p=S.pc[role],G=pcuiCarryGoal(p);if(!G||!G.cells.length||p.path.length)return;const SH=S.SH,k=o.cs,t=performance.now()/1000,bl=.55+.45*Math.sin(t*6);
@@ -134,7 +134,7 @@ function pcuiCarryGuide(o){if(typeof role==='undefined'||auto[role]||!S.pc)retur
   g.restore();g.textAlign='left'}
 
 // かかえた砲弾：胸の前に横向きでだく（体の大きさに合わせた小さな弾。両手をそえる）。士官の体のあとにかく（game.js の drawOfficerBodies の次）
-function pcuiCarryShell(o){if(!S||!S.pc)return;const k=o.cs,Y=d=>o.y+d*k;for(const r of ROLES){const p=S.pc[r];if(!p||!p.alive||p.carry!=='shell')continue;const q=pcPos(p),px=o.x+q[0]*k,pd=q[1]-1;
+function pcuiCarryShell(o){if(!S||!S.pc)return;try{pcuiSprayDraw(o)}catch(e){}const k=o.cs,Y=d=>o.y+d*k;for(const r of ROLES){const p=S.pc[r];if(!p||!p.alive||p.carry!=='shell')continue;const q=pcPos(p),px=o.x+q[0]*k,pd=q[1]-1;
 if(p.carry==='shell'){const dir=p.dir||((p.vx||0)<0?-1:1),len=k*.15,rr=k*.024,sx=px+dir*k*.035,sy=Y(pd+.81);g.save();g.translate(sx,sy);g.scale(dir,1);g.rotate(-.18);
       g.fillStyle='#b58a2e';g.fillRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='#8a6a22';g.fillRect(-len/2,-rr,len*.06,2*rr);g.fillStyle='#59616b';g.beginPath();g.moveTo(len*.1,-rr);g.lineTo(len*.3,-rr);g.quadraticCurveTo(len*.52,0,len*.3,rr);g.lineTo(len*.1,rr);g.closePath();g.fill();
       g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=Math.max(.8,k*.004);g.strokeRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(-len/2,-rr,len*.6,rr*.5);
@@ -153,7 +153,7 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
     case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
     default:return room(SH.byId[op.tg]||rm)}}
-function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role];if(!p||!p.alive||p.out||p.path.length)return;if(p.job)return;const op=pcOpts(S,role)[0];if(!op)return;
+function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role];if(!p||!p.alive||p.out||p.path.length)return;if(TPAD.btn.noz&&!PCUI.nozP)pcuiQ();PCUI.nozP=!!TPAD.btn.noz;if(p.hose)pcuiHoseChip(o,p);if(p.job)return;const OL=pcOpts(S,role);if(!OL.length){PCUI.sel=0;return}const op=OL[(PCUI.sel||0)%OL.length];
   const k=o.cs,t=performance.now()/1000,bl=.5+.5*Math.sin(t*5),T=pcuiTarget(o,p,op);g.save();
   // 相手を光る枠でかこむ（四すみのかぎと、うすい光）
   if(T){const m=T.room?0:4+2*bl,x=T.x-m,y=T.y-m,w=T.w+2*m,h=T.h+2*m,c=Math.min(22,Math.min(w,h)*.3);
@@ -162,7 +162,7 @@ function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p
     g.moveTo(x,y+c);g.lineTo(x,y);g.lineTo(x+c,y);g.moveTo(x+w-c,y);g.lineTo(x+w,y);g.lineTo(x+w,y+c);g.moveTo(x+w,y+h-c);g.lineTo(x+w,y+h);g.lineTo(x+w-c,y+h);g.moveTo(x+c,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h-c);g.stroke();
     g.shadowBlur=0;if(!T.room){g.strokeStyle='rgba(255,236,150,.45)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([])}}
   // 札：士官の頭のよこ。［F］のキーと、することの名前
-  const a=pcPos(p),[px,py]=rotPt(o,o.x+a[0]*k,o.y+a[1]*k),tx=op.n+(TPAD.on?'（タップ）':'');g.font='bold 15px '+FONT;const tw=g.measureText(tx).width,W=tw+52,H=30;
+  const a=pcPos(p),[px,py]=rotPt(o,o.x+a[0]*k,o.y+a[1]*k),tx=op.n+(TPAD.on?'（タップ）':'')+(OL.length>1&&!p.hose?'　Q：ほかの'+(OL.length-1)+'つ':'');g.font='bold 15px '+FONT;const tw=g.measureText(tx).width,W=tw+52,H=30;
   let x=px+Math.min(k*.2,70),y=py-Math.min(k*.62,230)-H/2;if(x+W>CW-8)x=px-Math.min(k*.2,70)-W;x=Math.max(8,x);y=Math.max(96,Math.min(y,CH-H-8));
   g.fillStyle='rgba(8,16,26,.9)';g.beginPath();g.roundRect(x,y,W,H,8);g.fill();g.strokeStyle='#ffd65a';g.lineWidth=1.5;g.stroke();
   g.fillStyle='#ffd65a';g.beginPath();g.roundRect(x+6,y+5,24,20,4);g.fill();g.fillStyle='#231a04';g.textAlign='center';g.fillText('F',x+18,y+21);g.fillStyle='#f4e6c8';g.textAlign='left';g.fillText(tx,x+38,y+21);
@@ -170,3 +170,31 @@ function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p
   if(T&&!T.room){g.strokeStyle='rgba(255,226,120,.6)';g.lineWidth=1.5;g.beginPath();g.moveTo(x+W/2,y+H);g.lineTo(T.x+T.w/2,T.y);g.stroke()}
   g.restore();g.textAlign='left';PCUI.pill={x,y,w:W,h:H};PCUI.pillT=performance.now()}
 {const _d=drawShip;drawShip=function(box,mode){const o=_d(box,mode);try{if(S&&S.pc&&!S.sink&&typeof role!=='undefined'&&!auto[role]&&box===roleBox()&&pcuiWalk()&&!(role==='mech'&&typeof planOn==='function'&&planOn())){pcuiCarryGuide(o);pcuiFNear(o)}}catch(e){console.error('pcuiFNear '+e.message)}return o}}
+
+// ===== ホースの放水（スペースをおしている間）と、Q の切りかえ（ホースを持っているとき＝水の出方、持っていないとき＝F の相手） =====
+function pcuiQ(){if(!S||!S.pc||auto[role])return;const p=S.pc[role];if(!p||!p.alive)return;if(p.hose){PCUI.fog=!PCUI.fog;try{if(window.Snd&&Snd.cue)Snd.cue('key')}catch(e){}}else{const n=pcOpts(S,role).length;if(n>1)PCUI.sel=((PCUI.sel||0)+1)%n}}
+addEventListener('keydown',e=>{if(typeof scr==='undefined'||scr!=='battle'||!S||!S.pc||S.over||auto[role]||!pcuiWalk())return;const p=S.pc[role];if(!p||!p.alive)return;
+  if(e.key===' '&&p.hose&&!atStation(S,role)){PCUI.sp=true;e.preventDefault();e.stopImmediatePropagation();return}
+  if((e.key==='q'||e.key==='Q')&&!e.repeat&&!atStation(S,role)){pcuiQ();e.preventDefault()}},true);
+addEventListener('keyup',e=>{if(e.key===' ')PCUI.sp=false},true);addEventListener('blur',()=>{PCUI.sp=false});
+// タッチ：ホースを持っている間だけ「放水」（おしている間）と「水の出方」のボタンを足す
+{const _tr=tpadRects;tpadRects=function(){const R=_tr(),p=S&&S.pc&&S.pc[role];if(p&&p.hose){const a=R[R.length-1],s=52;R.push({k:'spr',x:a.x+a.w+14,y:a.y,w:s+18,h:s,t:'放水'},{k:'noz',x:a.x+a.w+14+s+26,y:a.y,w:s+18,h:s,t:PCUI.fog?'霧状':'棒状'})}return R}}
+// ホースを持っているときの札（士官の足もとの下）：スペースと Q の説明、いまの水の出方
+function pcuiHoseChip(o,p){const k=o.cs,a=pcPos(p),[px,py]=rotPt(o,o.x+a[0]*k,o.y+a[1]*k),fog=!!PCUI.fog;g.save();g.font='bold 13px '+FONT;
+  const t1='スペース',t2='放水（おしている間）',t3='Q',t4='水の出方：'+(fog?'霧状（近く・広く、熱と煙も下げる）':'棒状（遠くまで、強く消す）'),w1=g.measureText(t1).width+12,w2=g.measureText(t2).width,w3=22,w4=g.measureText(t4).width,W=w1+w2+w3+w4+44,H=26;
+  let x=px+Math.min(k*.2,70),y=py-Math.min(k*.62,230)+22;if(x+W>CW-8)x=Math.max(8,CW-8-W);y=Math.max(132,Math.min(y,CH-H-40));g.fillStyle='rgba(8,16,26,.9)';g.beginPath();g.roundRect(x,y,W,H,7);g.fill();g.strokeStyle=p.spr?'#7fd4ff':'#4f86a8';g.lineWidth=1.5;g.stroke();
+  let cx=x+8;const key=(t,w)=>{g.fillStyle='#bfe6ff';g.beginPath();g.roundRect(cx,y+4,w,18,4);g.fill();g.fillStyle='#07202e';g.textAlign='center';g.fillText(t,cx+w/2,y+18);cx+=w+6},txt=(t,w)=>{g.fillStyle='#e6f4ff';g.textAlign='left';g.fillText(t,cx,y+18);cx+=w+12};
+  key(t1,w1);txt(t2,w2);key(t3,w3);txt(t4,w4);g.restore();g.textAlign='left'}
+// 水の絵：棒状＝弧をえがいて遠くへ飛ぶ太い水、先でしぶき。霧状＝近くに広がる細かい水の扇。向きは p.dir、長さは p.spr.len（壁で止まる）
+function pcuiSprayDraw(o){if(!S||!S.pc)return;const k=o.cs,t=performance.now()/1000;for(const r of ROLES){const p=S.pc[r];if(!p||!p.alive||!p.hose)continue;const a=pcPos(p),dir=p.dir||1,hx=o.x+(a[0]+dir*.09)*k,hy=o.y+(a[1]-.2)*k;
+    // 筒先（ノズル）と、向きの小さな矢印
+    g.save();g.strokeStyle='#c9a24a';g.lineWidth=Math.max(2,k*.022);g.lineCap='round';g.beginPath();g.moveTo(hx-dir*k*.05,hy+k*.01);g.lineTo(hx+dir*k*.03,hy-k*.005);g.stroke();
+    if(!p.spr){if(r===role&&!auto[r]){g.globalAlpha=.5+.3*Math.sin(t*5);g.fillStyle='#9fdcff';g.beginPath();g.moveTo(hx+dir*k*.16,hy);g.lineTo(hx+dir*k*.09,hy-k*.035);g.lineTo(hx+dir*k*.09,hy+k*.035);g.closePath();g.fill()}g.restore();continue}
+    const L=Math.max(.3,p.spr.len-.09)*k,x0=hx+dir*k*.03,y0=hy,fl=o.y+a[1]*k;
+    if(p.spr.fog){for(let i=0;i<46;i++){const u=((t*1.6+i/46+gh(i,3))%1),an=(gh(i,7)-.5)*1.1,d=u*L,x=x0+dir*Math.cos(an)*d,y=y0+Math.sin(an)*d+u*u*k*.1,rr=k*(.01+.035*u);if(y>fl)continue;g.globalAlpha=(1-u)*.5;g.fillStyle='#dff2ff';g.beginPath();g.arc(x,y,rr,0,7);g.fill()}
+      g.globalAlpha=.16;g.fillStyle='#cfeaff';g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+dir*L*.86,y0-L*.5);g.quadraticCurveTo(x0+dir*L*1.1,y0,x0+dir*L*.86,Math.min(fl,y0+L*.5));g.closePath();g.fill()}
+    else{const ex=x0+dir*L,ey=fl-k*.04,mx=(x0+ex)/2,my=y0-Math.min(k*.16,L*.12);
+      for(const [w,c,al] of [[k*.05,'rgba(120,190,235,.55)',1],[k*.028,'rgba(225,245,255,.95)',1]]){g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=Math.max(2,w);g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(mx,my+Math.sin(t*14)*k*.006,ex,ey);g.stroke()}
+      g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=Math.max(1,k*.008);g.setLineDash([k*.05,k*.07]);g.lineDashOffset=-t*k*2.4;g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(mx,my,ex,ey);g.stroke();g.setLineDash([]);
+      for(let i=0;i<12;i++){const u=(t*2.2+gh(i,5))%1,an=-Math.PI*(.15+.7*gh(i,9)),v=k*(.1+.16*gh(i,2));g.globalAlpha=(1-u)*.8;g.fillStyle='#e9f7ff';g.beginPath();g.arc(ex+Math.cos(an)*v*u,ey+Math.sin(an)*v*u+u*u*k*.12,Math.max(1.5,k*.014*(1-u*.5)),0,7);g.fill()}}
+    g.restore();g.globalAlpha=1}}
