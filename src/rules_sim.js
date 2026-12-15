@@ -485,7 +485,7 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45},  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、沈みきる前に結果へ  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
@@ -1482,7 +1482,9 @@ function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/
       if(d<core)q.dn=(q.dn||0)+K.vDown*dt*(1-d/core*.7)*(.5+V.f);else if(q.dn)q.dn=Math.max(0,q.dn-dt*.4)}
     q.x+=v*dt;
     if(q.dn>=1){q.alive=false;q.dt=S.t;q.sucked=1;if(q.pc){const p=S.pc[q.pc];p.hp=0;deadMark(S,{id:p.id,c:Math.floor(q.x),d:0},'drown','off',q.pc);say(S,'sys','あなたの士官は渦に巻きこまれ、海に沈みました。')}}}
-  if(f>=1){const safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+K.safe;const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
+  // 先生 2026-12-15「最後の士官（プレイヤー）が画面外に脱出したら、沈没の描画を終えて結果へ」：人が動かす役の士官が全員、遠くへ泳ぎ出たか死んだら終わり
+  let early=false;{const H=ROLES.filter(r=>S.hum&&S.hum[r]);if(H.length){let esc=0;early=H.every(r=>{const q=S.swim.find(z=>z.pc===r&&z.alive);if(q){const o=Math.abs(q.x-mid)>(b-a)/2+K.out;if(o)esc++;return o}return !S.pc[r].alive});if(early&&!esc)early=f>=.98}}
+  if(f>=1||early){const safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(early?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
     for(const m of S.crew)if(m.alive)killCrew(S,m,'drown');const me=S.swim.filter(q=>q.pc&&safe(q)).map(q=>q.pc);
     S.over={win:false,sunk:true,saved,total,pcSaved:me,why:(S.sink.order?'船は沈みました。':'総員退艦の命令が出ないまま、船は沈みました。')+'助かった水兵 '+saved+'人／'+total+'人。'}}}
 // 部屋にふれている穴（床・天井・仕切りの穴）。応急班の「穴ふさぎ」で直す
