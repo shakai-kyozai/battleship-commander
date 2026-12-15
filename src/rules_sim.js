@@ -1096,7 +1096,7 @@ const atStation=(S,r)=>{const p=S.pc&&S.pc[r];if(!p)return true;if(p.out)return 
 function coverBy(S,r){if(!S.pc||!S.SH)return null;const st=stationRooms(S.SH,r);for(const q of ROLES){if(q===r)continue;const p=S.pc[q];if(p&&p.alive&&!p.out&&!p.path.length&&st.includes(pcRoom(S,q)))return q}return null}
 // 士官を区画 id へ歩かせる。持ち場なら操作、ほかの区画なら作業する
 function pcGo(S,r,id){const p=S.pc[r];if(!p.alive||!S.SH.byId[id])return;p.working=!stationRooms(S.SH,r).includes(id);if(roomAt(S,p.c,p.d)===id&&!p.path.length)return;pathTo(S,p,id)}
-function pcHurt(S,p,v,why){if(!p.alive)return;if(typeof dirtAddP==='function'&&v>=8&&why!=='酸欠'&&why!=='一酸化炭素'&&why!=='浸水')dirtAddP(S,p,why==='火災'||why==='蒸気'?'soot':'blood',Math.min(.6,v/70));p.hp=Math.max(0,p.hp-v);p.hurtT=S.t;if(p.hp<=0){p.alive=false;p.downT=S.t;deadMark(S,p,why==='火災'?'fire':why==='酸欠'||why==='一酸化炭素'?'gas':why==='浸水'?'drown':why==='蒸気'?'steam':((p.id+S.hits)%2?'shell':'blast'),'off',p.role);p.path=[];const hum=S.hum&&S.hum[p.role],left=DATA.pc.lives-(p.resp||0);say(S,'sys',ROLE_N[p.role]+'の士官が倒れました（'+why+'）。'+(hum&&left<=0?'交代できる士官はもういません。ほかの士官がこの持ち場に行けば、兼任できます。':DATA.pc.next+'秒後に交代の士官が来ます。'+(hum?'（交代はあと'+left+'回）':'')))}}
+function pcHurt(S,p,v,why){if(!p.alive)return;if(typeof dirtAddP==='function'&&v>=8&&why!=='酸欠'&&why!=='一酸化炭素'&&why!=='浸水')dirtAddP(S,p,why==='火災'||why==='蒸気'?'soot':'blood',Math.min(.6,v/70));p.hp=Math.max(0,p.hp-v);p.hurtT=S.t;if(p.hp<=0){p.alive=false;p.downT=S.t;deadMark(S,p,why==='火災'?'fire':why==='酸欠'||why==='一酸化炭素'?'gas':why==='浸水'?'drown':why==='蒸気'?'steam':why==='修理の事故'?'blast':((p.id+S.hits)%2?'shell':'blast'),'off',p.role);p.path=[];const hum=S.hum&&S.hum[p.role],left=DATA.pc.lives-(p.resp||0);say(S,'sys',ROLE_N[p.role]+'の士官が倒れました（'+why+'）。'+(hum&&left<=0?'交代できる士官はもういません。ほかの士官がこの持ち場に行けば、兼任できます。':DATA.pc.next+'秒後に交代の士官が来ます。'+(hum?'（交代はあと'+left+'回）':'')))}}
 // 交代：その役の班の水兵が士官になる（いた場所から持ち場へ歩く）
 const PCDIV={helm:['bridge'],eng:['engine'],gun:['turret','aa'],mech:['dc']};
 function pcRespawn(S,r){const p=S.pc[r],SH=S.SH;if(p.out)return;
@@ -1585,7 +1585,13 @@ const turN=(S,k)=>S.SH.byId[k].n;
 // pcOpts(S,r)：いま士官 r ができること（近い順・大事な順）。act.interact で始め、p.job に時間をためて、終わると効きめが出る。歩くと取りやめ。
 // 数は DATA.inter：treat＝水兵の手当て、treatPc＝士官の手当て（体力 hp もどる）、ext＝消火器（火 fire へる）、fix＝装置の応急修理（dev ふえる）。t＝かかる秒
 DATA.inter={near:1.2,treat:{t:4},treatPc:{t:3,hp:35},ext:{t:2,fire:30,cd:6},fix:{t:3,dev:15},rep:{t:3,hp:10},magflood:{t:1.5},bal:{t:1},
-  med:{t:1.5},food:{t:1.5},shell:{t:1},give:{t:.5},hose:{t:.6,len:10},drop:{t:.3},pick:{t:3},spray:{t:0,fire:14}};  // spray＝ホースの放水（1秒に fire を14へらす、動くまで続ける）・hose.len＝消火栓からはなれられるマス
+  med:{t:1.5},food:{t:1.5},shell:{t:1},give:{t:.5},hose:{t:.6,len:10},drop:{t:.3},pick:{t:3},spray:{t:0,fire:14},
+  // mg＝修理のミニゲーム（士官が F で装置・区画を直すとき。行き来するバーを緑の所で止めて、修理ゲージを100までためる）
+  // speed＝バーが1秒に進む量（1で、はしからはしまで1秒）、up＝1回止めるごとに速くなる量、broken＝こわれきった装置（0）での速さの倍率
+  // w＝緑の所の幅（バー全体が1）、wLen＝複雑な装置ほどせまくなる量（DATA.cmd.len が1ふえるごと）、wMin＝いちばんせまい幅、sweet＝緑のうち「ぴったり」の割合
+  // ok・best＝緑・ぴったりで止めたときにたまるゲージ、miss＝外したときにへるゲージ、hurt＝外したときの士官のけが（体力は100）、cd＝次に押せるまでの秒
+  // dev＝ゲージがたまったときに装置がなおる量（100で完全）、hp＝区画がなおる量
+  mg:{speed:1.0,up:.1,broken:1.25,w:.3,wLen:.03,wMin:.14,sweet:.34,ok:25,best:40,miss:15,hurt:7,cd:.25,dev:45,hp:30}};  // spray＝ホースの放水（1秒に fire を14へらす、動くまで続ける）・hose.len＝消火栓からはなれられるマス
 function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.over)return[];const I=DATA.inter,x=pcFx(p),L=[],id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.SH.byId[id];
   const near=(c,d)=>d===p.d&&Math.abs(c+.5-x)<=I.near;
   for(const h of (S.hurt||[]))if(!h.bay&&h.by===null&&near(h.c,h.d))L.push({k:'treat',tg:h.id,n:'倒れた水兵の手当て（包帯）'});
@@ -1611,6 +1617,7 @@ function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.ove
 function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES){const p=S.pc[r],J=p.job;if(!J)continue;
   if(!p.alive||S.sink){p.job=null;continue}if(Math.abs(p.vx||0)>.15||p.path.length){p.job=null;say(S,r,'作業をやめました（動くとやめます）。');continue}
   if(J.k==='spray'){const R=S.rooms[J.tg];if(!R||R.fire<=0||!p.hose||roomAt(S,p.c,p.d)!==J.tg){p.job=null;if(R&&R.fire<=0)say(S,r,'火を消しました。');continue}R.fire=Math.max(0,R.fire-I.spray.fire*dt);R.temp=Math.max(DATA.temp?DATA.temp.base||26:26,(R.temp||26)-8*dt);continue}
+  if(J.mg){const R=S.rooms[J.rid];if(!R||(J.k==='fix'?!(R.dev&&R.dev[J.tg]<100):!(R.hp>0&&R.hp<100))){p.job=null;continue}J.mg.ph+=dt*J.mg.v;continue}
   J.t+=dt;if(J.t<I[J.k].t)continue;p.job=null;const inv=p.inv||(typeof itemInv==='function'?itemInv(p):{});
   if(J.k==='treat'){const h=(S.hurt||[]).find(q=>q.id===J.tg);if(!h||h.bay){continue}if(inv.band>0)inv.band--;
     if(h.sev==='L'){hurtBack(S,h);say(S,r,'水兵の手当てをしました。水兵は持ち場へもどります。')}else{h.sev='L';say(S,r,'水兵の出血を止めました。まだ医務室での手当てが必要です。')}}
@@ -1628,11 +1635,28 @@ function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES
   else if(J.k==='drop'){p.hose=null;say(S,r,'ホースを消火栓にもどしました。')}}
   // ホースは消火栓から hose.len マスまで。はなれすぎると手から離れる。死んだら離す
   for(const r of ROLES){const p=S.pc[r];if(!p.hose)continue;if(!p.alive||Math.abs(p.c-p.hose[0])+Math.abs(p.d-p.hose[1])*2>I.hose.len){p.hose=null;if(p.alive)say(S,r,'ホースが届かなくなり、手からはなれました。')}if(!p.alive)p.carry=0}}
+// 修理のミニゲーム：バーの位置（0〜1 を行き来）と、緑の所の中心（止めるたびに場所が変わる。どの画面でも同じ場所になるよう乱数は使わない）
+function mgPos(M){const a=((M.ph%2)+2)%2;return a<=1?a:2-a}
+function mgZone(M){const f=Math.sin((M.n+1)*12.9898+M.seed)*43758.5453,u=f-Math.floor(f);return M.w/2+(1-M.w)*u}
 const act={
+  // 修理のミニゲームで F を押した：pos＝押した人の画面でのバーの位置（通信のおくれで結果が変わらないよう、押した画面の位置で決める）
+  mgHit(S,r,pos){const p=S.pc&&S.pc[r],J=p&&p.job,M=J&&J.mg;if(!M||!p.alive)return null;if(S.t<M.cd)return null;const I=DATA.inter.mg;
+    if(typeof pos!=='number'||!(pos>=0&&pos<=1))pos=mgPos(M);const d=Math.abs(pos-M.z);M.cd=S.t+I.cd;M.resT=S.t;M.resP=pos;
+    if(d>M.w/2){M.res='miss';M.miss++;M.g=Math.max(0,M.g-I.miss);const eng=J.k==='fix'&&['boiler','turbine','pipe'].includes(J.tg);
+      say(S,r,(eng?'蒸気がふき出して、やけどをしました':'工具がすべって、けがをしました')+'（体力 −'+I.hurt+'）。バーが緑の所に来てから止めます。');pcHurt(S,p,I.hurt,eng?'蒸気':'修理の事故');if(!p.alive)p.job=null;return'miss'}
+    const best=d<=M.w*I.sweet/2;M.res=best?'best':'ok';M.g+=best?I.best:I.ok;M.n++;M.v+=I.up;M.z=mgZone(M);
+    if(M.g<100)return M.res;p.job=null;const R=S.rooms[J.rid];if(!R)return'done';S.stats.pcfix=(S.stats.pcfix||0)+1;
+    if(J.k==='fix'){if(R.dev&&R.dev[J.tg]!=null){R.dev[J.tg]=Math.min(100,R.dev[J.tg]+I.dev);R.hp=devAvg(R);say(S,r,R.dev[J.tg]>=100?'装置を直しました。':'応急修理をしました（'+Math.round(R.dev[J.tg])+'）。続けるときは、もう一度 F を押します。')}}
+    else if(R.hp>0){R.hp=Math.min(100,R.hp+I.hp);say(S,r,'修理をしました（'+Math.round(R.hp)+'）。')}
+    return'done'},
   // F キー：士官 r が、できることの1つめ（または k・tg で指定したもの）を始める。手当ては包帯が要る
   interact(S,r,k,tg){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.job)return;const L=pcOpts(S,r),o=k?L.find(q=>q.k===k&&q.tg===tg):L[0];if(!o){say(S,r,'ここでは、F で使えるものがありません。');return}
     if(typeof itemInv==='function')itemInv(p);if((o.k==='treat'||o.k==='treatPc')&&!((p.inv||{}).band>0)){say(S,r,'包帯がありません。医務室で止まると補充できます。');return}
-    p.job={k:o.k,tg:o.tg,t:0};p.mv=null;p.vx=0;if(DATA.inter[o.k].t>=1.5||o.k==='spray')say(S,r,o.k==='spray'?'ホースで放水します（動くと止めます）。':o.n+'をします。')},
+    p.job={k:o.k,tg:o.tg,t:0};p.mv=null;p.vx=0;
+    if(o.k==='fix'||o.k==='rep'){const J=p.job,M=DATA.inter.mg,id=roomAt(S,p.c,p.d),R=S.rooms[id];J.rid=id;const len=o.k==='fix'?(DATA.cmd.len[o.tg]||4):4;
+      J.mg={g:0,ph:0,n:0,w:Math.max(M.wMin,M.w-Math.max(0,len-3)*M.wLen),v:M.speed*(o.k==='fix'&&R.dev[o.tg]<=0?M.broken:1),seed:p.c*3.1+p.d*7.7+len,z:.5,cd:0,res:'',resT:-9,miss:0};J.mg.z=mgZone(J.mg);
+      say(S,r,o.n+'を始めます。バーが緑の所に来たときに F で止めます。');return}
+    if(DATA.inter[o.k].t>=1.5||o.k==='spray')say(S,r,o.k==='spray'?'ホースで放水します（動くと止めます）。':o.n+'をします。')},
   cheer(S,r){const p=S.pc&&S.pc[r],C=DATA.pc.cheer;if(!p||!p.alive||S.sink)return false;const id=roomAt(S,p.c,p.d),rm=id&&S.SH.byId[id];
     if(!rm||rm.t==='corridor'||!cheerWork(S,id)){say(S,r,'ここには作業している水兵がいません。激励は、水兵が働いている部屋で行います。');return false}
     if(p.chT&&S.t-p.chT<C.cd){say(S,r,'さっき激を飛ばしたばかりです（あと'+Math.ceil(C.cd-(S.t-p.chT))+'秒）。');return false}
