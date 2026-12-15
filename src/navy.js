@@ -56,10 +56,11 @@ function battleWear(C,win){const P=PT(),tot=S.crew.length||1,alive=S.crew.filter
   C.hands=C.wear?Math.max(2,Math.round((win?P.hands[0]:P.hands[1])*((S.nvB||{}).dcWork||1)*(.5+.5*C.crew/100))):0}
 
 // ----- 画面 -----
-const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.985),rgba(4,9,14,.995) 75%)}
+const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.985),rgba(4,9,14,.995) 75%)}
 #navy h2{margin:0 0 2px;font-size:28px;letter-spacing:.16em;color:#f4e6c8;text-shadow:0 2px 0 #000}
 #navy .sub0{color:var(--sub);font-size:13px;margin-bottom:12px;text-align:center}
 #navy .nvw{display:flex;gap:14px;align-items:stretch}
+#navy .scr{max-height:min(540px,calc(100vh - 190px));overflow-y:auto;overscroll-behavior:contain}
 #navy .nvl{display:grid;grid-template-columns:repeat(2,268px);grid-auto-rows:1fr;gap:10px}
 #navy .nc{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--ln);border-radius:6px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));color:var(--sub);font-size:12.5px;line-height:1.5;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
 #navy .nc.on{border-color:#ffd98a;box-shadow:0 0 0 1px #ffd98a inset;background:linear-gradient(180deg,rgba(44,58,66,.95),rgba(20,30,38,.95))}
@@ -125,11 +126,12 @@ const flag=n=>`<span class="fl" style="background:${n.col}"><i style="background
 const sideOf=k=>{const S=DATA.navy.story.sides;for(const s in S)if(S[s].navies.includes(k))return S[s];return null};
 const sideLine=k=>{const s=sideOf(k);if(!s)return'';const o=s.navies.filter(q=>q!==k).map(q=>navyGet(q).short);return'陣営：'+esc(s.n)+(o.length?'（味方：'+o.map(esc).join('・')+'）':'')};
 // 物語：5つの幕のあらすじと、その海軍の章（ミッションと敵の海軍）
-function story(k,back){const n=navyGet(k),ST=DATA.navy.story,L=ST.ch[k]||[];
+function story(k,back){const n=navyGet(k),ST=DATA.navy.story,L=ST.ch[k]||[],PL=ST.part.list[k]||[],N=ST.part.n;
+  // 15の戦いは1画面に入らないので、右の欄の中でスクロールする（もどるボタンは欄の外に出し、いつも見えるようにする）
   el.innerHTML=`<h2>物語</h2><div class="sub0">${Object.values(ST.sides).map(s=>esc(s.n)+'＝'+s.navies.map(q=>esc(navyGet(q).short)).join('・')).join('　対　')}</div>
-   <div class="nvw"><div class="nd sy"><div class="h4" style="margin-top:0">あらすじ</div>${ST.acts.map(a=>`<p><b>${esc(a.n)}</b>　${esc(a.txt)}</p>`).join('')}</div>
-   <div class="nd sy"><div class="h4" style="margin-top:0">${esc(n.n)}の章</div>${L.map((c,i)=>{const M=DATA.missions[c.ms]||{n:c.ms};return`<p><b>第${i+1}章　${esc(c.t)}</b><span class="tg">目標「${esc(M.n)}」・敵 ${esc(navyGet(c.foe).n)}</span><br>${esc(c.txt)}</p>`}).join('')}
-    <div class="ft"><span>メニューの「物語を進める」の海図から出撃します。</span><button class="bk" id="nvSB">もどる</button></div></div></div>`;
+   <div class="nvw" style="align-items:flex-start"><div class="nd sy scr"><div class="h4" style="margin-top:0">あらすじ</div>${ST.acts.map(a=>`<p><b>${esc(a.n)}</b>　${esc(a.txt)}</p>`).join('')}</div>
+   <div class="nd sy scr"><div class="h4" style="margin-top:0">${esc(n.n)}の物語（3つの部・${L.length}の戦い）</div>${PL.map((pt,pi)=>`<div class="h4">第${pi+1}部　${esc(pt.n)}</div><p>${esc(pt.txt)}</p>`+L.slice(pi*N,pi*N+N).map((c,i)=>{const M=DATA.missions[c.ms]||{n:c.ms};return`<p><b>${i+1}　${esc(c.t)}</b><span class="tg">${esc(c.pl)}・目標「${esc(M.n)}」・敵 ${esc(navyGet(c.foe).short)}</span><br>${esc(c.txt)}</p>`}).join('')).join('')}</div></div>
+   <div class="ft" style="width:min(1100px,92vw);margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="color:var(--sub);font-size:12.5px">右の欄は、マウスのホイールか指でスクロールできます。メニューの「物語を進める」の海図から出撃します。</span><button class="bk" id="nvSB">もどる</button></div>`;
   $('nvSB').onclick=back}
 // 海図（架空の世界。国の名前は海軍の短い名前）
 const MAP={land:[['vest','0,50 58,62 86,118 70,182 96,250 62,335 0,365'],['albe','255,95 290,84 306,120 296,166 264,176 249,140'],
