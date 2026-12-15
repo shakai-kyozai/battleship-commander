@@ -1686,7 +1686,7 @@ const act={
   // 連続斉射：入れているあいだ、射界にある主砲は装填がすむたびに撃つ
   salvoAuto(S,v){const nv=v===undefined?!S.salvo:!!v;if(nv===!!S.salvo)return true;S.salvo=nv;S.stats.gun++;say(S,'gun',S.salvo?'連続斉射、はじめ。':'連続斉射、やめ。');return true},
   fire(S,kk){const k=kk||S.sel;if(!k||!canFire(S,k))return false;const T=S.tur[k],g=T.g;T.reload=g.rl;T.stock--;T.fT=S.t;S.stats.gun++;S.shots=(S.shots||0)+1;
-    const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1)*nvK(S,'gunDmg'),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*nvK(S,'disp')*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/DATA.gun.shell,type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
+    const a=rad(S.ship.hdg+T.brg),d=S.range,o=S.SH.off(k)*12,dm=g.dmg*(DES.gunPow[kindOf(S.SH.D.cls)]||1)*nvK(S,'gunDmg'),sx=S.ship.x+Math.sin(a)*d,sy=S.ship.y+Math.cos(a)*d,dsp=DATA.gun.disp*nvK(S,'disp')*(S.env?1+Math.max(0,S.env.sea-1)*DATA.env.gunSea:1)/devK(S,k,'tur_fcs')*elK(S,'fcs')*(smokeBlock(S,S.ship.x,S.ship.y,sx,sy)?DATA.screen.disp:1);for(let b=0;b<g.bar;b++)S.shells.push({dm,x:sx+gauss(S)*dsp,y:sy+gauss(S)*dsp,tLand:S.t+d/(DATA.gun.shell*DATA.sea.k),type:T.ammo,x0:S.ship.x+Math.sin(rad(S.ship.hdg))*o,y0:S.ship.y+Math.cos(rad(S.ship.hdg))*o,tFire:S.t})
     return true},
   // 魚雷：船の正面からの向き b（右が＋）へ、使える発射管の4本をまとめて撃つ
   torpFire(S,b){const P=DATA.torp;b=Math.round(n180(b));const ab=Math.abs(b);if(ab<P.arc[0]||ab>P.arc[1]){say(S,'gun','魚雷は左右'+P.arc[0]+'〜'+P.arc[1]+'度にしか撃てません。');return false}
@@ -1796,6 +1796,16 @@ function torpHit(S){if(S.calm)return;S.hits++;S.torpTaken=(S.torpTaken||0)+1;con
 // 2点の間に煙幕があるか（煙の中心が線から半径より近い）
 function smokeBlock(S,x0,y0,x1,y1){if(!S.smk||!S.smk.length)return false;const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,Z=DATA.screen;
   for(const p of S.smk){const a=S.t-p.t,r=Z.r*Math.min(1,.5+a/8)*(a>Z.life-15?(Z.life-a)/15:1);const t=Math.max(0,Math.min(1,((p.x-x0)*dx+(p.y-y0)*dy)/L2));if(Math.hypot(p.x-(x0+dx*t),p.y-(y0+dy*t))<r)return true}return false}
+// 海の上の縮尺と、敵弾の回避（先生が変える数）
+//  sea.k＝海の上で船・魚雷が進む速さの倍率。2 にすると、距離を半分に近づけたのと同じ見え方になる（速力計のノットは変わらない。味方の砲弾も同じ倍率で速くして、ねらいやすさは変えていない）
+//  evade.w＝敵弾が当たる幅の半分（m）。当たるのは「船の長さ×幅」の細長い形。len＝長さにかける数
+//  evade.arcQ＝敵がこの回数つづけてねらいを直すと、旋回の先まで読んで撃つ。dW＝旋回の速さ（度/秒）がこれより変わると、敵のねらいがやり直しになる
+DATA.sea={k:2};
+DATA.evade={w:42,len:1,arcQ:4,dW:1.2};
+function evadeHalf(S){const EL=DATA.torp.shipLen,SH=S.SH;return{L:Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me))*DATA.evade.len,w:DATA.evade.w*(DATA.enemy.size[kindOf(SH.D.cls)]||1)}}
+function shellHits(S,px,py,x,y,hdg){const E=evadeHalf(S);return segDist(px,py,x,y,hdg,E.L)<E.w}
+// t 秒後の自分の船の位置。arc＝今の旋回を続けるとして読む（false はまっすぐ）
+function leadPos(S,t,arc){const sh=S.ship,k=DATA.sea.k,w=arc?(sh.yawR||0):0,n=Math.max(1,Math.ceil(t/.5)),dt=t/n;let x=sh.x,y=sh.y,h=sh.hdg;for(let i=0;i<n;i++){h+=w*dt;x+=Math.sin(rad(h))*sh.spd*k*dt;y+=Math.cos(rad(h))*sh.spd*k*dt}return{x,y,h}}
 function segDist(px,py,x,y,hdg,L){const ux=Math.sin(rad(hdg)),uy=Math.cos(rad(hdg)),t=Math.max(-L/2,Math.min(L/2,(px-x)*ux+(py-y)*uy));return Math.hypot(px-(x+ux*t),py-(y+uy*t))}
 function step(S,dt){
   if(S.inc&&S.inc.length){for(const h of S.inc)if(S.t>=h.t){h.done=1;applyHit(S,h)}S.inc=S.inc.filter(h=>!h.done)}
@@ -1842,7 +1852,7 @@ function step(S,dt){
   const ac=Y.acc/Math.pow(SH.mass||1,.6),up=Math.abs(tgt)>Math.abs(sh.spd)&&Math.sign(tgt||1)===Math.sign(sh.spd||tgt||1);
   sh.spd+=Math.max(-(up?ac:ac*Y.dec)*dt,Math.min((up?ac:ac*Y.dec)*dt,tgt-sh.spd));
   sh.hdg=n180(sh.hdg+sh.yawR*dt);
-  sh.x+=Math.sin(rad(sh.hdg))*sh.spd*dt;sh.y+=Math.cos(rad(sh.hdg))*sh.spd*dt;
+  sh.x+=Math.sin(rad(sh.hdg))*sh.spd*DATA.sea.k*dt;sh.y+=Math.cos(rad(sh.hdg))*sh.spd*DATA.sea.k*dt;
   // 砲塔
   // ジャイロ：舵を切っても、砲は同じ方位を向きつづける
   if(S.lock){const L=S.lock,e=S.enemies.find(e=>e.id===L.id);if(!e){S.lock=null;say(S,'gun','追尾していた目標がいなくなりました。')}
@@ -1881,17 +1891,17 @@ function step(S,dt){
     const dx=TG.x-e.x,dy=TG.y-e.y,dist=Math.hypot(dx,dy),to=Math.atan2(dx,dy)*180/Math.PI;
     if(e.kind==='ship'){// 敵艦は legEvery 秒ごとに針路を決めなおし、その間はまっすぐ進む
       if(!(S.t<e.legT)){const K=S.ms.keep||DATA.enemy.keep;e.want=dist>K[1]?to:dist<K[0]?to+180:to+80;e.legT=S.t+DATA.enemy.legEvery}const d=n180(e.want-e.hdg);e.hdg=n180(e.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
-      const ty=DATA.enemy.ships[e.cls],_fs=fnK(S,'spd');e.x+=Math.sin(rad(e.hdg))*ty.spd*_fs*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*_fs*dt;
+      const ty=DATA.enemy.ships[e.cls],_fs=fnK(S,'spd');e.x+=Math.sin(rad(e.hdg))*ty.spd*_fs*DATA.sea.k*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*_fs*DATA.sea.k*dt;
       if(e.tgC&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery;const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*DATA.convoy.disp;
-        (S.cvSalvos=S.cvSalvos||[]).push({x:CV.x+Math.sin(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,y:CV.y+Math.cos(rad(CV.hdg))*CV.spd*fl+gauss(S)*ds,tLand:S.t+fl,cls:e.cls});e.flash=S.t}
+        (S.cvSalvos=S.cvSalvos||[]).push({x:CV.x+Math.sin(rad(CV.hdg))*CV.spd*DATA.sea.k*fl+gauss(S)*ds,y:CV.y+Math.cos(rad(CV.hdg))*CV.spd*DATA.sea.k*fl+gauss(S)*ds,tLand:S.t+fl,cls:e.cls});e.flash=S.t}
       else if(AL&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery*(S.dk?S.dk.fire:1);const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*1.8*(S.dk?S.dk.disp:1);
-        (S.alIn=S.alIn||[]).push({x:AL.x+Math.sin(rad(AL.hdg))*AL.spd*fl+gauss(S)*ds,y:AL.y+Math.cos(rad(AL.hdg))*AL.spd*fl+gauss(S)*ds,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,aid:AL.id});e.flash=S.t}
+        (S.alIn=S.alIn||[]).push({x:AL.x+Math.sin(rad(AL.hdg))*AL.spd*DATA.sea.k*fl+gauss(S)*ds,y:AL.y+Math.cos(rad(AL.hdg))*AL.spd*DATA.sea.k*fl+gauss(S)*ds,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,aid:AL.id});e.flash=S.t}
       else if(!AL&&S.t>=e.fireT&&dist<DATA.enemy.fireRange&&!S.sink){e.fireT=S.t+ty.fireEvery*(S.dk?S.dk.fire:1);const fl=dist/DATA.enemy.shell;
         // 敵は撃つたびにねらいを直してきます。大きく舵を切るか速さを変えると、ねらいがやり直しになります。
-        if(e.lastH!==undefined&&(Math.abs(n180(sh.hdg-e.lastH))>20||Math.abs(sh.spd-e.lastV)>4))e.aimQ=Math.max(0,(e.aimQ||0)-3);
+        if(e.lastH!==undefined&&(Math.abs(n180(sh.hdg-e.lastH))>20||Math.abs(sh.spd-e.lastV)>4||Math.abs((sh.yawR||0)-(e.lastW||0))>DATA.evade.dW))e.aimQ=Math.max(0,(e.aimQ||0)-3);e.lastW=sh.yawR||0;
         const sb=smokeBlock(S,e.x,e.y,sh.x,sh.y);if(sb)e.aimQ=0;
         e.aimQ=(e.aimQ||0)+1;e.lastH=sh.hdg;e.lastV=sh.spd;const ds=DATA.enemy.disp*(2.2-Math.min(1.7,e.aimQ*.3))*(sb?DATA.screen.disp:1)*(S.dk?S.dk.disp:1);
-        S.salvos.push({x:sh.x+Math.sin(rad(sh.hdg))*sh.spd*fl+gauss(S)*ds,y:sh.y+Math.cos(rad(sh.hdg))*sh.spd*fl+gauss(S)*ds,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,pre:S.rng()});e.flash=S.t}
+        const lp=leadPos(S,fl,e.aimQ>=DATA.evade.arcQ);S.salvos.push({x:lp.x+gauss(S)*ds,y:lp.y+gauss(S)*ds,ax:lp.x,ay:lp.y,tLand:S.t+fl,x0:e.x,y0:e.y,tFire:S.t,cls:e.cls,pre:S.rng()});e.flash=S.t}
     }else{e.hdg=to;e.x+=Math.sin(rad(to))*DATA.enemy.planeSpd*dt;e.y+=Math.cos(rad(to))*DATA.enemy.planeSpd*dt;
       // 機銃掃射：爆弾を落とす前に、外にいる対空砲座・単装砲の射撃員をねらって撃つ（1機1回）
       if(AL){if(dist<250){e.dead=true;e.bombT=S.t;if(S.rng()<DATA.ally.bombHit)allyHit(S,AL,DATA.ally.dmgIn.bomb);else S.fx.push({t:S.t,k:'splash',x:AL.x+Math.sin(e.id*2.1)*80,y:AL.y+Math.cos(e.id*2.1)*80,near:true})}continue}
@@ -1925,12 +1935,12 @@ function step(S,dt){
   const TP=DATA.torp,EL=TP.shipLen;
   for(const e of S.enemies)if(e.kind==='ship'&&e.cls==='dd'&&!e.dead&&S.t>=e.torpT){const r=relOf(S,e);if(r.dist<TP.enemy.range){e.torpT=S.t+TP.enemy.every;
       // 自分の船の進む先をねらう（見越し）
-      let tt=r.dist/TP.spd;for(let i=0;i<3;i++){const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*tt;tt=Math.hypot(px-e.x,py-e.y)/TP.spd}
-      const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*tt,a=Math.atan2(px-e.x,py-e.y)*180/Math.PI+gauss(S)*TP.enemy.err;
+      const _k=DATA.sea.k;let tt=r.dist/(TP.spd*_k);for(let i=0;i<3;i++){const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*_k*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*_k*tt;tt=Math.hypot(px-e.x,py-e.y)/(TP.spd*_k)}
+      const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*_k*tt,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*_k*tt,a=Math.atan2(px-e.x,py-e.y)*180/Math.PI+gauss(S)*TP.enemy.err;
       {const _tn=Math.max(1,TP.enemy.n+fnK(S,'torpN',0));for(let i=0;i<_tn;i++)S.torps.push({x:e.x,y:e.y,hdg:n180(a+(i-(_tn-1)/2)*TP.enemy.fan),run:0,own:false,t0:S.t})}
       say(S,'sys','敵の駆逐艦が魚雷を撃ちました（操艦の海図に航跡）。')}}
   const myL=Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me));
-  for(const q of S.torps){if(q.done)continue;const d=TP.spd*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
+  for(const q of S.torps){if(q.done)continue;const d=TP.spd*DATA.sea.k*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
     if(q.own){for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;if(segDist(q.x,q.y,e.x,e.y,e.hdg,EL[e.cls])<TP.hitW){q.done=true;e.hp-=TP.dmg[e.cls]*nvK(S,'torp');S.torpHits=(S.torpHits||0)+1;
         S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+DATA.enemy.ships[e.cls].n+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
@@ -1943,10 +1953,10 @@ function step(S,dt){
     S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
-  for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(md<DATA.enemy.hitR*(DATA.enemy.size[kindOf(SH.D.cls)]||1)){hitShip(S,s);if((DATA.enemy.ships[s.cls]||{}).hits>1&&!S.over)hitShip(S,{pre:((s.pre||0)+.37)%1});S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350})}
+  for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(shellHits(S,s.x,s.y,sh.x,sh.y,sh.hdg)){hitShip(S,s);if((DATA.enemy.ships[s.cls]||{}).hits>1&&!S.over)hitShip(S,{pre:((s.pre||0)+.37)%1});S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else{const dg=s.ax!==undefined&&Math.hypot(s.x-s.ax,s.y-s.ay)<evadeHalf(S).w;if(dg){S.stats.dodge=(S.stats.dodge||0)+1;if(S.t-(S.flags.dodgeT||-99)>12){S.flags.dodgeT=S.t;say(S,'helm','敵弾を回避しました。')}}S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350,dodge:dg})}}
   S.salvos=S.salvos.filter(s=>!s.done);
   if(S.cvSalvos){for(const s of S.cvSalvos)if(!s.done&&S.t>=s.tLand){s.done=true;const C=S.cv;if(C&&C.hp>0&&Math.hypot(C.x-s.x,C.y-s.y)<DATA.enemy.hitR*DATA.convoy.size)cvHit(S,s.cls);else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true})}S.cvSalvos=S.cvSalvos.filter(s=>!s.done)}
-  if(S.cv&&S.cv.hp>0&&S.cv.run<S.cv.dist){const C=S.cv,d=C.spd*dt;C.x+=Math.sin(rad(C.hdg))*d;C.y+=Math.cos(rad(C.hdg))*d;C.run+=d}
+  if(S.cv&&S.cv.hp>0&&S.cv.run<S.cv.dist){const C=S.cv,d=C.spd*DATA.sea.k*dt;C.x+=Math.sin(rad(C.hdg))*d;C.y+=Math.cos(rad(C.hdg))*d;C.run+=d}
   // 水兵
   const C=DATA.crew;
   if(typeof panicHold==='function')panicHold(S);
@@ -2089,13 +2099,13 @@ function makeBots(){const B=makeBots0();const W={};W.raw=B;for(const r of ROLES)
 function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:0},gun:{t:0,id:null,lead:0,seen:0,ask:{}},mech:{t:0}};
   return {
   helm(S){const m=M.helm;if(S.t<m.t)return;m.t=S.t+.5;const sh=S.ship;let threat=false;
-    for(const s of S.salvos){const fl=s.tLand-S.t;const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*fl,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*fl;if(Math.hypot(px-s.x,py-s.y)<110)threat=true}
+    for(const s of S.salvos){const fl=s.tLand-S.t;if(fl<0)continue;const q=leadPos(S,fl,true);if(Math.hypot(q.x-s.x,q.y-s.y)<110)threat=true}
     const ships=S.enemies.filter(e=>e.kind==='ship'),planes=S.enemies.filter(e=>e.kind==='plane');
     const near=l=>l.map(e=>({e,r:relOf(S,e)})).sort((a,b)=>a.r.dist-b.r.dist)[0];
     // 魚雷：40秒以内に船に近づく航跡があれば、航跡と平行になるように舵を切る（艦首か艦尾を向ける）
     let tq=null;for(const q of S.torps){if(q.own)continue;const ux=Math.sin(rad(q.hdg)),uy=Math.cos(rad(q.hdg));
-      for(let f=2;f<=40;f+=2){const px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*f,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*f,qx=q.x+ux*DATA.torp.spd*f,qy=q.y+uy*DATA.torp.spd*f;
-        if(q.run+DATA.torp.spd*f<DATA.torp.range&&Math.hypot(px-qx,py-qy)<120){tq=q;break}}if(tq)break}
+      for(let f=2;f<=40;f+=2){const _k=DATA.sea.k,px=sh.x+Math.sin(rad(sh.hdg))*sh.spd*_k*f,py=sh.y+Math.cos(rad(sh.hdg))*sh.spd*_k*f,qx=q.x+ux*DATA.torp.spd*_k*f,qy=q.y+uy*DATA.torp.spd*_k*f;
+        if(q.run+DATA.torp.spd*_k*f<DATA.torp.range&&Math.hypot(px-qx,py-qy)<120){tq=q;break}}if(tq)break}
     if(tq){if(!m.torpSaid||S.t-m.torpSaid>20){m.torpSaid=S.t;act.voice(S,'helm','魚雷の航跡！ 舵いっぱい。')}
       const d1=n180(tq.hdg-sh.hdg),d2=n180(tq.hdg+180-sh.hdg),d=Math.abs(d1)<Math.abs(d2)?d1:d2;act.rudder(S,Math.abs(d)<6?0:d>0?1:-1);if(sh.order<4)act.order(S,4)}
     else if(threat){if(S.t-m.sideT>7){m.side=S.rng()<.5?-1:1;m.sideT=S.t}
@@ -2187,14 +2197,14 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
     else{const h=rad(sh.hdg),px=sh.x+Math.cos(h)*a.ox+Math.sin(h)*a.oy,py=sh.y-Math.sin(h)*a.ox+Math.cos(h)*a.oy,dx=px-a.x,dy=py-a.y,d=Math.hypot(dx,dy);
       want=d>180?Math.atan2(dx,dy)*180/Math.PI:sh.hdg;spd=d>180?Math.min(A.spd[a.cls]*(a.ks||1),Math.max(2,Math.abs(sh.spd)+d*.012)):Math.max(0,sh.spd)}
     const dh=n180(want-a.hdg);a.hdg=n180(a.hdg+Math.max(-4*dt,Math.min(4*dt,dh)));a.spd+=(spd-a.spd)*Math.min(1,dt*.5);
-    a.x+=Math.sin(rad(a.hdg))*a.spd*dt;a.y+=Math.cos(rad(a.hdg))*a.spd*dt;
+    a.x+=Math.sin(rad(a.hdg))*a.spd*DATA.sea.k*dt;a.y+=Math.cos(rad(a.hdg))*a.spd*DATA.sea.k*dt;
     // 対空砲火：近くの敵機を撃ち落とす
     for(const e of S.enemies){if(e.kind!=='plane'||e.dead)continue;if(Math.hypot(e.x-a.x,e.y-a.y)<A.aaR&&S.rng()<A.aa[a.cls]*(a.ka||1)*dt){e.dead=true;e.downT=S.t;S.kills++;break}}
     // いちばん近い敵艦を撃つ（撃つたびにねらいがよくなる）
     let tg=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;tg=e}}
     if(tg&&bd<A.range&&S.t>=a.fireT&&!S.calm){a.fireT=S.t+A.fire[a.cls]*(.85+S.rng()*.3);if(a.tg!==tg.id){a.tg=tg.id;a.aimQ=0}a.aimQ++;
       const fl=bd/DATA.enemy.shell,ty=DATA.enemy.ships[tg.cls],ds=A.disp*(2-Math.min(1.4,a.aimQ*.25));
-      S.alOut.push({x:tg.x+Math.sin(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,y:tg.y+Math.cos(rad(tg.hdg))*ty.spd*fl+gauss(S)*ds,tLand:S.t+fl,dmg:A.dmg[a.cls]*nvK(S,'ally')*(a.kd||1),x0:a.x,y0:a.y,tFire:S.t,cls:a.cls});a.flash=S.t}}
+      S.alOut.push({x:tg.x+Math.sin(rad(tg.hdg))*ty.spd*DATA.sea.k*fl+gauss(S)*ds,y:tg.y+Math.cos(rad(tg.hdg))*ty.spd*DATA.sea.k*fl+gauss(S)*ds,tLand:S.t+fl,dmg:A.dmg[a.cls]*nvK(S,'ally')*(a.kd||1),x0:a.x,y0:a.y,tFire:S.t,cls:a.cls});a.flash=S.t}}
   // 味方の砲弾
   for(const s of S.alOut){if(s.done||S.t<s.tLand)continue;s.done=true;let best=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
     if(best&&bd<A.hitR*(DATA.enemy.size[best.cls]||1)){best.hp-=s.dmg;S.fx.push({t:S.t,k:'hitE',x:best.x,y:best.y,sunk:best.hp<=0});
