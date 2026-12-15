@@ -2213,7 +2213,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
     if(mode==='lamps'&&(R.fire>0||R.flood>5||R.leak)&&Math.floor(S.t*3)%2){g.fillStyle=R.fire>0?'#ff7043':'#4fc3f7';g.beginPath();g.arc(q.x+q.w/2,q.y+q.h/2,Math.max(2.5,k*.18),0,7);g.fill()}}
   STAIRLATE=true;drawDoorsWalls(D,o);STAIRLATE=false;if(S.SH.A&&S.SH.A.adj&&o.cs>=12)drawAdjLinks(D,S.SH.A.adj,o,false,S);drawStairsAll(D,o);drawHoles(o);if(o.cs>=20)drawLiquid(o);drawAirFx(o);drawDeckIn(o);drawHoses(o);drawHoistFx(o);if(typeof drawPhones==='function')drawPhones(o);
   if(side)phyStep();drawDead(o);phyDraw(o);drawHurt(o);
-  drawCrew(o,mode);drawOfficerBodies(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
+  drawCrew(o,mode);drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
   drawFire(o);if(side)drawSmoke(o);drawBdText(o);
   if(S.elec===0)drawBlackout(o);
   if(typeof pcFog==='function')pcFog(o,box);
@@ -2228,6 +2228,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   }
   if(mode==='full'||mode==='eng'||side)drawDevMarks(k);
   drawOfficers(o);if(typeof spkDraw==='function')spkDraw(o);if(typeof cheerDraw==='function')cheerDraw(o);if(box===roleBox()){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}if(typeof depDraw==='function')depDraw(o,box);
+  if(typeof sealLamps==='function')sealLamps(o);
   sideGuns(D,o);if(typeof drawCasings==='function')drawCasings(D,o);drawAAPosts(o);if(side){drawBowWave(o);drawSmokeOut(o);drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o)}
   // 砲塔の弾の数
   if(mode==='full'||mode==='gun')for(const id of S.SH.turrets){const r=S.SH.byId[id],q=roomRect(r,o),st=S.tur[id].stock;for(let i=0;i<DATA.ammo.max;i++){g.fillStyle=i<st?'#f2c14e':'#3a4654';g.fillRect(q.x+q.w*.08+i*q.w*.12,q.y+q.h*.44,q.w*.09,k*.12)}}
@@ -4430,6 +4431,10 @@ function pcpDrop(){if(PCW&&PCW.ch){Matter.Composite.remove(PCW.E.world,[PCW.ch.b
 const PCK2={jump:0};
 function pcpTick(dt){if(!pcpOn()){if(PCW)pcpDrop();return}if(!PCW||PCW.S!==S){PCW=null;pcpBuild()}const p=S.pc[role],{Body,Engine}=Matter,C=PCP.cell,s=PCP.sc;
   if(PCW.p!==p)pcpDrop();PCW.p=p;
+  // 閉鎖した区画の水密扉：ロックされている間は壁を置く（閉鎖が変わったときだけ作りなおす）
+  {const sg=S.seal?Object.keys(S.seal).sort().join(','):'';if(sg!==(PCW.sg||'')){const {Bodies,Composite}=Matter,nb=S.SH.nbf;if(PCW.sw&&PCW.sw.length)Composite.remove(PCW.E.world,PCW.sw);PCW.sw=[];PCW.sg=sg;
+    if(sg){const st={isStatic:true,friction:.6,frictionStatic:.8,restitution:0,collisionFilter:{category:1,mask:2}},done={};for(const r of S.SH.rooms)for(const [c,d] of r.cells){for(const [X,R] of nb(c,d)){if(R!==d||X!==c+1||!sealLock(S,c,d,X,R))continue;const k=X+','+d;if(done[k])continue;done[k]=1;PCW.sw.push(Bodies.rectangle(X*C,(d+.5)*C+7,24,C-14,st))}}
+      if(PCW.sw.length)Composite.add(PCW.E.world,PCW.sw)}}}
   if(!p.alive||swimAt(S,p.c,p.d)){p.phys=false;p.ph=null;if(PCW.ch)pcpDrop();PCW.p=p;return}
   const fy=(p.d+1)*C;
   // はしご・タラップ：道の上は体を道に合わせる（終わったらそこから物理）
