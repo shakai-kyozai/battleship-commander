@@ -3794,11 +3794,12 @@ const TPAD={on:typeof navigator!=='undefined'&&(navigator.maxTouchPoints>0||'ont
 function pcWantMove(){if(!S||!S.pc||S.over||auto[role])return null;const B=roleBox();
   const walkView=role==='mech'||shipView[role],arrows=walkView&&!atStation(S,role);
   const t=TPAD.btn,L=PCK.a||(arrows&&PCK.ArrowLeft)||t.l,Rr=PCK.d||(arrows&&PCK.ArrowRight)||t.r,U=PCK.w||(arrows&&PCK.ArrowUp)||t.u,Dn=PCK.s||(arrows&&PCK.ArrowDown)||t.d;
-  return{h:(Rr?1:0)-(L?1:0),v:(Dn?1:0)-(U?1:0),run:!!(PCK.Shift||t.run)}}
+  const hp=S.pc[role],sp=!!(hp&&hp.hose&&typeof PCUI!=='undefined'&&(PCUI.sp||t.spr));
+  return{h:(Rr?1:0)-(L?1:0),v:(Dn?1:0)-(U?1:0),run:!!(PCK.Shift||t.run),spr:sp,fog:typeof PCUI!=='undefined'&&!!PCUI.fog}}
 for(const ev of ['keydown','keyup'])addEventListener(ev,e=>{const c=e.code||'';if(scr==='battle'&&(/^Key[WASD]$/.test(c)||(e.key.startsWith('Arrow')&&S&&S.pc&&!atStation(S,role))))PCV.keyT=performance.now()},true);
 function pcKeys(){if(!S||!S.pc||S.over)return;for(const r of ROLES)if(r!==role&&S.pc[r].mv)S.pc[r].mv=null;const p=S.pc[role];
   if(S.sink){p.mv=null;for(const k of ['w','s','a','d'])if(PCK[k]&&pcStep(S,role,k))return;const t=TPAD.btn;for(const [k,b] of [['a','l'],['d','r'],['w','u'],['s','d']])if(t[b]&&pcStep(S,role,k))return;return}
-  const m=pcWantMove();p.mv=m&&(m.h||m.v)?m:(m?{h:0,v:0,run:m.run}:null)}
+  const m=pcWantMove();p.mv=m&&(m.h||m.v)?m:(m?{h:0,v:0,run:m.run,spr:m.spr,fog:m.fog}:null)}
 // タッチのボタン
 function tpadRects(){const y=CH-106-12-58,x=14,s=52;return[{k:'l',x,y,w:s,h:s,t:'◀'},{k:'r',x:x+s+8,y,w:s,h:s,t:'▶'},{k:'u',x:x+2*(s+8)+12,y:y-30,w:s,h:s*.9,t:'▲'},{k:'d',x:x+2*(s+8)+12,y:y+32,w:s,h:s*.9,t:'▼'},{k:'run',x:x+3*(s+8)+24,y,w:s+18,h:s,t:'走る'},{k:'cheer',x:x+4*(s+8)+50,y,w:s+18,h:s,t:'激励'}]}
 function drawTpad(){TPAD.R=[];if(!TPAD.on||!pcLocked()||auto[role])return;const R=tpadRects();TPAD.R=R;g.save();
@@ -4502,7 +4503,7 @@ function pcpTick(dt){if(!pcpOn()){if(PCW)pcpDrop();return}if(!PCW||PCW.S!==S){PC
   // 士官の位置へ写す（行は変えない：床をこえないので）
   p.x=Math.max(p.c-.6,Math.min(p.c+1.6,b.position.x/C));p.xd=p.d;p.vx=b.velocity.x*60/C;
   P.ang=t.angle;P.dy=(b.position.y-(fy-5*s))/C;P.air=!gnd;P.armL=ch.armL.angle;P.armR=ch.armR.angle;p.ph=P;p.tripped=!!P.trip}
-addEventListener('keydown',e=>{if(typeof scr==='undefined'||scr!=='battle'||e.key!==' '||e.repeat)return;if(!S||!S.pc||auto[role]||atStation(S,role))return;if(!(role==='mech'||shipView[role]))return;PCK2.jump=1;e.preventDefault();e.stopImmediatePropagation()},true);
+addEventListener('keydown',e=>{if(typeof scr==='undefined'||scr!=='battle'||e.key!==' '||e.repeat)return;if(!S||!S.pc||auto[role]||atStation(S,role))return;if(S.pc[role]&&S.pc[role].hose)return;/* ホースを持っている間、スペースは放水（pcui.js） */if(!(role==='mech'||shipView[role]))return;PCK2.jump=1;e.preventDefault();e.stopImmediatePropagation()},true);
 // ===== 近くで見るときの、作業する水兵の体（先生 2026-12-13：横向きで機械に向かう。必要に応じて前・後ろ・横） =====
 // 焼いた絵（crewart.js）ではなく、毎こま関節から体をかく：ひじ・ひざを曲げ、手を取っ手・弾・道具の点に合わせる（2本の骨の IK）。
 // 機械の動く部分（ハンドル・てこ・弾・ホースの水など）は、手と同じ時間の式で動かすので、手と機械がずれない。

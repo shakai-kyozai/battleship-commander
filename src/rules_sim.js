@@ -1124,7 +1124,7 @@ const pcFx=p=>(p.x!=null&&p.xd===p.d&&Math.floor(p.x)===p.c)?p.x:p.c+.5;
 function pcClimbX(S,c,d,d2,f){if(typeof stairSame==='function'&&stairSame(c,d,d2))return stairPos(c,d,d2,f||0)[0];return c+(typeof ladOff==='function'?ladOff(S.SH.D,c,Math.max(d,d2)):.8)}
 // 閉鎖した区画：水密扉とはしご口はロックされ、歩いて動かす士官は通れない（sealLock）。通ろうとした時刻を p.lockT に入れ、画面で知らせる
 const sealLock=(S,c,d,C,R)=>{const SL=S.seal;if(!SL)return false;const a=roomAt(S,c,d),b=roomAt(S,C,R);return a!==b&&!!(SL[a]||SL[b])};
-function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb0=S.SH.nbf,anyS=S.seal&&Object.keys(S.seal).length>0,nb=anyS?(c,d)=>nb0(c,d).filter(([C,R])=>{if(!sealLock(S,c,d,C,R))return true;if(c===p.c&&d===p.d&&((m.h&&C===c+Math.sign(m.h)&&R===d)||(m.v&&C===c&&R===d+m.v)))p.lockT=S.t;return false}):nb0;let x=pcFx(p),h=m.h||0,goal=null;
+function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb0=S.SH.nbf,anyS=S.seal&&Object.keys(S.seal).length>0,nb=anyS?(c,d)=>nb0(c,d).filter(([C,R])=>{if(!sealLock(S,c,d,C,R))return true;if(c===p.c&&d===p.d&&((m.h&&C===c+Math.sign(m.h)&&R===d)||(m.v&&C===c&&R===d+m.v)))p.lockT=S.t;return false}):nb0;let x=pcFx(p),h=m.h||0,goal=null;if(m.h)p.dir=Math.sign(m.h);
   if(m.v){const dd=m.v,hasV=c=>nb(c,p.d).some(([C,R])=>C===c&&R===p.d+dd);
     if(hasV(p.c)){const lx=pcClimbX(S,p.c,p.d,p.d+dd,0);if(Math.abs(x-lx)<=PT.snap){p.x=lx;p.xd=p.d;p.vx=0;p.path=[{c:p.c,d:p.d+dd,lad:true}];p.stepT=0;p.working=!stationRooms(S.SH,r).includes(roomAt(S,p.c,p.d+dd));return}
       if(!h){h=Math.sign(lx-x);goal=lx}}
@@ -1602,7 +1602,9 @@ const turN=(S,k)=>S.SH.byId[k].n;
 // pcOpts(S,r)：いま士官 r ができること（近い順・大事な順）。act.interact で始め、p.job に時間をためて、終わると効きめが出る。歩くと取りやめ。
 // 数は DATA.inter：treat＝水兵の手当て、treatPc＝士官の手当て（体力 hp もどる）、ext＝消火器（火 fire へる）、fix＝装置の応急修理（dev ふえる）。t＝かかる秒
 DATA.inter={near:1.2,treat:{t:4},treatPc:{t:3,hp:35},ext:{t:2,fire:30,cd:6},fix:{t:3,dev:15},rep:{t:3,hp:10},magflood:{t:1.5},bal:{t:1},
-  med:{t:1.5},food:{t:1.5},shell:{t:1},give:{t:.5},hose:{t:.6,len:10},drop:{t:.3},pick:{t:3},spray:{t:0,fire:14},
+  med:{t:.8},food:{t:.8},shell:{t:.3},give:{t:.2},put:{t:.2},hose:{t:.2,len:10},drop:{t:.2},pick:{t:3},
+  // spray＝ホースの放水（スペースをおしている間）。jet＝棒状：向いている方へ jetR マス先まで届き、いちばん手前の火を fire/秒 で消す。fog＝霧状：fogR マス先までの区画すべての火を fog/秒 で消し、温度と煙を大きく下げる
+  spray:{t:0,fire:16,fog:8,jetR:3.2,fogR:1.3,cool:8,fogCool:18,fogSmoke:14},
   // mg＝修理のミニゲーム（士官が F で装置・区画を直すとき。行き来するバーを緑の所で止めて、修理ゲージを100までためる）
   // speed＝バーが1秒に進む量（1で、はしからはしまで1秒）、up＝1回止めるごとに速くなる量、broken＝こわれきった装置（0）での速さの倍率
   // w＝緑の所の幅（バー全体が1）、wLen＝複雑な装置ほどせまくなる量（DATA.cmd.len が1ふえるごと）、wMin＝いちばんせまい幅、sweet＝緑のうち「ぴったり」の割合
@@ -1624,13 +1626,23 @@ function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.ove
     if(rm.t==='mess'&&roomOk(S,id)&&!(full('food')&&full('water')))L.push({k:'food',tg:id,n:'乾パンと水を受け取る'});
     if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
     if(p.carry==='shell'&&S.tur&&S.tur[id]&&!S.tur[id].gone&&S.tur[id].stock<DATA.ammo.max)L.push({k:'give',tg:id,n:'砲弾を砲塔へ渡す'})}
+  // かかえた砲弾は、どこでも下ろせる（弾薬庫では棚にもどす。弾がいっぱいの砲塔でも下ろせる）
+  if(p.carry==='shell')L.push({k:'put',tg:id||'',n:rm&&rm.t==='mag'?'砲弾を棚にもどす':S.tur&&S.tur[id]&&!S.tur[id].gone?'砲弾を下ろす（この砲塔は弾がいっぱいです）':'砲弾を下ろす'});
   // 粉々になった遺体を拾ってバケツへ（水兵の pickStep と同じ形。拾った分はその部屋・段のバケツ S.bkt に入る）
   if(S.dead&&!p.carry&&!p.hose)for(const D of S.dead){if(D.cause!=='shell'||D.bk||D.out||D.mv||D.mor||!D.rid||D.rid!==id||!near(D.c,D.d))continue;L.push({k:'pick',tg:D.id+':'+D.t,n:'散らばった遺体を拾ってバケツに入れる'});break}
   // 消火栓とホース
   const H=(S.SH.hyd||[]).find(h=>h[1]===p.d&&Math.abs(h[0]+.5-x)<=I.near);
-  if(p.hose){if(R&&R.fire>0)L.unshift({k:'spray',tg:id,n:'ホースで放水する'});if(H&&H[0]===p.hose[0]&&H[1]===p.hose[1])L.push({k:'drop',tg:0,n:'ホースを消火栓にもどす'})}
+  if(p.hose){if(H&&H[0]===p.hose[0]&&H[1]===p.hose[1])L.push({k:'drop',tg:0,n:'ホースを消火栓にもどす'})}
   else if(H&&!p.carry)L.push({k:'hose',tg:H[0]+','+H[1],n:'消火栓のホースをつかむ'});
   return L}
+// ホースの放水：士官がホースを持ち、放水のキー（p.mv.spr）をおしている間。向き p.dir、出方 p.mv.fog（霧状）。p.spr={fog,len（水の届く長さ・マス）}は画面でかく
+function pcSprayStep(S,dt){const I=DATA.inter.spray,nb=S.SH.nbf;for(const r of ROLES){const p=S.pc[r];if(!p)continue;const m=p.mv;
+  if(!p.alive||!p.hose||!m||!m.spr||p.job||p.path.length||S.sink||(typeof swimAt==='function'&&swimAt(S,p.c,p.d))){p.spr=null;continue}
+  const dir=p.dir||1,fog=!!m.fog,reach=fog?I.fogR:I.jetR,x=pcFx(p);let c=p.c,len=dir>0?c+1-x:x-c;const rooms=[];let id=roomAt(S,c,p.d);if(id)rooms.push(id);
+  while(len<reach){if(!nb(c,p.d).some(([C,R])=>C===c+dir&&R===p.d)||sealLock(S,c,p.d,c+dir,p.d))break;c+=dir;len+=1;id=roomAt(S,c,p.d);if(id&&!rooms.includes(id))rooms.push(id)}
+  len=Math.min(len,reach);p.spr={fog,len};const base=DATA.temp?DATA.temp.base||26:26;
+  if(fog){for(const q of rooms){const R=S.rooms[q];R.fire=Math.max(0,R.fire-I.fog*dt);R.temp=Math.max(base,(R.temp||26)-I.fogCool*dt);if(R.smoke>0)R.smoke=Math.max(0,R.smoke-I.fogSmoke*dt)}}
+  else{const q=rooms.find(q=>S.rooms[q].fire>0);if(q){const R=S.rooms[q];R.fire=Math.max(0,R.fire-I.fire*dt);R.temp=Math.max(base,(R.temp||26)-I.cool*dt);if(R.fire<=0)say(S,r,'火を消しました。')}}}}
 function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES){const p=S.pc[r],J=p.job;if(!J)continue;
   if(!p.alive||S.sink){p.job=null;continue}if(Math.abs(p.vx||0)>.15||p.path.length){p.job=null;say(S,r,'作業をやめました（動くとやめます）。');continue}
   if(J.k==='spray'){const R=S.rooms[J.tg];if(!R||R.fire<=0||!p.hose||roomAt(S,p.c,p.d)!==J.tg){p.job=null;if(R&&R.fire<=0)say(S,r,'火を消しました。');continue}R.fire=Math.max(0,R.fire-I.spray.fire*dt);R.temp=Math.max(DATA.temp?DATA.temp.base||26:26,(R.temp||26)-8*dt);continue}
@@ -1647,10 +1659,12 @@ function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES
   else if(J.k==='med'||J.k==='food'){if(typeof DATA.items!=='undefined')for(const d of DATA.items.list)if(J.k==='med'?(d.k==='band'||d.k==='morph'):(d.k==='food'||d.k==='water'))inv[d.k]=d.max;p.inv=inv;say(S,r,J.k==='med'?'衛生兵から包帯とモルヒネを受け取りました。':'炊事兵から乾パンと水筒の水をもらいました。')}
   else if(J.k==='shell'){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}
   else if(J.k==='give'){const T=S.tur&&S.tur[J.tg];if(T&&T.stock<DATA.ammo.max){T.stock++;p.carry=0;say(S,r,'砲弾を砲塔へ渡しました（すぐ撃てる弾 '+T.stock+'発）。')}}
-  else if(J.k==='hose'){p.hose=J.tg.split(',').map(Number);say(S,r,'ホースをつかみました。火の出ている区画で F を押すと放水します。')}
+  else if(J.k==='put'){p.carry=0;say(S,r,'砲弾を下ろしました。')}
+  else if(J.k==='hose'){p.hose=J.tg.split(',').map(Number);say(S,r,'ホースをつかみました。スペースをおしている間、向いている方へ放水します。Q で水の出方（棒状・霧状）を変えます。')}
   else if(J.k==='pick'){const D=(S.dead||[]).find(q=>q.id+':'+q.t===J.tg);if(D&&!D.bk){if(D.pkBy!=null){const m=S.crew.find(q=>q.id===D.pkBy);if(m)m.pk=null;D.pkBy=null}D.pk=1;D.bk=1;S.bkt=S.bkt||{};const key=D.rid+':'+D.d;S.bkt[key]=(S.bkt[key]||0)+1;say(S,r,'遺体を拾い、バケツに入れました。')}}
   else if(J.k==='drop'){p.hose=null;say(S,r,'ホースを消火栓にもどしました。')}}
   // ホースは消火栓から hose.len マスまで。はなれすぎると手から離れる。死んだら離す
+  pcSprayStep(S,dt);
   for(const r of ROLES){const p=S.pc[r];if(!p.hose)continue;if(!p.alive||Math.abs(p.c-p.hose[0])+Math.abs(p.d-p.hose[1])*2>I.hose.len){p.hose=null;if(p.alive)say(S,r,'ホースが届かなくなり、手からはなれました。')}if(!p.alive)p.carry=0}}
 // 修理のミニゲーム：バーの位置（0〜1 を行き来）と、緑の所の中心（止めるたびに場所が変わる。どの画面でも同じ場所になるよう乱数は使わない）
 function mgPos(M){const a=((M.ph%2)+2)%2;return a<=1?a:2-a}
