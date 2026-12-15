@@ -3532,11 +3532,10 @@ function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.
     t.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{t.style.display='none';startTut(b.dataset.tr)});$('mnBack').onclick=()=>showMenu();t.style.display='flex';return}
   t.innerHTML=head+`<div style="color:#c9d6e2;margin-bottom:12px;font-size:15px">船を設計し、4つの役で1隻を動かして戦う、協力型の軍艦ゲーム</div>
    <div class="roles">${ROLES.map((r,i)=>rc(i+1,r)).join('')}</div>
-   <div class="menu"><button class="mb" id="mTut"><small>はじめての人</small><b>チュートリアル</b>操艦・機関・戦闘・整備の役ごとに、短い練習をします。</button>
+   <div class="menu"><button class="mb" id="mTut"><small>はじめての人</small><b>チュートリアル</b>画面の見かた・士官の動かしかた・4つの役・船の設計を、光る案内にそって順に練習します。</button>
    <button class="mb" id="mSail"><small>シングル・マルチプレイ</small><b>航海に出る</b>船と目標（生還・護衛・突破・撃滅）をえらんで出撃します。</button>
    <button class="mb" id="mBuild"><small>設計</small><b>船を造る</b>船体に部屋（ユニット）を組みこみ、自分の船を設計します。</button></div>
-   <div class="foot" style="bottom:96px">キー：1〜4 役の切りかえ　M 役の画面と艦内の図　←→・AD 士官が歩く（Shift 走る・↑↓ はしご・V 激励）　スペース 撃つ　↑→↓← 修理のコマンド</div>
-   <div class="foot" style="font-size:11px;bottom:4px;max-width:1100px;text-align:center;line-height:1.4">素材：台座式の機関砲の模型 "Flak-88 Anti Aircraft Gun"（Muhamad Mirza Arrafi、CC BY 4.0、https://skfb.ly/ptoYq）・配電盤の模型 "Control System"（patspet、CC BY 4.0、https://skfb.ly/oyZPy）・バケツの模型 "Galvanised Steel Bucket"（DJMiddi、CC BY 4.0、https://skfb.ly/o8uSz）・工具箱の模型 "Old Tool Box"（Марк、CC BY 4.0、https://skfb.ly/6SPID）・艦長室の机の模型 "Old soviet table with control panel"（Mikhail Kosaykin、CC BY 4.0、https://skfb.ly/6X6qK）・艦長室のいすの模型 "Chair"（Spark、CC BY 4.0、https://skfb.ly/6UKOu）・電話の模型 "Vintage Phone"（d2609779322、CC BY 4.0、https://skfb.ly/oFFJr）・燃料管の模型 "Poppy Playtime 4 Gas Pipe"（FuzerGamesTV、CC BY 4.0、https://skfb.ly/puCWS）・タラップの踊り場の模様 "Seamless PBR Texture Metal 01"（-Arthur-、CC BY 4.0、https://skfb.ly/o7CoP）・効果の絵 Kenney Particle Pack（CC0）</div>`;
+   <div class="foot" style="bottom:18px">キー：1〜4 役の切りかえ　M 持ち場につく・艦内の図　WASD 士官が歩く（Shift 走る・V 激励）　F 作業　スペース 撃つ　↑→↓← 修理のコマンド　Esc メニュー</div>`;
   $('mTut').onclick=()=>showMenu('tut');$('mSail').onclick=()=>showMenu('sail');$('mBuild').onclick=()=>{t.style.display='none';toDesign()};t.style.display='flex'}
 let SAIL_PICK=null;
 // 戦闘からメニューへ

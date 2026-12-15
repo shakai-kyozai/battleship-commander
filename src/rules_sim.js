@@ -557,7 +557,7 @@ const DATA={
     rescue:{n:'救援',lv:2,sub:'動けなくなった味方の艦を守る',txt:'機関がこわれて止まった味方の巡洋艦が、前方3kmにいます。そばへ行き、修理が終わる300秒のあいだ守りぬきます。味方の巡洋艦が沈むと失敗です。',time:300,allies:['cr'],stranded:true,bonus:'味方の無事',
       waves:[{t:10,kind:'fleet',ships:['dd','dd'],brg:40,dist:8000},{t:70,kind:'plane',brg:250,dist:9000,n:15},{t:130,kind:'fleet',ships:['cr','dd'],brg:-50,dist:8500},{t:220,kind:'fleet',ships:['bb'],brg:90,dist:9500}]},
     // 練習（チュートリアル）：敵は撃ってこない（calm）、時間切れなし、誘爆なし。メニューの「目標をえらぶ」には出さない
-    practice:{n:'練習',lv:1,sub:'役ごとの練習',txt:'役ごとの練習です。右下の指示のとおりに操作します。',time:0,waves:[],calm:true},
+    practice:{n:'練習',lv:1,sub:'役ごとの練習',txt:'練習です。光っている所と、そばの説明のとおりに操作します。',time:0,waves:[],calm:true},
     escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
       waves:[{t:10,kind:'dd',brg:50,dist:7000},{t:70,kind:'plane',brg:260,dist:9000,n:15},{t:120,kind:'cr',brg:-40,dist:7500},{t:190,kind:'dd',brg:150,dist:7000},{t:250,kind:'plane',brg:90,dist:9000,n:15},{t:280,kind:'cr',brg:30,dist:7500}]}},
   // 護衛の輸送船：最初の位置（自分の船から）、速さ、強さ、目的地までの道のり。pull＝敵がどちらをねらうか（輸送船までの距離 < 自分までの距離×pull なら輸送船）
