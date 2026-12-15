@@ -245,6 +245,10 @@ function nlSailorHead(g,P,sk,hair){nlJaw(g,P.jaw,sk);g.fillStyle='#f19c8b';g.glo
 // 横向き（右向き）：game.js がかいた横顔の上に、あごの形・ひげを足し、口とほおをかきなおす。帽子はこのあとにかく
 function nlSideFace(g,P,sk,hair){g.lineCap='round';
   if(P.jaw){g.fillStyle=sk;g.beginPath();if(P.jaw===2)g.ellipse(2,7,19.5,23,0,0,7);else{const w=P.jaw===3?1.5:0;g.moveTo(21+w,5);g.quadraticCurveTo(23+w,22,12,24.5);g.lineTo(-6,23.5);g.quadraticCurveTo(-13-w,18,-11-w,8);g.closePath()}g.fill();
+    // 輪郭をぬると game.js の横顔（耳・目・まゆ・鼻）がかくれるので、ここでかきなおす
+    g.fillStyle=caDark(sk,.86);g.beginPath();g.ellipse(-4,2,4,5.5,0,0,7);g.fill();g.fillStyle=caDark(sk,.92);g.beginPath();g.ellipse(P.jaw===2?21:22,4,3,3.4,0,0,7);g.fill();
+    g.fillStyle='#fff';g.beginPath();g.ellipse(12,-1,3.6,4.4,0,0,7);g.fill();g.fillStyle=NL_INK;g.beginPath();g.ellipse(13.4,0,1.9,2.8,0,0,7);g.fill();
+    g.strokeStyle=NL_INK;g.lineWidth=2.2;nlLine(g,P.brow==='up'?[8,-7,16,-9]:[8,-8,16,-7]);
     g.fillStyle='#f19c8b';g.globalAlpha=.45;g.beginPath();g.arc(8,9,3.5,0,7);g.fill();g.globalAlpha=1;g.strokeStyle=NL_INK;g.lineWidth=2;nlLine(g,[12,13,17,12.5])}
   if(P.brd===2){g.save();g.globalAlpha=.24;g.fillStyle=hair;g.beginPath();g.ellipse(9,16,11.5,7,-.15,0,7);g.fill();g.restore()}
   if(P.brd===1||P.brd===3){g.fillStyle=hair;g.beginPath();g.ellipse(15.5,9.6,4.6,1.7,.1,0,7);g.fill()}

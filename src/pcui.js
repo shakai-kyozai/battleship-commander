@@ -77,7 +77,11 @@ function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)
   if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
     L.push(p.job.k==='spray'?'放水中（動くと止めます）':n+'中… '+Math.min(99,Math.round(p.job.t/Math.max(.01,I.t)*100))+'%')}
   else{const o=pcOpts(S,role)[0];if(o){L.push('F：'+o.n+(TPAD.on?'（ここをタップ）':''));var fPill=1}}
-  const st=[];if(p.carry==='shell')st.push('砲弾をかかえています');if(p.hose)st.push('ホースを持っています');if(S.hum&&S.hum[role])st.push('交代 あと'+Math.max(0,DATA.pc.lives-(p.resp||0))+'回');
+  // 閉鎖した区画の中にいる・ロックされた扉を通ろうとした
+  {const hh=p.mv&&p.mv.h?Math.sign(p.mv.h):0;if(hh&&S.seal&&sealLock(S,p.c,p.d,p.c+hh,p.d)&&S.SH.nbf(p.c,p.d).some(([C,R])=>C===p.c+hh&&R===p.d))p.lockT=S.t}
+  {const here=roomAt(S,p.c,p.d),inS=S.seal&&S.seal[here];if(inS)L.push('この区画は閉鎖中です。水密扉とはしご口はロックされています（右上の「解除」で開きます）');else if(p.lockT!==undefined&&S.t-p.lockT<2.5)L.push('この先の区画は閉鎖中です。水密扉はロックされています');
+    if(inS&&PCUI.sealIn!==here&&typeof toast==='function')toast('水密扉ロック','この区画は閉鎖されました。出るときは右上の「解除」をおします。','red');PCUI.sealIn=inS?here:null}
+  const st=[];{const G=pcuiCarryGoal(p);if(G)L.push(G.say)}if(S.hum&&S.hum[role])st.push('交代 あと'+Math.max(0,DATA.pc.lives-(p.resp||0))+'回');
   if(st.length)L.push(st.join('・'));if(L.length){const b=pcuiPill(L,y);if(typeof fPill!=='undefined'&&fPill)PCUI.pill=b}}
 // 艦内の図：ホース（消火栓から士官まで）・かかえた砲弾・作業の進み。drawDeckIn（艦内の図をかくたびに呼ばれる）のあとにかく
 {const dd0=drawDeckIn;drawDeckIn=function(o){dd0(o);if(!S||!S.pc)return;const k=o.cs,X=c=>o.x+c*k,Y=d=>o.y+d*k;g.save();
@@ -85,6 +89,53 @@ function pcuiDraw(){PCUI.mgBox=null;PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)
     if(p.hose){const hx=X(p.hose[0]+.5),hy=Y(p.hose[1]+.85),mx=(hx+px)/2,my=Math.max(hy,py)+k*.25;g.strokeStyle='#7a3b22';g.lineWidth=Math.max(2,k*.04);g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,px,py);g.stroke();
       g.strokeStyle='rgba(255,220,180,.35)';g.lineWidth=Math.max(1,k*.012);g.stroke();
       if(p.job&&p.job.k==='spray'){const dir=p.dir||1,t=performance.now()/1000,K=Math.min(k,90);g.strokeStyle='rgba(200,235,255,.85)';for(let i=0;i<5;i++){const a=-.35+i*.12+Math.sin(t*12+i)*.04;g.lineWidth=Math.max(1.5,K*(.03-.004*i));g.beginPath();g.moveTo(px,py-K*.05);g.quadraticCurveTo(px+Math.cos(a)*K*.7*dir,py+Math.sin(a)*K*.5,px+Math.cos(a)*K*1.2*dir,py+K*.3);g.stroke()}}}
-    if(p.carry==='shell'){const w=k*.1,h=k*.3;g.fillStyle='#b58a2e';g.fillRect(px-w/2,py-h*.6,w,h);g.fillStyle='#8a6a22';g.beginPath();g.moveTo(px-w/2,py-h*.6);g.lineTo(px,py-h*.85);g.lineTo(px+w/2,py-h*.6);g.fill()}
     if(p.job&&p.job.k!=='spray'){const I=DATA.inter[p.job.k],f=p.job.mg?Math.min(1,p.job.mg.g/100):Math.min(1,p.job.t/Math.max(.01,I.t)),bw=k*.5,bx=px-bw/2,by=Y(p.d)+k*.06;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx,by,bw,5);g.fillStyle='#7fd06a';g.fillRect(bx,by,bw*f,5)}}
-  g.restore()}}
+  g.restore();try{pcuiCarryGuide(o)}catch(e){}}}
+
+// ===== 閉鎖した区画の赤い警告灯（艦内の図）：天井の回る灯がくりかえし光り、区画が赤くそまる。扉の所に錠の印。見た目だけ =====
+function sealLamps(o){if(!S||!S.seal)return;const k=o.cs;if(k<14)return;const t=performance.now()/1000,ph=(t/1.1)%1,on=ph<.5?Math.sin(ph/.5*Math.PI):0,nb=S.SH.nbf;g.save();
+  for(const r of S.SH.rooms){if(!S.seal[r.id])continue;const q=roomRect(r,o),lx=q.x+q.w/2,ly=q.y+k*.1,lr=Math.max(2.5,k*.06);
+    // 区画が赤くそまる
+    g.globalAlpha=1;g.fillStyle='rgba(255,30,20,'+(.05+.13*on).toFixed(3)+')';g.fillRect(q.x,q.y,q.w,q.h);
+    // 光のひろがり
+    if(on>0){g.globalCompositeOperation='lighter';const R=k*(.9+.5*on),gr=g.createRadialGradient(lx,ly,0,lx,ly,R);gr.addColorStop(0,'rgba(255,70,50,'+(.75*on).toFixed(2)+')');gr.addColorStop(.4,'rgba(255,40,30,'+(.25*on).toFixed(2)+')');gr.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=gr;g.fillRect(Math.max(q.x,lx-R),q.y,Math.min(q.w,2*R),Math.min(q.h,R+ly-q.y));g.globalCompositeOperation='source-over'}
+    // 灯の本体（台と赤いガラス）
+    g.fillStyle='#2a2d31';g.fillRect(lx-lr*1.3,q.y+1,lr*2.6,Math.max(2,ly-q.y-lr*.6));g.fillStyle=on>.15?'#ff5a44':'#7a1c16';g.beginPath();g.arc(lx,ly,lr,0,7);g.fill();if(on>.15){g.fillStyle='rgba(255,235,220,'+(.8*on).toFixed(2)+')';g.beginPath();g.arc(lx-lr*.25,ly-lr*.25,lr*.4,0,7);g.fill()}
+    g.strokeStyle='#1a1c1f';g.lineWidth=Math.max(1,lr*.25);g.beginPath();g.arc(lx,ly,lr,0,7);g.stroke();
+    // 扉の錠の印（となりの区画との境目）と札
+    if(k>=40){const done={};for(const [c,d] of r.cells)for(const [X,R] of nb(c,d)){if(R!==d||roomAt(S,X,R)===r.id)continue;const bx=o.x+Math.max(c,X)*k,by=o.y+(d+.55)*k,kk=bx+','+by;if(done[kk])continue;done[kk]=1;const s=Math.min(k*.11,16);
+        g.fillStyle='rgba(20,10,10,.8)';g.beginPath();g.arc(bx,by,s*1.5,0,7);g.fill();g.strokeStyle=on>.15?'#ff8a70':'#d9483a';g.lineWidth=Math.max(1.5,s*.25);g.beginPath();g.arc(bx,by-s*.3,s*.45,Math.PI,0);g.stroke();g.fillStyle=on>.15?'#ff8a70':'#d9483a';g.fillRect(bx-s*.7,by-s*.3,s*1.4,s*1.05)}
+      const fs=Math.max(10,Math.min(18,k*.07));g.font='bold '+fs+'px '+FONT;g.textAlign='center';const tx='閉鎖中　水密扉ロック',tw=g.measureText(tx).width+fs*1.2,ty=ly+lr+fs*.5;
+      if(tw<q.w-8){g.fillStyle='rgba(60,8,6,'+(.7+.25*on).toFixed(2)+')';g.fillRect(lx-tw/2,ty,tw,fs*1.5);g.strokeStyle='#ff6a55';g.lineWidth=1;g.strokeRect(lx-tw/2+.5,ty+.5,tw-1,fs*1.5-1);g.fillStyle='#ffd9d0';g.fillText(tx,lx,ty+fs*1.08)}g.textAlign='left'}}
+  g.restore()}
+
+// ===== 持ったものの行き先の案内：砲弾は砲塔へ、ホースは火災の区画へ（火がなければ消火栓へもどす）。黄色の点線・行き先の印・頭の上のキー =====
+function pcuiCarryGoal(p){if(!S||S.sink||!p||!p.alive)return null;const SH=S.SH;
+  if(p.carry==='shell'){let ids=(SH.turrets||[]).filter(id=>S.tur[id]&&!S.tur[id].gone&&SH.byId[id]);const need=ids.filter(id=>S.tur[id].stock<DATA.ammo.max);
+    if(!ids.length)return{cells:[],say:'砲弾をかかえています（渡せる砲塔がありません）'};const full=!need.length;if(!full)ids=need;const cells=[];for(const id of ids)for(const c of SH.byId[id].cells)cells.push(c);
+    return{cells,ids,label:'砲塔',at:'F：砲弾を渡す',say:full?'砲弾をかかえています：どの砲塔も弾がいっぱいです。砲塔の弾がへるまで待ちます':'砲弾をかかえています：黄色の点線の先の砲塔へ運び、F で渡します'}}
+  if(p.hose){const cells=[],ids=[];for(const r of SH.rooms)if(S.rooms[r.id].fire>0){ids.push(r.id);for(const c of r.cells)cells.push(c)}
+    if(cells.length)return{cells,ids,label:'火災',at:'F：放水する',say:'ホースを持っています：黄色の点線の先の火災の区画で、F で放水します（ホースは'+DATA.inter.hose.len+'マスまで）'};
+    return{cells:[[p.hose[0],p.hose[1]]],ids:[],label:'消火栓',at:'F：ホースをもどす',say:'ホースを持っています：火災はありません。黄色の点線の先の消火栓へもどします'}}
+  return null}
+function pcuiCarryGuide(o){if(typeof role==='undefined'||auto[role]||!S.pc)return;const p=S.pc[role],G=pcuiCarryGoal(p);if(!G||!G.cells.length||p.path.length)return;const SH=S.SH,k=o.cs,t=performance.now()/1000,bl=.55+.45*Math.sin(t*6);
+  const dm=SH.dmap('cg:'+G.cells.map(c=>c[0]+','+c[1]).join(';'),G.cells);let c=p.c,d=p.d;if(dm[c+','+d]===undefined)return;const path=[[c,d]];let guard=120;
+  while(dm[c+','+d]>0&&guard--){const cur=dm[c+','+d],nx=SH.nbf(c,d).find(([C,R])=>dm[C+','+R]===cur-1);if(!nx)break;c=nx[0];d=nx[1];path.push([c,d])}
+  const P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*k),end=path[path.length-1],at=path.length===1;g.save();
+  // 道すじ（黄色の点線）
+  if(!at){g.strokeStyle='rgba(255,214,90,.95)';g.lineWidth=Math.max(3,k*.03);g.lineCap='round';g.setLineDash([k*.1,k*.09]);g.lineDashOffset=-t*k*.5;g.beginPath();path.forEach(([c,d],i)=>{const [x,y]=P(c+.5,d+.93);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([])}
+  // 行き先の印
+  {const [x,y]=P(end[0]+.5,end[1]+.2),s=Math.max(8,Math.min(26,k*.09)),yy=y+Math.sin(t*5)*s*.3;g.globalAlpha=bl;g.fillStyle='#ffd65a';g.strokeStyle='#3a2a05';g.lineWidth=2;g.beginPath();g.moveTo(x,yy+s);g.lineTo(x-s*.8,yy-s*.2);g.lineTo(x+s*.8,yy-s*.2);g.closePath();g.fill();g.stroke();g.globalAlpha=1;
+    const fs=Math.round(Math.max(12,Math.min(20,k*.07)));g.font='bold '+fs+'px '+FONT;g.textAlign='center';const tx=at?G.at:G.label+'へ',tw=g.measureText(tx).width+fs;g.fillStyle='rgba(30,22,4,.85)';g.fillRect(x-tw/2,yy-s*.2-fs*1.7,tw,fs*1.45);g.fillStyle='#ffe9a8';g.fillText(tx,x,yy-s*.2-fs*.65)}
+  // 士官の頭の上に、押すキーと矢印
+  if(!at){const n=path[1],key=n[1]<p.d?'w':n[1]>p.d?'s':n[0]<p.c?'a':'d',A={a:Math.PI,d:0,w:-Math.PI/2,s:Math.PI/2}[key],[cx,cy]=pcPos(p),[x,y0]=P(cx,cy),y=y0-Math.min(k*.66,170);
+    g.translate(x,y);g.globalAlpha=.6+.4*bl;g.fillStyle='#ffd65a';g.strokeStyle='#3a2a05';g.lineWidth=2;g.beginPath();g.arc(0,0,16,0,7);g.fill();g.stroke();g.fillStyle='#3a2a05';g.font='bold 15px '+FONT;g.textAlign='center';g.fillText(key.toUpperCase(),0,5.5);
+    g.rotate(A);g.fillStyle='#ffd65a';g.beginPath();g.moveTo(32,0);g.lineTo(20,-9);g.lineTo(20,9);g.closePath();g.fill();g.stroke()}
+  g.restore();g.textAlign='left'}
+
+// かかえた砲弾：胸の前に横向きでだく（体の大きさに合わせた小さな弾。両手をそえる）。士官の体のあとにかく（game.js の drawOfficerBodies の次）
+function pcuiCarryShell(o){if(!S||!S.pc)return;const k=o.cs,Y=d=>o.y+d*k;for(const r of ROLES){const p=S.pc[r];if(!p||!p.alive||p.carry!=='shell')continue;const q=pcPos(p),px=o.x+q[0]*k,pd=q[1]-1;
+if(p.carry==='shell'){const dir=p.dir||((p.vx||0)<0?-1:1),len=k*.15,rr=k*.024,sx=px+dir*k*.035,sy=Y(pd+.81);g.save();g.translate(sx,sy);g.scale(dir,1);g.rotate(-.18);
+      g.fillStyle='#b58a2e';g.fillRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='#8a6a22';g.fillRect(-len/2,-rr,len*.06,2*rr);g.fillStyle='#59616b';g.beginPath();g.moveTo(len*.1,-rr);g.lineTo(len*.3,-rr);g.quadraticCurveTo(len*.52,0,len*.3,rr);g.lineTo(len*.1,rr);g.closePath();g.fill();
+      g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=Math.max(.8,k*.004);g.strokeRect(-len/2,-rr,len*.6,2*rr);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(-len/2,-rr,len*.6,rr*.5);
+      g.fillStyle='#e8b48c';for(const hx of [-len*.22,len*.12]){g.beginPath();g.arc(hx,rr*.6,rr*.85,0,7);g.fill()}g.restore()}}}

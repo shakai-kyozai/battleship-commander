@@ -1122,7 +1122,9 @@ function pcRespawn(S,r){const p=S.pc[r],SH=S.SH;if(p.out)return;
 // 速さは目標へ毎こま .8 の割合で近づき、はなすと毎こま .5 倍で止まる。はしご・タラップは、その位置に来てから ↑↓ で上り下りする
 const pcFx=p=>(p.x!=null&&p.xd===p.d&&Math.floor(p.x)===p.c)?p.x:p.c+.5;
 function pcClimbX(S,c,d,d2,f){if(typeof stairSame==='function'&&stairSame(c,d,d2))return stairPos(c,d,d2,f||0)[0];return c+(typeof ladOff==='function'?ladOff(S.SH.D,c,Math.max(d,d2)):.8)}
-function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb=S.SH.nbf;let x=pcFx(p),h=m.h||0,goal=null;
+// 閉鎖した区画：水密扉とはしご口はロックされ、歩いて動かす士官は通れない（sealLock）。通ろうとした時刻を p.lockT に入れ、画面で知らせる
+const sealLock=(S,c,d,C,R)=>{const SL=S.seal;if(!SL)return false;const a=roomAt(S,c,d),b=roomAt(S,C,R);return a!==b&&!!(SL[a]||SL[b])};
+function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb0=S.SH.nbf,anyS=S.seal&&Object.keys(S.seal).length>0,nb=anyS?(c,d)=>nb0(c,d).filter(([C,R])=>{if(!sealLock(S,c,d,C,R))return true;if(c===p.c&&d===p.d&&((m.h&&C===c+Math.sign(m.h)&&R===d)||(m.v&&C===c&&R===d+m.v)))p.lockT=S.t;return false}):nb0;let x=pcFx(p),h=m.h||0,goal=null;
   if(m.v){const dd=m.v,hasV=c=>nb(c,p.d).some(([C,R])=>C===c&&R===p.d+dd);
     if(hasV(p.c)){const lx=pcClimbX(S,p.c,p.d,p.d+dd,0);if(Math.abs(x-lx)<=PT.snap){p.x=lx;p.xd=p.d;p.vx=0;p.path=[{c:p.c,d:p.d+dd,lad:true}];p.stepT=0;p.working=!stationRooms(S.SH,r).includes(roomAt(S,p.c,p.d+dd));return}
       if(!h){h=Math.sign(lx-x);goal=lx}}
