@@ -4292,6 +4292,8 @@ function gunConsole(){const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y
   if(SH.torps.length){kHead(x,y+112,'魚雷');kText(x+40,y+112,domT('r_torp').slice(0,18),'#c9d6d0',11);kBtn(x,y+120,Math.floor(cw/2)-4,26,'照準の向きへ','torp:aim',{fs:12});kBtn(x+Math.floor(cw/2),y+120,Math.floor(cw/2)-4,26,'方位盤の向きへ','torp:lead',{fs:12})}}
 {const _dm=drawMech;drawMech=function(){_dm();if(CON.on&&role==='mech'){planChips();mechConsole()}}}
 {const _dp=drawPlan;drawPlan=function(box){const o=_dp(box);PLAN.o=o;return o}}
+// 沈没が始まったのを、この画面で見たか（艦内の図へ切りかえ・士官を追うカメラ・「総員退艦を命じる」のボタン）。S に書くと通信の状態といっしょにほかの人へ配られ、ほかの人の画面が切りかわらなくなるので、画面ごとに持つ
+var SINK_SEEN=null;
 // ===== 総員退艦：出口への道しるべ（先生「どこに向かえばいいか表示」） =====
 // 出口＝上に何もない区画のマス（exitsOf）。距離の表（SH.dmap 'exits'）で、士官から一番近い出口までの道をたどる
 function escGuide(){if(!S||!S.sink||!S.pc)return null;const p=S.pc[role];if(!p||!p.alive)return null;const SH=S.SH,dm=SH.dmap('exits',exitsOf(S));let c=p.c,d=p.d;
@@ -5352,7 +5354,7 @@ function battleFrame(dt){
   if(S&&S.blow&&!S._bv){S._bv=1;for(const r of ROLES)shipView[r]=true;if(typeof PCF!=='undefined')PCF.on=false;try{bFocus(IN_BOX,S.SH.rooms.map(r=>r.id))}catch(e){}}
   if(!paused&&!S.over&&typeof pcpTick==='function')pcpTick(dt);
   if(!paused&&!S.over){acc+=dt;while(acc>=SIMDT){if(typeof depTick==='function')depTick();for(const r of ROLES)if(auto[r])bots[r](S);else if(S.depS&&S.depS[r]&&S.depS[r].on)bots.raw[r](S);step(S,SIMDT);acc-=SIMDT}if(S.over)showOver()}
-  updateFX();if(S.sink&&!S.sinkV){S.sinkV=1;PCF.on=true;if(role!=='mech')shipView[role]=true;buildPanel()}if(typeof crewFollow==='function')crewFollow();if(typeof planSync==='function')planSync();if(typeof conSync==='function')conSync();if((shipView[role]&&role!=='mech')||S.sink)drawInside();else{({helm:drawHelm,eng:drawEng,gun:drawGun,mech:drawMech})[role]();if(role!=='mech')pcHud()}drawSinkBanner();if(typeof folLabel==='function')folLabel();if(typeof drawHoverCard==='function')drawHoverCard();updatePanel();if(typeof rosterStep==="function")rosterStep();drawLog();tutTick();
+  updateFX();if(S.sink&&SINK_SEEN!==S){SINK_SEEN=S;PCF.on=true;if(role!=='mech')shipView[role]=true;buildPanel()}if(typeof crewFollow==='function')crewFollow();if(typeof planSync==='function')planSync();if(typeof conSync==='function')conSync();if((shipView[role]&&role!=='mech')||S.sink)drawInside();else{({helm:drawHelm,eng:drawEng,gun:drawGun,mech:drawMech})[role]();if(role!=='mech')pcHud()}drawSinkBanner();if(typeof folLabel==='function')folLabel();if(typeof drawHoverCard==='function')drawHoverCard();updatePanel();if(typeof rosterStep==="function")rosterStep();drawLog();tutTick();
   if(S.pc){const p=S.pc[role];if(p.hurtT>(battleFrame.ht||-9)){battleFrame.ht=p.hurtT;FXS.flash=Math.max(FXS.flash,.5)}setT('r_pc',pcText()+(performance.now()-pcWarnT<1500?'\n→ 持ち場にいないので操作できません。':''))}
   const shk=paused?0:FXS.shake*FX.shake;$('main').style.transform=shk?'translate('+R(-shk,shk).toFixed(1)+'px,'+R(-shk,shk).toFixed(1)+'px) scale('+(1+shk*.002).toFixed(3)+')':'';
   $('hitflash').style.opacity=(FXS.flash*FX.flash).toFixed(2);
