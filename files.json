@@ -31,5 +31,7 @@
  "src/wfx.js",
  "src/yard.js",
  "src/navy_look.js",
- "src/navy.js"
+ "src/navy.js",
+ "src/board.js",
+ "src/escmenu.js"
 ]

@@ -9,6 +9,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#0d1620;color:#e8eef4;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:15px;user-select:none;-webkit-user-select:none}
+html{background:#08121c;height:100%}body{min-height:100%}/* 窓の形が変わったとき、#app の外（上下・左右の帯）を白くしない */
 #app{position:absolute;left:0;top:0;width:1366px;height:768px;transform-origin:0 0}
 #top{display:flex;align-items:center;gap:8px;padding:4px 10px;background:#162536;height:44px}
 #top b{font-size:17px;margin-right:6px}
@@ -23,7 +24,7 @@ body{margin:0;overflow:hidden;background:#0d1620;color:#e8eef4;font-family:"BIZ 
 #main{width:1366px;height:500px}
 #cv{display:block;width:1366px;height:500px;touch-action:none;background:#0a2238}
 .bottom{display:flex;height:224px;border-top:2px solid #2c4560}
-#pal{width:780px;padding:6px 8px;background:#132131;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-content:start}
+#pal{overflow-y:auto;width:780px;padding:6px 8px;background:#132131;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-content:start}
 .card{border:2px solid #44607c;border-radius:8px;background:#1b2e42;padding:4px 6px;cursor:pointer;height:100px;overflow:hidden;position:relative}
 .card.on{border-color:#f2c14e;background:#2c4057}
 .card .sw{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px}
