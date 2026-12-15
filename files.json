@@ -33,5 +33,6 @@
  "src/navy_look.js",
  "src/navy.js",
  "src/board.js",
+ "src/pcui.js",
  "src/escmenu.js"
 ]
