@@ -65,6 +65,57 @@ function dutyWatch(){const Z=DATA.watch,W=watchOf(S),o=PLAN.o,now=performance.no
     const t=dutyWatchN(a);kText(X+40,y+15,t.length>11?t.slice(0,10)+'…':t,'#fff',13,true);kText(X+Wd-70,y+15,watchSend(S,a)+'人送る','#ffd27a',12,true);
     g.fillStyle='#0b0f0d';g.fillRect(X+40,y+21,Wd-58,6);g.fillStyle=col;g.fillRect(X+40,y+21,(Wd-58)*left,6);
     mkHit(X+8,y,Wd-16,rh-4,'wgo:'+a.id);if(dutyHi('wgo:'+a.id)){g.strokeStyle='#ffd27a';g.lineWidth=4;rrect(X+5,y-3,Wd-10,rh+2,7);g.stroke()}});
+  DUTY.wh=H;
   const fy=Y+H-9,fo=now-DUTY.flash<1500,fm=now-DUTY.missT<1500;kText(X+14,fy,'すばやい初動 '+W.ok+'回',fo?'#7dfc9a':'#c9d6d0',12,fo);kText(X+150,fy,'おくれ '+W.miss+'回',fm?'#ff8a7a':'#9fb2aa',12,fm)}
-{const _dm=drawMech;drawMech=function(){_dm();if(CON.on&&role==='mech'&&S&&!S.over&&planOn())dutyWatch()}}
+// 左の窓（見張り盤・まとめ）が艦首の区画にかぶるときは、盤の間だけ、船を少し右へ寄せる
+function mvBox(){if(MV.x0===undefined){MV.x0=MECH_BOX.x;MV.w0=MECH_BOX.w}const on=CON.on&&role==='mech'&&S&&!S.over;
+  if(!on){MECH_BOX.x=MV.x0;MECH_BOX.w=MV.w0;return}
+  if(MV.bS!==S.SH||MV.bH!==MECH_BOX.h){MECH_BOX.x=MV.x0;MECH_BOX.w=MV.w0;const o=shipLayout(S.SH.D,MECH_BOX);let L=1e9;for(const r of S.SH.rooms)L=Math.min(L,o.x+r.c*o.cs);MV.sh=Math.max(0,Math.min(110,Math.round(DUTY.wx+DUTY.ww+10-L)));MV.bS=S.SH;MV.bH=MECH_BOX.h}
+  MECH_BOX.x=MV.x0+2*MV.sh;MECH_BOX.w=MV.w0-2*MV.sh}
+{const _dm=drawMech;drawMech=function(){mvBox();_dm();if(CON.on&&role==='mech'&&S&&!S.over&&planOn()){dutyWatch();if(PLAN.o){mvStat();mvSummary(DUTY.wy+(DUTY.wh||84)+10)}}}}
 {const _de=drawEng;drawEng=function(){_de();if(role==='eng'&&S&&!S.over&&CON.on){CBTN.role='eng';dutyBoiler()}}}
+// ===== 整備の盤：実際の艦内の様子を遠くから見る（先生 2026-12-15「地図上の記号だと情報が少なく、ほかの役に報告できることに限りがある」） =====
+// 応急指揮所の盤の前では、紙の図面のかわりに、船全体の艦内（火・水・煙・水兵・倒れた人がそのまま見える）をかく。
+// その上に、区画ごとの札（損傷％・浸水％・負傷・戦死の人数）と、左に「被害のまとめ」（ほかの役に伝える文）を出す。
+// MV.real=false にすると、もとの紙の図面にもどる（まとめの窓の「図面にする」）。この端末の localStorage 'bsc_mv' に残る。
+const MV={real:true,st:{},stT:-9,rep:[],sayT:-99};
+try{if(localStorage.getItem('bsc_mv')==='plan')MV.real=false}catch(e){}
+// 区画ごとの人の被害（1秒に2回だけ数えなおす）：hurt＝まだ運ばれていない負傷者、dead＝倒れたままの戦死者、crew＝そこにいる水兵
+function mvStat(){if(Math.abs(S.t-MV.stT)<.5&&MV.stS===S)return MV.st;MV.stT=S.t;MV.stS=S;const st={},get=id=>st[id]||(st[id]={hurt:0,dead:0});
+  for(const h of S.hurt||[]){if(h.bay)continue;const id=roomAt(S,h.c,h.d);if(id)get(id).hurt++}
+  for(const d of S.dead||[]){if(d.role||d.gone)continue;const id=d.rid||roomAt(S,d.c,d.d),r=id&&S.SH.byId[id];if(r&&r.t!=='morgue')get(id).dead++}
+  // 被害のまとめ（重い順）
+  const L=[];for(const r of S.SH.rooms){if(r.t==='corridor'||r.part)continue;const R=S.rooms[r.id],q=st[r.id]||{hurt:0,dead:0},P=[];let sc=0;
+    if(R.fire>0){P.push('火災'+(R.fire>=60?'（大）':''));sc+=40+R.fire*(r.t==='mag'?2:1)}
+    if(R.leak){P.push('穴');sc+=30}if((R.flood||0)>5){P.push('浸水'+Math.round(R.flood)+'%');sc+=R.flood*.8}
+    if(R.hp<100){if(R.hp<=0)P.push('大破');else if(R.hp<70)P.push('損傷'+Math.round(100-R.hp)+'%');sc+=(100-R.hp)*.5}
+    const bad=R.dev?Object.keys(R.dev).filter(k=>R.dev[k]<50):[];if(bad.length){P.push(bad.map(k=>DEVN[k]||k).slice(0,2).join('・')+'が故障');sc+=25}
+    if(q.hurt){P.push('負傷'+q.hurt+'人');sc+=q.hurt*6}if(q.dead){P.push('戦死'+q.dead+'人');sc+=q.dead*2}
+    if(S.seal&&S.seal[r.id])P.push('閉鎖中');
+    if(P.length&&sc>0)L.push({id:r.id,n:r.n,t:P.join('・'),sc:sc*(['engine','mag','bridge','turret','pump'].includes(r.t)?1.5:1)})}
+  MV.rep=L.sort((a,b)=>b.sc-a.sc);return MV.st=st}
+// 全員に伝える文（声で伝える）
+function mvReportText(){mvStat();const ft=Math.round(floodTotal(S)/DATA.sinkX.noReturn*100),fires=S.SH.rooms.filter(r=>S.rooms[r.id].fire>0&&!r.part),dead=(S.dead||[]).filter(d=>!d.role).length,hurt=(S.hurt||[]).length;
+  let t='被害報告。浸水'+ft+'%。';t+=fires.length?'火災'+fires.length+'か所（'+fires.slice(0,2).map(r=>r.n).join('・')+(fires.length>2?'ほか':'')+'）。':'火災なし。';
+  t+='戦死'+dead+'人・負傷'+hurt+'人。';const w=MV.rep[0];if(w)t+='いちばん重いのは'+w.n+'（'+w.t+'）。';else t+='大きな損傷はありません。';return t}
+{const _pa=panelAct;panelAct=function(a){if(a==='mvsay'){if(!S||S.over||auto[role])return;if(S.t-MV.sayT<8){say(S,'mech','さっき報告したばかりです。');return}MV.sayT=S.t;act.voice(S,'mech',mvReportText());return}
+  if(a==='mvtog'){MV.real=!MV.real;try{localStorage.setItem('bsc_mv',MV.real?'real':'plan')}catch(e){}return}return _pa.apply(this,arguments)}}
+function mvTag(x,y,t,bg,fs){g.font='bold '+fs+'px '+FONT;const w=g.measureText(t).width+6;g.fillStyle=bg;rrect(x,y,w,fs+5,3);g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(t,x+3,y+fs+1);return w+2}
+// 区画の札：損傷・浸水・負傷・戦死（艦内の絵の上、区画の左上から並べる）
+function mvMarks(o){const st=mvStat(),k=o.cs,fs=k>=44?12:k>=30?10:9;
+  for(const r of S.SH.rooms){if(r.t==='corridor'||r.part)continue;const R=S.rooms[r.id],q=roomRect(r,o),s=st[r.id];if(q.x>CW||q.x+q.w<0)continue;
+    const T=[];if(R.hp<=0)T.push(['大破','rgba(170,30,24,.95)']);else if(R.hp<95)T.push([k>=44?'損傷'+Math.round(100-R.hp)+'%':Math.round(100-R.hp)+'%',R.hp<40?'rgba(190,50,36,.92)':'rgba(150,104,28,.92)']);
+    if((R.flood||0)>5)T.push([(k>=44?'浸水':'水')+Math.round(R.flood)+'%','rgba(30,96,160,.92)']);
+    if(s&&s.hurt)T.push(['負傷'+s.hurt,'rgba(200,90,20,.95)']);if(s&&s.dead)T.push(['戦死'+s.dead,'rgba(40,40,46,.92)']);
+    if(!T.length)continue;let x=q.x+3,y=q.y+(k>=44?16:3);for(const [t,bg] of T){g.font='bold '+fs+'px '+FONT;const w=g.measureText(t).width+8;if(x+w>q.x+q.w+2&&x>q.x+3){x=q.x+3;y+=fs+7}if(y+fs+5>q.y+q.h)break;x+=mvTag(x,y,t,bg,fs)}}}
+// 被害のまとめの窓（見張り盤の下）
+function mvSummary(y0){const X=DUTY.wx,Wd=DUTY.ww,L=MV.rep,n=Math.max(0,Math.min(5,L.length,Math.floor((CH-CON.bot-6-y0-110)/30))),div=id=>S.crew.filter(m=>m.alive&&m.div===id).length;
+  const dead=(S.dead||[]).filter(d=>!d.role).length,hurt=(S.hurt||[]).length,bay=(S.hurt||[]).filter(h=>h.bay).length,all=S.crew.filter(m=>m.alive).length;
+  const H=30+34+Math.max(1,n)*30+46;brPlate(X,y0,Wd,H,'被害のまとめ（報告用）');let y=y0+44;
+  kText(X+14,y,'水兵 '+all+'人','#e8eef4',12,true);kText(X+92,y,'戦死 '+dead,dead?'#ff8a7a':'#c9d6d0',12,true);kText(X+152,y,'負傷 '+hurt,hurt?'#ffd27a':'#c9d6d0',12,true);
+  kText(X+14,y+16,'負傷のうち、医務室 '+bay+'人・まだ現場 '+(hurt-bay)+'人',"#9fb2aa",11);y+=24;
+  if(!n)kText(X+14,y+18,'大きな被害はありません。','#9fe0b0',12,true);
+  for(let i=0;i<n;i++){const a=L[i],yy=y+i*30,sel=a.id===selRoom;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.25)';rrect(X+8,yy,Wd-16,27,4);g.fill();
+    kText(X+14,yy+12,(i+1)+'. '+a.n,'#ffe9a8',12,true);const t=a.t.length>19?a.t.slice(0,18)+'…':a.t;kText(X+14,yy+24,t,'#e8eef4',11);CBTN.push({x:X+8,y:yy,w:Wd-16,h:27,fn:()=>{selRoom=a.id}})}
+  y+=Math.max(1,n)*30+4;kBtn(X+10,y,Wd-104,30,'全員に報告する','mvsay',{fs:12});kBtn(X+Wd-88,y,78,30,MV.real?'図面にする':'艦内を見る','mvtog',{fs:11})}
+{const _dp=drawPlan;drawPlan=function(box){if(!MV.real)return _dp(box);const o=drawShip(box,'full');PLAN.o=o;if(o&&S&&!S.over)mvMarks(o);return o}}
