@@ -24,6 +24,7 @@
 - `src/escmenu.js` … Esc のメニュー・設定の画面の 3D と音・メニュー画面の「出撃する／準備する」（ほかのファイルのカードを並べかえるので files.json の最後）
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
+- `data/WCOL.js`・`data/WSPL.js` … 先生の水柱の素材（動画から切り出した水柱1本の連番32こま・水しぶき10種）。背景をぬいた小さな WebP。かくのは `helmfx.js` の `wcolDraw`・`wsplDraw`（近くの海の `hfxColumns` と、照準器の `scopeSplash`）
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
 - `firebase/database.rules.json` … データベースのルール
 - `gas/Code.gs` … GAS のウェブアプリの入口（jsDelivr から index.html を読み、`<base>` をつける）
