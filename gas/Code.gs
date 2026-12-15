@@ -41,6 +41,15 @@ const REC_COLS = [
   ['v', '記録の形', 'n']
 ];
 const REC_SHEET = '記録', SUM_SHEET = '集計';
+// ファイルの上のほうの設定（SHEET_ID・REC_MAX_PER_DAY・PIN）が貼られていなくても、記録だけは動くようにする
+function recOpt_() {
+  return {
+    id: typeof SHEET_ID !== 'undefined' ? SHEET_ID : '',
+    max: typeof REC_MAX_PER_DAY !== 'undefined' ? REC_MAX_PER_DAY : 3000,
+    ver: (typeof PIN !== 'undefined' && PIN) || (typeof getVersion_ === 'function' ? recVer_() : '')
+  };
+}
+function recVer_() { try { return getVersion_(); } catch (err) { return ''; } }
 
 // ゲームから google.script.run で呼ばれる
 function recBattle(o) { return recWrite_(o); }
@@ -75,9 +84,10 @@ function recWrite_(o) {
     const P = PropertiesService.getScriptProperties(), tz = Session.getScriptTimeZone() || 'Asia/Tokyo';
     const day = Utilities.formatDate(new Date(), tz, 'yyyyMMdd');
     let c = (P.getProperty('recDay') === day) ? Number(P.getProperty('recN') || 0) : 0;
-    if (c >= REC_MAX_PER_DAY) return 'full';
+    const O = recOpt_();
+    if (c >= O.max) return 'full';
     const sh = recSheet_();
-    sh.appendRow([new Date(), PIN || getVersion_()].concat(row));
+    sh.appendRow([new Date(), O.ver].concat(row));
     P.setProperties({ recDay: day, recN: String(c + 1) });
     return 'ok';
   } finally { lock.releaseLock(); }
@@ -86,8 +96,9 @@ function recWrite_(o) {
 // 記録のスプレッドシート（なければ作る）
 function recBook_() {
   const P = PropertiesService.getScriptProperties();
-  let id = SHEET_ID || P.getProperty('recSheetId');
-  if (id) { try { return SpreadsheetApp.openById(id); } catch (err) { if (SHEET_ID) throw err; } }
+  const fixed = recOpt_().id;
+  let id = fixed || P.getProperty('recSheetId');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (err) { if (fixed) throw err; } }
   const ss = SpreadsheetApp.create('バトルシップコマンダー 戦闘の記録');
   P.setProperty('recSheetId', ss.getId());
   return ss;
