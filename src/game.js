@@ -1583,8 +1583,8 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
     const dx=o.x-o.x0,dy=o.y-o.y0;
     const a=W2S(o.x0+dx*f0,o.y0+dy*f0),b=W2S(o.x0+dx*f,o.y0+dy*f);const gr=g.createLinearGradient(a.x,a.y,b.x,b.y);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,tail);
     g.strokeStyle=gr;g.lineWidth=3;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.fillStyle=col;g.beginPath();g.arc(b.x,b.y,3.2,0,7);g.fill()};
-  for(const o of S.shells)shellDraw(o,'#fff8d0','rgba(255,240,170,.9)');
-  for(const o of S.salvos)shellDraw(o,'#ff9a7a','rgba(255,120,90,.9)');
+  if(!HFX.chart){for(const o of S.shells)shellDraw(o,'#fff8d0','rgba(255,240,170,.9)');
+  for(const o of S.salvos)shellDraw(o,'#ff9a7a','rgba(255,120,90,.9)')}
   // 発砲の光
   for(const o of S.shells)if(o.x0!==undefined&&S.t-o.tFire<.25){const p=W2S(o.x0,o.y0);g.fillStyle='rgba(255,220,120,'+(1-(S.t-o.tFire)/.25)+')';g.beginPath();g.arc(p.x,p.y,9,0,7);g.fill()}
   for(const e of S.enemies)if(e.flash&&S.t-e.flash<.3){const p=W2S(e.x,e.y);g.fillStyle='rgba(255,170,90,'+(1-(S.t-e.flash)/.3)+')';g.beginPath();g.arc(p.x,p.y,10,0,7);g.fill()}
@@ -1637,8 +1637,8 @@ function mapAllies(W2S,hull,sc,H3){if(!S.allies)return;const LB=[];for(const a o
   const f=Math.max(0,a.hp/a.hp0);g.fillStyle='rgba(5,12,20,.7)';g.fillRect(p.x-20,p.y-30,40,5);g.fillStyle=f>.5?'#7fe09a':f>.25?'#f2c14e':'#ff6a5a';g.fillRect(p.x-20,p.y-30,40*f,5);
   g.fillStyle='#bfe0ff';g.font='12px '+FONT;g.textAlign='center';g.fillText('味方 '+a.n+(a.stuck?'（停止）':''),p.x,p.y-34);g.textAlign='left'}
   // 味方の砲弾（黄色い点）
-  if(S.alOut)for(const s of S.alOut){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ffe9a8';g.fillRect(q.x-1.5,q.y-1.5,3,3)}
-  if(S.alIn)for(const s of S.alIn){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ff8a7a';g.fillRect(q.x-1.5,q.y-1.5,3,3)}}
+  if(S.alOut&&!HFX.chart)for(const s of S.alOut){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ffe9a8';g.fillRect(q.x-1.5,q.y-1.5,3,3)}
+  if(S.alIn&&!HFX.chart)for(const s of S.alIn){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ff8a7a';g.fillRect(q.x-1.5,q.y-1.5,3,3)}}
 function mapWrecks(W2S,hull,sc,H3){if(!S.wrecks)return;for(const w of S.wrecks){const p=W2S(w.x,w.y),f=wreckF(w),a=S.t-w.t,L=w.cls==='cr'?30:w.cls==='bb'?36:22,B=w.cls==='dd'?6:9;
   g.fillStyle='rgba(20,24,22,'+(.25*Math.min(1,a/6)).toFixed(2)+')';g.beginPath();g.ellipse(p.x,p.y,L*.6+a*.8,L*.35+a*.5,rad(w.hdg),0,7);g.fill();
   if(f<1&&!H3){g.globalAlpha=Math.max(0,1-f);hull(p,w.hdg,L*(1-f*.3),B*(1-f*.6),'#5d6166');g.globalAlpha=1}

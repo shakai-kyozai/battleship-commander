@@ -44,6 +44,28 @@ function hfxChartBg(sc){const C=HFX.C,sh=S.ship;
   // ふちのかげ
   const vg=g.createRadialGradient(MAP.cx,MAP.cy,C.h*.35,MAP.cx,MAP.cy,C.w*.72);vg.addColorStop(0,'rgba(120,90,40,0)');vg.addColorStop(1,'rgba(120,90,40,.22)');g.fillStyle=vg;g.fillRect(C.x,C.y,C.w,C.h);
   hfxInkOn()}
+// 飛んでいく砲弾：弧をえがいて上がり、落ちてくる（上がるほど大きく、海の上の影からはなれる）。光る尾と、うすい煙の尾。
+//  o＝{x0,y0,x,y,tFire,tLand}、n＝まとめてかく弾の数（1つの斉射を何発かに見せる）、col＝弾の色、glow＝尾の色（'r,g,b'）
+function hfxShell(W,o,n,col,glow,big){if(o.x0===undefined||o.done)return;const T=Math.max(.1,o.tLand-o.tFire),f=(S.t-o.tFire)/T;if(f<0||f>1)return;
+  const a=W(o.x0,o.y0),b=W(o.x,o.y),dx=b.x-a.x,dy=b.y-a.y,D=Math.hypot(dx,dy)||1,H=Math.min(big?90:64,D*.22),nx=-dy/D,ny=dx/D,sd=Math.round(o.tFire*31)%97;
+  for(let i=0;i<n;i++){const off=n>1?(i-(n-1)/2)*5+(hash(sd,i)-.5)*4:0,lag=n>1?hash(i,sd)*.035:0,ff=Math.max(0,Math.min(1,f-lag));
+    const at=u=>{const h=Math.sin(Math.PI*u)*H;return{gx:a.x+dx*u+nx*off,gy:a.y+dy*u+ny*off,h}},P=at(ff),Q=at(Math.max(0,ff-.05)),R=at(Math.max(0,ff-.16)),k=P.h/Math.max(1,H),r=(big?2.2:1.6)+k*(big?2.6:2);
+    // 海の上の影
+    g.fillStyle='rgba(40,40,40,'+(.30-.14*k)+')';g.beginPath();g.ellipse(P.gx,P.gy,r*1.1,r*.6,0,0,7);g.fill();
+    // 煙の尾
+    g.strokeStyle='rgba(90,90,90,.22)';g.lineWidth=r*.9;g.lineCap='round';g.beginPath();g.moveTo(R.gx,R.gy-R.h);g.quadraticCurveTo((R.gx+P.gx)/2,(R.gy-R.h+P.gy-P.h)/2,P.gx,P.gy-P.h);g.stroke();
+    // 光る尾と弾
+    const gr=g.createLinearGradient(Q.gx,Q.gy-Q.h,P.gx,P.gy-P.h);gr.addColorStop(0,'rgba('+glow+',0)');gr.addColorStop(1,'rgba('+glow+',.95)');g.strokeStyle=gr;g.lineWidth=r*1.1;g.beginPath();g.moveTo(Q.gx,Q.gy-Q.h);g.lineTo(P.gx,P.gy-P.h);g.stroke();
+    g.fillStyle=col;g.beginPath();g.arc(P.gx,P.gy-P.h,r,0,7);g.fill();g.fillStyle='rgba(255,236,170,.9)';g.beginPath();g.arc(P.gx-r*.3,P.gy-P.h-r*.3,r*.4,0,7);g.fill()}
+  // 発砲の光と煙
+  const t=S.t-o.tFire;if(t<1.6){const u=t/1.6;if(t<.22){g.fillStyle='rgba(255,170,40,'+(1-t/.22)+')';g.beginPath();g.arc(a.x+dx/D*8,a.y+dy/D*8,(big?9:7)*(1+t*3),0,7);g.fill()}
+    g.fillStyle='rgba(70,70,70,'+(.4*(1-u))+')';g.beginPath();g.arc(a.x+dx/D*(8+u*10),a.y+dy/D*(8+u*10)-u*6,4+u*9,0,7);g.fill()}
+  g.lineCap='butt'}
+function hfxShells(W){const big=c=>c==='bb'||c==='cr';
+  for(const o of S.shells)hfxShell(W,o,1,'#20314a','200,90,0',false);
+  for(const o of S.salvos)hfxShell(W,o,o.cls==='bb'?4:o.cls==='cr'?3:2,'#8a1f14','214,40,20',big(o.cls));
+  for(const o of S.alOut||[])hfxShell(W,o,2,'#20314a','200,90,0',big(o.cls));
+  for(const o of S.alIn||[])hfxShell(W,o,2,'#8a1f14','214,40,20',big(o.cls))}
 // 海図の上の印：進む先の線・落下点・着弾や命中の小さな印（エフェクトは「近くの海」に出す）
 function hfxChartFx(W,sc){const sh=S.ship;
   const T=Math.max(HFX.ahead,Math.min(90,26/Math.max(.2,Math.abs(sh.spd)*DATA.sea.k*sc))),P=hfxPath(T,24);g.save();g.setLineDash([5,5]);g.strokeStyle='#1f7a3c';g.lineWidth=2;g.beginPath();P.forEach((p,i)=>{const q=W(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke();g.setLineDash([]);
@@ -57,6 +79,7 @@ function hfxChartFx(W,sc){const sh=S.ship;
   for(const f of S.fx){const a=S.t-f.t;if(a<0||a>2.5)continue;const p=W(f.x,f.y),u=a/2.5;
     if(f.k==='splash'){g.strokeStyle='rgba(40,80,130,'+(1-u)+')';g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,3+u*9,0,7);g.stroke()}
     else if(f.k==='hitE'||f.k==='hitMe'){g.strokeStyle='rgba(200,50,30,'+(1-u)+')';g.lineWidth=2.5;const r=5+u*10;g.beginPath();for(let i=0;i<4;i++){const an=i*Math.PI/4+.4;g.moveTo(p.x-Math.cos(an)*r,p.y-Math.sin(an)*r);g.lineTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r)}g.stroke()}}
+  hfxShells(W);
   g.restore()}
 function hfxChartEnd(){hfxInkOff();const C=HFX.C,sc=MAPR/HV.range;
   // ものさし（1km）と方位の印
@@ -93,6 +116,11 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
     g.fillStyle=th?'rgba(255,50,50,'+(.22+.2*bl)+')':'rgba(140,255,170,.12)';hfxCap(p,q.h,E.L*sc,E.w*sc);g.fill();g.strokeStyle=th?'#ff5252':'#8cffaa';g.lineWidth=2.5;g.stroke();
     g.strokeStyle=th?'rgba(255,120,110,.8)':'rgba(140,255,170,.6)';g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,r+fl*2.5,0,7);g.stroke();
     g.fillStyle='#fff';g.font='bold 15px '+FONT;g.textAlign='center';g.fillText(fl.toFixed(0),p.x,p.y+5)}
+  // 落ちてくる敵弾（着弾の前の数秒。上から落ちてきて、影に重なる）
+  for(const s of S.salvos){if(s.done||s.x0===undefined)continue;const fl=s.tLand-S.t;if(fl<0||fl>3.5)continue;const p=W(s.x,s.y),a0=W(s.x0,s.y0),d=Math.hypot(p.x-a0.x,p.y-a0.y)||1,ux=(p.x-a0.x)/d,uy=(p.y-a0.y)/d,n=s.cls==='bb'?4:s.cls==='cr'?3:2,sd=Math.round(s.tFire*31)%97;
+    for(let i=0;i<n;i++){const ox=(hash(sd,i)-.5)*E.w*sc*1.2,oy=(hash(i,sd)-.5)*E.w*sc*1.2,back=fl*70,h=fl*fl*26+fl*30,x=p.x+ox-ux*back,y=p.y+oy-uy*back;
+      g.fillStyle='rgba(0,15,30,'+(.35*(1-fl/3.5))+')';g.beginPath();g.ellipse(x,y,5,3,0,0,7);g.fill();
+      g.strokeStyle='rgba(255,170,90,.85)';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(x-ux*14,y-h-uy*14-10);g.lineTo(x,y-h);g.stroke();g.fillStyle='#2a2a2a';g.beginPath();g.arc(x,y-h,3+fl*.8,0,7);g.fill()}}
   // 自艦（実寸に近い大きさ）
   {const mL=Math.max(30,E.L*sc),B=Math.max(8,mL*.17);g.save();g.translate(cx,cy);g.rotate(rad(sh.hdg));
     const k=Math.min(1,Math.abs(sh.spd)/14);if(k>.08){g.strokeStyle='rgba(255,255,255,'+(.75*k)+')';g.lineWidth=2;const ph=(S.t*1.6)%1;for(let i=0;i<3;i++){const f=(i+ph)/3,y=-mL/2+f*mL*.9,w=B*(.6+f*2.2*k);g.globalAlpha=1-f;g.beginPath();g.moveTo(-w,y+6);g.quadraticCurveTo(0,y-10*k,w,y+6);g.stroke()}g.globalAlpha=1}
