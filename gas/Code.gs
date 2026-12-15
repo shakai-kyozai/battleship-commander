@@ -38,7 +38,8 @@ const REC_COLS = [
   ['cls', '艦', 's'], ['win', '勝ち(1)負け(0)', 'n'], ['end', '終わり方', 's'], ['sec', '時間(秒)', 'n'], ['score', '評価の点', 'n'], ['mark', '評価', 's'],
   ['crew', '乗員', 'n'], ['lost', '失った乗員', 'n'], ['dead', '戦死', 'n'], ['kills', '撃沈', 'n'], ['allyKills', '味方の撃沈', 'n'], ['planes', '撃墜', 'n'],
   ['shots', '撃った数', 'n'], ['hitsTaken', '受けた弾', 'n'], ['torpTaken', '受けた魚雷', 'n'], ['flood', '浸水', 'n'], ['crewK', '出撃時の乗員%', 'n'], ['dmgK', '出撃時の損傷%', 'n'],
-  ['v', '記録の形', 'n']
+  ['v', '記録の形', 'n'],
+  ['dodge', '敵弾の回避', 'n']
 ];
 const REC_SHEET = '記録', SUM_SHEET = '集計';
 // ファイルの上のほうの設定（SHEET_ID・REC_MAX_PER_DAY・PIN）が貼られていなくても、記録だけは動くようにする

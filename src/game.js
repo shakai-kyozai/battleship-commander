@@ -1528,7 +1528,7 @@ function mapColumns(W2S){for(const f of S.fx){if(f.k!=='splash')continue;const a
 function mapVortex(W2S,sc){const V=S&&vortexOf(S);if(!V)return;const p=W2S(S.ship.x,S.ship.y),t=S.t,R=Math.max(14,V.r*5*(sc||1));
   g.save();g.translate(p[0]!==undefined?p[0]:p.x,p[1]!==undefined?p[1]:p.y);const gr=g.createRadialGradient(0,0,2,0,0,R);gr.addColorStop(0,'rgba(2,14,26,.9)');gr.addColorStop(.6,'rgba(20,60,95,.45)');gr.addColorStop(1,'rgba(40,90,130,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill();
   g.strokeStyle='rgba(225,242,255,.7)';g.lineCap='round';for(let j=0;j<4;j++){g.lineWidth=1.5;g.beginPath();for(let i=0;i<=40;i++){const u=i/40,r=R*(1-u)*.95,a=j*Math.PI/2+u*5+t*2*(1+u);const x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore()}
-const MAP={cx:683,cy:250};const HV={range:9000,trail:[],lastT:-1,tracers:[],trT:0};
+const MAP={cx:683,cy:250};const HV={range:6000,trail:[],lastT:-1,tracers:[],trT:0};
 function hash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
 function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   const W2S=(x,y)=>({x:M.cx+(x-sh.x)*sc,y:M.cy-(y-sh.y)*sc});
@@ -3160,7 +3160,7 @@ function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,t
   const grade=`<div class="grade"><div class="mk ${G.mark}">${G.mark}</div><div class="parts"><div style="color:#ffd27a;font-weight:700">目標「${MS.n}」　評価 ${G.score}点</div>${G.parts.map(p=>`<div><span class="n">${p.n}</span><span class="b"><i style="width:${(p.v/p.m*100).toFixed(0)}%"></i></span><span class="v">${p.v}/${p.m}</span></div>`).join('')}</div></div>`;
   $('overIn').innerHTML=`<div class="res"><h2 style="color:${o.win?'#7fe09a':'#ff6b5b'}">${head}</h2><div class="why">${o.why}${o.sunk&&S.pc?'<br>あなたの士官は'+(o.pcSaved.includes(role)?'海を泳いで助かりました。':'助かりませんでした。'):''}</div>
    <div style="text-align:center;color:#8fa8bf;font-size:13px">${clsName(S.SH.D.cls)}（設計した船）　戦闘の時間 ${tm}</div>
-   ${grade}<div class="tiles">${tile(S.kills,'撃破（敵艦・敵機）')}${tile(S.aaKills||0,'うち撃墜')}${tile(S.hits,'被弾')}${tile(dead,'戦死')}${tile(S.hurt?S.hurt.length:0,'負傷（いま）')}${tile(S.healed||0,'手当てでもどった')}${tile((S.stats&&S.stats.strafe)||0,'機銃掃射の死傷')}${tile(S.crew.filter(m=>m.alive).length+'/'+S.crew.length,'生きている水兵')}</div>
+   ${grade}<div class="tiles">${tile(S.kills,'撃破（敵艦・敵機）')}${tile(S.aaKills||0,'うち撃墜')}${tile(S.hits,'被弾')}${tile((S.stats&&S.stats.dodge)||0,'敵弾の回避')}${tile(dead,'戦死')}${tile(S.hurt?S.hurt.length:0,'負傷（いま）')}${tile(S.healed||0,'手当てでもどった')}${tile((S.stats&&S.stats.strafe)||0,'機銃掃射の死傷')}${tile(S.crew.filter(m=>m.alive).length+'/'+S.crew.length,'生きている水兵')}</div>
    <div style="text-align:center"><button class="b go" onclick="reset()">同じ目標でもう一度</button> <button class="b" onclick="$('over').style.display='none';showMissions(goBattle)">目標をえらびなおす</button> <button class="b" onclick="toDesign()">設計にもどる</button> <button class="b" onclick="toMenu()">メニューへ</button></div></div>`;
   $('over').style.display='flex'}
 // タイトル
