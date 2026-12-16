@@ -4467,7 +4467,7 @@ let CAM=null;
 // ===== 水兵の声（ふきだし）（先生 2026-12-13） =====
 // 状況に応じて、作業を報告しあう・まわりを励ます・弱音をはく。絵だけ（勝ち負けの計算には入れない）。
 // 画面にかかれている水兵（CREWPP）だけが話す。1人は TALK.cd 秒に1回まで、画面全体では TALK.gap 秒に1回まで。
-const TALK={gap:1.1,cd:9,idle:[7,14],last:-9,who:{},prev:null,idleT:0};
+const TALK={gap:1.1,cd:9,idle:[7,14],last:-9,who:{},prev:null,idleT:0,kt:{},kcd:{sickbay:30,boiler:25,pump:25,tilt:25,tired:20}};// kcd：同じ種類のひとことを、その秒数はくり返さない（先生 2026-12-16）
 const TALKL={
   fireStart:['火事だ！応急班を呼べ！','火が出たぞ！','ここが燃えてる！'],
   fireOut:['火は消えたぞ！','消火よし！','やった、消えたぞ！'],
@@ -4496,9 +4496,9 @@ function talkPick(L){return L[Math.floor(Math.random()*L.length)]}
 function talkWho(rid,f){if(typeof CREWPP==='undefined'||!CREWPP)return null;const now=S.t,L=[];
   for(const m of S.crew){if(!m.alive||!CREWPP[m.id]||(TALK.who[m.id]||-99)>now-TALK.cd||(m.scare&&m.scare.until>now))continue;if(rid&&roomAt(S,m.c,m.d)!==rid)continue;if(f&&!f(m))continue;L.push(m)}
   return L.length?L[Math.floor(Math.random()*L.length)]:null}
-function talkSay(m,key,force){if(!m)return false;if(!force&&S.t-TALK.last<TALK.gap)return false;TALK.last=S.t;TALK.who[m.id]=S.t;(S.bub=S.bub||[]).push({who:'crew',id:m.id,text:talkPick(TALKL[key]),t0:S.t});if(S.bub.length>14)S.bub.shift();return true}
+function talkSay(m,key,force){if(!m)return false;if(!force&&S.t-TALK.last<TALK.gap)return false;if(!force&&TALK.kcd[key]&&S.t-(TALK.kt[key]??-1e9)<TALK.kcd[key])return false;TALK.kt[key]=S.t;TALK.last=S.t;TALK.who[m.id]=S.t;(S.bub=S.bub||[]).push({who:'crew',id:m.id,text:talkPick(TALKL[key]),t0:S.t});if(S.bub.length>14)S.bub.shift();return true}
 // 毎こま：前のこまとの違いから、できごとを見つけて話させる
-function talkTick(){if(!S||S.over||!S.rooms||typeof CREWPP==='undefined'||!CREWPP)return;const P=TALK.prev,now={rooms:{},tur:{},dead:S.lost||0,order:S.ship.order,hurt:(S.hurt||[]).length,aa:S.aaFire||-9};
+function talkTick(){if(!S||S.over||!S.rooms||typeof CREWPP==='undefined'||!CREWPP)return;if(TALK.S!==S){TALK.S=S;TALK.kt={};TALK.who={};TALK.last=-9;TALK.prev=null}const P=TALK.prev,now={rooms:{},tur:{},dead:S.lost||0,order:S.ship.order,hurt:(S.hurt||[]).length,aa:S.aaFire||-9};
   for(const id in S.rooms){const R=S.rooms[id];now.rooms[id]={f:R.fire>0,w:R.water>2||R.leak,hp:R.hp,dc:typeof dcWorkers==='function'?dcWorkers(S,id):0}}
   for(const k in S.tur){const T=S.tur[k];now.tur[k]={rl:T.reload>0,fT:T.fT||-9}}
   TALK.prev=now;if(!P||S.t<1)return;

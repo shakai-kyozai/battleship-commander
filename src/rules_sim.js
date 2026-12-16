@@ -533,7 +533,7 @@ const DATA={
   aaPost:{n:4,climb:3,airR:1500,hit:.8,frag:.4,fragR:3,turn:90},  // 外の射撃員は、その砲座への直撃（hit）か、船体への命中の破片（frag×近さ、fragR マスで1/e）でだけ死傷する。turn＝旋回（度/秒）
   gunPost:{n:3,climb:2.5,hit:.7,frag:.3,fragR:3},  // 単装砲（砲身1本：単装砲塔・速射砲）の外の射撃員：人数・交代に上がる秒・空襲中1秒ごと／至近弾／その部屋に命中で死傷する確率  // 対空砲座の外の射撃要員：人数・交代に上がる秒・空襲中1秒ごとに死傷する確率・至近弾のとき・空襲とみなす距離
   strafe:{r:420,p:.22},   // 敵機の機銃掃射：距離 r（m）で1回、外の射撃員1人ずつが死傷する確率 p
-  pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9},
+  pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9,say:30},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
   cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12,lives:3},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
   // 部屋の装置。pick＝被弾でその装置に当たる重み、rep＝直す速さ、k＝[50未満のときの力, 0のときの力]
@@ -2223,8 +2223,8 @@ function step(S,dt){
     if(p.mv&&!p.path.length&&!S.sink)pcMove(S,r,p,dt);else if(p.st!=null&&p.st<DATA.pc.st.max){p.st=Math.min(DATA.pc.st.max,p.st+DATA.pc.st.still*dt);if(p.tired&&p.st>=DATA.pc.st.back)p.tired=false;p.running=false}
     // 医務室：けがをした士官が医務室で止まっていると、軍医が来て手当てする（医療スタッフがいるときだけ）
     {const rid0=roomAt(S,p.c,p.d),rm0=rid0&&S.SH.byId[rid0];if(rm0&&rm0.t==='sickbay'&&p.hp<100&&!p.path.length&&Math.abs(p.vx||0)<.05&&medStaff(S,rid0)&&S.rooms[rid0].fire<=0){
-      const doc=S.crew.find(m=>m.alive&&m.div===rid0);p.healT=(p.healT||0)+dt;if(!p.healSaid){p.healSaid=1;S.bub=S.bub||[];if(doc)S.bub.push({who:'crew',id:doc.id,text:'軍医です。すぐに手当てします。',t0:S.t});say(S,r,ROLE_N[r]+'の士官が、'+rm0.n+'で手当てを受けています。')}
-      if(p.healT>DATA.pc.heal.wait){p.hp=Math.min(100,p.hp+DATA.pc.heal.rate*dt);if(p.hp>=100){p.healT=0;p.healSaid=0;if(doc)S.bub.push({who:'crew',id:doc.id,text:'手当てが終わりました。持ち場へもどってください。',t0:S.t})}}}
+      const doc=S.crew.find(m=>m.alive&&m.div===rid0);p.healT=(p.healT||0)+dt;if(!p.healSaid){p.healSaid=1;S.bub=S.bub||[];/* 少し動いて手当てが途切れても、DATA.pc.heal.say 秒は言いなおさない（先生 2026-12-16：何回も出る） */if(!(S.t-(p.healSayT??-1e9)<DATA.pc.heal.say)){p.healSayT=S.t;if(doc)S.bub.push({who:'crew',id:doc.id,text:'軍医です。すぐに手当てします。',t0:S.t});say(S,r,ROLE_N[r]+'の士官が、'+rm0.n+'で手当てを受けています。')}}
+      if(p.healT>DATA.pc.heal.wait){p.hp=Math.min(100,p.hp+DATA.pc.heal.rate*dt);if(p.hp>=100){p.healT=0;p.healSaid=0;if(doc&&!(S.t-(p.healEndT??-1e9)<DATA.pc.heal.say)){p.healEndT=S.t;S.bub=S.bub||[];S.bub.push({who:'crew',id:doc.id,text:'手当てが終わりました。持ち場へもどってください。',t0:S.t})}}}}
     else if(p.healT){p.healT=0;p.healSaid=0}}
     if(p.path.length){const nx=p.path[0];const rid=roomAt(S,nx.c,nx.d),R=rid&&S.rooms[rid];p.stepT+=dt/(R&&R.flood>60?2:1);if(nx.door){S.wo=S.wo||{};S.wo[Math.max(p.c,nx.c)+','+nx.d]=S.t+.5}if(p.stepT>=(nx.lad?PC.ladder:PC.walk)+(nx.door?DES.wall.door:0)){const ex=nx.lad?pcClimbX(S,p.c,p.d,nx.d,1):nx.c+.5;p.c=nx.c;p.d=nx.d;p.x=ex;p.xd=p.d;p.vx=0;p.path.shift();p.stepT=0}}
     const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id];if(!R)continue;
