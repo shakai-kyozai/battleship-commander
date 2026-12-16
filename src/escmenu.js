@@ -130,3 +130,12 @@ if($('title')&&$('title').style.display!=='none')menuTidy();
   if(show&&P){const s=document.getElementById('setSnd'),t=document.getElementById('set3d');if(s&&typeof Snd!=='undefined')s.checked=!!Snd.on;
     if(t&&typeof S3D!=='undefined'){t.checked=!!S3D.on&&!S3D.fail;const n=document.getElementById('set3dS');if(n&&S3D.fail)n.textContent='この端末では使えません（WebGL がありません）'}}
   return r}})();
+
+// ===== メニューのはじめの画面：流血の表現のオン・オフのボタン（先生 2026-12-16。クレジットの左。設定の「流血・欠損の表現」と同じ設定＝goreSet） =====
+(function(){const st=document.createElement('style');st.textContent=`#title #mGore{position:absolute;right:128px;bottom:12px;font:inherit;font-size:13px;padding:6px 14px;border-radius:4px;border:1px solid #4a6680;background:rgba(10,22,34,.85);color:#c9d6e2;cursor:pointer}
+#title #mGore:hover{border-color:#e0a93b;color:#f4e6c8}#title #mGore b{color:#f0c060;margin-left:4px}#title #mGore.off b{color:#8fa0b0}`;document.head.appendChild(st)})();
+function goreBtn(){const b=document.getElementById('mGore');if(!b)return;b.innerHTML='流血の表現：<b>'+(GORE_ON?'オン':'オフ')+'</b>';b.classList.toggle('off',!GORE_ON);b.title=GORE_ON?'血・遺体の損傷をかきます。おすとオフにします。':'血・遺体の損傷をかきません。おすとオンにします。'}
+function goreBtnAdd(page){const t=document.getElementById('title'),old=document.getElementById('mGore');if(page){if(old)old.remove();return}if(!t||old||!document.getElementById('mGo'))return;
+  const b=document.createElement('button');b.id='mGore';b.onclick=()=>goreSet(!GORE_ON);t.appendChild(b);goreBtn()}
+{const _smG=showMenu;showMenu=function(page){const r=_smG.apply(this,arguments);goreBtnAdd(page);return r}}
+if(document.getElementById('title')&&document.getElementById('title').style.display!=='none')goreBtnAdd();
