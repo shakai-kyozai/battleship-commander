@@ -9,7 +9,7 @@
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
 - `src/net.js` … 通信の協力プレイ（Firebase Realtime Database、`?mock` で同じブラウザのタブどうしのまね）
 - `src/stats.js` … 戦闘の記録を1戦1行で GAS（`gas/Code.gs` の recBattle・doPost）へ送り、スプレッドシートに書く。表は `DATA.rec`。項目を足すときは recBuild と Code.gs の REC_COLS の両方に（列は右に足す）。名前・メールアドレスは送らない
-- `src/yard.js` … 造船所（艦を名声ポイントで手に入れる・強化してマスを広げる画面）。表は `rules_sim.js` の `DES.yard`、保存は `fameLoad()` の `f.ships`・`f.dsg`
+- `src/yard.js` … 造船所（艦を名声ポイントで手に入れる・強化してマスを広げる画面）。表は `rules_sim.js` の `DES.yard`、保存は `fameLoad()` の `f.ships`・`f.dsg`。`yardSync` は navy.js（海軍ごとの保存）を読み終わってから呼ぶ（先に呼ぶと、読みなおしたときに買った艦・強化した艦の設計が最初の配置に書きかわる）
 - `data/YARDPLAN.js` … 強化の段ごとに外すユニットを先に計算した表（`node tools/yard_plan.js` で作る）
 - `src/navy_look.js` … 海軍ごとの見た目（士官・水兵の衣装の表 `NAVY_LOOK`）と水兵の名前の表（`NAVY_NAMES`）、メニューのキャラメイク。`game.js` の `caBake`・`rgDraw` が `nlLook` を呼ぶ
 - `lib/avatar.js` … ソーシャルトレイルのキャラメイクの部品（先生の `TrailAvatar`。中は直さない。顔・髪型だけを士官の頭に使う）
