@@ -292,7 +292,7 @@ function gdSampleOff(){if(!GD.bak)return;const b=GD.bak;GD.bak=null;try{localSto
   try{DSG=JSON.parse(b)}catch(e){return}sel=-1;hold=null;undoS.length=0;if(dmode!=='build')setMode('build');changed();drawMid()}
 (function(){let b=null;try{b=localStorage.getItem('bsc_tut_bak')}catch(e){}if(!b)return;try{const d=JSON.parse(b);if(d&&d.hull&&d.units){localStorage.setItem(DKEY,b);DSG=dLoad();changed()}}catch(e){}try{localStorage.removeItem('bsc_tut_bak')}catch(e){}})();
 function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;GD.from=t.style.display==='none'&&scr==='design'?'design':'menu';gdPick(false);gdSampleOff();
-  if(L.scr==='battle'){t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
+  if(L.scr==='battle'){if(!GD.bak0)GD.bak0={auto:{...auto},role,range:HV.range};t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
     for(const k of ROLES){auto[k]=k!==r;shipView[k]=false}if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}
     role=r;HV.range=6000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
   else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();if(L.sample)gdSampleOn(L.sample);else if(dmode!=='build')setMode('build');TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
@@ -374,6 +374,11 @@ requestAnimationFrame(gdFrame);
 // 右下の手順の欄（#tut）と、操作盤のボタンの点滅（TUTHIL）は使わない。「最初から」のボタン（reset）は startTut を呼ぶので、同じ練習をはじめからにする
 tutTick=function(){window.TUTHIL=[];const el=document.getElementById('tut');if(el&&el.style.display!=='none')el.style.display='none'};
 startTut=function(r){gdStart(TUT&&TUT.L&&TUT.role===r?TUT.id:r)};
+// 練習で変えた設定（役ごとの自動・えらんだ役・海図の広さ）は、練習でない戦闘を始めるときに練習の前の値にもどす（BC02・BC06）
+// 機関の練習で包んだ操艦の自動（bots.helm）は startBattle の makeBots で作りなおされる
+{const sb0=startBattle;startBattle=function(D,mid){const m=String(mid||lastMission||'').split(':')[0];
+  if(m!=='practice'){if(TUT&&TUT.L&&TUT.L.scr==='battle'){TUT=null;gdHide()}const B=GD.bak0;if(B){GD.bak0=null;Object.assign(auto,B.auto);role=B.role;HV.range=B.range}}
+  return sb0.apply(this,arguments)}}
 {const g0=goalText;goalText=function(){if(TUT&&TUT.L&&S&&S.ms&&S.ms.calm)return TUT.L.n;return g0.apply(this,arguments)}}
 // 練習の一覧（メニューの「チュートリアル」）
 {const sm0=showMenu;showMenu=function(page){if(page!=='tut')return sm0.apply(this,arguments);const t=$('title');if(!t)return;TUT=null;gdHide();

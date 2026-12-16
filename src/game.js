@@ -3305,6 +3305,10 @@ function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,t
    <div style="text-align:center"><button class="b go" onclick="reset()">同じ目標でもう一度</button> <button class="b" onclick="$('over').style.display='none';showMissions(goBattle)">目標をえらびなおす</button> <button class="b" onclick="toDesign()">設計にもどる</button> <button class="b" onclick="toMenu()">メニューへ</button></div></div>`;
   $('over').style.display='flex'}
 // タイトル
+// 版の番号（リポジトリの VERSION）をタイトル・メニューの左上に出す。組み立てのときの値（tools/build.py の BSC_VER0）を、開いた場所の VERSION が読めればそれで置きかえる
+let BSC_VER=String(window.BSC_VER0||'').trim();
+function verShow(){document.documentElement.style.setProperty('--bver',BSC_VER?'"Ver. '+BSC_VER+'"':'""')}
+verShow();if(/^https?:$/.test(location.protocol))fetch('VERSION',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=String(v||'').trim();if(/^[0-9a-f]{6,40}$/.test(v)){BSC_VER=v;verShow()}}).catch(()=>{});
 function showTitle(){const t=$('title');if(!t)return;if(/notitle/.test(location.search)){t.style.display='none';return}
   const rc=(i,c,n,d)=>`<div class="rc"><b><i style="background:${c}">${i}</i>${n}</b>${d}</div>`;
   t.innerHTML=`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>
@@ -3367,7 +3371,7 @@ const MS_ORDER=['survive','escort','breakout','destroy','intercept','airdef','re
 function msBest(){try{return JSON.parse(localStorage.getItem('bsc_best')||'{}')}catch(e){return{}}}
 function msSaveBest(id,mk){try{const b=msBest(),rank=m=>'DCBAS'.indexOf(m);if(!b[id]||rank(mk)>rank(b[id])){b[id]=mk;localStorage.setItem('bsc_best',JSON.stringify(b))}}catch(e){}}
 let DIFF=(()=>{try{return localStorage.getItem('bsc_diff')||'normal'}catch(e){return'normal'}})();
-function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=String(lastMission||'survive').split(':')[0];if(!DATA.missions[sel])sel='survive';const best=msBest();
+function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=String(lastMission||'survive').split(':')[0];if(!DATA.missions[sel]||!MS_ORDER.includes(sel))sel='survive';/* 練習のあとは「練習」をえらんだままにしない（BC02） */const best=msBest();
   const AN=DATA.ally.n,DD=()=>DATA.diff.find(d=>d.k===DIFF)||DATA.diff[1];
   const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:'');return`<div class="mc${id===sel?' on':''}" data-m="${id}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${M.n}</b><div class="s">${M.sub}</div><div class="lv">むずかしさ ${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div>${M.allies&&M.allies.length?`<div class="al">味方：${M.allies.map(k=>AN[k]).join('・')}</div>`:'<div class="al solo">味方なし（単独）</div>'}<div class="tx">${M.txt}</div>${M.time?`<div style="margin-top:4px;color:#8fa8bf">制限時間 ${Math.floor(M.time*DD().time/60)}分${Math.round(M.time*DD().time)%60?Math.round(M.time*DD().time)%60+'秒':''}</div>`:''}</div>`};
   const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}">${d.n}</button>`).join('')}</div><div class="dtx">${diffText(DD())}</div>`;
@@ -5487,11 +5491,15 @@ function toDesign(){scr='design';$('over').style.display='none';$('dtop').style.
 $('todesign').onclick=toMenu;
 document.addEventListener('keydown',e=>{if(scr==='design')designKey(e);else battleKey(e)});
 const SIMDT=1/60;let last=0,acc=0;
+// 1こまの間が長くても（低い fps）、ゲームの時間は実時間どおりに進める（BC01）。計算は1回 0.3ms ほどなので数こま分まとめて進めてよい。
+// DATA_SIMLAG 秒より長い間（タブを裏にしたなど）は、その分だけ止まっていたことにする
+const DATA_SIMLAG=1;let FRAME_RDT=null;
+document.addEventListener('visibilitychange',()=>{last=0});
 function battleFrame(dt){
   if(!paused)pcKeys();
   if(S&&S.blow&&!S._bv){S._bv=1;for(const r of ROLES)shipView[r]=true;if(typeof PCF!=='undefined')PCF.on=false;try{bFocus(IN_BOX,S.SH.rooms.map(r=>r.id))}catch(e){}}
   if(!paused&&!S.over&&typeof pcpTick==='function')pcpTick(dt);
-  if(!paused&&!S.over){acc+=dt;while(acc>=SIMDT){if(typeof depTick==='function')depTick();for(const r of ROLES)if(auto[r])bots[r](S);else if(S.depS&&S.depS[r]&&S.depS[r].on)bots.raw[r](S);step(S,SIMDT);acc-=SIMDT}if(S.over)showOver()}
+  if(!paused&&!S.over){acc+=FRAME_RDT!==null?Math.max(dt,FRAME_RDT):dt;FRAME_RDT=null;while(acc>=SIMDT){if(typeof depTick==='function')depTick();for(const r of ROLES)if(auto[r])bots[r](S);else if(S.depS&&S.depS[r]&&S.depS[r].on)bots.raw[r](S);step(S,SIMDT);acc-=SIMDT}if(S.over)showOver()}
   updateFX();if(S.sink&&SINK_SEEN!==S){SINK_SEEN=S;PCF.on=true;if(role!=='mech')shipView[role]=true;buildPanel()}if(typeof crewFollow==='function')crewFollow();if(typeof planSync==='function')planSync();if(typeof conSync==='function')conSync();if((shipView[role]&&role!=='mech')||S.sink)drawInside();else{({helm:drawHelm,eng:drawEng,gun:drawGun,mech:drawMech})[role]();if(role!=='mech')pcHud()}drawSinkBanner();if(typeof folLabel==='function')folLabel();if(typeof drawHoverCard==='function')drawHoverCard();updatePanel();if(typeof rosterStep==="function")rosterStep();drawLog();tutTick();
   if(S.pc){const p=S.pc[role];if(p.hurtT>(battleFrame.ht||-9)){battleFrame.ht=p.hurtT;FXS.flash=Math.max(FXS.flash,.5)}setT('r_pc',pcText()+(performance.now()-pcWarnT<1500?'\n→ 持ち場にいないので操作できません。':''))}
   const shk=paused?0:FXS.shake*FX.shake;$('main').style.transform=shk?'translate('+R(-shk,shk).toFixed(1)+'px,'+R(-shk,shk).toFixed(1)+'px) scale('+(1+shk*.002).toFixed(3)+')':'';
@@ -5499,7 +5507,7 @@ function battleFrame(dt){
   hudInfo();toastStep();
   // 円形メニューは、ほかのすべての絵の上にかく（先生）
   if((role==='mech'||shipView[role]||S.sink)&&typeof drawRM==='function')drawRM()}
-function frame(ts){if(last&&ts-last<(typeof QL!=='undefined'&&QL.lite&&scr!=='design'?31:15)){requestAnimationFrame(frame);return}/* 軽い画質は1秒30こまにそろえる */const dt=Math.min(.1,(ts-last)/1000||0);last=ts;try{if(typeof conSync==='function')conSync();if(scr==='design')dDraw();else{lqStep();battleFrame(dt)}pxRender();pxbRender();if(typeof vfxFrame==='function')vfxFrame(dt);if(typeof fglTick==='function'&&scr!=='design')fglTick(dt);if(typeof sndFrame==='function')sndFrame()}catch(err){console.error(err)}requestAnimationFrame(frame)}
+function frame(ts){if(last&&ts-last<(typeof QL!=='undefined'&&QL.lite&&scr!=='design'?31:15)){requestAnimationFrame(frame);return}/* 軽い画質は1秒30こまにそろえる */const rdt=last?Math.min(DATA_SIMLAG,Math.max(0,(ts-last)/1000)):0,dt=Math.min(.1,rdt);FRAME_RDT=rdt;last=ts;/* 絵の dt は 0.1 秒まで、計算（S.t）は実時間で進める（BC01） */try{if(typeof conSync==='function')conSync();if(scr==='design')dDraw();else{lqStep();battleFrame(dt)}pxRender();pxbRender();if(typeof vfxFrame==='function')vfxFrame(dt);if(typeof fglTick==='function'&&scr!=='design')fglTick(dt);if(typeof sndFrame==='function')sndFrame()}catch(err){console.error(err)}requestAnimationFrame(frame)}
 function fit(){const k=Math.min(innerWidth/CW,innerHeight/768),a=$('app');a.style.transform='scale('+k+')';a.style.left=Math.max(0,(innerWidth-CW*k)/2)+'px';a.style.top=Math.max(0,(innerHeight-768*k)/2)+'px'}
 addEventListener('resize',fit);fit();
 changed();drawMid();pxInit();pxbInit();requestAnimationFrame(frame);
