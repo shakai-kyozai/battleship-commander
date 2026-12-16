@@ -14,7 +14,10 @@ function navyApply(){const k=navyKey();for(const nm of['units','classes','tpls',
       if(nm==='units'){if(d._hide0===undefined)d._hide0=!!d.hide;d.hide=d._hide0||d.navyOff}}}}
 // 海軍ができる前の名声ポイント（'bsc_fame'）は、最初にえらんだ海軍へ引きつぐ
 function moveOld(k){if(LS.get('bsc_fame_moved'))return;const o=LS.get('bsc_fame');if(o&&!LS.get('bsc_fame_'+k))LS.set('bsc_fame_'+k,o);LS.set('bsc_fame_moved','1')}
-window.navySet=k=>{if(!DATA.navy.list.some(n=>n.k===k))return;LS.set('bsc_navy',k);moveOld(k);navyApply();if(typeof yardSync==='function')yardSync()};
+// 海軍を変える前に、いまの設計を元の海軍の所にしまう（変えた先でその艦を持っていない・マスが足りないときに yardSync が最初の配置にしても、元の海軍にもどれば設計が出る）。
+// 変えた先でもその艦を持っていて置けるなら、いまの設計をそのまま使う
+window.navySet=k=>{if(!DATA.navy.list.some(n=>n.k===k))return;if(navyKey()!==k&&typeof yardStash==='function')yardStash();
+  LS.set('bsc_navy',k);moveOld(k);navyApply();if(typeof yardSync==='function')yardSync()};
 // 名声ポイントの読み書き（game.js の fameLoad・fameSave と同じ名前・同じ使い方。保存した項目はすべて返す）
 const fameOfNavy=k=>{let f={};try{f=JSON.parse(LS.get('bsc_fame_'+k)||'{}')||{}}catch(e){f={}}f.pts=f.pts||0;f.total=f.total||0;f.lv=f.lv||{};return f};
 fameLoad=function(){return fameOfNavy(navyKey())};
@@ -261,7 +264,8 @@ window.showNavy=function(back){let sel=navyKey();const first=!navyChosen();
   draw();el.style.display='flex'};
 
 // メニュー：「海軍をえらぶ」のボタンと、いまの海軍の名前。まだえらんでいないときは、最初にえらぶ画面を出す
-const _sm=showMenu;showMenu=function(page){_sm(page);if(page){if((page==='sail'||page==='multi')&&NVCH)sailLabel();return}const mn=document.querySelector('#title .menu');if(!mn)return;
+const _sm=showMenu;showMenu=function(page){if(!page)NVCH=null;   // メニューのはじめの画面にもどったら、えらんでいた章は忘れる（あとの「自由に出撃」が章の戦いにならないように）
+  _sm(page);if(page){if((page==='sail'||page==='multi')&&NVCH)sailLabel();return}const mn=document.querySelector('#title .menu');if(!mn)return;
   const n=navyGet(navyKey());
   const dn=Math.min(campGet('solo').step-1,(DATA.navy.story.ch[n.k]||[]).length),all=(DATA.navy.story.ch[n.k]||[]).length;NVCH=null;
   mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mNavy"><small>${navyChosen()?'所属：'+esc(n.n):'まだ海軍をえらんでいません'}</small><b>物語を進める</b>海図から出撃して物語を進めます（${dn}/${all}章）。勝つと戦況が有利に、負けると不利になります。</button>`);

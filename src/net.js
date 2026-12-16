@@ -199,17 +199,18 @@ function netMulti(){const t=$('title');let pick=yardPick(SAIL_PICK),err='';
   const draw=()=>{t.innerHTML=NET_HEAD()+`<div class="sub2" style="max-width:860px">
     <div class="h3">マルチプレイ（2〜4人で1隻を動かす）</div>
     <div style="color:#c9d6e2;font-size:14px;margin-bottom:8px">船内で呼ばれる名前：<input id="netNm" maxlength="8" value="${netName().replace(/[<>"&]/g,'')}" style="font:inherit;width:9em;padding:3px 6px">　<small style="color:#8fa8bf">本名は入れないでください（8文字まで）</small></div>
-    <div class="h3">部屋を作る（あなたの画面が計算します）</div><div class="opt">${ships.map(([k,n,s,dis])=>`<button class="op${pick===k?' on':''}" data-sh="${k}"${dis?' disabled':''}>${n}<small>${s}</small></button>`).join('')}</div>
-    <div class="opt" style="margin-top:6px"><button class="go" id="netMk">目標をえらんで部屋を作る</button></div>
+    <div class="h3">部屋を作る（あなたの画面が計算します）</div>${sailShipsHTML(ships,pick)}
+    <div class="opt" style="margin-top:6px"><button class="go" id="netMk"${sailCan(pick)?'':' disabled'}>目標をえらんで部屋を作る</button></div>
     <div class="h3" style="margin-top:14px">部屋に入る</div>
     <div class="opt"><input id="netCd" inputmode="numeric" maxlength="4" placeholder="4けたの番号" style="font:inherit;font-size:22px;width:8.5em;padding:4px 8px;letter-spacing:4px"><button class="go" id="netIn">入る</button></div>
     <div id="netErr" style="color:#ff8a80;min-height:20px;margin-top:6px">${err}</div>
     ${!NETCFG||NET_MOCK?'<div style="color:#8fa8bf;font-size:12px">いまは試験用の「まね」の通信です。同じブラウザで開いたタブどうしだけがつながります。</div>':''}
     <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button></div></div>`;
     const nm=()=>{const v=($('netNm').value||'').trim().slice(0,8);if(v)try{localStorage.setItem('bsc_name',v)}catch(e){}};
-    t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{nm();pick=b.dataset.sh;SAIL_PICK=pick;draw()});
+    sailShipsBind(t);
+    t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{nm();pick=b.dataset.sh;SAIL_PICK=pick;yardPickMark();draw()});
     $('mnBack').onclick=()=>showMenu('sail');
-    $('netMk').onclick=()=>{nm();const D=pick==='mine'?DSG:yardSail(pick);SAIL=pick==='mine'?null:D;t.style.display='none';
+    $('netMk').onclick=()=>{if(!sailCan(pick))return;nm();const D=pick==='mine'?DSG:yardSail(pick);SAIL=pick==='mine'?null:D;t.style.display='none';
       showMissions(mid=>{lastMission=mid;netCreate(JSON.parse(JSON.stringify(D)),mid).catch(e=>{console.error(e);NET.on=false;showMenu('multi');netToast(e.message||'部屋を作れませんでした。')})})};
     $('netIn').onclick=async()=>{nm();const c=$('netCd').value;if(!/^\d{4}$/.test(c)){err='4けたの番号を入れてください。';draw();return}
       $('netIn').disabled=true;try{const e=await netJoin(c);if(e){err=e;draw()}}catch(e){console.error(e);NET.on=false;err=e.message||'つながりませんでした。';draw()}}};

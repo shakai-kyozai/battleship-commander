@@ -32,10 +32,15 @@ function yardSync(){if(YARD_ALL){if(DSG.lock){delete DSG.lock;DSG._v=(DSG._v||0)
   if(!yardOwn(DSG.cls)){DSG=yardDesign(DES.yard.start);ch=true}
   else{const lv=yardLv(DSG.cls),L=yardLock(DSG.cls,lv);if(JSON.stringify(DSG.lock||[])!==JSON.stringify(L)||DSG.lv!==lv){DSG.lock=L;DSG.lv=lv;if(yardHit(DSG))DSG=yardDesign(DSG.cls);ch=true}}
   if(ch){undoS.length=0;sel=-1;hold=null;DSG._v=(DSG._v||0)+1;DA=analyze(DSG);dSave();if(scr==='design')changed()}}
-// 出撃の画面（シングル・マルチ）の「乗る船」
+// 出撃の画面（シングル・マルチ）の「乗る船」。画面は src/dsave.js の sailShipsHTML（設計した船と、ひな型の船を分けて出す）
 function yardSailList(){const N=yardMax(),L=[['mine','設計した船',clsName(DSG.cls)+'・強化 '+yardLv(DSG.cls)+'/'+N+(DA.ready?'':'（まだ出撃できません）'),!DA.ready]];
   for(const k of yardList())if(yardOwn(k))L.push([k,clsName(k),'最初の配置・強化 '+yardLv(k)+'/'+N]);return L}
-function yardPick(p){if(p==='mine'&&DA.ready)return p;if(p&&p!=='mine'&&DES.classes[p]&&yardOwn(p))return p;return DA.ready?'mine':DES.yard.start}
+// えらぶ船のはじめの値：いつも「設計した船」。ひな型の船をえらんだことがあっても、そのあと設計を変えたら「設計した船」にもどす。
+// 設計した船がまだ出撃できないときも、だまってひな型の船にはしない（出撃のボタンをおせなくして、理由を出す）
+let SAIL_SIG='';
+const dsgSig=D=>D?D.cls+'|'+(D.lv||0)+'|'+JSON.stringify([D.units,D.walls||[],D.hatches||[]]):'';
+function yardPickMark(){SAIL_SIG=dsgSig(DSG)}
+function yardPick(p){if(p&&p!=='mine'&&DES.classes[p]&&yardOwn(p)&&SAIL_SIG===dsgSig(DSG))return p;return 'mine'}
 const yardSail=pick=>pick==='mine'?null:yardFresh(pick,yardLv(pick));
 
 // ----- 画面 -----
