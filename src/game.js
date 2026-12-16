@@ -992,7 +992,7 @@ function blowSplit(o,box){const B=S.blow;if(!B)return;const k=o.cs,f=Math.min(1,
   const m=g.getTransform(),X=box.x*m.a+m.e,Y=box.y*m.d+m.f,W=Math.ceil(box.w*m.a),H=Math.ceil(box.h*m.d);
   if(!BLOWC)BLOWC=document.createElement('canvas');if(BLOWC.width!==W||BLOWC.height!==H){BLOWC.width=W;BLOWC.height=H}const c=BLOWC.getContext('2d');c.clearRect(0,0,W,H);c.drawImage(g.canvas,X,Y,W,H,0,0,W,H);
   g.clearRect(box.x,box.y,box.w,box.h);if(!seaGL()){g.fillStyle='#7fb2d6';g.fillRect(box.x,box.y,box.w,box.h);sideSea(o,box)}sideColumns(o);
-  const bx=o.x+B.x*k,y0=seaY(o),hullH=S.SH.D.hull.length,ang=e*.8+Math.min(.12,f*2)*.3,drop=e*(hullH+3)*k,sep=Math.min(1,f*4)*k*.5+e*k*.8;
+  const bx=o.x+B.x*k,y0=seaY(o),hullH=S.SH.D.hull.length,ang=e*.8+Math.min(.12,f*2)*.3,[sa,sb]=shipSpan(S),g2=Math.max(0,Math.min(1,(S.t-B.t0-B.dur)/(DATA.blow.under||1))),drop=e*(hullH+3)*k+g2*g2*(3-2*g2)*(Math.max(B.x-sa,sb-B.x)*Math.sin(ang)+4)*k,/* dur のあと、高く上がった半分のはしまで海面の下へ沈める */sep=Math.min(1,f*4)*k*.5+e*k*.8;
   const jag=yy=>Math.sin(yy*.21)*k*.12+Math.sin(yy*.53)*k*.06;
   for(const sd of [-1,1]){g.save();g.translate(bx+sd*sep,y0+drop);g.rotate(sd<0?ang:-ang);g.translate(-bx,-y0);
     g.beginPath();if(sd<0){g.moveTo(box.x-box.w,box.y-box.h);for(let yy=box.y-box.h;yy<=box.y+box.h*2;yy+=6)g.lineTo(bx+jag(yy),yy);g.lineTo(box.x-box.w,box.y+box.h*2)}
