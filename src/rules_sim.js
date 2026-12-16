@@ -443,7 +443,7 @@ const DATA={
   // storm＝波の高さ（env.sea）がこれ以上なら嵐の海、dusk＝この時刻（時）の間は夕方の海、night＝夜のいちばん暗いときの暗さ
   // wave＝白波の絵（SEATEX.wave の番号。0＝太くて多い・1＝中くらい・2＝細くて少ない・3＝かたまりの泡）ごとの濃さ。
   //   k＝波の高さ（0＝いちばん静か〜1＝いちばん荒れ）の [出はじめ, いちばん濃い, 消える]、a＝いちばん濃いときの濃さ
-  seaLook:{tile:820,drift:5,dir:115,waveTile:640,waveDrift:14,waveDir:70,
+  seaLook:{tile:380,drift:4,dir:115,waveTile:290,waveDrift:9,waveDir:70,
     area:{deep:{n:'大洋',img:'deep'},
       south:{n:'南の海',img:'south',alt:'deep',tint:'#12b6cc',a:.42,dark:0},
       north:{n:'北の海',img:'north',alt:'deep',tint:'#5d7468',a:.5,dark:.12},
