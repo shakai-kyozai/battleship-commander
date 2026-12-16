@@ -240,16 +240,18 @@ function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))
   for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k;if(sy>=q.y+q.h-1)continue;
     const top=Math.max(q.y,sy),gr=g.createLinearGradient(0,top,0,q.y+q.h);const rd=GORE_ON&&R.bl&&R.water>0?Math.min(1,R.bl/R.water/.18):0;gr.addColorStop(0,wMix([170,215,228],[165,28,24],rd,.09+.3*rd));gr.addColorStop(1,wMix([70,125,150],[95,12,14],rd,.24+.3*rd));g.fillStyle=gr;// 水はほぼ透明（うすい色だけ）。中の人や装置がそのまま見える
     // 水面のゆれ（流れこむ所ほど大きい）
-    const amp=Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0));g.beginPath();g.moveTo(q.x,q.y+q.h);
-    for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4);g.lineTo(x,y)}g.lineTo(q.x+q.w,q.y+q.h);g.closePath();g.fill();
+    const ag=typeof wsAgit==='function'?wsAgit(r,R):0;// 波立ち 0〜1（流れこむ水・水かさの動き。wfx.js）
+    const amp=Math.min(k*.1,Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0))+ag*k*.025),wv=i=>Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4+Math.sin(i*1.6-t*6.1+r.c*2)*amp*.35*ag;g.beginPath();g.moveTo(q.x,q.y+q.h);
+    for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));g.lineTo(x,y)}g.lineTo(q.x+q.w,q.y+q.h);g.closePath();g.fill();
     // 水面にうく重油：黒い膜（にじんだ虹色のふち）
-    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4);i?g.lineTo(x,y):g.moveTo(x,y)}
-      for(let i=16;i>=0;i--){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4)+th;g.lineTo(x,y)}g.closePath();g.fill();
+    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));i?g.lineTo(x,y):g.moveTo(x,y)}
+      for(let i=16;i>=0;i--){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i))+th;g.lineTo(x,y)}g.closePath();g.fill();
       g.strokeStyle='rgba(140,120,170,.35)';g.lineWidth=1;g.stroke()}
     if(sy>q.y){// 水面：すぐ下の明るい帯と、白い線
       {const bh=Math.min(q.y+q.h-top,k*.16);if(bh>1){const bg=g.createLinearGradient(0,top,0,top+bh);bg.addColorStop(0,'rgba(215,240,250,.34)');bg.addColorStop(1,'rgba(215,240,250,0)');g.fillStyle=bg;g.fillRect(q.x,top,q.w,bh)}}
       if(k>=40&&!offV(q.x,q.y,q.w,q.h)){g.strokeStyle='rgba(235,248,255,.5)';g.lineWidth=1;const hh=q.y+q.h-top;for(let i=0;i<3;i++){const u=((t*.35+i*.37+r.c*.13)%1),bx=q.x+q.w*((i*.31+r.c*.17+.2)%1),by=q.y+q.h-u*hh;if(by>top+3){g.beginPath();g.arc(bx+Math.sin(t*2+i)*2,by,1.2+i*.5,0,7);g.stroke()}}}
-      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+wv(i);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+      if(typeof wsSurf==='function')wsSurf(r,R,q,top,x=>top+wv((x-q.x)/q.w*16),ag,o,t)}}// 水面の泡・白波（wfx.js）
   if(!S.wflow||k<20)return;
   for(const f of S.wflow){const w=Math.min(1,f.rate/40);
     if(typeof wfxFlow==='function'&&wfxFlow(f,o,t))continue;// 激しい流れの絵（wfx.js）
@@ -1041,7 +1043,7 @@ function sideColumns(o){if(!S||!FXS.spr)return;const k=o.cs,y0=seaY(o),hs=hullSp
 function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOperation='lighter';
   for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>2.5||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
     const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.55;
-    if(age<.22){const r=k*(.9+.5*(T.g?T.g.bar:2)/3)*(1-age/.22*.5);g.globalAlpha=1-age/.22;g.drawImage(FXS.spr.fire,tx-r-dir*r*.4,cy-r*.7,2*r,1.4*r)}}
+    if(age<.22&&!(typeof WCI!=='undefined'&&wciOk(WCI.gun))){const r=k*(.9+.5*(T.g?T.g.bar:2)/3)*(1-age/.22*.5);/* 先生の射撃炎の動画（GSMK）があるときは、動画の炎だけ */g.globalAlpha=1-age/.22;g.drawImage(FXS.spr.fire,tx-r-dir*r*.4,cy-r*.7,2*r,1.4*r)}}
   // 対空砲火
   if(S.aaFire!==undefined&&S.t-S.aaFire<1.3){for(const id of S.SH.aas){if(!roomOk(S,id)||!aaReady(S,id))continue;const u=D.units[+id.slice(1)];if(!u)continue;const mz=aaMuzzle(D,id,o),cx=mz[0],cy=mz[1];
     const bd=aaBarrelDir(D,id),aim=bd.an;for(let i=0;i<4;i++){const ph=(S.t*3.3+i/4+gh(+id.slice(1),i))%1,an=aim+(gh(i,+id.slice(1))-.5)*.07,L=k*7*bd.len;
@@ -1050,8 +1052,8 @@ function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOper
       if(ph<.12){const r=k*.35;g.globalAlpha=1-ph/.12;g.drawImage(FXS.spr.fire,cx-r,cy-r,2*r,2*r)}}}}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
   // 発砲の煙（うしろへ流れる）
-  for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>2.5||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
-    const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.7;
+  for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>3.9||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
+    if(age>2.5&&!(typeof WCI!=='undefined'&&wciOk(WCI.gun)))continue;const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.7;
     if(typeof gsmkDraw==='function'&&gsmkDraw(cx-dir*k*1.55+age*k*.35,cy-age*k*.12,0,k*(3.2+.6*(T.g?T.g.bar:2)/3)*Math.max(.5,Math.abs(dir)),age,dir<0,.9))continue;
     for(let i=0;i<4;i++){const r=k*(.3+age*.45+i*.12);g.globalAlpha=Math.max(0,.55*(1-age/2.5));g.drawImage(FXS.spr.light,tx-dir*k*.35*i+age*k*.5-r,cy-age*k*.3-i*k*.06-r,2*r,2*r)}}
   g.globalAlpha=1;
@@ -5400,7 +5402,7 @@ function vfxFrame(dt){const V=window.VFX;if(!V||!V.ready||!S||scr!=='battle'){if
     if(S.booms)for(const b of S.booms){if(VXS.seen.has(b)||S.t<b.t)continue;VXS.seen.add(b);if(S.t-b.t>.4)continue;const[x,y]=rot(o.x+b.x*k,o.y+b.y*k),kk=k/40*(b.mega?(b.mega>1?3:2.2):b.bomb?1.3:1);V.boom(x,y,b.pen?kk*.55:kk,!!b.pen||(typeof bvOk==='function'&&bvOk()))}/* 先生の爆発の動画があるときは、火の玉・煙は動画にまかせて光と火花だけ */
     // 主砲の発砲
     const D=S.SH.D;for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined||T.fT===VXS.fT[id])continue;const first=VXS.fT[id]===undefined;VXS.fT[id]=T.fT;if(first||S.t-T.fT>.2)continue;const u=D.units[+id.slice(1)];if(!u)continue;
-      const dir=Math.cos(rad(T.brg)),cx=o.x+(u.c+1)*k-dir*k*1.55,cy=o.y+u.r*k-.33*k,[x,y]=rot(cx,cy);V.muzzle(x,y,-Math.sign(dir)||1,k/40*(.8+.4*(T.g?T.g.bar:2)/3))}
+      const dir=Math.cos(rad(T.brg)),cx=o.x+(u.c+1)*k-dir*k*1.55,cy=o.y+u.r*k-.33*k,[x,y]=rot(cx,cy);if(!(typeof WCI!=='undefined'&&wciOk(WCI.gun)))V.muzzle(x,y,-Math.sign(dir)||1,k/40*(.8+.4*(T.g?T.g.bar:2)/3))}
     // 対空砲火の曳光弾：撃っている砲座の砲口から、砲身の向いている方へ
     if(d>0&&S.aaFire!==undefined&&S.t-S.aaFire<1.3)for(const id of S.SH.aas){if(!roomOk(S,id)||!aaReady(S,id))continue;const u=D.units[+id.slice(1)];if(!u)continue;const mz=aaMuzzle(D,id,o),cx=mz[0],cy=mz[1],bd=aaBarrelDir(D,id),aim=bd.an;
       VXS.acc[id]=(VXS.acc[id]||0)+d*V.cfg.aaRate;while(VXS.acc[id]>=1){VXS.acc[id]-=1;const an=aim+(Math.random()-.5)*.06,L=k*9*bd.len,[x0,y0]=rot(cx,cy),[x1,y1]=rot(cx+Math.cos(an)*L,cy+Math.sin(an)*L);V.tracer(x0,y0,x1,y1,'aa',0)}}

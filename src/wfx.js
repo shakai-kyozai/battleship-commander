@@ -75,7 +75,7 @@ function wfxFallSpray(x,y0,y1,W,I,t,ph,k){const lite=wfxLite(),n=Math.round((5+7
 // 1本の落ちる水（口 x,y0 → 水面 y1、その下の床 yb）。rect＝はみ出さないように切る部屋
 function wfxFall(x,y0,y1,yb,I,k,t,ph,rect){wfxInit();const W=k*(WFXK.colW[0]+(WFXK.colW[1]-WFXK.colW[0])*I);if(rect&&typeof offV==='function'&&offV(rect.x,rect.y,rect.w,rect.h))return;
   g.save();if(rect){g.beginPath();g.rect(rect.x,rect.y-k*.02,rect.w,rect.h+k*.04);g.clip()}
-  wfxColumn(x,y0,y1,W,I,t,ph,k);wfxFallSpray(x,y0,y1,W,I,t,ph,k);wfxImpact(x,y1,W,I,t,ph,k,yb,0);g.restore();g.globalAlpha=1}
+  if(!flvFall(x,y0,y1,W,I,ph))wfxColumn(x,y0,y1,W,I,t,ph,k);wfxFallSpray(x,y0,y1,W,I,t,ph,k);wfxImpact(x,y1,W,I,t,ph,k,yb,0);g.restore();g.globalAlpha=1}
 // 横へ噴き出す水（舷側の穴・扉からあふれる水）：放物線の太い流れ
 function wfxArc(x0,y0,L,drop,W,I,t,ph,k,yb,rect){wfxInit();const T=WFX.tile;if(!T)return;if(WFX.patG!==g){WFX.pat=g.createPattern(T,'repeat');WFX.patG=g}
   g.save();if(rect){g.beginPath();g.rect(rect.x,rect.y,rect.w,rect.h+k*.04);g.clip()}
@@ -108,3 +108,58 @@ function wfxSheet(x,ys,yd,yb,L,I,t,ph,k,rect){wfxInit();const T=WFX.tile;if(!T)r
   WFX.pat.setTransform(new DOMMatrix([Math.abs(L)/64*1.3,0,0,sy,x,ys+off]));g.fillStyle=WFX.pat;g.globalAlpha=.7;shape();g.fill();WFX.n++;
   g.globalAlpha=.9;g.strokeStyle='rgba(240,251,255,.95)';g.lineWidth=Math.max(1.5,k*.025);g.beginPath();g.moveTo(x,ys);g.quadraticCurveTo(x+L*.7,ys,x+L,yd);g.stroke();
   const W=Math.min(yb-ys,k*(.1+.25*I));wfxImpact(x+L,yd,W,I,t,ph,k,yb,Math.sign(L));g.restore();g.globalAlpha=1}
+
+// ===== 先生の動画「艦内に流れこむ海水」（data/FLOODV.js、tools/flood_vid.py）と、水面の泡・白波 =====
+// fall ＝天井の口から落ちる水の柱としぶき（128×78・60こま・12fps）。はしご口・甲板の穴から落ちる水（wfxFall）に使う。読めないときは前の模様の柱。
+// churn＝泡立つ水面（144×58）。水が落ちる所・ふき出す所・水の中の穴の上の水面に、明るさを足してかさねる。
+// 水面の白波は、操艦の「近くの海」と同じ先生の白波の絵（SEATEX.wave、helmfx.js の HSEA.wv）を横から見た形につぶして、水面の下の細い帯にかさねる。
+// 見た目だけ。水は今までどおりすき通ったまま（水の中をぬりつぶさない）。数は WSURF。
+const WSURF={band:[.06,.13],tile:1.1,sq:.4,drift:[.12,.55],bandA:[.35,.75],capN:[.5,2.6],capS:[.1,.2],capA:[.3,.7],
+  fallW:1.9,fallSurf:.8,fallA:.92,churnW:[.7,1.5],churnA:[.25,.5],inI:30,riseK:.12,holeBub:7};
+const FLV={};
+if(typeof FLOODV!=='undefined')for(const key in FLOODV){const im=new Image();im.src=FLOODV[key].src;FLV[key]=im}
+function flvOk(key){const im=FLV[key];return !!im&&im.complete&&im.naturalWidth>0}
+function flvCell(key,seed){const C=FLOODV[key],t=S&&S.t!==undefined?S.t:performance.now()/1000,i=((Math.floor(t*C.fps+seed*7.31)%C.n)+C.n)%C.n;return[(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h]}
+// 落ちる水の柱：口 x,y0 → 水面 y1。絵の水面は絵の高さの fallSurf の所
+function flvFall(x,y0,y1,W,I,seed){if(!flvOk('fall')||y1-y0<3)return false;const c=flvCell('fall',seed),w=W*WSURF.fallW*(1+.25*I),h=(y1-y0)/WSURF.fallSurf;
+  g.globalAlpha=WSURF.fallA*(.7+.3*I);g.drawImage(FLV.fall,c[0],c[1],c[2],c[3],x-w/2,y0,w,h);g.globalAlpha=1;WFX.n++;return true}
+// 泡立つ水面：x,y＝水面のまん中、w＝幅
+function flvChurn(x,y,w,a,seed){if(!flvOk('churn')||w<4)return false;const c=flvCell('churn',seed),h=w*c[3]/c[2]*.5;
+  const op=g.globalCompositeOperation;g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,a);g.drawImage(FLV.churn,c[0],c[1],c[2],c[3],x-w/2,y-h*.15,w,h);g.globalCompositeOperation=op;g.globalAlpha=1;WFX.n++;return true}
+// 部屋ごとの「波立ち」：流れこむ水・ふき出す水・水の中の穴・水かさの上がり下がり（1こまに1回まとめて数える）
+const WSA={t:-1,in:{},rise:{}};
+function wsScan(){if(WSA.t===S.t)return;const dt=WSA.t<0?0:S.t-WSA.t;WSA.t=S.t;const IN={};const add=(id,x,I,kind)=>{if(!id)return;(IN[id]=IN[id]||[]).push({x,I,kind})};
+  for(const f of S.wflow||[]){const I=Math.min(1,f.rate/WSURF.inI);
+    if(f.k==='v')add(roomAt(S,f.c,f.d),f.c+.5,I,'v');
+    else if(f.k==='h')add(roomAt(S,f.c+(f.dir>0?0:-1),f.d),f.c+f.dir*(.2+.45*I),I*.6,'h');
+    else if(f.k==='jet'){const Ij=Math.min(1,f.rate/5);add(roomAt(S,f.c,f.d),f.c+(f.dir>0?.08:.92)+f.dir*(.5+.6*Ij),Ij,'jet')}}
+  for(const q of S.dIn||[]){const I=Math.min(1,(q.rate||3)/10);add(q.room,q.k==='side'?q.x-q.side*Math.min(1.3,.45+I*.8):q.x,I,q.k)}
+  WSA.in=IN;
+  // 水かさの速さ（マス/秒）。なめらかにする
+  for(const r of S.SH.rooms){const R=S.rooms[r.id],P=WSA.rise[r.id]||(WSA.rise[r.id]={w:R.water,v:0});if(dt>0&&dt<1){const v=(R.water-P.w)/(100*r.w)/dt;P.v+=(v-P.v)*Math.min(1,dt*3)}P.w=R.water}}
+function wsAgit(r,R){if(!S)return 0;wsScan();let a=0;for(const p of WSA.in[r.id]||[])a+=p.I*(p.kind==='h'?.6:1);
+  if(R.leak&&R.hole&&wSurf(S,r)<R.hole.d+.9)a+=.5*Math.min(1.5,R.leakK||1);
+  const P=WSA.rise[r.id];if(P)a+=Math.min(1,Math.abs(P.v)/WSURF.riseK)*.7;return Math.max(0,Math.min(1,a))}
+// 水面の泡・白波。q＝部屋の四角、top＝水面、yAt(x)＝ゆれる水面の y、ag＝波立ち
+function wsSurf(r,R,q,top,yAt,ag,o,t){const k=o.cs;if(k<12||(typeof offV==='function'&&offV(q.x,q.y,q.w,q.h)))return;wfxInit();const lite=wfxLite(),M=lite?WFXK.lite:1,K=WSURF,L=(a,b)=>a+(b-a)*ag;
+  g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
+  // 1) 水面のすぐ下の白波の帯（先生の白波の絵をくり返しでぬる）
+  const wvI=typeof HSEA!=='undefined'?HSEA.wv[ag>.5?0:1]:null;
+  if(wvI&&wvI.complete&&wvI.naturalWidth>0&&typeof DOMMatrix!=='undefined'){let P=WSA.pat;if(!P||WSA.patI!==wvI||WSA.patG!==g){P=WSA.pat=g.createPattern(wvI,'repeat');WSA.patI=wvI;WSA.patG=g}
+    if(P){const bh=k*L(K.band[0],K.band[1]),sc=k*K.tile/wvI.naturalWidth,dx=(t*k*L(K.drift[0],K.drift[1])+r.c*k*2.3)%(k*K.tile);
+      P.setTransform(new DOMMatrix([sc,0,0,sc*K.sq,q.x+dx,top-bh*.3+r.d*7]));
+      const band=(h0,h1)=>{g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=yAt(x)+h0;i?g.lineTo(x,y):g.moveTo(x,y)}for(let i=16;i>=0;i--){const x=q.x+q.w*i/16;g.lineTo(x,yAt(x)+h1)}g.closePath()};
+      g.fillStyle=P;const A=L(K.bandA[0],K.bandA[1]);g.globalAlpha=A;band(-1,bh);g.fill();g.globalAlpha=A*.7;band(-1,bh*.45);g.fill();g.globalAlpha=1;WFX.n+=2}}
+  // 2) 波の頭の白い泡（水面にそって流れる）
+  const F=WFX.foam;if(F.length){const n=Math.round(q.w/k*L(K.capN[0],K.capN[1])*M);
+    for(let i=0;i<n&&wfxSpr();i++){const u=((wfxH(i,r.c)+t*(.03+.12*ag)*(i%2?1:-1))%1+1)%1,x=q.x+u*q.w,s=k*L(K.capS[0],K.capS[1])*(.7+wfxH(i,r.c+3)*.6),fl=.5+.5*Math.sin(t*(1.3+wfxH(i,r.c+5))+i*2.1);
+      wfxImg(F[(i*5+r.c)%F.length],x-s/2,yAt(x)-s*.45,s,s*.6,L(K.capA[0],K.capA[1])*fl)}}
+  // 3) 水が落ちる所・ふき出す所の泡立つ水面（先生の動画）
+  for(const p of WSA.in[r.id]||[]){const px=o.x+p.x*k;if(px<q.x-k||px>q.x+q.w+k)continue;const w=k*L(K.churnW[0],K.churnW[1])*(.6+.6*p.I),a=L(K.churnA[0],K.churnA[1])*(.5+.5*p.I);
+    if(!flvChurn(px,yAt(px),w,a,p.x)&&F.length)for(let i=0;i<4&&wfxSpr();i++){const u=(t*.6+i/4)%1,s=w*(.4+u*.6);wfxImg(F[(i*3+2)%F.length],px-s/2+(i%2?1:-1)*u*w*.3,yAt(px)-s*.3,s,s*.5,(1-u)*.7)}}
+  // 4) 水の中の穴：わき上がる泡の列と、真上の水面の泡立ち
+  if(R.leak&&R.hole&&wSurf(S,r)<R.hole.d+.9){const hx=o.x+(R.hole.c+.5)*k,hy=o.y+(R.hole.d+.92)*k,sy=yAt(hx),dep=hy-sy,lk=Math.min(1.5,R.leakK||1);
+    if(dep>4){const n=Math.round(K.holeBub*(.6+.4*lk)*M);for(let i=0;i<n&&wfxSpr();i++){const u=(t*(.5+.3*wfxH(i,r.c+11))+i/n)%1,s=k*(.08+.12*u)*(.7+wfxH(i,r.c+12)*.6),xx=hx+Math.sin(u*9+i*2+t*3)*k*.12*u+(wfxH(i,r.c+13)-.5)*k*.2;
+        wfxImg(WFX.bub[(i+r.c)%8],xx-s/2,hy-dep*u-s/2,s,s,.85*Math.min(1,(1-u)*3))}
+      if(!flvChurn(hx,sy,k*(.6+.4*lk),.3+.15*lk,R.hole.c)&&F.length)wfxImg(F[(r.c*3)%F.length],hx-k*.4,sy-k*.12,k*.8,k*.25,.6)}}
+  g.restore();g.globalAlpha=1}
