@@ -21,6 +21,7 @@
  "data/GSMK.js",
  "data/BLDS.js",
  "data/BLDW.js",
+ "data/MAPART.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",
