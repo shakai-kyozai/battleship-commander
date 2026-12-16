@@ -48,5 +48,6 @@
  "src/boss.js",
  "src/flag.js",
  "src/snd2.js",
- "src/escmenu.js"
+ "src/escmenu.js",
+ "src/bgm.js"
 ]
