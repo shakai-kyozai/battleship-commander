@@ -539,6 +539,9 @@ const DATA={
   pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9,say:30},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
   cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12,lives:3},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
+  // 持ち場へ自動でもどる（H・「持ち場へもどる」）：道の遠さ＝1マス1、はしご・タラップは +lad。危ない区画に入るマスは足す（火災 fire、腰より深い浸水 flood、濃い煙 smoke、蒸気 steam、酸素が少ない o2）。
+  // 閉鎖した区画（S.seal）の扉・はしご口は通らない。stuck 秒マスが変わらなければやめる
+  pcHome:{lad:.6,fire:10,flood:5,smoke:3,steam:8,o2:6,stuck:10},
   // 部屋の装置。pick＝被弾でその装置に当たる重み、rep＝直す速さ、k＝[50未満のときの力, 0のときの力]
   dev:{pick:{vent_fan:.5,vent_duct:.5,boiler:.35,turbine:.3,pipe:.2,panel:.15,br_helm:.4,br_tele:.3,br_chart:.3,tur_hoist:.4,tur_train:.3,tur_fcs:.3,aa_rack:.5,aa_lift:.5,mag_shell:.45,mag_powder:.4,mag_flood:.15,tank_body:.7,tank_valve:.3,pump_main:.6,pump_board:.4,dc_rack:.5,dc_hose:.5,berth_bunk:.7,berth_table:.3,hoist_cage:.6,hoist_winch:.4,torp_spare:.5,torp_air:.5,sb_table:.35,sb_cot:.4,sb_cab:.25,mor_rack:.6,mor_str:.4,gen_main:.55,gen_board:.45},
     dmgK:1.6,rep:{boiler:1.4,turbine:.9,pipe:2.4,panel:2.4},repDef:2,steam:.012,lag:4,pipePow:.85,
@@ -1259,6 +1262,25 @@ const pcFx=p=>(p.x!=null&&p.xd===p.d&&Math.floor(p.x)===p.c)?p.x:p.c+.5;
 function pcClimbX(S,c,d,d2,f){if(typeof stairSame==='function'&&stairSame(c,d,d2))return stairPos(c,d,d2,f||0)[0];return c+(typeof ladOff==='function'?ladOff(S.SH.D,c,Math.max(d,d2)):.8)}
 // 閉鎖した区画：水密扉とはしご口はロックされ、歩いて動かす士官は通れない（sealLock）。通ろうとした時刻を p.lockT に入れ、画面で知らせる
 const sealLock=(S,c,d,C,R)=>{const SL=S.seal;if(!SL)return false;const a=roomAt(S,c,d),b=roomAt(S,C,R);return a!==b&&!!(SL[a]||SL[b])};
+// ===== 持ち場へ自動でもどる（先生 2026-12-16「船の中で迷子になったプレイヤーのために」） =====
+// 士官のいるマスから、持ち場の区画のマスまでの道（ダイクストラ）。閉鎖した区画の扉・はしご口は通らず（sealLock）、火災・浸水・煙・蒸気の区画は遠回りしてでもよける（DATA.pcHome）。
+// 返す値：{at:true}＝もう持ち場にいる、{cells:[[c,d],…], to:区画 id, risk:危ない区画を通るか}＝道、{none:'seal'|'self'|'far'}＝道がない
+function pcHomeCost(S,c,d){const H=DATA.pcHome,id=roomAt(S,c,d),R=id&&S.rooms[id];if(!R)return 0;let k=0;if(R.fire>0)k+=H.fire;if(R.flood>60)k+=H.flood;if(R.smoke>50)k+=H.smoke;if(R.dev&&R.dev.pipe<50)k+=H.steam;if(R.o2!=null&&R.o2<DATA.air.hypo)k+=H.o2;return k}
+function pcRoute(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive)return null;const SH=S.SH,L=stationRooms(SH,r),c0=p.c,d0=p.d,here=roomAt(S,c0,d0);
+  if(L.includes(here))return{at:true,to:here,cells:[[c0,d0]]};
+  const goal={};for(const id of L)for(const [c,d] of SH.byId[id].cells)goal[c+','+d]=id;
+  const H=DATA.pcHome,dist={},prev={},done={},k0=c0+','+d0,Q=[[0,c0,d0]];dist[k0]=0;let end=null,blocked=false;
+  while(Q.length){let bi=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[bi][0])bi=i;const [w,c,d]=Q.splice(bi,1)[0],k=c+','+d;if(done[k])continue;done[k]=1;if(goal[k]){end=k;break}
+    for(const [C,R] of SH.nbf(c,d)){const K=C+','+R;if(done[K])continue;if(sealLock(S,c,d,C,R)){blocked=true;continue}
+      const nw=w+1+(R!==d?H.lad:0)+(roomAt(S,C,R)!==roomAt(S,c,d)||K===k0?pcHomeCost(S,C,R):0);if(dist[K]===undefined||nw<dist[K]){dist[K]=nw;prev[K]=k;Q.push([nw,C,R])}}}
+  if(!end)return{none:S.seal&&S.seal[here]?'self':blocked?'seal':'far'};
+  const cells=[];let k=end;while(k){const [c,d]=k.split(',').map(Number);cells.unshift([c,d]);k=prev[k]}
+  let risk=false;for(let i=1;i<cells.length;i++)if(pcHomeCost(S,cells[i][0],cells[i][1])>0){risk=true;break}
+  return{cells,to:goal[end],risk}}
+// 道の次のマスへ向かう押し方（p.mv と同じ形）。横は次のマスの中ほどへ、たてははしご・タラップ（pcMove がはしごの位置へ寄せて上り下りする）。着いたら null
+function pcRouteMv(S,r,R){const p=S.pc[r];if(!R||!R.cells)return null;const x=pcFx(p);
+  if(R.at||R.cells.length<2){const dx=p.c+.5-x;return Math.abs(dx)<.18?null:{h:Math.sign(dx),v:0}}
+  const [C,D]=R.cells[1];if(D!==p.d)return{h:0,v:Math.sign(D-p.d)};return{h:Math.sign(C-p.c)||Math.sign(C+.5-x),v:0}}
 function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb0=S.SH.nbf,anyS=S.seal&&Object.keys(S.seal).length>0,nb=anyS?(c,d)=>nb0(c,d).filter(([C,R])=>{if(!sealLock(S,c,d,C,R))return true;if(c===p.c&&d===p.d&&((m.h&&C===c+Math.sign(m.h)&&R===d)||(m.v&&C===c&&R===d+m.v)))p.lockT=S.t;return false}):nb0;let x=pcFx(p),h=m.h||0,goal=null;if(m.h)p.dir=Math.sign(m.h);
   if(m.v){const dd=m.v,hasV=c=>nb(c,p.d).some(([C,R])=>C===c&&R===p.d+dd);
     if(hasV(p.c)){const lx=pcClimbX(S,p.c,p.d,p.d+dd,0);if(Math.abs(x-lx)<=PT.snap){p.x=lx;p.xd=p.d;p.vx=0;p.path=[{c:p.c,d:p.d+dd,lad:true}];p.stepT=0;p.working=!stationRooms(S.SH,r).includes(roomAt(S,p.c,p.d+dd));return}

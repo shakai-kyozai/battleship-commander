@@ -40,6 +40,7 @@
  "src/skill.js",
  "src/board.js",
  "src/pcui.js",
+ "src/pchome.js",
  "src/duty.js",
  "src/guide.js",
  "src/dsave.js",
