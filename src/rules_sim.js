@@ -579,6 +579,11 @@ const DATA={
     practice:{n:'練習',lv:1,sub:'役ごとの練習',txt:'練習です。光っている所と、そばの説明のとおりに操作します。',time:0,waves:[],calm:true},
     escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
       waves:[{t:10,kind:'dd',brg:50,dist:7000},{t:70,kind:'plane',brg:260,dist:9000,n:15},{t:120,kind:'cr',brg:-40,dist:7500},{t:190,kind:'dd',brg:150,dist:7000},{t:250,kind:'plane',brg:90,dist:9000,n:15},{t:280,kind:'cr',brg:30,dist:7500}]}},
+  // 敵の空母：砲は撃たず、遠く（keep m）にいて、沈めるまで every 秒ごとに n 機の航空機を出す（first＝あらわれてから最初の発進までの秒、max＝出す回数の上限）。hp・spd＝戦艦の何倍か
+  // 物語では、第 fromPart 部からあとの、敵が navies の海軍で、目標が ms のどれかで、敵機の出る戦いに出る。その戦いの敵機の編隊は、空母の発進に置きかわる（最初の編隊の時刻と方位に空母があらわれる）
+  // 「敵をすべて沈める」目標（艦隊決戦・迎撃）には入れない（遠くにいる空母を追いきれずに時間切れになるため）
+  // 絵と3Dは、空母の模型がとどくまで戦艦のものを使う（海図の名前は「空母」）
+  carrier:{hp:.75,spd:.7,keep:[6000,7800],first:15,every:60,n:7,max:6,dist:9000,fromPart:2,navies:['vest','hino','albe'],ms:['destroy','survive']},
   // 味方の艦への命令（操艦の役＝艦隊の司令が出す）：follow 隊列（自分の船の後ろに続く）・move 海図の1点へ行って、そこで戦う・focus 指示した目標の敵艦を全艦でねらう・screen 自分の船と敵の間に出て、敵の弾を引きうける
   // focusR＝集中攻撃のとき目標に近づく距離（m）、screenD＝前へ出る距離（m）、screenGap＝前へ出たときの艦どうしの間かく（m）
   fleetOrd:{n:{follow:'隊列にもどれ',move:'ここへ移動',focus:'目標を集中攻撃',screen:'前へ出て守れ'},focusR:5200,screenD:1300,screenGap:450},
@@ -1141,7 +1146,8 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
     const fk=MS.calm?null:(CH&&S.chap?CH.foe:_mp[3]||navyFoe(NV.k,MS.id)),FN=fk&&DATA.navy.list.find(n=>n.k===fk);
     if(FN){const f=FN.foe||{};S.fnv=FN.k;S.fnvB=f;S.dk=Object.assign({},DK,{hp:DK.hp*(f.hp||1),disp:DK.disp*(f.disp||1),fire:DK.fire*(f.fire||1),plane:DK.plane*(f.plane||1)});
       if(f.plane&&f.plane!==1)MS.W=diffWaves(WV,S.dk)}}
-  if(S.bossSt&&S.chap&&!S.chap.ev&&S.fnv&&DATA.navy.story.boss.list[S.fnv]){const P=DATA.navy.story.boss,j=MS.W.findIndex(q=>q.kind==='bb');MS.W=MS.W.slice();if(j>=0)MS.W[j]=Object.assign({},MS.W[j],{boss:1});else{const w={t:P.t,kind:'bb',boss:1,brg:P.brg,dist:P.dist},i=MS.W.findIndex(q=>q.t>w.t);MS.W.splice(i<0?MS.W.length:i,0,w)}}
+  if(S.chap&&!S.chap.ev&&S.fnv){const C=DATA.carrier,pl=MS.W.filter(q=>q.kind==='plane');if(Math.ceil(S.chap.no/DATA.navy.story.part.n)>=C.fromPart&&C.navies.includes(S.fnv)&&C.ms.includes(MS.id)&&pl.length){const w0=pl[0];MS.W=MS.W.filter(q=>q.kind!=='plane'||q===w0).map(q=>q===w0?{t:w0.t,kind:'bb',cv:1,brg:w0.brg,dist:C.dist}:q)}}
+  if(S.bossSt&&S.chap&&!S.chap.ev&&S.fnv&&DATA.navy.story.boss.list[S.fnv]){const P=DATA.navy.story.boss,j=MS.W.findIndex(q=>q.kind==='bb'&&!q.cv);MS.W=MS.W.slice();if(j>=0)MS.W[j]=Object.assign({},MS.W[j],{boss:1});else{const w={t:P.t,kind:'bb',boss:1,brg:P.brg,dist:P.dist},i=MS.W.findIndex(q=>q.t>w.t);MS.W.splice(i<0?MS.W.length:i,0,w)}}
   missionInit(S);allyInit(S);
   if(S.chap){say(S,'sys',(S.chap.ev?'続きの戦闘':'第'+Math.ceil(S.chap.no/DATA.navy.story.part.n)+'部 '+((S.chap.no-1)%DATA.navy.story.part.n+1))+'「'+S.chap.t+'」：'+S.chap.txt);if(S.crewK<1||S.dmg0>0)say(S,'sys','寄港していないので、乗員は定員の'+Math.round(S.crewK*100)+'%'+(S.dmg0>0&&S.dmgK<1?'、船体の損傷で速力が'+Math.round((1-S.dmgK)*100)+'%落ちています':'です')+'。');if(S.tide)say(S,'sys','戦況は'+DATA.navy.story.tide.n[S.tide+DATA.navy.story.tide.max]+'です（味方の艦の強さ '+(S.tide>0?'＋':'−')+Math.abs(Math.round(DATA.navy.story.tide.ally*S.tide*100))+'%・敵艦の数 '+(S.tide>0?'−':'＋')+Math.abs(Math.round(DATA.navy.story.tide.en*S.tide*100))+'%）。')}
   if(S.fnv){const FN=navyGet(S.fnv),X=navyFoeFx(FN);say(S,'sys','敵は'+FN.n+'です。'+(X.length?'特徴：'+X.map(x=>x.n+' '+x.txt).join('、')+'。':''))}
@@ -1761,7 +1767,7 @@ const act={
   designate(S,id){const e=S.enemies.find(e=>e.id===id);if(!e)return;const r=relOf(S,e);
     S.des={id,kind:e.kind,cls:e.cls,brg:Math.round(r.brg/5)*5,dist:Math.round(r.dist/500)*500,t:S.t};S.stats.helm++;
     if(e.kind==='plane')S.flags.planes=S.t+40;
-    say(S,'helm',(e.kind==='plane'?'航空機、':'目標、'+DATA.enemy.ships[e.cls].n+'、')+brgText(S.des.brg)+'、距離'+S.des.dist+'。')},
+    say(S,'helm',(e.kind==='plane'?'航空機、':'目標、'+foeName(e)+'、')+brgText(S.des.brg)+'、距離'+S.des.dist+'。')},
   throttle(S,i){if(S.ship.th!==i){S.ship.th=i;S.stats.eng++}},
   shares(S,p,g,u){const s=S.ship.shares;if(Math.abs(s.prop-p)+Math.abs(s.gun-g)>.001){S.ship.shares={prop:p,gun:g,pump:u};S.stats.eng++}},
   vent(S){if(S.ship.vent<=0){S.ship.vent=DATA.heat.ventTime;S.stats.eng++}},
@@ -1799,7 +1805,7 @@ const act={
     if(want===false||want===null){if(S.lock){S.lock=null;S.stats.gun++;say(S,'gun','追尾をやめます。')}else if(want===null)say(S,'gun','照準器の中心に敵艦がいません。');return}
     const k=S.sel;if(!k)return;if(S.lock&&S.lock.id===want&&S.lock.k===k)return;const best=S.enemies.find(e=>e.id===want&&e.kind==='ship');
     if(!best){say(S,'gun','照準器の中心に敵艦がいません。');return}
-    S.lock={k,id:best.id,off:0,rOff:0,err:Math.round((S.rng()*2-1)*DATA.gun.lockErr/50)*50};S.stats.gun++;say(S,'gun',DATA.enemy.ships[best.cls].n+'を追尾します。')},
+    S.lock={k,id:best.id,off:0,rOff:0,err:Math.round((S.rng()*2-1)*DATA.gun.lockErr/50)*50};S.stats.gun++;say(S,'gun',foeName(best)+'を追尾します。')},
   // b＝押したときの値（通信で送る。2回かかっても同じ結果）、lk＝そのとき追尾していたか
   nudge(S,d,b,lk){if(!S.sel)return;const L=S.lock&&S.lock.k===S.sel;if(L){S.lock.off=Math.max(-10,Math.min(10,(b!==undefined&&lk?b:S.lock.off)+d));S.stats.gun++}
     else if(b!==undefined&&!lk){const a=n180(b+d);if(S.dirA===undefined||Math.abs(n180(S.dirA-a))>.01){S.dirA=a;S.aimMoves=(S.aimMoves||0)+1}}else act.aim(S,dirRel(S)+d)},
@@ -1810,7 +1816,7 @@ const act={
   // 連続斉射：入れているあいだ、射界にある主砲は装填がすむたびに撃つ
   // 味方の艦への命令（k＝follow・move・focus・screen。move は x・y、focus は敵艦の id）
   allyOrder(S,k,x,y){if(!S.allies||!S.allies.some(a=>!a.dead)||S.ms.retreat||S.ms.stranded||!DATA.fleetOrd.n[k])return false;
-    if(k==='focus'){const e=S.enemies.find(q=>q.id===x&&q.kind==='ship'&&!q.dead);if(!e)return false;S.fleetOrd={k,id:e.id,t:S.t};say(S,'helm','全艦、'+(e.boss?'敵の旗艦':DATA.enemy.ships[e.cls].n)+'を集中攻撃せよ。')}
+    if(k==='focus'){const e=S.enemies.find(q=>q.id===x&&q.kind==='ship'&&!q.dead);if(!e)return false;S.fleetOrd={k,id:e.id,t:S.t};say(S,'helm','全艦、'+foeName(e)+'を集中攻撃せよ。')}
     else if(k==='move'){if(!isFinite(x)||!isFinite(y))return false;S.fleetOrd={k,x:+x,y:+y,t:S.t};say(S,'helm','全艦、指示した位置へ移動せよ。')}
     else if(k==='screen'){S.fleetOrd={k,t:S.t};say(S,'helm','全艦、前へ出て敵を引きつけよ。')}
     else{S.fleetOrd=null;say(S,'helm','全艦、隊列にもどれ。')}
@@ -2033,6 +2039,7 @@ function step(S,dt){
     for(let i=0;i<(w.n||1);i++){const isP=w.kind==='plane',G=DATA.enemy.grp,gi=Math.floor(i/G),j=i%G,ng=Math.ceil((w.n||1)/G);// 航空機は5機ずつの編隊。編隊は少しずつ向きと距離をずらす
       const a=rad(sh.hdg+w.brg+(isP?(gi-(ng-1)/2)*12+(j-(G-1)/2)*1.2:i*4)),dd=w.dist+(isP?gi*700+Math.abs(j-(G-1)/2)*60:i*300);S.enemies.push({id:S.nextId++,kind:isP?'plane':'ship',cls:w.kind,x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,hdg:w.brg+180,hp:isP?1:DATA.enemy.ships[w.kind].hp*(S.dk?S.dk.hp:1),fireT:S.t+4+S.rng()*4,torpT:S.t+DATA.torp.enemy.first+S.rng()*20})}
     if(w.boss){bossInit(S,S.enemies[S.enemies.length-1]);continue}
+    if(w.cv){carrierInit(S,S.enemies[S.enemies.length-1]);continue}
     say(S,'sys',w.kind==='plane'?'（操艦の画面に航空機'+(w.n||1)+'機の編隊があらわれました）':'（操艦の画面に'+DATA.enemy.ships[w.kind].n+'があらわれました）')}
   // 機関
   const ath=Math.abs(DATA.orders[sh.th].v);
@@ -2087,7 +2094,7 @@ function step(S,dt){
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
     const rs=relOf(S,s);let text='水柱';
     if(best){const re=relOf(S,best);if(bd<DATA.gun.hitR){foeDmg(S,best,DATA.gun.dmg[s.type][best.cls]*(s.dm||1),'gun');text='命中';S.apHits=(S.apHits||0)+1;
-        if(best.hp<=0){best.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[best.cls].n+'を撃沈。')}}
+        if(best.hp<=0){best.dead=true;S.kills++;S.shipKills++;say(S,'gun',foeName(best)+'を撃沈。')}}
       else{const dr=Math.round((rs.dist-re.dist)/100)*100,db=Math.round(n180(rs.brg-re.brg));
         text=(dr>0?'遠':'近')+Math.abs(dr)+'m '+(db===0?'':(db>0?'右':'左')+Math.abs(db)+'度')}
       S.lastSplash={t:S.t,dr:rs.dist-re.dist,db:n180(rs.brg-re.brg),hit:bd<DATA.gun.hitR}}
@@ -2104,7 +2111,7 @@ function step(S,dt){
     const TG=e.tgC?CV:AL||sh;
     const dx=TG.x-e.x,dy=TG.y-e.y,dist=Math.hypot(dx,dy),to=Math.atan2(dx,dy)*180/Math.PI;
     if(e.kind==='ship'){// 敵艦は legEvery 秒ごとに針路を決めなおし、その間はまっすぐ進む
-      const BK=e.boss?bossK(S,e,dist):null;if(e.dead)continue;if(!(S.t<e.legT)){const K=BK?BK.keep:S.ms.keep||DATA.enemy.keep;e.want=BK&&e.boss.flee?to+180:dist>K[1]?to:dist<K[0]?to+180:to+80;e.legT=S.t+(BK?6:DATA.enemy.legEvery)}const d=n180(e.want-e.hdg);e.hdg=n180(e.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
+      const BK=e.boss?bossK(S,e,dist):e.cv?carrierK(S,e):null;if(e.dead)continue;if(!(S.t<e.legT)){const K=BK?BK.keep:S.ms.keep||DATA.enemy.keep;e.want=e.boss&&e.boss.flee?to+180:dist>K[1]?to:dist<K[0]?to+180:to+80;e.legT=S.t+(BK?6:DATA.enemy.legEvery)}const d=n180(e.want-e.hdg);e.hdg=n180(e.hdg+Math.max(-3*dt,Math.min(3*dt,d)));
       const ty=DATA.enemy.ships[e.cls],_fs=fnK(S,'spd')*(BK?BK.spd:1);e.x+=Math.sin(rad(e.hdg))*ty.spd*_fs*DATA.sea.k*dt;e.y+=Math.cos(rad(e.hdg))*ty.spd*_fs*DATA.sea.k*dt;
       if(e.tgC&&S.t>=e.fireT&&dist<DATA.enemy.fireRange){e.fireT=S.t+ty.fireEvery;const fl=dist/DATA.enemy.shell,ds=DATA.enemy.disp*DATA.convoy.disp;
         (S.cvSalvos=S.cvSalvos||[]).push({x:CV.x+Math.sin(rad(CV.hdg))*CV.spd*DATA.sea.k*fl+gauss(S)*ds,y:CV.y+Math.cos(rad(CV.hdg))*CV.spd*DATA.sea.k*fl+gauss(S)*ds,tLand:S.t+fl,cls:e.cls});e.flash=S.t}
@@ -2156,7 +2163,7 @@ function step(S,dt){
   const myL=Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me));
   for(const q of S.torps){if(q.done)continue;const d=TP.spd*DATA.sea.k*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
     if(q.own){for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;if(segDist(q.x,q.y,e.x,e.y,e.hdg,EL[e.cls])<TP.hitW){q.done=true;foeDmg(S,e,TP.dmg[e.cls]*nvK(S,'torp'),'torp');S.torpHits=(S.torpHits||0)+1;
-        S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+DATA.enemy.ships[e.cls].n+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
+        S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+foeName(e)+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
   S.torps=S.torps.filter(q=>!q.done);
   // 沈めた敵艦は消さず、ゆっくり沈む残がい（S.wrecks）に移す（先生 2026-12-14）。大きく打ちぬかれたときや弾薬庫に当たったときは轟沈（大爆発ですぐ沈む）
@@ -2422,6 +2429,15 @@ function allyGoal(S,a){const O=S.fleetOrd,F=DATA.fleetOrd,sh=S.ship;if(!O||O.k==
   if(O.k==='screen'){let e=null,bd=1e9;for(const q of S.enemies){if(q.kind!=='ship'||q.dead)continue;const d=Math.hypot(q.x-sh.x,q.y-sh.y);if(d<bd){bd=d;e=q}}if(!e)return null;
     const b=Math.atan2(e.x-sh.x,e.y-sh.y),L=S.allies.filter(q=>!q.dead),i=L.indexOf(a),o=(i-(L.length-1)/2)*F.screenGap,D=Math.min(F.screenD,bd*.5);return{x:sh.x+Math.sin(b)*D+Math.cos(b)*o,y:sh.y+Math.cos(b)*D-Math.sin(b)*o,r:120}}
   return null}
+// 敵艦の名前（旗艦・空母は、艦種の名前のかわりに）
+function foeName(e){return e.boss?'敵の旗艦':e.cv?'空母':(DATA.enemy.ships[e.cls]||{n:'敵艦'}).n}
+// 敵の空母：あらわれたとき、と、毎回の動き（砲は撃たない。時間が来たら航空機を出す）
+function carrierInit(S,e){const C=DATA.carrier;e.hp*=C.hp;e.cv={next:S.t+C.first,n:0};e.fireT=1e9;e.torpT=1e9;say(S,'sys','（操艦の画面に敵の空母があらわれました。沈めるまで、航空機を出しつづけます）')}
+function carrierK(S,e){const C=DATA.carrier;e.fireT=1e9;
+  if(S.t>=e.cv.next&&e.cv.n<C.max&&!S.sink){e.cv.next=S.t+C.every;e.cv.n++;const n=Math.max(1,Math.round(C.n*(S.dk?S.dk.plane:1))),sh=S.ship,b=Math.atan2(sh.x-e.x,sh.y-e.y);
+    for(let i=0;i<n;i++){const a=b+(i-(n-1)/2)*.05,d=300+i%5*70;S.enemies.push({id:S.nextId++,kind:'plane',cls:'plane',x:e.x+Math.sin(a)*d,y:e.y+Math.cos(a)*d,hdg:b*180/Math.PI,hp:1,fireT:S.t+9,torpT:1e9})}
+    say(S,'sys','敵の空母から、航空機'+n+'機が発進しました（'+e.cv.n+'回め）。')}
+  return{keep:C.keep,spd:C.spd,fire:1,disp:1}}
 function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,sh=S.ship,M=S.ms;
   for(const a of S.allies){if(a.dead)continue;let want=a.hdg,spd=0;
     if(a.stuck){spd=0}
@@ -2442,7 +2458,7 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
   // 味方の砲弾
   for(const s of S.alOut){if(s.done||S.t<s.tLand)continue;s.done=true;let best=null,bd=1e9;for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
     if(best&&bd<A.hitR*(DATA.enemy.size[best.cls]||1)){foeDmg(S,best,s.dmg,'ally');S.fx.push({t:S.t,k:'hitE',x:best.x,y:best.y,sunk:best.hp<=0});
-      if(best.hp<=0){best.dead=true;S.kills++;S.allyKills=(S.allyKills||0)+1;say(S,'sys','味方の艦が'+DATA.enemy.ships[best.cls].n+'を撃沈しました。')}}
+      if(best.hp<=0){best.dead=true;S.kills++;S.allyKills=(S.allyKills||0)+1;say(S,'sys','味方の艦が'+foeName(best)+'を撃沈しました。')}}
     else S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y})}
   S.alOut=S.alOut.filter(s=>!s.done);
   // 味方がうける敵弾

@@ -1635,7 +1635,7 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   // 船の形
   const hull=(p,hdg,L,B,col)=>{g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));g.fillStyle=col;g.beginPath();g.moveTo(0,-L/2);g.quadraticCurveTo(B/2,-L/4,B/2,L/3);g.lineTo(B/3,L/2);g.lineTo(-B/3,L/2);g.lineTo(-B/2,L/3);g.quadraticCurveTo(-B/2,-L/4,0,-L/2);g.fill();g.restore()};
   for(const e of S.enemies){const p=W2S(e.x,e.y);const des=S.des&&S.des.id===e.id;
-    if(e.kind==='ship'){const cr=e.cls==='cr',bb=e.cls==='bb',L=e.boss?44:bb?36:cr?30:22;mapBow(p,e.hdg,L,DATA.enemy.ships[e.cls].spd);if(!H3)hull(p,e.hdg,L,bb?11:cr?9:6,bb?'#9c3a2a':cr?'#c0533a':'#e07a4f');g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText((e.boss?'旗艦「'+e.boss.n+'」':DATA.enemy.ships[e.cls].n)+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
+    if(e.kind==='ship'){const cr=e.cls==='cr',bb=e.cls==='bb',L=e.boss?44:bb?36:cr?30:22;mapBow(p,e.hdg,L,DATA.enemy.ships[e.cls].spd);if(!H3)hull(p,e.hdg,L,bb?11:cr?9:6,bb?'#9c3a2a':cr?'#c0533a':'#e07a4f');g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText((e.boss?'旗艦「'+e.boss.n+'」':e.cv?'空母':DATA.enemy.ships[e.cls].n)+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
     else{g.save();g.translate(p.x,p.y);g.rotate(rad(e.hdg));g.fillStyle='#ffee58';g.fillRect(-7,-1.5,14,3);g.fillRect(-1.5,-6,3,10);g.fillRect(-3.5,3,7,2);g.restore()}
     if(des){g.strokeStyle='#f2c14e';g.lineWidth=2;g.strokeRect(p.x-18,p.y-18,36,36)}}
   // 煙幕（灰色の雲）
