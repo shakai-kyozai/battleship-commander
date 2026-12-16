@@ -4208,7 +4208,7 @@ function kText(x,y,t,col,fs,bold){g.font=(bold?'bold ':'')+(fs||12)+'px '+FONT;g
 function kHead(x,y,t){kText(x,y,t,'#f2c14e',13,true)}
 function kBar(x,y,w,h,f,col){g.fillStyle='#0b0f0d';g.fillRect(x,y,w,h);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,Math.min(1,f)),h);g.strokeStyle=BRASS.md;g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)}
 // ---- 機関長の操作盤（下の段） ----
-function engConsole(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'機関の操作盤');
+function engConsole(){if(typeof engConsole2==='function')return engConsole2();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'機関の操作盤');
   // 燃料タンクは系統図のタンクをおす
   ENGTK.forEach((r,i)=>{CBTN.push({x:r.x,y:r.y,w:r.w,h:r.h,fn:()=>panelAct('tank:'+i)});if((window.TUTHIL||[]).includes('tank:'+i)&&Math.floor(performance.now()/500)%2){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(r.x-2,r.y-2,r.w+4,r.h+4)}});
   let x=X+18,y=y0+38;kHead(x,y,'出力のレバー');kText(x+100,y,'緑＝いまの出力　黄の点線＝操艦の指示',"#9fb2aa",11);

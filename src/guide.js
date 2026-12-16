@@ -122,13 +122,14 @@ const GD_LESSONS=[
   {t:'煙幕を張る',h:'「煙幕」のスイッチを上げると、'+DATA.screen.time+'秒のあいだ煙幕を張ります。煙幕の中を通る弾は、敵の弾も味方の弾もばらつきます。燃料を'+DATA.screen.fuel+'使います。',tg:'act:smoke',ok:()=>sh.smoke>0},
   {t:'もれたタンクを切りかえる',h:()=>'使っている'+(TUT.tk0+1)+'番の燃料タンクがもれています。系統図で、別の番号のタンクをおして切りかえます。',tg:()=>ENGTK.filter((r,i)=>i!==TUT.tk0),setup:()=>{TUT.tk0=sh.tank;sh.tanks[sh.tank].leak=true},ok:()=>sh.tank!==TUT.tk0},
   {t:'タンクのもれを直す',h:'もれの報告が来ます。札の矢印と同じ順に、矢印キーを打って、もれを止めます。',keys:['↑','→','↓','←'],tg:()=>GD.rep&&gdNow()-GD.rep.t<250?GD.rep:{x:918,y:288,w:440,h:150},ok:()=>!sh.tanks.some(t=>t.leak)},
-  {see:1,t:'ボイラーの圧力と水位',h:'計器盤の右上は、ボイラーの圧力計・水位計と、燃料の弁・給水の弁のハンドルです。<br>ふだんは水兵が弁を調整します。士官が自分でハンドルを回して、圧力の針と水位の両方を緑の帯に保つと「良い蒸気」になり、出力（速力と、砲塔・ポンプへの動力）が最大で'+Math.round(DATA.boiler.k*100)+'%上がります。',tg:()=>({x:DUTY.bx,y:DUTY.by,w:464,h:158})},
+  {see:1,t:'ボイラーの圧力と水位',h:'計器盤の右上は、ボイラーの圧力計・水位計と、燃料の弁・給水の弁のハンドルです。<br>ふだんは水兵が弁を調整します。士官が自分でハンドルを回して、圧力の針と水位の両方を緑の帯に保つと「良い蒸気」になり、出力（速力と、砲塔・ポンプへの動力）が最大で'+Math.round(DATA.boiler.k*100)+'%上がります。',tg:()=>({x:DUTY.bx,y:DUTY.by,w:DUTY.bw,h:158})},
   {t:'燃料の弁で、圧力を緑の帯に入れる',h:()=>'燃料の弁のハンドルの右側（▶）をおすと弁がひらき、圧力が上がります。左側（◀）をおすとしまり、圧力が下がります。<br>針はゆっくり動きます。1つおしては針を見て、緑の帯（'+DATA.boiler.green[0]+'〜'+DATA.boiler.green[1]+'）に入れます。赤まで上げると蒸気管が傷み、100 で安全弁がふきます。',
     tg:()=>{const b=boilerOf(S),G=DATA.boiler.green;return b.p<G[0]?'act:bv:f:1':b.p>G[1]?'act:bv:f:-1':['act:bv:f:-1','act:bv:f:1']},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>{const b=boilerOf(S),G=DATA.boiler.green;return b.man&&b.p>=G[0]+3&&b.p<=G[1]-3}},
   {t:'給水の弁で水位を保ち、良い蒸気にする',h:'蒸気を作ると、ボイラーの水がへります。いま、水位が緑の印より下がりました。給水の弁（▶でひらく）で、水位を緑の印の間に保ちます。水を多く入れると、圧力は少し下がります。<br>下の文が、どちらの弁をどちらへ回すかを教えます。右の「出力」が ＋'+Math.round(DATA.boiler.k*50)+'% 以上になるまで、圧力と水位を保ちます。<br>出力のレバーを動かすと、使う蒸気の量が変わるので、弁も合わせ直します。',
-    tg:()=>{const b=boilerOf(S),B=DATA.boiler;return b.p<B.green[0]?'act:bv:f:1':b.p>B.green[1]?'act:bv:f:-1':b.w<B.water[0]?'act:bv:w:1':b.w>B.water[1]?'act:bv:w:-1':{x:DUTY.bx,y:DUTY.by,w:464,h:158}},setup:()=>{const b=boilerOf(S);b.w=DATA.boiler.water[0]-10;b.q=0},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>boilerOf(S).q>=.5},
+    tg:()=>{const b=boilerOf(S),B=DATA.boiler;return b.p<B.green[0]?'act:bv:f:1':b.p>B.green[1]?'act:bv:f:-1':b.w<B.water[0]?'act:bv:w:1':b.w>B.water[1]?'act:bv:w:-1':{x:DUTY.bx,y:DUTY.by,w:DUTY.bw,h:158}},setup:()=>{const b=boilerOf(S);b.w=DATA.boiler.water[0]-10;b.q=0},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>boilerOf(S).q>=.5},
   {see:1,t:'水兵にまかせる',h:'いそがしいときは「まかせる」をおすと、水兵が弁を調整します。圧力は緑の帯より下で落ち着き、良いことも悪いことも起きません。<br>余裕ができたら、もう一度ハンドルを回して、良い蒸気をねらいます。',tg:'act:bauto'},
-  {see:1,t:'動力の配分',h:'機関の力を、推進・砲塔・ポンプに分けます。浸水が多いときはポンプへ、撃ち合いのときは砲塔へ回します。残りが推進（速力）になります。',tg:'acts:sh:'}]}},
+  {see:1,t:'動力の配分',h:'機関の力を、推進・砲塔・ポンプに分けます。浸水が多いときはポンプへ、撃ち合いのときは砲塔へ回します。残りが推進（速力）になります。',tg:'acts:sh:'},
+  {see:1,t:'機関班の人数',h:'右の人の形は、機関班の水兵です。白は持ち場にいる人、灰色は負傷した人、濃い赤は戦死した人です。<br>下の［＋］をおすと、1人を応急班の応援に出します（水色になります）。［−］でもどします。人を出すと、その分だけ機関の仕事はおそくなります。ほかの役の盤にも、同じ形で自分の班が出ます。',tg:'acts:crew:'}]}},
 
 {id:'gun',n:'戦闘',sub:'砲塔をえらぶ・目標を追う・撃つ・弾種・対空砲火',min:4,scr:'battle',role:'gun',steps:S=>{const SH=S.SH,T2=SH.turrets[1]||SH.turrets[0];return[
   {see:1,t:'戦闘の仕事',h:'戦闘は、主砲の向きと距離を合わせて撃ち、対空砲火の向きを決める役です。<br>上の窓は照準器です。えらんだ砲塔が向いている方向の海が見えます。',tg:()=>({x:17,y:31,w:CW-16-360-26-10+18,h:Math.min(300,CH-CON.bot-28-226)+18}),setup:()=>tutEnemy(S,60,5500)},

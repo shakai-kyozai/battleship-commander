@@ -2,7 +2,7 @@
 // 機関＝ボイラーの圧力（計器盤の右上）：燃料の弁・給水の弁のハンドルを回し、圧力の針と水位を緑の帯に保つと、出力が上がる。
 // 整備＝被害の見張り盤（全体図の左）：新しい火災・穴の知らせが出ている間に応急班を送ると、その区画の被害の広がりをおさえる。
 // ここは見た目と操作だけ。計算は rules_sim.js の boilerStep・watchStep、数は DATA.boiler・DATA.watch。
-const DUTY={bx:886,by:14,wx:10,wy:172,ww:252,ok:0,miss:0,flash:0,missT:0};
+const DUTY={bw:376,bx:886,by:14,wx:10,wy:172,ww:252,ok:0,miss:0,flash:0,missT:0};
 // 操作：bv:f:±1（燃料の弁）・bv:w:±1（給水の弁）・bauto（水兵にまかせる）・wgo:区画（知らせの区画へ応急班を送る）
 {const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&(a.startsWith('bv:')||a==='bauto'||a.startsWith('wgo:'))){if(!S||S.over||auto[role])return;
     if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}const q=a.split(':');
@@ -19,30 +19,28 @@ function dutyBoilerMsg(b){const B=DATA.boiler;
   if(b.w<B.water[0])return['#ffd27a','水位が低い：給水の弁をひらきます（▶）。'];
   if(b.w>B.water[1])return['#ffd27a','水位が高い：給水の弁をしめます（◀）。'];
   return['#9fe0b0','良い蒸気です。このまま保つと、出力が上がります。']}
-function dutyBoiler(){if(typeof mkTick==='function')mkTick();const B=DATA.boiler,b=boilerOf(S),sh=S.ship,X=DUTY.bx,Y=DUTY.by,W=464,H=158;
+function dutyBoiler(){if(typeof mkTick==='function')mkTick();const B=DATA.boiler,b=boilerOf(S),sh=S.ship,X=DUTY.bx,Y=DUTY.by,W=DUTY.bw,H=158;
   g.fillStyle='rgba(6,10,9,.38)';rrect(X,Y,W,H,8);g.fill();g.strokeStyle='rgba(214,180,100,.5)';g.lineWidth=1;rrect(X+.5,Y+.5,W-1,H-1,8);g.stroke();
   // 圧力計（緑の帯＝良い蒸気、赤＝危険）
-  {const y0=BRASS.yel;BRASS.yel='#3fae5a';brGauge(X+68,Y+78,60,{key:'bp'+B.green+B.red,a0:-130,a1:130,min:0,max:100,major:20,minor:5,yel:[B.green],red:[[B.red,100]],title:'圧力'},b.p,{read:String(Math.round(b.p)),warn:b.p>B.red,rc:b.p>B.red?'#ff8a7a':boilerIn(S)?'#9fe0b0':'#ffe9a8'});BRASS.yel=y0}
+  {const y0=BRASS.yel;BRASS.yel='#3fae5a';brGauge(X+62,Y+78,54,{key:'bp'+B.green+B.red,a0:-130,a1:130,min:0,max:100,major:20,minor:5,yel:[B.green],red:[[B.red,100]],title:'圧力'},b.p,{read:String(Math.round(b.p)),warn:b.p>B.red,rc:b.p>B.red?'#ff8a7a':boilerIn(S)?'#9fe0b0':'#ffe9a8'});BRASS.yel=y0}
   // 水位計（たてのガラス管）
-  {const x=X+146,y=Y+30,w=20,h=106,f=Math.max(0,Math.min(1,b.w/100)),ok=b.w>=B.water[0]&&b.w<=B.water[1];kText(x-2,Y+20,'水位',ok?'#9fe0b0':'#ffd27a',12,true);
+  {const x=X+124,y=Y+30,w=20,h=106,f=Math.max(0,Math.min(1,b.w/100)),ok=b.w>=B.water[0]&&b.w<=B.water[1];kText(x-2,Y+20,'水位',ok?'#9fe0b0':'#ffd27a',12,true);
     const gr=g.createLinearGradient(x-4,0,x+w+4,0);gr.addColorStop(0,BRASS.dk);gr.addColorStop(.5,BRASS.hi);gr.addColorStop(1,BRASS.dk);g.fillStyle=gr;g.fillRect(x-4,y-5,w+8,h+10);
     g.fillStyle='#0d1114';g.fillRect(x,y,w,h);const wy=y+h*(1-f)+Math.sin(performance.now()/260)*1.2;g.fillStyle=ok?'#3fa9de':'#d9a13a';g.fillRect(x,wy,w,y+h-wy);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(x,wy,w,2);
     g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+3,y,4,h);
     // 緑の帯の印
     const y1=y+h*(1-B.water[1]/100),y2=y+h*(1-B.water[0]/100);g.fillStyle='#3fae5a';g.fillRect(x+w+6,y1,5,y2-y1);g.strokeStyle='rgba(240,225,180,.6)';g.lineWidth=1;for(let i=0;i<=10;i++){const yy=y+h*i/10+.5;g.beginPath();g.moveTo(x-9,yy);g.lineTo(x-(i%5?5:2),yy);g.stroke()}}
   // 2つの弁のハンドル（左半分＝しめる、右半分＝ひらく）
-  [['f','燃料の弁',b.fv,X+224],['w','給水の弁',b.wv,X+310]].forEach(([k,n,v,x])=>{const y=Y+72,r=27;kText(x-26,Y+20,n,'#f2c14e',12,true);
+  [['f','燃料の弁',b.fv,X+198],['w','給水の弁',b.wv,X+272]].forEach(([k,n,v,x])=>{const y=Y+72,r=24;kText(x-26,Y+20,n,'#f2c14e',12,true);
     mkHandWheel(x,y,r,v*.63,'bv'+k,'bv:'+k+':-1','bv:'+k+':1');
-    g.font='bold 15px '+FONT;g.textAlign='center';g.fillStyle='rgba(255,243,196,.9)';g.fillText('◀',x-r-10,y+6);g.fillText('▶',x+r+10,y+6);g.textAlign='left';
+    g.font='bold 15px '+FONT;g.textAlign='center';g.fillStyle='rgba(255,243,196,.9)';g.fillText('◀',x-r-8,y+6);g.fillText('▶',x+r+8,y+6);g.textAlign='left';
     mkRead(x-24,Y+112,48,v+' / 10',b.man?'#ffd27a':'#9fb2aa');
     for(const d of [-1,1])if(dutyHi('bv:'+k+':'+d)){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(d<0?x-r*1.2-2:x,y-r*1.2-2,r*1.2+2,r*2.4+4)}});
   // 出力のボーナス
-  {const x=X+374,pc=Math.round((boilerK(S)-1)*100);mkRead(x,Y+104,84,'出力 '+(pc>0?'＋':'±')+pc+'%',pc>0?'#9fe0b0':'#c9d6d0');kBar(x,Y+129,84,5,b.q,'#3fae5a');
-    if(b.man)kBtn(x,Y+137,84,19,'まかせる','bauto',{fs:11})}
-  // 非常出力・煙幕のトグルスイッチ（上げると決まった時間だけ動き、時間が来ると自分で下がる。先生 2026-12-16）
-  [['boost','非常出力',sh.boost,sh.boostCool,X+390],['smoke','煙幕',sh.smoke,sh.smokeCool,X+434]].forEach(([a,n,on,cool,x])=>{const y=Y+44;mkSwitch(x,y,n,on>0,a,{fs:11});CBTN.pop();mkHit(x-21,y-26,42,74,a);
-    g.font='bold 10px '+FONT;g.textAlign='center';g.fillStyle=on>0?'#7dfc9a':cool>0?'#ffb0a0':'#9fb2aa';g.fillText(on>0?Math.ceil(on)+'秒':cool>0?'準備'+Math.ceil(cool):'使える',x,y+48);g.textAlign='left';
-    if(dutyHi(a)){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(x-21,y-26,42,78)}});
+  {const x=X+312,pc=Math.round((boilerK(S)-1)*100);kText(x,Y+20,'出力',pc>0?'#9fe0b0':'#c9d6d0',12,true);mkRead(x,Y+28,56,(pc>0?'＋':'±')+pc+'%',pc>0?'#9fe0b0':'#c9d6d0');
+    kBar(x,Y+56,56,8,b.q,'#3fae5a');kText(x,Y+78,'良い蒸気',"#9fb2aa",10);
+    if(b.man)kBtn(x-2,Y+94,60,34,'まかせる','bauto',{fs:11});else{kText(x,Y+106,'水兵が',"#9fb2aa",11);kText(x,Y+120,'調整中',"#9fb2aa",11)}}
+  engSwitches(X+W+8,Y,Math.max(80,CW-16-(X+W+8)),H);
   const m=dutyBoilerMsg(b);g.font='bold 12px '+FONT;g.textAlign='left';g.fillStyle=m[0];g.fillText(m[1],X+10,Y+H-6)}
 // ----- 整備：被害の見張り盤 -----
 function dutyWatchN(a){const r=S.SH.byId[a.id];return (a.k==='fire'?'火災':'穴')+'　'+r.n}
@@ -221,8 +219,8 @@ function grpMarks(){const o=PLAN.o;if(!o)return;const A=S.dc.asg||{},now=perform
     kText(x+RW-74,yy+19,q.a.n?q.w+'／'+q.a.n+'人':'待ち',!q.a.n?'#ff8a7a':q.a.n<q.a.want?'#ffd27a':'#9fe0b0',13,true);mkHit(x,yy,RW,28,'pri:'+q.r.id)});
   if(L.length>4)kText(x,y+8+4*31+10,'ほか '+(L.length-4)+'区画',"#9fb2aa",11);
   // --- 声・空気の図 ---
-  x=X+W-142;kHead(x,y,'声・空気');kBtn(x,y+10,132,32,'応援をたのみます','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+48,132,32,'ポンプに動力を','say:mech:機関、ポンプに動力を回してください。',{fs:12});
-  kBtn(x,y+86,132,32,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})}}
+  x=X+W-142;crewPic(x,y0+26,132,104,'応急班',['dc'],null);
+  kBtn(x,y+96,132,26,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})}}
 
 // ===== 圧力調整弁（先生 2026-12-16「蒸気を逃がすと出力半分、ではなく、熱のメーターの横の小さなハンドルで開度を調整。青い図の蒸気管に弁と、もれる蒸気。開度で音も変える」） =====
 // 計算は rules_sim.js（S.ship.rv＝開度 0〜100%、act.relief、数は DATA.heat.rv）。操作は rv:±10。
@@ -255,3 +253,69 @@ function rvSndFrame(){if(!RVS.ctx)return;let f=0;if(typeof scr!=='undefined'&&sc
   const c=RVS.ctx,t=c.currentTime;if(f>0&&c.state==='suspended')c.resume();
   RVS.g.gain.setTargetAtTime(f>0?(.03+.2*f*f+.05*f)*(typeof SNDCFG!=='undefined'?SNDCFG.volume/.6:1):0,t,.08);RVS.f.frequency.setTargetAtTime(6500-4800*f,t,.1);RVS.f.Q.setTargetAtTime(4-3.4*f,t,.1);RVS.f2.frequency.setTargetAtTime(1800-1500*f,t,.1)}
 (function rvLoop(){try{rvSndFrame()}catch(e){}requestAnimationFrame(rvLoop)})();
+
+// ===== 機関の盤の直し（先生 2026-12-16）：非常出力・煙幕は弁と分けて右の大きなスイッチ、下の盤は大きな出力のレバー・動力の配分・班のピクトグラムだけ =====
+// 大きなトグルスイッチ2つ（残りの幅いっぱい）。上げると決まった時間だけ動き、時間が来ると自分で下がる
+function engSwitches(X,Y,W,H){const sh=S.ship;g.fillStyle='rgba(6,10,9,.38)';rrect(X,Y,W,H,8);g.fill();g.strokeStyle='rgba(214,180,100,.5)';g.lineWidth=1;rrect(X+.5,Y+.5,W-1,H-1,8);g.stroke();
+  const cw=W/2,nar=cw<60;[['boost',nar?['非常','出力']:['非常出力'],sh.boost,sh.boostCool,DATA.boost.time],['smoke',['煙幕'],sh.smoke,sh.smokeCool,DATA.screen.time]].forEach(([a,lab,on,cool,tm],i)=>{
+    const cx=X+cw*(i+.5),fs=nar?11:Math.min(17,Math.max(12,cw/7)),top=Y+10+(nar?28:fs+8),bot=Y+H-26,pw=Math.min(cw-12,Math.max(26,cw*.42)),ph=bot-top-4,py=top+2,t=mkEase('bsw_'+a,on>0?1:0,14);mkStep('bs'+a,on>0?1:0);
+    g.font='bold '+fs+'px '+FONT;g.textAlign='center';g.fillStyle=on>0?'#ffe9a8':'#f2c14e';lab.forEach((s2,k)=>g.fillText(s2,cx,Y+10+fs+k*(fs+2)));
+    // 台の板・みぞ・レバー
+    g.fillStyle='rgba(0,0,0,.4)';g.fillRect(cx-pw/2+3,py+4,pw,ph);const pg=g.createLinearGradient(0,py,0,py+ph);pg.addColorStop(0,BRASS.lt);pg.addColorStop(1,BRASS.dk);g.fillStyle=pg;g.fillRect(cx-pw/2,py,pw,ph);
+    g.fillStyle='#14110c';const sw=Math.max(8,pw*.2);rrect(cx-sw/2,py+ph*.16,sw,ph*.68,sw/2);g.fill();
+    g.font='bold '+Math.max(8,Math.min(11,pw*.2))+'px '+FONT;g.fillStyle='#3a2a00';if(pw>=40){g.fillText('入',cx-pw*.32,py+ph*.24);g.fillText('切',cx-pw*.32,py+ph*.86)}
+    const ky=py+ph*.5+(1-2*t)*ph*.3,kr=Math.max(7,Math.min(20,pw*.3));g.strokeStyle='#cfd5d2';g.lineWidth=Math.max(5,kr*.7);g.lineCap='round';g.beginPath();g.moveTo(cx,py+ph*.5);g.lineTo(cx,ky);g.stroke();g.lineCap='butt';
+    const kg=g.createRadialGradient(cx-kr*.3,ky-kr*.3,1,cx,ky,kr);kg.addColorStop(0,'#ffffff');kg.addColorStop(1,'#8a918e');g.fillStyle=kg;g.beginPath();g.arc(cx,ky,kr,0,7);g.fill();
+    // ランプと残りの秒
+    const lx=cx+pw/2-(nar?4:-10),ly=py+(nar?-6:8),lr=nar?4:6;g.fillStyle=on>0?'#7dfc9a':cool>0?'#b0503c':'#3a4a40';g.beginPath();g.arc(lx,ly,lr,0,7);g.fill();if(on>0){g.fillStyle='rgba(125,252,154,.3)';g.beginPath();g.arc(lx,ly,lr*1.8,0,7);g.fill()}
+    g.font='bold '+(nar?10:13)+'px '+FONT;g.fillStyle=on>0?'#7dfc9a':cool>0?'#ffb0a0':'#9fb2aa';g.fillText(on>0?(nar?'':'あと')+Math.ceil(on)+'秒':cool>0?'準備'+(nar?'':' ')+Math.ceil(cool)+(nar?'':'秒'):nar?'使える':'使えます（'+tm+'秒）',cx,Y+H-9);g.textAlign='left';
+    mkHit(X+cw*i+2,Y+2,cw-4,H-4,a);if(dutyHi(a)){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(X+cw*i+3,Y+3,cw-6,H-6)}})}
+// 出力のレバー：扇形の盤（速力通信機の受け手のような形）の上を、大きなレバーが動く。区切りをおすとその出力へ。黄の点線＝操艦の指示
+function engLever(cx,cy,R){const sh=S.ship,O=DATA.orders,N=O.length,a0=-Math.PI*.89,a1=-Math.PI*.11,da=(a1-a0)/N,A=i=>a0+da*(i+.5),now=performance.now(),mis=sh.order!==sh.th;
+  g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.moveTo(cx+4,cy+6);g.arc(cx+4,cy+6,R+31,a0-.03,a1+.03);g.closePath();g.fill();
+  const rim=g.createLinearGradient(cx-R,cy-R,cx+R,cy);rim.addColorStop(0,BRASS.hi);rim.addColorStop(.5,BRASS.md);rim.addColorStop(1,BRASS.dk);g.fillStyle=rim;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R+30,a0-.035,a1+.035);g.closePath();g.fill();g.fillStyle='#1b2321';g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R+26,a0-.02,a1+.02);g.closePath();g.fill();
+  for(let i=0;i<N;i++){const s0=a0+da*i,s1=s0+da,on=i===sh.th,back=O[i].v<0;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,s0+.006,s1-.006);g.closePath();
+    g.fillStyle=on?(back?'#e9a394':'#fff3c4'):back?'#b98478':'#d9d0b4';g.fill();g.strokeStyle='#2a2318';g.lineWidth=1.5;g.stroke();
+    if(on){g.save();g.clip();g.fillStyle='rgba(63,174,90,.38)';g.fillRect(cx-R,cy-R,R*2,R);g.restore()}
+    if(mis&&i===sh.order){g.strokeStyle=Math.floor(now/350)%2?'#ffd23a':'#b8860b';g.lineWidth=4;g.setLineDash([9,6]);g.beginPath();g.arc(cx,cy,R-4,s0+.03,s1-.03);g.stroke();g.beginPath();g.arc(cx,cy,R*.52,s0+.05,s1-.05);g.stroke();g.setLineDash([])}
+    const a=A(i),lx=cx+Math.cos(a)*(R+13),ly=cy+Math.sin(a)*(R+13);g.save();g.translate(lx,ly);g.rotate(a+Math.PI/2);g.font='bold 17px '+FONT;g.textAlign='center';g.fillStyle=on?'#ffe36a':back?'#ff9a8a':'#e8e0c4';g.fillText(O[i].n,0,6);g.restore();
+    const hx=cx+Math.cos(a)*R*.86,hy=cy+Math.sin(a)*R*.86,hw=R*.5;mkHit(hx-hw/2,hy-hw/2,hw,hw,'th:'+i);
+    if(dutyHi('th:'+i)){g.strokeStyle='#ffd27a';g.lineWidth=4;g.beginPath();g.arc(cx,cy,R+3,s0,s1);g.stroke()}}
+  // 中の黒い扇と目盛り
+  g.fillStyle='#14110c';g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R*.5,a0,a1);g.closePath();g.fill();g.strokeStyle='rgba(240,225,180,.55)';g.lineWidth=1;for(let i=0;i<=N*4;i++){const a=a0+(a1-a0)*i/(N*4);g.beginPath();g.moveTo(cx+Math.cos(a)*R*.5,cy+Math.sin(a)*R*.5);g.lineTo(cx+Math.cos(a)*R*(i%4?.46:.42),cy+Math.sin(a)*R*(i%4?.46:.42));g.stroke()}
+  // レバー（鋼の棒と、木の握り）
+  mkStep('ength',sh.th);const la=mkEase('englv',A(sh.th),9),ex=cx+Math.cos(la)*(R-4),ey=cy+Math.sin(la)*(R-4);
+  g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=R*.1;g.lineCap='round';g.beginPath();g.moveTo(cx+4,cy+5);g.lineTo(ex+4,ey+5);g.stroke();
+  const lg=g.createLinearGradient(cx,cy-R,cx+R*.2,cy);lg.addColorStop(0,'#e3e7e4');lg.addColorStop(1,'#6a7370');g.strokeStyle=lg;g.lineWidth=R*.085;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();g.lineCap='butt';
+  g.save();g.translate(ex,ey);g.rotate(la+Math.PI/2);const hg=g.createLinearGradient(-R*.09,0,R*.09,0);hg.addColorStop(0,'#3a2412');hg.addColorStop(.45,'#a8703c');hg.addColorStop(1,'#2a1a0c');g.fillStyle=hg;rrect(-R*.085,-R*.02,R*.17,R*.3,R*.07);g.fill();g.fillStyle=BRASS.md;g.fillRect(-R*.09,R*.27,R*.18,R*.04);g.restore();
+  const cg=g.createRadialGradient(cx-4,cy-5,1,cx,cy,R*.13);cg.addColorStop(0,BRASS.hi);cg.addColorStop(1,BRASS.dk);g.fillStyle=cg;g.beginPath();g.arc(cx,cy,R*.12,Math.PI,0);g.closePath();g.fill()}
+// 班の水兵のピクトグラム：白＝持ち場にいる、応急班の色＝応援に出した、灰色＝負傷、濃い赤＝戦死。下の［−］［＋］で応援に出す・もどす
+const CPC={ok:'#f4f4ee',hurt:'#8b908d',dead:'#8e1b1b'};
+function cpList(types){const SH=S.SH,hs=new Set((S.hurt||[]).map(h=>h.id)),dc=types.includes('dc'),L=[],n={ok:0,lent:0,hurt:0,dead:0,help:0};
+  for(const m of S.crew){if(m.promoted)continue;const o=m.orig||m.div,mine=dc?o==='dc':types.includes((SH.divs[o]||{}).t);
+    if(mine){const st=m.alive?(!dc&&m.div==='dc'?'lent':'ok'):hs.has(m.id)?'hurt':'dead';n[st]++;L.push({st,col:st==='lent'?DATA.crewCol.dc:CPC[st]})}
+    else if(dc&&m.alive&&m.div==='dc'){n.help++;L.push({st:'help',col:(SH.divs[o]||{}).col||'#cccccc'})}}
+  const od={ok:0,lent:1,help:1,hurt:2,dead:3};L.sort((a,b)=>od[a.st]-od[b.st]);return{L,n}}
+function cpIcon(x,y,s,col){g.fillStyle=col;g.beginPath();g.arc(x+s/2,y+s*.3,s*.24,0,7);g.fill();g.beginPath();g.arc(x+s/2,y+s*.9,s*.32,Math.PI,0);g.lineTo(x+s*.76,y+s*1.62);g.lineTo(x+s*.24,y+s*1.62);g.closePath();g.fill()}
+function crewPic(x,y,w,h,title,types,lendKey){const P=cpList(types),n=P.L.length,N=P.n,lend=!!lendKey&&!types.includes('dc'),small=w<150;
+  g.fillStyle='rgba(0,0,0,.3)';rrect(x,y,w,h,6);g.fill();g.font='bold 13px '+FONT;g.textAlign='left';g.fillStyle='#f2c14e';g.fillText(title,x+7,y+16);g.fillStyle='#e8eef4';g.textAlign='right';g.fillText((N.ok+(N.help||0))+'人',x+w-7,y+16);g.textAlign='left';
+  // 内わけ（小さな四角と人数）
+  {let lx=x+7;const ly=y+30;for(const [c,v,t] of [[CPC.hurt,N.hurt,'負傷'],[CPC.dead,N.dead,'戦死']]){g.fillStyle=c;g.fillRect(lx,ly-8,8,8);g.font='bold 10px '+FONT;g.fillStyle=v?'#e8eef4':'#7f8f88';const s2=(small?'':t+' ')+v;g.fillText(s2,lx+11,ly);lx+=15+g.measureText(s2).width+(small?4:8)}}
+  const gy=y+36,gh=h-36-(lend?34:6),gw=w-12;let s=18;for(;s>4;s-=.5){if(Math.floor(gw/s)*Math.floor(gh/(s*1.75))>=n)break}const cols=Math.max(1,Math.floor(gw/s));
+  P.L.forEach((p,i)=>cpIcon(x+6+(i%cols)*s+s*.08,gy+Math.floor(i/cols)*s*1.75,s*.84,p.col));
+  if(lend){const yy=y+h-31,bw=small?26:34;kBtn(x+5,yy,bw,26,'−','crew:'+lendKey+':-1',{fs:16});kBtn(x+w-bw-5,yy,bw,26,'＋','crew:'+lendKey+':1',{fs:16});
+    g.font='bold '+(small?11:12)+'px '+FONT;g.textAlign='center';g.fillStyle=N.lent?DATA.crewCol.dc:'#9fb2aa';g.fillText(small?String(N.lent):'応急へ '+N.lent+'人',x+w/2,yy+18);g.textAlign='left'}}
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('crew:')){if(!S||S.over||auto[role])return;if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}
+    const q=a.split(':'),ds=Object.keys(S.SH.divs).filter(k=>S.SH.divs[k].t===q[1]),cnt=(d,f)=>S.crew.filter(m=>m.alive&&f(m,d)).length;
+    if(+q[2]>0){const d=ds.sort((p,r)=>cnt(r,(m,k)=>m.div===k)-cnt(p,(m,k)=>m.div===k))[0];if(d)act.lend(S,d,1,role)}
+    else{const d=ds.sort((p,r)=>cnt(r,(m,k)=>m.div==='dc'&&m.orig===k)-cnt(p,(m,k)=>m.div==='dc'&&m.orig===k))[0];if(d)act.unlend(S,d,1,role)}return}
+  return _pa.apply(this,arguments)}}
+// 機関の操作盤（下の段）：大きな出力のレバー・動力の配分・機関班
+function engConsole2(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'機関の操作盤');
+  ENGTK.forEach((r,i)=>{CBTN.push({x:r.x,y:r.y,w:r.w,h:r.h,fn:()=>panelAct('tank:'+i)});if((window.TUTHIL||[]).includes('tank:'+i)&&Math.floor(performance.now()/500)%2){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(r.x-2,r.y-2,r.w+4,r.h+4)}});
+  const R=116;engLever(X+196,y0+182,R);kText(X+356,y0+150,'黄の点線＝',"#9fb2aa",11);kText(X+356,y0+166,'操艦の指示',"#9fb2aa",11);
+  // 動力の配分
+  let x=X+440,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
+  [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
+  // 機関班
+  x=X+668;crewPic(x,y0+28,Math.min(560,X+W-x-10),152,'機関班',['engine'],'engine')}
