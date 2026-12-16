@@ -36,3 +36,15 @@ function plfireDraw(x,y,len,ang,age,al){if(!plfireOk()||len<2)return false;const
   if(i>=C.n){const L=C.loop||12;i=C.n-L+((i-C.n)%L)}
   const sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;g.save();g.translate(x,y);g.rotate(ang);g.globalAlpha*=(al===undefined?1:al);
   g.drawImage(PLFV.im,sx,sy,C.w,C.h,-len*.06,-h/2,len,h);g.restore();return true}
+// ===== 大きな炎と黒煙の柱（先生の縦の動画から。data/FIREBIG.js） =====
+// 絵は 90×160 のこまを 8列（72こま・12fps・6秒のループ）。下のまん中が炎の根元。ふちは「うすい所から先に消える」処理で四角く見えないようにしてある。
+// 作りなおしは python3 tools/fire_big.py <動画>。使う所：照準器のいちばん傷ついた敵艦（hf<.15）・艦内の図のとても強く燃える区画（fire≥75）。見た目だけ。
+const FBGV={im:null,ok:false};
+if(typeof FIREBIG!=='undefined'){FBGV.im=new Image();FBGV.im.onload=()=>{FBGV.ok=true};FBGV.im.src=FIREBIG.src}
+function firebigOk(){return FBGV.ok&&FBGV.im.naturalWidth>0}
+function firebigDraw(x,y,w,seed,flip,al){if(!firebigOk()||w<2)return false;const C=FIREBIG,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
+  const i=((Math.floor(t*C.fps+seed*9.13)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;
+  const a0=g.globalAlpha;g.globalAlpha=a0*(al===undefined?1:al);
+  if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FBGV.im,sx,sy,C.w,C.h,-w/2,-h*.985,w,h);g.restore()}
+  else g.drawImage(FBGV.im,sx,sy,C.w,C.h,x-w/2,y-h*.985,w,h);
+  g.globalAlpha=a0;return true}
