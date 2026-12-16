@@ -31,6 +31,7 @@
 - `src/escmenu.js` … Esc のメニュー・設定の画面の 3D と音・メニュー画面の「出撃する／準備する」（ほかのファイルのカードを並べかえるので files.json の最後）
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
+- `data/ART_guns.js` … 対空砲・魚雷発射管の絵（元の3Dから書き出した 16方向×無傷・損傷・大破）。`fw`・`fh`・`ax`・`ay` は 1マス＝64 の単位のままで、絵は3倍の細かさを 4×4 にならべる（`cols`。こまの場所は `game.js` の `artCell`）。同じ模型を使う形（`aa_cr2`・`aa_dd7` など）は1つの絵を共有し、大きさは船の縮尺ではなく水兵の背（約0.4マス）に合わせてある。ほかの外の部品（主砲塔・艦橋・煙突・古い形の魚雷発射管 `torp_dd*`）は `data/ART.js`（1マス＝64 の絵）
 - `data/WSPL.js` … 先生の水しぶきの素材（10種の絵。背景をぬいた小さな WebP）。かくのは `helmfx.js` の `wsplDraw`（照準器のはずれ弾 `scopeSplash` と、艦の横の図の至近弾 `sideColumns`）。操艦の「近くの海」の水柱は、もとの `mapColumns` のまま（先生の決定）。`data/WCOL.js`（動画から切り出した水柱の連番32こま、`wcolDraw`）は今は読んでいない（使うときは files.json に足す）
 - `data/GSMK.js` … 先生の砲煙の素材（動画から切り出した、発砲の火の玉が黒い煙に変わるまでの連番28こま。空の背景をぬいた WebP。艦は写していない）。かくのは `helmfx.js` の `gsmkDraw`（近くの海の `hfxGunSmoke` と、艦の横の図の `sideGuns`）
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
