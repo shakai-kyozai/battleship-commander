@@ -2470,7 +2470,7 @@ function updatePanel(){const sh=S.ship,T=S.sel?S.tur[S.sel]:null,SH=S.SH;
   const cnt=dv=>S.crew.filter(m=>m.alive&&m.div===dv).length,sum=t=>{const ds=divsOf(S,t);return ds.reduce((a,d)=>a+cnt(d),0)+'/'+ds.reduce((a,d)=>a+SH.divs[d].size,0)+'人'};
   setT('v_crew_engine',sum('engine'));setT('v_crew_gun','砲塔 '+sum('turret')+'　対空 '+sum('aa'));
   if(role==='eng'){mark(0,a=>{if(a.startsWith('th:')){const i=+a.slice(3);return (i===sh.th?1:0)+(i===sh.order?2:0)}return a==='tank:'+sh.tank?1:0});
-    if($('b_heat'))$('b_heat').style.cssText='width:'+Math.min(100,sh.heat)+'%;background:'+(sh.heat>80?'#ff5252':sh.heat>60?'#ffb74d':'#66bb6a');setT('v_heat',Math.round(sh.heat)+(sh.vent>0?' 冷却中':''));if($('v_boost'))setT('v_boost',sh.boost>0?'使用中 あと'+Math.ceil(sh.boost)+'秒':sh.boostCool>0?'準備 '+Math.ceil(sh.boostCool)+'秒':'使えます');if($('v_smoke'))setT('v_smoke',sh.smoke>0?'張っています あと'+Math.ceil(sh.smoke)+'秒':sh.smokeCool>0?'準備 '+Math.ceil(sh.smokeCool)+'秒':'使えます');
+    if($('b_heat'))$('b_heat').style.cssText='width:'+Math.min(100,sh.heat)+'%;background:'+(sh.heat>80?'#ff5252':sh.heat>60?'#ffb74d':'#66bb6a');setT('v_heat',Math.round(sh.heat)+(sh.vent>0?' 冷却中':'')+'　圧力弁 '+(sh.rv||0)+'%');if($('v_boost'))setT('v_boost',sh.boost>0?'使用中 あと'+Math.ceil(sh.boost)+'秒':sh.boostCool>0?'準備 '+Math.ceil(sh.boostCool)+'秒':'使えます');if($('v_smoke'))setT('v_smoke',sh.smoke>0?'張っています あと'+Math.ceil(sh.smoke)+'秒':sh.smokeCool>0?'準備 '+Math.ceil(sh.smokeCool)+'秒':'使えます');
     setT('v_prop',Math.round(sh.shares.prop*100)+'%');setT('v_gun',Math.round(sh.shares.gun*100)+'%');setT('v_pump',Math.round(sh.shares.pump*100)+'%');
     sh.tanks.forEach((t,i)=>{const b=$('b_t'+i);if(b)b.style.cssText='width:'+t.fuel+'%;background:'+(t.leak?'#ff5252':'#ab47bc');setT('v_t'+i,Math.round(t.fuel)+(t.leak?' もれ':''))})}
   if(role==='gun'&&SH.torps.length){const e=S.des&&S.enemies.find(e=>e.id===S.des.id&&e.kind==='ship'),b=e?torpLead(S,e):null;
@@ -2897,7 +2897,7 @@ function buildPanel(){const p=$('panel');if(!S)return;let h='';const G=(t,x)=>`<
     +G('艦内の警報','<div class="note" id="r_alarm" style="max-width:330px"></div>')
     +G('海図の見方','<div class="note" style="max-width:330px">上が北。輪は自分の船からの距離。赤い円は敵の砲弾が落ちる所（数字は秒）。黄色の扇形は対空砲火の向き。赤い線は敵の魚雷（艦首か艦尾を航跡に向けてよける）。</div>');
   if(role==='eng')h=G('出力のレバー（黄色のわく＝操艦の指示）',`<div class="row">${DATA.orders.map((o,i)=>btn(o.n,'th:'+i)).join('')}</div>`)
-    +G('ボイラーの熱',`<div class="row"><span class="bar"><i id="b_heat"></i></span> <span class="val" id="v_heat"></span></div><div class="row">${btn('蒸気を逃がす（5秒・出力半分）','vent')}</div>`)
+    +G('ボイラーの熱',`<div class="row"><span class="bar"><i id="b_heat"></i></span> <span class="val" id="v_heat"></span></div><div class="row">${btn('圧力弁 −10%','rv:-10')}${btn('圧力弁 ＋10%','rv:10')}</div>`)
     +G('非常の操作',`<div class="row">${btn('非常出力（'+DATA.boost.time+'秒）','boost')} <span class="val" id="v_boost"></span></div><div class="row">${btn('煙幕を張る（'+DATA.screen.time+'秒・燃料'+DATA.screen.fuel+'）','smoke')} <span class="val" id="v_smoke"></span></div>`)
     +G('動力の配分',`<div class="row">推進 <span class="val" id="v_prop"></span>（残り）</div><div class="row">砲塔 ${btn('−','sh:gun:-1')}<span class="val" id="v_gun"></span>${btn('＋','sh:gun:1')}</div><div class="row">ポンプ ${btn('−','sh:pump:-1')}<span class="val" id="v_pump"></span>${btn('＋','sh:pump:1')}</div>`)
     +G('燃料タンク（使うほうをおす）',S.ship.tanks.map((t,i)=>`<div class="row">${btn((i+1)+'番','tank:'+i)}<span class="bar" style="width:110px"><i id="b_t${i}"></i></span> <span id="v_t${i}"></span></div>`).join(''))
@@ -2929,7 +2929,7 @@ $('panel').addEventListener('click',e=>panelAct(e.target.dataset.act));
 function panelAct(a){if(a&&a.startsWith('zoom:')){HV.range=+a.slice(5);return}if(a&&a.startsWith('scz:')){scopeZoom(+a.slice(4));return}if(a==='airv'){AIRV.on=!AIRV.on;return}if(!a||!S||S.over)return;if(auto[role])return;const q=a.split(':');const sh=S.ship;
   if(q[0]==='pc'){if(q[1]==='home'){const p=S.pc[role],L=stationRooms(S.SH,role),here=roomAt(S,p.c,p.d);pcGo(S,role,L.includes(here)?here:L.sort((x,y)=>dist(S,p,x)-dist(S,p,y))[0])}else{shipView[role]=!shipView[role];PCF.on=true;buildPanel()}return}
   if(S.pc&&!atStation(S,role)&&q[0]!=='say'){pcWarn();return}
-  if(q[0]==='abandon'){act.abandon(S);buildPanel()}if(q[0]==='rud')act.rudder(S,+q[1]);if(q[0]==='rudd')act.rudder(S,sh.rudder+ +q[1]);if(q[0]==='aa')act.aaSector(S,q[1]==='null'?null:+q[1]);if(q[0]==='ord')act.order(S,+q[1]);if(q[0]==='th')act.throttle(S,+q[1]);if(q[0]==='vent')act.vent(S);if(q[0]==='boost'&&!act.boost(S))say(S,'eng','いまは非常出力を使えません。');if(q[0]==='smoke'&&!act.smoke(S))say(S,'eng','いまは煙幕を張れません（準備中か、燃料が足りません）。');
+  if(q[0]==='rv')act.relief(S,(sh.rv||0)+ +q[1]);if(q[0]==='abandon'){act.abandon(S);buildPanel()}if(q[0]==='rud')act.rudder(S,+q[1]);if(q[0]==='rudd')act.rudder(S,sh.rudder+ +q[1]);if(q[0]==='aa')act.aaSector(S,q[1]==='null'?null:+q[1]);if(q[0]==='ord')act.order(S,+q[1]);if(q[0]==='th')act.throttle(S,+q[1]);if(q[0]==='vent')act.vent(S);if(q[0]==='boost'&&!act.boost(S))say(S,'eng','いまは非常出力を使えません。');if(q[0]==='smoke'&&!act.smoke(S))say(S,'eng','いまは煙幕を張れません（準備中か、燃料が足りません）。');
   if(q[0]==='tank')act.tank(S,+q[1]);if(q[0]==='sel')act.selTurret(S,q[1]);if(q[0]==='aim')act.nudge(S,+q[1]);if(q[0]==='lock')act.lock(S);
   if(q[0]==='rng')act.nudgeRange(S,+q[1]);if(q[0]==='fire')act.fire(S);if(q[0]==='salvo')act.salvo(S);if(q[0]==='salvoOn')act.salvoAuto(S);if(q[0]==='req'&&S.sel)act.reqAmmo(S,S.sel,q[1]);
   if(q[0]==='say')act.voice(S,q[1],q[2]);
@@ -3430,7 +3430,8 @@ function drawEng(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);drawEngPlan(0,0,C
   const L=[],okE=SH.engines.filter(id=>roomOk(S,id)).length;
   if(!okE)L.push(['#ff8a7a','機関室が使えません（火災・浸水・故障）。整備をよんでください。']);else if(okE<SH.engines.length)L.push(['#ffd27a','使える機関室 '+okE+' / '+SH.engines.length]);
   if(!tk||fu<=0)L.push(['#ff8a7a','使っているタンクが空です。ほかのタンクをえらんでください。']);else if(tk.leak)L.push(['#ffd27a',(sh.tank+1)+'番タンクから燃料がもれています。']);
-  if(sh.vent>0)L.push(['#9fd3ff','蒸気を逃がしています（あと'+Math.ceil(sh.vent)+'秒・出力半分）']);
+  if(sh.vent>0)L.push(['#9fd3ff','安全弁がふいています（あと'+Math.ceil(sh.vent)+'秒・出力半分）']);
+  if(sh.rv>0){const eq=(Math.abs(DATA.orders[sh.th].v)>.7?(Math.abs(DATA.orders[sh.th].v)-.7)*DATA.heat.rise:0)+(sh.boost>0?DATA.boost.heat:0),out=DATA.heat.rv.cool*sh.rv/100;L.push(['#9fd3ff','圧力弁 '+sh.rv+'%（出力 −'+Math.round(DATA.heat.rv.loss*sh.rv)+'%）：'+(eq<=0?'しめると出力がもどります。':out>eq+.3?'熱が下がっています。':out<eq-.3?'熱はまだ上がっています。':'熱がつり合っています。')])}
   const EFF={boiler:'力が落ちる',turbine:'力が落ちる',pipe:'蒸気もれ・水兵がけが',panel:'レバーが'+DATA.dev.lag+'秒おくれる'};
   for(const id of SH.engines){const R=S.rooms[id];if(!R.dev)continue;const bad=DEVS.filter(q=>R.dev[q]<50);if(bad.length)L.push(['#ffd27a',SH.byId[id].n+'：'+bad.map(q=>DEVN[q]+'（'+EFF[q]+'）').join('、')])}
   if(S.elec===0)L.unshift(['#ff8a7a','停電中：発電機を直してください（報告に答える）']);if(sh.boost>0)L.unshift(['#ffd27a','非常出力 あと'+Math.ceil(sh.boost)+'秒']);if(sh.smoke>0)L.unshift(['#c9d0d4','煙幕 あと'+Math.ceil(sh.smoke)+'秒']);if(!L.length)L.push(['#9fe0b0','機関は正常です。']);
@@ -4176,7 +4177,7 @@ function drawEngPlan(X,Y,W,H,top,bot){const SH=S.SH,sh=S.ship,pw=power(S),t=S.t;
     plPipe([[tx+tw,selY],[tx+tw+30,selY],[tx+tw+30,cy],[bx,cy]],!pb&&!!sel&&sel.fuel>0,thr,'#e0b860');if(pb){g.font='11px '+FONT;g.fillStyle='#ff6b5a';g.fillText('燃料管が裂けた（'+SH.byId[pb].n+'）',tx+tw+34,cy-6)}
     const bw=100,bh=rh-8;plBox(bx,y+4,bw,bh,'ボイラー',r.n,dv.boiler!=null?dv.boiler:100);
     // 蒸気管 → タービン → 推進軸
-    const tbx=bx+bw+62;plPipe([[bx+bw,cy],[tbx,cy]],(dv.pipe==null||dv.pipe>=50),ok?thr:0,'#e8f4ff');g.font='11px '+FONT;g.fillStyle=dv.pipe!=null&&dv.pipe<50?'#ff6b5a':'#9fc6e4';g.textAlign='center';g.fillText(dv.pipe!=null&&dv.pipe<50?'蒸気もれ':'蒸気管',bx+bw+31,cy-6);
+    const tbx=bx+bw+62;plPipe([[bx+bw,cy],[tbx,cy]],(dv.pipe==null||dv.pipe>=50),ok?thr:0,'#e8f4ff');g.font='11px '+FONT;g.fillStyle=dv.pipe!=null&&dv.pipe<50?'#ff6b5a':'#9fc6e4';g.textAlign='center';g.fillText(dv.pipe!=null&&dv.pipe<50?'蒸気もれ':'蒸気管',bx+bw+31,cy-6);if(typeof rvPlan==='function')rvPlan(bx+bw+31,cy,rh,ok);
     plBox(tbx,y+4,bw,bh,'タービン',null,dv.turbine!=null?dv.turbine:100);
     plBox(tbx+bw+12,y+4,62,bh,'操縦台',null,dv.panel!=null?dv.panel:100);
     const sx=tbx+bw+80;plPipe([[sx,cy],[sx+70,cy]],ok,ok?thr*2:0,'#c9d6e2');// 推進軸
@@ -4213,9 +4214,9 @@ function engConsole(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X
   let x=X+18,y=y0+38;kHead(x,y,'出力のレバー');kText(x+100,y,'緑＝いまの出力　黄の点線＝操艦の指示',"#9fb2aa",11);
   DATA.orders.forEach((o,i)=>kBtn(x+i*80,y+10,72,36,o.n,'th:'+i,{fs:15,on:sh.th===i,ord:sh.order===i&&sh.order!==sh.th}));
   y+=66;const hc=sh.heat>80?'#ff8a7a':sh.heat>60?'#ffd27a':'#9fe0b0';kText(x,y+14,'熱',hc,13,true);kBar(x+24,y+4,90,12,sh.heat/100,hc);kText(x+120,y+15,Math.round(sh.heat)+(sh.vent>0?' 冷却中':''),hc,12,true);
-  kBtn(x+170,y-4,226,30,'蒸気を逃がす（5秒・出力半分）','vent');
-  y+=34;kBtn(x,y,190,30,sh.boost>0?'非常出力 あと'+Math.ceil(sh.boost)+'秒':sh.boostCool>0?'非常出力 準備 '+Math.ceil(sh.boostCool)+'秒':'非常出力（'+DATA.boost.time+'秒）','boost',{red:sh.boost>0});
-  kBtn(x+206,y,190,30,sh.smoke>0?'煙幕 あと'+Math.ceil(sh.smoke)+'秒':sh.smokeCool>0?'煙幕 準備 '+Math.ceil(sh.smokeCool)+'秒':'煙幕（'+DATA.screen.time+'秒・燃料'+DATA.screen.fuel+'）','smoke');
+  {const rv=sh.rv||0;kText(x+170,y+15,'圧力弁','#f2c14e',12,true);kBtn(x+216,y-4,40,30,'−','rv:-10',{fs:17});mkRead(x+260,y,56,rv+'%',rv?'#9fd3ff':'#9fb2aa');kBtn(x+320,y-4,40,30,'＋','rv:10',{fs:17});}
+  y+=34;if(typeof dutyBoiler!=='function')kBtn(x,y,190,30,sh.boost>0?'非常出力 あと'+Math.ceil(sh.boost)+'秒':sh.boostCool>0?'非常出力 準備 '+Math.ceil(sh.boostCool)+'秒':'非常出力（'+DATA.boost.time+'秒）','boost',{red:sh.boost>0});
+  if(typeof dutyBoiler!=='function')kBtn(x+206,y,190,30,sh.smoke>0?'煙幕 あと'+Math.ceil(sh.smoke)+'秒':sh.smokeCool>0?'煙幕 準備 '+Math.ceil(sh.smokeCool)+'秒':'煙幕（'+DATA.screen.time+'秒・燃料'+DATA.screen.fuel+'）','smoke');
   // 動力の配分
   x=X+440;y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
   [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
