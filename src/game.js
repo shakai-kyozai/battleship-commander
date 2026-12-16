@@ -75,7 +75,12 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
   return c}
 function caSprite(cost,col,skin,face,pose){const k=cost.body+cost.hat+col+skin+face+pose+(typeof nlTag==='function'?nlTag(cost,col):'');return CA.cache[k]||(CA.cache[k]=caBake(cost,col,skin,face,pose))}
 // x：足もとの中央、y：床、h：画面での高さ（120の箱）
-function caDraw(x,y,h,cost,col,skin,face,pose){const im=caSprite(cost,col,skin,face,pose),w=h*100/120;g.drawImage(im,x-w/2,y-h*117/120,w,h)}
+function caDraw(x,y,h,cost,col,skin,face,pose){const im=caSprite(cost,col,skin,face,pose),w=h*100/120;g.drawImage(im,x-w/2,y-h*117/120,w,h);if(HOV.cur!==null&&hlOn(HOV.cur)){g.save();g.globalAlpha=hlAlpha();g.drawImage(hlSil(im),x-w/2,y-h*117/120,w,h);g.restore()}}
+// 水兵のハイライト：カーソルを合わせた水兵・名簿から重ねた水兵を、体の形（シルエット）で薄く黄色に塗る
+const HLS=new WeakMap();
+function hlOn(id){return id===HOV.pin||id===HOV.hid}
+function hlAlpha(){return .42+.14*Math.sin(performance.now()/1000*6)}
+function hlSil(im){let c=HLS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#ffd54f';x.fillRect(0,0,c.width,c.height);HLS.set(im,c)}return c}
 // 泳ぐ姿勢（先生 2026-12-14「泳いでいる水兵・士官は泳ぐ姿勢に」）：体を横にして水面にうかべ、頭を進む向きに少し上げる。
 // 腕は k1/k2 を交互に（水をかく）、体は少しゆれる。sy＝水面の高さ、dir＝進む向き（1 右・-1 左）。水の中の部分はうすくかく
 function swimPose(x,sy,h,cost,col,skin,face,dir,id,t){dir=dir<0?-1:1;const st=Math.floor(t*3.2+id)%2,a=dir*(Math.PI/2-.32)+Math.sin(t*3.2+id)*.06,cy=sy+h*.04;
@@ -2361,7 +2366,7 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
   for(const m of S.crew){if(!m.alive||m.path.length||(big&&onPost(m)))continue;const key=m.c+','+m.d;(st[key]=st[key]||[]).push(m)}
   // 水兵の絵（crewart.js、体のつくりはトレイルランナーと同じ）。小さいときは色の棒だけ
   // mv＝歩いている（{lad:はしご, dir:向き}）。歩き4こま・走り・はしごを登る・台車を押す。上下のゆれと、少しの前かがみ
-  const fig=(x,y,m,work,phase,mv)=>{const V=S.SH.divs[m.div],col=V?V.col:DATA.crewCol.dc,FL=mv&&mv.lad?null:fallOf(m,o,!!mv);if(FL)x+=FL.dx;hovCrew(m,x,y,big?k*.4:k*.3,o);PP[m.id]={x,y,lad:!!(mv&&mv.lad),cx:(x-o.x)/k,cy:(y-o.y)/k,hh:big?.18:.09,hp:big?k*.4:k*.14};if(typeof FOL!=='undefined'&&FOL.id===m.id)folMark(x,y,big?k*.4:Math.max(8,k*.14));if(offV(x-k*.5,y-k*.6,k,k*.7))return;if(!big){g.fillStyle=col;if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);g.fillRect(-1,-Math.max(3,k*.14),2,Math.max(3,k*.14));g.restore()}else g.fillRect(x-1,y-Math.max(3,k*.14),2,Math.max(3,k*.14));return}
+  const fig=(x,y,m,work,phase,mv)=>{const V=S.SH.divs[m.div],col=V?V.col:DATA.crewCol.dc,FL=mv&&mv.lad?null:fallOf(m,o,!!mv);if(FL)x+=FL.dx;hovCrew(m,x,y,big?k*.4:k*.3,o);PP[m.id]={x,y,lad:!!(mv&&mv.lad),cx:(x-o.x)/k,cy:(y-o.y)/k,hh:big?.18:.09,hp:big?k*.4:k*.14};if(typeof FOL!=='undefined'&&FOL.id===m.id)folMark(x,y,big?k*.4:Math.max(8,k*.14));if(offV(x-k*.5,y-k*.6,k,k*.7))return;if(!big){g.fillStyle=col;if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);g.fillRect(-1,-Math.max(3,k*.14),2,Math.max(3,k*.14));g.restore()}else g.fillRect(x-1,y-Math.max(3,k*.14),2,Math.max(3,k*.14));if(hlOn(m.id)){g.fillStyle='#ffd54f';g.fillRect(x-2,y-Math.max(4,k*.14)-1,4,Math.max(4,k*.14)+1)}return}
     const h=k*.4,t=m.dep?'wo':m.div==='dc'?'dc':V?V.t:'bridge',tw=S.t*(1+((m.id*.618)%1)*.25);let pose,bob=0,tilt=0;
     if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);caDraw(0,0,h,caCost(t),col,m.id%3,m.id%2,FL.pose);g.restore();return}
     if(mv&&mv.lad&&k>=RIG.k&&typeof rgClimb==='function'&&!m.carry){rgClimb(x,y,h,caCost(t),col,m,tw);return}
@@ -2613,20 +2618,20 @@ function crewProfile(m){if(m._pf)return m._pf;const V=S.SH.divs[m.div],t=m.div==
   set=t==='engine'||t==='gen'?CID.rk.e:t==='sickbay'?CID.rk.m:CID.rk.s,age=17+Math.floor(cidH(m.id,2)*6)+lv*3;
   return m._pf={name:CID.sei[Math.floor(cidH(m.id,3)*CID.sei.length)]+' '+CID.mei[Math.floor(cidH(m.id,4)*CID.mei.length)],rank:set[lv],age,from:CID.ken[Math.floor(cidH(m.id,5)*CID.ken.length)],yrs:Math.max(1,age-17-Math.floor(cidH(m.id,6)*3)),bio:CID.bio[Math.floor(cidH(m.id,7)*CID.bio.length)],job:CID.job[t]||'水兵',t,...(m.dep?{rank:'准士官',job:ROLE_N[m.dep]+'の准士官（士官が持ち場を離れる間、指揮を代わる）'}:{})}}
 // マウスの位置と、その画面にかいた水兵の位置（ui_draw.js drawCrew が入れる）
-const HOV={x:-1,y:-1,t:0,crew:[],boxes:[],pin:null,pinQ:[],lastO:[]};
+const HOV={x:-1,y:-1,t:0,crew:[],boxes:[],pin:null,pinQ:[],lastO:[],cur:null,hid:null};
 cv.addEventListener('mousemove',e=>{const [x,y]=bPos(e);if(typeof RM!=='undefined'&&RM.open){HOV.x=-1;return}HOV.x=x;HOV.y=y;HOV.t=performance.now()});
 cv.addEventListener('mouseleave',()=>{HOV.x=-1});
-function hovCrew(m,x,y,h,o){if(HOV.pin!==null&&m.id===HOV.pin)HOV.pinQ.push({m,x,y,h,o});if(HOV.x<0)return;HOV.crew.push({m,x,y,h,o})}
+function hovCrew(m,x,y,h,o){HOV.cur=m.id;if(HOV.pin!==null&&m.id===HOV.pin)HOV.pinQ.push({m,x,y,h,o});if(HOV.x<0)return;HOV.crew.push({m,x,y,h,o})}
 function hovBox(box,o){HOV.lastO.push(o);if(HOV.x<0)return;HOV.boxes.push({box,o})}
 // 今していること
 function crewDoing(m){const t=m.task;if(m.hose)return m.hose.ok?(t&&t.room?'ホースで消火（'+S.SH.byId[t.room].n+'）':'ホースを巻きとって消火栓へ'):'ちぎれたホースを巻きとって消火栓へ';
   if(t){if(t.hyd)return'消火栓へ走りホースをつなぐ';if(t.rewind)return'ホースを巻きとって消火栓へ';if(t.orph)return'持ち主のいないホースを回収';if(t.ammo)return m.carry?'台車で砲弾を運ぶ':'弾薬庫へ弾を取りに行く';if(t.med)return m.carry==='h'?'担架で負傷者を運ぶ':m.carry==='b'?'遺体を運ぶ':'担架係（待機）';
     if(t.room){const j=typeof dcJobOf==='function'?dcJobOf(t.room):null;return S.SH.byId[t.room].n+'で'+({fire:'消火',patch:'穴ふさぎ',switch:'弾種の交換',torp:'魚雷の装填',tank:'タンクの修理',fline:'燃料管の修理'}[j]||(j?'修理':'待機'))}}
   return m.path.length?'持ち場へ移動':'持ち場で作業'}
-function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew;HOV.boxes=[];HOV.crew=[];if(typeof drawPin==='function')drawPin();else{HOV.pinQ=[];HOV.lastO=[]}if(HOV.x<0||!S||performance.now()-HOV.t>6000)return;
+function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew;HOV.cur=null;HOV.hid=null;HOV.boxes=[];HOV.crew=[];if(typeof drawPin==='function')drawPin();else{HOV.pinQ=[];HOV.lastO=[]}if(HOV.x<0||!S||performance.now()-HOV.t>6000)return;
   // 水兵（近い人）
   let best=null,bd=1e9;for(const q of hc){const [mx,my]=rotPt(q.o,HOV.x,HOV.y,true),dx=mx-q.x,dy=my-(q.y-q.h*.5);if(Math.abs(dx)<q.h*.35&&Math.abs(dy)<q.h*.6){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}}}
-  if(best){{const [sx,sy]=rotPt(best.o,best.x,best.y-best.h*.45);g.save();g.strokeStyle='#ffd54f';g.lineWidth=2;g.beginPath();g.ellipse(sx,sy,best.h*.42,best.h*.62,0,0,7);g.stroke();g.restore()}
+  if(best){HOV.hid=best.m.id;
     hoverPanel(crewLines(best.m));return}
   // 区画と装置
   for(const q of hb){const {box,o}=q;if(HOV.x<box.x||HOV.x>box.x+box.w||HOV.y<box.y||HOV.y>box.y+box.h)continue;const [mx,my]=rotPt(o,HOV.x,HOV.y,true),c=Math.floor((mx-o.x)/o.cs),d=Math.floor((my-o.y)/o.cs),rid=roomAt(S,c,d);if(!rid)continue;
@@ -3727,10 +3732,7 @@ function drawPin(){const pq=HOV.pinQ,lo=HOV.lastO;HOV.pinQ=[];HOV.lastO=[];if(HO
   if(!pts.length){const p=crewPos(m);if(p)for(const o of lo){const k=o.cs,[sx,sy]=rotPt(o,o.x+(p.c+.5)*k,o.y+(p.d+1)*k-3-k*.18);pts.push({x:sx,y:sy,h:k*.4})}}
   pts=pts.filter(q=>q.x>-20&&q.x<CW+20&&q.y>-20&&q.y<CH+20);if(!pts.length)return;
   const pu=.5+.5*Math.sin(performance.now()/1000*6);g.save();
-  for(const q of pts){const rx=Math.max(7,q.h*.45),ry=Math.max(10,q.h*.68);
-    g.fillStyle='rgba(255,213,79,.16)';g.beginPath();g.ellipse(q.x,q.y,rx+10,ry+10,0,0,7);g.fill();
-    g.strokeStyle='rgba(255,213,79,'+(.65+.35*pu)+')';g.lineWidth=2.5;g.beginPath();g.ellipse(q.x,q.y,rx+pu*3,ry+pu*3,0,0,7);g.stroke();
-    g.strokeStyle='rgba(255,213,79,.3)';g.lineWidth=1.5;g.beginPath();g.ellipse(q.x,q.y,rx+10+pu*10,ry+10+pu*10,0,0,7);g.stroke();
+  for(const q of pts){const ry=Math.max(10,q.h*.68);
     const ay=q.y-ry-10-pu*5;g.fillStyle='#ffd54f';g.strokeStyle='#1b1206';g.lineWidth=1.5;g.beginPath();g.moveTo(q.x,ay+9);g.lineTo(q.x-7,ay-3);g.lineTo(q.x+7,ay-3);g.closePath();g.fill();g.stroke()}
   g.restore();const q=pts[0];hoverPanel(crewLines(m),q.x+Math.max(7,q.h*.45),q.y-40)}
 
@@ -4739,7 +4741,13 @@ function rgFace(q,o,rid,mot){const r=S.SH.byId[rid];if(!r)return 1;const cx=o.x+
 function rgTry(q,o,rid,h,cost,col){if(o.cs<RIG.k||!q.w||q.w.rot||q.chunk)return false;const m=q.m;if(m.scare&&m.scare.until>S.t)return false;
   let key=null;if(q.w.tool&&RGM[q.w.tool])key=q.w.tool;else if(q.dcw)key=RG_DC[q.w.prop]||null;else key=q.w.a==='stoke'&&q.w.prop==='shovel'?'shovel':RG_ACT[q.w.a]||null;if(!key)return false;
   m.ph=m.ph!=null?m.ph:((m.id*.731)%1);const mot=RGM[key](S.t,m,rgCtx(key,rid));if(!mot)return false;
-  mot.f=rgFace(q,o,rid,mot);RGCUR={o,B:g.getTransform(),rid,m,h};try{rgDraw(q.x,q.y,h,cost,col,m.id%3,m.id%2,mot)}finally{RGCUR=null}return true}
+  mot.f=rgFace(q,o,rid,mot);RGCUR={o,B:g.getTransform(),rid,m,h};try{rgDraw(q.x,q.y,h,cost,col,m.id%3,m.id%2,mot)}finally{RGCUR=null}
+  if(hlOn(m.id)){// 近くで見た体：別のキャンバスにかいて、黄色でぬりつぶし、かさねる
+    const B=g.getTransform(),g0=g;if(!rgTry.cv){rgTry.cv=document.createElement('canvas')}const c=rgTry.cv;if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
+    const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(B);g=x;RGCUR={o,B,rid,m,h};try{rgDraw(q.x,q.y,h,cost,col,m.id%3,m.id%2,mot)}finally{RGCUR=null;g=g0}
+    x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#ffd54f';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over';
+    g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=hlAlpha();g.drawImage(c,0,0);g.restore()}
+  return true}
 // workAct・dcAct に、何の仕事か（a）を付ける
 {const _wa=workAct;workAct=function(m,a,rid,o){const w=_wa(m,a,rid,o);if(w)w.a=roomOk(S,rid)||a==='pass'?a:'fix';return w}}
 // ===== 修理の道具と火花（先生 2026-12-13：電動工具・トーチ・溶接の火花、光のにじみ＝ブルーム） =====
