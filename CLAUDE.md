@@ -40,6 +40,7 @@
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `data/ART_guns.js` … 対空砲・魚雷発射管の絵（元の3Dから書き出した 16方向×無傷・損傷・大破）。`fw`・`fh`・`ax`・`ay` は 1マス＝64 の単位のままで、絵は3倍の細かさを 4×4 にならべる（`cols`。こまの場所は `game.js` の `artCell`）。同じ模型を使う形（`aa_cr2`・`aa_dd7` など）は1つの絵を共有し、大きさは船の縮尺ではなく水兵の背（約0.4マス）に合わせてある。ほかの外の部品（主砲塔・艦橋・煙突・古い形の魚雷発射管 `torp_dd*`）は `data/ART.js`（1マス＝64 の絵）
+- `data/MAPART.js` … 先生の物語の海図の絵（1440×800 の WebP）。`navy.js` の `mapSvg` が 720×400 の SVG の背景にする。港（`story.port.xy`）と戦いのしるし（`story.ch` の `xy`）は、絵の海の上（陸から少しはなれた所）に置く。絵を変えたら位置も直す
 - `data/WSPL.js` … 先生の水しぶきの素材（10種の絵。背景をぬいた小さな WebP）。かくのは `helmfx.js` の `wsplDraw`（照準器のはずれ弾 `scopeSplash` と、艦の横の図の至近弾 `sideColumns`）。操艦の「近くの海」の水柱は、もとの `mapColumns` のまま（先生の決定）。`data/WCOL.js`（動画から切り出した水柱の連番32こま、`wcolDraw`）は今は読んでいない（使うときは files.json に足す）
 - `data/SEATEX.js` … 先生の海の素材（つなぎ目のない海面の絵＝大洋 deep・南 south・北 north・浅い海 shallow・嵐 storm と、白波の絵4枚。512px の WebP。白波は黒い背景をぬいて、すき通る白い絵にしてある）。`python3 tools/sea_tex.py キー=元の絵… wave=白波…` で作る（同じキーは入れかえ・新しいキーは足す。元の絵はリポジトリに入れない）。かくのは `helmfx.js` の `hseaDraw`（操艦の「近くの海」。海面は海に固定してゆっくり流し、白波を別の向き・速さで重ねる。波の高さ `S.env.sea` で白波の濃さと絵が変わる。見た目だけ）。海域のえらび方（嵐 → 夕方 → 物語の場所の名前 `pl` → def）と数は `DATA.seaLook`。絵がまだない海域（夕方 dusk）は alt の絵に色を重ねて使う。確かめるときは `HSEA.force='south'` などで海域を決められる
 - `data/GSMK.js` … 先生の砲煙の素材（動画から切り出した、発砲の火の玉が黒い煙に変わるまでの連番28こま。空の背景をぬいた WebP。艦は写していない）。かくのは `helmfx.js` の `gsmkDraw`（近くの海の `hfxGunSmoke` と、艦の横の図の `sideGuns`）
