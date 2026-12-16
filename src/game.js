@@ -1,7 +1,10 @@
 
 const $=id=>document.getElementById(id),cv=$('cv');let g=cv.getContext('2d');
 const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';// 画面の幅：高さ768に合わせて縮めたとき、窓の横の長さに合わせて広げる（1366〜2048）。開いたときに決める
-const CW=(()=>{const W=Math.round(innerWidth*768/Math.max(1,innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
+// スマホ（タッチの画面で短い辺が TRAIL.max 以下）は、左右に大きなボタンのレール（touch.js）を置くので、その分をあけ、高さは全画面のとき（画面の短い辺）で決める。?touch で入、?touch=0 で切
+const TRAIL=(()=>{const off={on:false,l:0,r:0,max:520};try{const q=location.search;if(/[?&]touch=0/.test(q))return off;const sw=Math.min(screen.width,screen.height);
+  const on=/[?&]touch(&|=1|$)/.test(q)||(matchMedia('(pointer:coarse)').matches&&sw>0&&sw<=off.max);return on?{on:true,l:66,r:124,max:off.max,h:Math.max(innerHeight,Math.min(sw,innerHeight*1.35))}:off}catch(e){return off}})();
+const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
 $('app').style.width=CW+'px';$('main').style.width=CW+'px';cv.width=CW;cv.style.width=CW+'px';
 let CH=500;let scr='design';
 // 3Dの部品を横から写した絵（1マス＝64ピクセル）。ok＝無傷 hit＝損傷 wreck＝大破。回す部品は22.5度ずつ16こま
@@ -3657,7 +3660,8 @@ document.addEventListener('keydown',e=>{if(scr!=='battle'||!S||S.over||(role!=='
   if(D===undefined&&e.key!=='Tab')return;if(!repOf(S,role).length)return;if(D!==undefined&&S.pc&&!atStation(S,role))return;e.preventDefault();e.stopImmediatePropagation();if(auto[role])return;
   if(e.key==='Tab'){const L=repOf(S,role),c=repCur(role),i=L.indexOf(c);act.cmdSel(S,role,L[(i+1)%L.length].id);return}
   if(S.pc&&!atStation(S,role)){pcWarn();return}act.cmdKey(S,role,D)},true);
-cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over||CBTN.role!==role||(typeof RMDOWN!=='undefined'&&RMDOWN))return;const [x,y]=bPos(e);for(const b of CBTN)if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){e.stopImmediatePropagation();bNoClick=false;b.fn();return}},true);
+cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over||CBTN.role!==role||(typeof RMDOWN!=='undefined'&&RMDOWN))return;const [x,y]=bPos(e);for(const b of CBTN)if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){e.stopImmediatePropagation();bNoClick=false;b.fn();return}
+  const nb=typeof tuNear==='function'&&tuNear(CBTN,x,y);if(nb){e.stopImmediatePropagation();bNoClick=false;nb.fn()}},true);
 
 // 艦内の図（どの役でも M で出る）にも閉鎖のボタン
 {const _di=drawInside;drawInside=function(){_di();CBTN.length=0;CBTN.role=role;sealButtons(IN_BOX,role)}}
@@ -3928,7 +3932,7 @@ function pcKeys(){if(!S||!S.pc||S.over)return;for(const r of ROLES)if(r!==role&&
 function tpadRects(){const y=CH-106-12-58,x=14,s=52;return[{k:'l',x,y,w:s,h:s,t:'◀'},{k:'r',x:x+s+8,y,w:s,h:s,t:'▶'},{k:'u',x:x+2*(s+8)+12,y:y-30,w:s,h:s*.9,t:'▲'},{k:'d',x:x+2*(s+8)+12,y:y+32,w:s,h:s*.9,t:'▼'},{k:'run',x:x+3*(s+8)+24,y,w:s+18,h:s,t:'走る'},{k:'cheer',x:x+4*(s+8)+50,y,w:s+18,h:s,t:'激励'}]}
 function drawTpad(){TPAD.R=[];if(!TPAD.on||!pcLocked()||auto[role])return;const R=tpadRects();TPAD.R=R;g.save();
   for(const b of R){const on=TPAD.btn[b.k];g.fillStyle=on?'rgba(242,193,78,.85)':'rgba(10,21,32,.55)';g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,10);g.fill();g.strokeStyle='rgba(232,238,244,.6)';g.lineWidth=1.5;g.stroke();
-    g.fillStyle=on?'#10202e':'#e8eef4';g.font='bold '+(b.k==='run'?16:22)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(b.t,b.x+b.w/2,b.y+b.h/2+1)}g.restore();g.textBaseline='alphabetic';g.textAlign='left'}
+    g.fillStyle=on?'#10202e':'#e8eef4';g.font='bold '+Math.round((b.k.length>1?16:22)*Math.max(1,Math.min(2.2,b.h/52)))+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(b.t,b.x+b.w/2,b.y+b.h/2+1)}g.restore();g.textBaseline='alphabetic';g.textAlign='left'}
 function tpadHit(x,y){for(const b of TPAD.R)if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b.k;return null}
 cv.addEventListener('pointerdown',e=>{if(scr!=='battle'||!S||!TPAD.R.length)return;const [x,y]=bPos(e),k=tpadHit(x,y);if(!k)return;
   if(k==='cheer'){e.stopImmediatePropagation();e.preventDefault();bNoClick=true;act.cheer(S,role);return}
@@ -5538,7 +5542,7 @@ function battleFrame(dt){
   // 円形メニューは、ほかのすべての絵の上にかく（先生）
   if((role==='mech'||shipView[role]||S.sink)&&typeof drawRM==='function')drawRM()}
 function frame(ts){if(last&&ts-last<(typeof QL!=='undefined'&&QL.lite&&scr!=='design'?31:15)){requestAnimationFrame(frame);return}/* 軽い画質は1秒30こまにそろえる */const rdt=last?Math.min(DATA_SIMLAG,Math.max(0,(ts-last)/1000)):0,dt=Math.min(.1,rdt);FRAME_RDT=rdt;last=ts;/* 絵の dt は 0.1 秒まで、計算（S.t）は実時間で進める（BC01） */try{if(typeof conSync==='function')conSync();if(scr==='design')dDraw();else{lqStep();battleFrame(dt)}pxRender();pxbRender();if(typeof vfxFrame==='function')vfxFrame(dt);if(typeof fglTick==='function'&&scr!=='design')fglTick(dt);if(typeof sndFrame==='function')sndFrame()}catch(err){console.error(err)}requestAnimationFrame(frame)}
-function fit(){const k=Math.min(innerWidth/CW,innerHeight/768),a=$('app');a.style.transform='scale('+k+')';a.style.left=Math.max(0,(innerWidth-CW*k)/2)+'px';a.style.top=Math.max(0,(innerHeight-768*k)/2)+'px'}
+function fit(){const aw=innerWidth-TRAIL.l-TRAIL.r,k=Math.min(aw/CW,innerHeight/768),a=$('app');a.style.transform='scale('+k+')';a.style.left=TRAIL.l+Math.max(0,(aw-CW*k)/2)+'px';a.style.top=Math.max(0,(innerHeight-768*k)/2)+'px'}
 addEventListener('resize',fit);fit();
 changed();drawMid();pxInit();pxbInit();requestAnimationFrame(frame);
 // ===== 設定：流血・欠損の表現の入/切（GORE_ON は gore.js。切のときは血・遺体の損傷・骨と内臓をかかない。ゲームの計算は同じ） =====
