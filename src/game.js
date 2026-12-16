@@ -3525,7 +3525,7 @@ function drawEng(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);drawEngPlan(0,0,C
   for(const id of SH.engines){const R=S.rooms[id];if(!R.dev)continue;const bad=DEVS.filter(q=>R.dev[q]<50);if(bad.length)L.push(['#ffd27a',SH.byId[id].n+'：'+bad.map(q=>DEVN[q]+'（'+EFF[q]+'）').join('、')])}
   if(S.elec===0)L.unshift(['#ff8a7a','停電中：発電機を直してください（報告に答える）']);if(sh.boost>0)L.unshift(['#ffd27a','非常出力 あと'+Math.ceil(sh.boost)+'秒']);if(sh.smoke>0)L.unshift(['#c9d0d4','煙幕 あと'+Math.ceil(sh.smoke)+'秒']);if(!L.length)L.push(['#9fe0b0','機関は正常です。']);
   const bx=900,by=176,bw=CW-16-bx+8-14,bh=82;g.fillStyle='#0b0f0d';g.fillRect(bx,by,bw,bh);g.strokeStyle=BRASS.md;g.lineWidth=2;g.strokeRect(bx,by,bw,bh);g.font='bold 13px '+FONT;g.textAlign='left';
-  L.slice(0,4).forEach((l,i)=>{g.fillStyle=l[0];g.fillText(l[1].length>36?l[1].slice(0,35)+'…':l[1],bx+10,by+20+i*19)});engExtras()}
+  L.slice(0,4).forEach((l,i)=>{g.fillStyle=l[0];g.fillText(trCut(l[1],36),bx+10,by+20+i*19)});engExtras()}
 // ===== 整備の画面：被害の状況の計器（水面計・傾斜計） =====
 function drawMech(){if(typeof pcCamera==='function')pcCamera(MECH_BOX);g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);if(planOn())drawPlan(MECH_BOX);else drawShip(MECH_BOX,'full');if(typeof pcViewNote==='function')pcViewNote(MECH_BOX);
   if(!CON.on&&S.pc&&!auto.mech){mechMini();mechExtras();pcHud();return}
@@ -4354,7 +4354,7 @@ function mechConsole(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   kText(x,y+100,'待機の人がいないと、行く人は来ません。','#9fb2aa',11);
   x=X+330;kHead(x,y,'弾運び');kBtn(x,y+10,44,30,'−2','dca:-2',{fs:14});kText(x+54,y+31,S.dc.ammo+'人','#e8eef4',15,true);kBtn(x+100,y+10,44,30,'＋2','dca:2',{fs:14});
   kHead(x,y+66,'担架係');kBtn(x,y+76,44,30,'−2','dcm:-2',{fs:14});kText(x+54,y+97,S.dc.med+'人','#e8eef4',15,true);kBtn(x+100,y+76,44,30,'＋2','dcm:2',{fs:14});
-  x=X+500;kHead(x,y,'仕事の一覧（急ぐ順）');const jt=window.JOBT||'いまは仕事がありません。';jt.split('\n').slice(0,6).forEach((l,i)=>kText(x,y+20+i*17,l.length>26?l.slice(0,25)+'…':l,i?'#e8eef4':'#ffd27a',12,!i));
+  x=X+500;kHead(x,y,'仕事の一覧（急ぐ順）');const jt=window.JOBT||'いまは仕事がありません。';jt.split('\n').slice(0,6).forEach((l,i)=>kText(x,y+20+i*17,trCut(l,26),i?'#e8eef4':'#ffd27a',12,!i));
   x=X+840;kHead(x,y,'声・空気');kBtn(x,y+10,190,28,'応援をたのみます','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+44,190,28,'ポンプに動力を','say:mech:機関、ポンプに動力を回してください。',{fs:12});
   kBtn(x,y+78,190,28,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on});kText(x,y+124,'WASD で歩くと、まわりが見えます','#9fb2aa',11)}
 {const _de=drawEng;drawEng=function(){_de();if(CON.on&&role==='eng'){engConsole()}}}
@@ -4405,7 +4405,7 @@ function gunConsole(){const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y
   kHead(x,y+112,'弾');kText(x+28,y+112,domT('r_tur').replace(/^.*弾種：/,'弾種：').slice(0,20),'#c9d6d0',11);[['徹甲弾に','req:AP'],['榴弾に','req:HE'],['弾を運んで','sayammo']].forEach(([t,a],i)=>kBtn(x+i*81,y+120,76,26,t,a,{fs:12}));
   x=X+756;const cw=Math.min(276,X+W-x-14);if(cw<200)return;kHead(x,y,'対空砲火の向き');SECT.forEach((s2,i)=>kBtn(x+i*Math.floor(cw/5),y+8,Math.floor(cw/5)-4,28,s2.n,'aa:'+s2.v,{fs:12,on:S.aaSector===s2.v}));
   kHead(x,y+56,'応急班へ');[['砲員5人','lend:sel'],['対空5人','lend:aa'],['もどす','recall:gun']].forEach(([t,a],i)=>kBtn(x+i*Math.floor(cw/3),y+64,Math.floor(cw/3)-4,28,t,a,{fs:12}));
-  if(SH.torps.length){kHead(x,y+112,'魚雷');kText(x+40,y+112,domT('r_torp').slice(0,18),'#c9d6d0',11);kBtn(x,y+120,Math.floor(cw/2)-4,26,'照準の向きへ','torp:aim',{fs:12});kBtn(x+Math.floor(cw/2),y+120,Math.floor(cw/2)-4,26,'方位盤の向きへ','torp:lead',{fs:12})}}
+  if(SH.torps.length){kHead(x,y+112,'魚雷');kText(x+40,y+112,trCut(domT('r_torp'),18),'#c9d6d0',11);kBtn(x,y+120,Math.floor(cw/2)-4,26,'照準の向きへ','torp:aim',{fs:12});kBtn(x+Math.floor(cw/2),y+120,Math.floor(cw/2)-4,26,'方位盤の向きへ','torp:lead',{fs:12})}}
 {const _dm=drawMech;drawMech=function(){_dm();if(CON.on&&role==='mech'){planChips();mechConsole()}}}
 {const _dp=drawPlan;drawPlan=function(box){const o=_dp(box);PLAN.o=o;return o}}
 // 沈没が始まったのを、この画面で見たか（艦内の図へ切りかえ・士官を追うカメラ・「総員退艦を命じる」のボタン）。S に書くと通信の状態といっしょにほかの人へ配られ、ほかの人の画面が切りかわらなくなるので、画面ごとに持つ
@@ -5604,7 +5604,7 @@ function rptSlip(l){const r=RPT_ST[l.role]?l.role:'sys',txt=l.text,note=/^[（(]
   const body=note?txt.replace(/^[（(]|[）)]$/g,''):(r==='sys'||/^[「『]/.test(txt)?txt:'「'+txt+'」');
   el.style.setProperty('--ink',RPT_INK[r]);el.innerHTML='<div class="stp"></div><div class="sh"><b></b><span class="tm"></span></div><span class="ow"></span><div class="tx"></div>';el.querySelector('.ow').textContent=note?'放送':RPT_ST[r][1];el.querySelector('.ow').style.color=RPT_INK[r];const sp=el.firstChild;sp.textContent=RPT_ST[r][1];sp.style.color=sp.style.borderColor=RPT_INK[r];
   el.querySelector('b').textContent=note?'艦内放送':RPT_ST[r][0]+(r==='sys'?'':'より')+to;el.querySelector('.tm').textContent=rptTime(l.t);
-  RPT.list.appendChild(el);RPT.n++;RPT.typing.push({el:el.lastChild,s:body,t:performance.now()});RPT.last={role:l.role,text:txt,el,k:1};
+  RPT.list.appendChild(el);RPT.n++;RPT.typing.push({el:el.lastChild,s:trT(body),t:performance.now()});RPT.last={role:l.role,text:txt,el,k:1};
   if(r!=='sys'&&!note&&performance.now()-RPT.sndT>1500&&typeof Snd!=='undefined'&&Snd.cue){RPT.sndT=performance.now();Snd.cue('report',.6)}}
 drawLog=function(){if(!S||!S.log)return;const lg=$('log');if(!lg)return;if(RPT.S!==S||!RPT.list||!lg.contains(RPT.list))rptInit();
   // S.log は60件で古い物から消えるので、最後に見た知らせの位置からさがす

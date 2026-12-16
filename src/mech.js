@@ -99,7 +99,7 @@ gunConsole=function(){mkTick();const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;br
   mkButton(X+74,y0+78,30,'撃て','fire','#c8321f',{fs:15,sub:'スペース',lit:canFire(S,S.sel)});
   mkButton(X+160,y0+72,20,'斉射','salvo','#d9861a',{fs:13,sub:'F  '+n+'/'+SH.turrets.length+'門',lit:n>0});
   mkSwitch(X+160,y0+138,'連続 G',!!S.salvo,'salvoOn');
-  kText(X+20,y0+178,domT('r_load').slice(0,16),'#9fb2aa',11);
+  kText(X+20,y0+178,trCut(domT('r_load'),16),'#9fb2aa',11);
   // 旋回のハンドル（← →）と距離のハンドル（↑ ↓）
   const db=dirRel(S);brTag(X+222,y0+28,'旋回 ← →',12);mkHandWheel(X+262,y0+102,50,db*Math.PI/180*8,'brg','aim:-1','aim:1');mkRead(X+212,y0+160,100,domT('v_brg').slice(0,10));
   brTag(X+352,y0+28,'距離 ↑ ↓',12);mkHandWheel(X+392,y0+102,50,S.range/500*Math.PI/2,'rng','rng:-100','rng:100');mkRead(X+342,y0+160,100,domT('v_rng').slice(0,12));
@@ -122,7 +122,7 @@ function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16
   // 目標の指示（海図の敵をおすと、声で戦闘に伝える）
   brTag(X+18,y0+30,'目標の指示（海図の敵をおす）',12);const HL=helmLay();brWindow(X+18,y0+56,HL.lw,30);g.font='bold 14px '+FONT;g.fillStyle=S.des?'#ffd27a':'#7f8f88';g.textAlign='left';g.fillText(domT('r_des').slice(0,HL.nar?19:22),X+28,y0+76);
   brTag(X+18,y0+100,'艦内の警報',12);brWindow(X+18,y0+126,HL.lw,46);const al=domT('r_alarm')||domT('v_alarm')||'';g.font='13px '+FONT;g.fillStyle=al&&!/ありません/.test(al)?'#ff8a7a':'#9fb2aa';
-  (al||'警報はありません。').match(HL.nar?/.{1,20}/g:/.{1,22}/g).slice(0,2).forEach((t,i)=>g.fillText(t,X+28,y0+146+i*18));
+  trWrap(al||'警報はありません。',HL.nar?20:22).slice(0,2).forEach((t,i)=>g.fillText(t,X+28,y0+146+i*18));
   // 木の舵輪（← →）。左いっぱい＝反時計回りに1回転半
   const cx=HL.cx;mkShipWheel(cx,y0+96,58,sh.rudder*Math.PI*1.5,'rudd:-0.25','rudd:0.25','helm');
   const rd=Math.round(sh.rudder*35);mkRead(cx-60,y0+168,120,rd===0?'舵 中央':'舵 '+(rd<0?'左':'右')+Math.abs(rd)+'度');
