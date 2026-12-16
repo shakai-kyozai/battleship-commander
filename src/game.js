@@ -1226,8 +1226,9 @@ function pxBoom(b,o,a){const k=o.cs,X=o.x+b.x*k,Y=o.y+b.y*k,id=b.seed*13+7,big=b
   if(a<.14){const s=pxSpr('glow','flare');s.position.set(X,Y);pxSz(s,k*(1+a*7)*big,undefined,128);s.alpha=1-a/.14}
   if(a<.7){const s=pxSpr('glow','flare');s.position.set(X,Y-k*.1);pxSz(s,k*3*big,undefined,128);s.alpha=.35*(1-a/.7);s.tint=0xff8a30}
   if(a<.32){const s=pxSpr('glow','ring');s.position.set(X,Y);pxSz(s,k*(.3+a*6)*big,k*(.3+a*6)*big*.75,128);s.alpha=.7*(1-a/.32);s.tint=0xffe8c8}
-  // 火の玉（色のついた煙の玉を重ね、明るい芯だけ光らせる）
-  for(let i=0;i<18;i++){const r1=pxh(id,i),r2=pxh(id,i+50),r3=pxh(id,i+90),life=.55+r3*.6;if(a>life)continue;const th=r1*6.283,e=1-Math.pow(1-Math.min(1,a/.35),3);
+  // 火の玉：先生の爆発の動画（boomv.js）。読めないときは、色のついた煙の玉を重ね、明るい芯だけ光らせる
+  const vid=typeof bvPx==='function'&&bvPx(b,X,Y,k,big,a,id);
+  if(!vid)for(let i=0;i<18;i++){const r1=pxh(id,i),r2=pxh(id,i+50),r3=pxh(id,i+90),life=.55+r3*.6;if(a>life)continue;const th=r1*6.283,e=1-Math.pow(1-Math.min(1,a/.35),3);
     const d=k*(.08+.5*r2)*e*big,s=pxSpr('glow','puff');s.blendMode=i<5?'add':'normal';s.position.set(X+Math.cos(th)*d+b.vx*k*.15*e,Y+Math.sin(th)*d*.7-k*.3*a);
     pxSz(s,k*(.3+.35*r3)*(1+a*1.5)*big,undefined,96);s.rotation=r1*6+a*(r2-.5)*3;const f=a/life;
     s.tint=i<5?pxMix(0xffe9b0,0xff8020,f*1.5):f<.15?0xffd27a:f<.45?pxMix(0xff9a2a,0xd8420c,(f-.15)/.3):pxMix(0xb0300a,0x2a1610,(f-.45)/.55);s.alpha=(i<5?.7:1)*(f<.55?1:1-(f-.55)/.45)}
@@ -1258,7 +1259,9 @@ function pxRender(){if(!PXF.ok||!S)return;const o=PXF.o,box=PXF.box;PXF.o=null;
   PXF.r.render(PXF.stage);PXF.drawn=true}
 // WebGL が使えないとき：2D で簡単に
 function pxFallback(o){if((PXF.ok&&!qLite())||!FXS.spr)return;const k=o.cs;g.save();g.globalCompositeOperation='lighter';
-  if(S.booms)for(const b of S.booms){const a=S.t-b.t;if(a<0||a>1.2)continue;const X=o.x+b.x*k,Y=o.y+b.y*k,r=k*(.5+a*1.2);g.globalAlpha=1-a/1.2;g.drawImage(FXS.spr.fire,X-r,Y-r,2*r,2*r)}
+  if(S.booms)for(const b of S.booms){const a=S.t-b.t;if(a<0||a>6)continue;const X=o.x+b.x*k,Y=o.y+b.y*k;
+    if(!b.pen&&typeof bvDraw==='function'&&bvOk()){g.globalCompositeOperation='source-over';bvDraw(X,Y-k*.15,k*BVCFG.ship*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,1,(b.seed||0)%2);g.globalCompositeOperation='lighter';continue}
+    if(a>1.2)continue;const r=k*(.5+a*1.2);g.globalAlpha=1-a/1.2;g.drawImage(FXS.spr.fire,X-r,Y-r,2*r,2*r)}
   if(S.inc)for(const h of S.inc){const f=Math.max(0,Math.min(1,(S.t-h.t0)/(h.t-h.t0))),a=h.ang*Math.PI/180,dx=Math.cos(a)*h.vx,dy=Math.sin(a),X=o.x+(h.P.x-dx*AIR_INC*(1-f))*k,Y=o.y+(h.P.y-dy*AIR_INC*(1-f))*k;
   }
   g.restore()}
@@ -1692,7 +1695,7 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   drawShip(MINI_BOX,'lamps')}
 
 function scopeSplash(x,y,a,hit,sk){const SP=FXS.spr;if(!SP)return;
-  if(hit){if(a<.35){g.globalCompositeOperation='lighter';g.globalAlpha=(1-a/.35)*.9;const r=26;g.drawImage(SP.fire,x-r,y-14-r,2*r,2*r);g.globalCompositeOperation='source-over'}
+  if(hit){if(typeof bvDraw==='function'&&bvDraw(0,-14,BVCFG.scope,a,1,(sk||0)%2))return;if(a<.35){g.globalCompositeOperation='lighter';g.globalAlpha=(1-a/.35)*.9;const r=26;g.drawImage(SP.fire,x-r,y-14-r,2*r,2*r);g.globalCompositeOperation='source-over'}
     for(let i=0;i<6;i++){const t=a-i*.12;if(t<=0)continue;const r=(8+t*9),al=Math.min(1,t/.2)*Math.exp(-t/2.2)*.8;g.globalAlpha=al;g.drawImage(SP.dark,x+(i-2.5)*5+t*8-r,y-12-t*16-i*3-r,2*r,2*r)}g.globalAlpha=1;return}
   if(typeof wsplDraw==='function'&&wsplDraw(sk||0,x,y,104,a)){g.globalAlpha=Math.max(0,1-a/2.6)*.55;g.drawImage(SP.spray,x-22-a*8,y-6,44+a*16,12);g.globalAlpha=1;return}
   const up=Math.sin(Math.min(1,a/.45)*Math.PI/2),fall=Math.max(0,(a-.7)/1.6),h=70*up*(1-fall*.85),al=Math.max(0,1-fall);
@@ -1839,7 +1842,7 @@ function drawScopeView(X,Y,W,H,T){updZoomBtns();const sh=S.ship,px=W/SCOPE.fov*S
   // 味方の砲弾の水柱（遠いほど小さい）
   // 粒子でかけるとき（fx3d.js）は、2Dの絵はかかない
   const fx=typeof s3dFx==='function'&&s3dFx(V);
-  for(const s of S.splashes){const p=scopeProj(V,s.x,s.y);if(Math.abs(p.d)>V.half+2)continue;if(!fx){const k=Math.max(.35,Math.min(1.6,3200/p.D))*Math.min(4,SCZ);g.save();g.translate(p.x,p.y);g.scale(k,k);scopeSplash(0,0,S.t-s.t,s.hit,Math.floor(gh(Math.floor(s.t*1000),3)*10));g.restore()}
+  for(const s of S.splashes){const p=scopeProj(V,s.x,s.y);if(Math.abs(p.d)>V.half+2)continue;if(!fx||(s.hit&&typeof bvOk==='function'&&bvOk())){const k=Math.max(.35,Math.min(1.6,3200/p.D))*Math.min(4,SCZ);g.save();g.translate(p.x,p.y);g.scale(k,k);scopeSplash(0,0,S.t-s.t,s.hit,Math.floor(gh(Math.floor(s.t*1000),3)*10));g.restore()}
     g.fillStyle='#fff59d';g.font='bold 16px '+FONT;g.textAlign='center';g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=3;g.fillText(s.text,p.x,p.y+24);g.shadowBlur=0}
   g.restore();
   // レンズ：目盛り（1度ごと）・十字・まわりの暗さ
@@ -5384,7 +5387,7 @@ function vfxFrame(dt){const V=window.VFX;if(!V||!V.ready||!S||scr!=='battle'){if
   const d=paused?0:dt,o=VXS.o,box=VXS.box,sc=VXS.scope;
   if(o&&box){V.view(box);const k=o.cs,RT=shipRot(o),rot=(x,y)=>{if(!RT||!RT.a)return[x,y];const c=Math.cos(RT.a),s=Math.sin(RT.a),dx=x-RT.px,dy=y-RT.py;return[RT.px+dx*c-dy*s,RT.py+dx*s+dy*c]};
     // 被弾の爆発
-    if(S.booms)for(const b of S.booms){if(VXS.seen.has(b)||S.t<b.t)continue;VXS.seen.add(b);if(S.t-b.t>.4)continue;const[x,y]=rot(o.x+b.x*k,o.y+b.y*k),kk=k/40*(b.mega?(b.mega>1?3:2.2):b.bomb?1.3:1);V.boom(x,y,b.pen?kk*.55:kk,!!b.pen)}
+    if(S.booms)for(const b of S.booms){if(VXS.seen.has(b)||S.t<b.t)continue;VXS.seen.add(b);if(S.t-b.t>.4)continue;const[x,y]=rot(o.x+b.x*k,o.y+b.y*k),kk=k/40*(b.mega?(b.mega>1?3:2.2):b.bomb?1.3:1);V.boom(x,y,b.pen?kk*.55:kk,!!b.pen||(typeof bvOk==='function'&&bvOk()))}/* 先生の爆発の動画があるときは、火の玉・煙は動画にまかせて光と火花だけ */
     // 主砲の発砲
     const D=S.SH.D;for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined||T.fT===VXS.fT[id])continue;const first=VXS.fT[id]===undefined;VXS.fT[id]=T.fT;if(first||S.t-T.fT>.2)continue;const u=D.units[+id.slice(1)];if(!u)continue;
       const dir=Math.cos(rad(T.brg)),cx=o.x+(u.c+1)*k-dir*k*1.55,cy=o.y+u.r*k-.33*k,[x,y]=rot(cx,cy);V.muzzle(x,y,-Math.sign(dir)||1,k/40*(.8+.4*(T.g?T.g.bar:2)/3))}
