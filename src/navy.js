@@ -319,6 +319,8 @@ const _so=showOver;showOver=function(){_so();const b=document.querySelector('#ov
        ${I&&I.end?`<br><b>結末「${I.end.n}」</b>　${esc(I.end.txt)}`:''} ${net?(netHost()?`<button class="b go" id="ovNet">${I&&I.fix?'艦内を確認して、海図へ（全員に出します）':'海図へ（全員に出します）'}</button>`:'<br><b style="color:#ffd27a">部屋を作った人が海図を開くと、全員の画面に海図が出ます。そのままお待ちください。</b>'):`<button class="b" id="ovStory">${I&&I.fix?'艦内を確認する（修理・応急処置）':'海図へもどる'}</button>`}</div>`);document.getElementById('ovCh')._i=!!I;
       if($('ovNet'))$('ovNet').onclick=async()=>{const I=S.over.chInfo,bk=()=>{if(typeof netLobby==='function')netLobby()};await netBackToLobby();SLOT='coop';if(I&&I.fix)showRepair('coop',()=>showStory(bk));else showStory(bk)};
       if($('ovStory'))$('ovStory').onclick=()=>{const o=$('over');if(o)o.style.display='none';if(typeof toDesign==='function')toDesign();showMenu();const I=S.over.chInfo;if(I&&I.fix)showRepair(slot,()=>showStory(()=>showMenu()));else showStory(()=>showMenu())}}}};
+// 海軍ごとの保存ができたので、いまの設計を持っている艦・強化の段に合わせる（yard.js は navy.js より先に読むので、ここで呼ぶ）
+if(typeof yardSync==='function'){yardSync();if(scr==='design')changed()}
 // このファイルは game.js のあとに読むので、もう出ているメニューを作りなおす
 if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu();
 })();
