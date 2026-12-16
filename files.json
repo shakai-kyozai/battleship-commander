@@ -28,6 +28,8 @@
  "data/MAPART.js",
  "data/SEATEX.js",
  "data/FIREV.js",
+ "data/FIRESMK.js",
+ "data/PLFIRE.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",

@@ -794,6 +794,9 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
       g.drawImage(FSPR.puff,x-s/2,y-s/2,s,s)}g.restore()}}
 // 外へ出る煙の柱（風で艦尾の方へ流れる）
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
+  // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
+  if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room])continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
+      firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
   for(const V of S.svent){if(V.rate<.2)continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
       const x=o.x+V.x*k+V.side*k*.3*Math.min(1,ph*4)+ph*k*(1.2+pxh(id,i+3))+Math.sin(t*.8+i)*k*.08,y=o.y+V.y*k-rise,s=k*(.5+ph*2.6)*Math.min(1.6,.8+V.rate/12);
@@ -1120,7 +1123,8 @@ function drawAir(o,box){if(!S||!S.enemies)return;if(AIR.S!==S){for(const i in PL
   // 見えている範囲（列・行）。航空機はこの中の空を飛ぶ（ズームしても上空に見える）
   const c0=(box.x-o.x)/k,c1=(box.x+box.w-o.x)/k,cm=(c0+c1)/2,hw=(c1-c0)/2,rT=(box.y-o.y)/k,sky=Math.max(1.5,sr-rT),aC=airCeil(S),yLo=Math.min(sr-Math.min(4.2,sky*.5),rT+AIR.strip+1<AIR.cRoom?Math.max(aC-.35,rT+AIR.strip):aC-.35),yHi=Math.min(rT+Math.min(2.4,sky*.35),yLo-.8);// 船より上の空だけ。マストが画面の上のはしまでとどく船は、上のはしの strip マスの帯を飛ぶ（いちばん上の部屋 AIR.cRoom が画面に見えているときだけ）。図を大きくして船の上の空が画面の外になるときは、敵機も画面の外を飛ぶ
   const PS=DATA.enemy.planeSpd||110,W=AIR.run,sw=hw+2.5;
-  for(const e of S.enemies){if(e.kind!=='plane')continue;let v=PLV[e.id];
+  const EL=S.downs&&S.downs.length?S.enemies.concat(S.downs.filter(d=>!S.enemies.includes(d))):S.enemies;// 撃墜した機（S.downs）も落ちる絵をかく
+  for(const e of EL){if(e.kind!=='plane')continue;let v=PLV[e.id];
     if(!e.dead){const r=relOf(S,e);if(r.dist>AIR.near){delete PLV[e.id];continue}
       const ttr=(r.dist-250)/PS;
       if(ttr<W){// 攻撃：画面のはしからつっこむ
@@ -1143,9 +1147,12 @@ function drawAir(o,box){if(!S||!S.enemies)return;if(AIR.S!==S){for(const i in PL
         const q=Math.min(a,hitT),X=v.X0+vx*q,Y=fy(q);v.X=X;v.Y=Y;
         // 黒い煙の尾
         for(let j=12;j>=1;j--){const qq=q-j*.12;if(qq<0)continue;const sx=o.x+(v.X0+vx*qq)*k,sy=o.y+fy(qq)*k,rr=k*(.18+j*.05),fa=Math.max(0,1-(a-qq)/4);g.globalAlpha=.55*fa;g.drawImage(FXS.spr.dark||FXS.spr.fire,sx-rr,sy-rr,2*rr,2*rr)}
-        g.globalAlpha=1;if(a<hitT){planeShape(o.x+X*k,o.y+Y*k,k*AIR.size*(v.sc||1),vx>0?1:-1,Math.atan2(Math.max(-1,v.vy0)+AIR.fallG*q,Math.abs(vx))*(vx>0?1:-1),true,1);
+        g.globalAlpha=1;
+        // 先生の動画の炎の尾（機体のうしろ＝進む向きの反対へのびる）
+        if(a<hitT&&typeof plfireOk==='function'&&plfireOk()){const vy=Math.max(-1,v.vy0)+AIR.fallG*q,sz=k*AIR.size*(v.sc||1);plfireDraw(o.x+X*k,o.y+Y*k,sz*(1.7+.5*Math.min(1,a)),Math.atan2(-vy,-vx),a,.95)}
+        if(a<hitT){planeShape(o.x+X*k,o.y+Y*k,k*AIR.size*(v.sc||1),vx>0?1:-1,Math.atan2(Math.max(-1,v.vy0)+AIR.fallG*q,Math.abs(vx))*(vx>0?1:-1),true,1);
           g.globalCompositeOperation='lighter';const r=k*(.35+.1*Math.sin(t*30));g.globalAlpha=.95;g.drawImage(FXS.spr.fire,o.x+X*k-r,o.y+Y*k-r,2*r,2*r);g.globalCompositeOperation='source-over';g.globalAlpha=1}
-        else{const s=a-hitT;if(s<2.5){const up=Math.min(1,s/.3),H=k*1.6*up*(1-Math.max(0,s-1)/1.5),W2=k*.35;g.globalAlpha=Math.max(0,1-s/2.5)*.9;for(let i=0;i<7;i++){const u=i/6,rr=W2*(.6+.4*u);g.drawImage(FXS.spr.spray||FXS.spr.fire,o.x+X*k-rr,o.y+sr*k-H*u-rr,2*rr,2*rr)}g.globalAlpha=1}}
+        else{const s=a-hitT;if(s<2.5&&!(X>G.hs.L-.3&&X<G.hs.R+1.3)){/* 船のうしろの海に落ちた水柱は船にかくれる（艦内の図の上にはかかない） */const up=Math.min(1,s/.3),H=k*1.6*up*(1-Math.max(0,s-1)/1.5),W2=k*.35;g.globalAlpha=Math.max(0,1-s/2.5)*.9;for(let i=0;i<7;i++){const u=i/6,rr=W2*(.6+.4*u);g.drawImage(FXS.spr.spray||FXS.spr.fire,o.x+X*k-rr,o.y+sr*k-H*u-rr,2*rr,2*rr)}g.globalAlpha=1}}
         continue}
       // 爆弾を落として、そのままの速さで上へぬけていく
       const vx=v.vx0,X=v.X0+vx*a,Y=v.Y0-Math.min(5,a*a*2.2);if(a<2.2&&Math.abs(X-cm)<sw+1){planeStreak(o.x+X*k,o.y+Y*k,k*AIR.size,vx,1);planeShape(o.x+X*k,o.y+Y*k,k*AIR.size,vx>0?1:-1,-Math.min(.6,a*.8)*(vx>0?1:-1),false,1)}
@@ -1768,7 +1775,9 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
   if(hf<.6){if(typeof smokePlume==='function'&&Lpx>30){smokePlume(P.x-Lpx*.04,P.y-Lpx*.06,Math.max(2.5,Lpx*.018),flip?1:-1,(hf<.3?.85:.55)*(1-hz*.6),true,.35,e.id*1.7+.5,true)}
     else{const n=hf<.3?6:3;for(let j=0;j<n;j++){const u=(tm*.25+j/n+e.id*.13)%1,r=Lpx*(.03+.09*u);g.fillStyle='rgba(30,30,32,'+(.55*(1-u)*(1-hz*.6)).toFixed(2)+')';g.beginPath();g.arc(P.x+(j%2?-1:1)*Lpx*.05+u*Lpx*.35,P.y-Lpx*(.07+.4*u),r,0,7);g.fill()}}
     if(hf<.3){const fa=(1-hz*.6),bw=Lpx*.5,bh=Lpx*.3;
-      if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
+      if(Lpx>30&&typeof firesmkOk==='function'&&firesmkOk()){// 先生の黒煙の上がる炎の動画の絵（大破した艦の上の火災）
+        const w=Lpx*.3*(hf<.15?1.3:1);firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
+      else if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
         const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}
       else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
       else{const f=.6+.4*Math.sin(tm*13+e.id);g.fillStyle='rgba(255,140,40,'+(.75*f).toFixed(2)+')';g.beginPath();g.arc(P.x,P.y-Lpx*.05,Lpx*.035,0,7);g.fill()}}}

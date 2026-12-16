@@ -2293,6 +2293,8 @@ function step(S,dt){
     // 沈みきった艦は、海図に残す印（S.graves：位置・艦種）に移す（先生 2026-12-15）
     for(const w of S.wrecks)if(!(S.t-w.t<w.dur+6))(S.graves=S.graves||[]).push({id:w.id,cls:w.cls,cv:!!w.cv,x:w.x,y:w.y,t:w.t,ally:!!w.ally,boom:!!w.boom});
     S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
+  // 撃墜した航空機は、艦内の図で火を噴いて落ちる絵のために少しの間とっておく（S.downs。見た目だけ）
+  for(const e of S.enemies)if(e.dead&&e.kind==='plane'&&e.downT!==undefined)(S.downs=S.downs||[]).push(e);if(S.downs)S.downs=S.downs.filter(e=>S.t-e.downT<10);
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
   for(const s of S.salvos)if(!s.done&&S.t>=s.tLand){s.done=true;const md=Math.hypot(sh.x-s.x,sh.y-s.y);if(shellHits(S,s.x,s.y,sh.x,sh.y,sh.hdg)){hitShip(S,s);if((DATA.enemy.ships[s.cls]||{}).hits>1&&!S.over)hitShip(S,{pre:((s.pre||0)+.37)%1});S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y})}else{const dg=s.ax!==undefined&&Math.hypot(s.x-s.ax,s.y-s.ay)<evadeHalf(S).w;if(dg){S.stats.dodge=(S.stats.dodge||0)+1;if(S.t-(S.flags.dodgeT||-99)>12){S.flags.dodgeT=S.t;say(S,'helm','敵弾を回避しました。')}}S.fx.push({t:S.t,k:'splash',x:s.x,y:s.y,big:true,near:md<350,dodge:dg})}}
