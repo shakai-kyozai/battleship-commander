@@ -1,0 +1,19 @@
+{
+  "name": "バトルシップコマンダー",
+  "short_name": "バトルシップ",
+  "description": "架空の国の軍艦を設計し、操艦・機関・戦闘・整備の4つの役に分かれて1隻を動かす協力ゲームです。",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0d1620",
+  "theme_color": "#0d1620",
+  "icons": [
+    { "src": "pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
