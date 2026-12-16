@@ -168,7 +168,7 @@ function pcuiDevOf(p,op){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.S
 function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role];if(!p||!p.alive||p.out||p.path.length)return;if(TPAD.btn.noz&&!PCUI.nozP)pcuiQ();PCUI.nozP=!!TPAD.btn.noz;if(p.hose)pcuiHoseChip(o,p);if(p.job)return;const OL=pcOpts(S,role);if(!OL.length){PCUI.sel=0;return}const op=OL[(PCUI.sel||0)%OL.length];
   const k=o.cs,t=performance.now()/1000,bl=.5+.5*Math.sin(t*5);let T=pcuiTarget(o,p,op);g.save();
   // 絵のある装置は、枠ではなく絵の形を光らせる（game.js の dvhDraw がこの次のこまから塗る）。このこまでかかれていなければ枠のまま
-  const DV=pcuiDevOf(p,op);if(DV&&typeof DVH!=='undefined'&&DVH.L.some(e=>e.dev===DV.dev&&e.q===DV.q)){DVH.f=DV;DVH.ft=performance.now();const e=DVH.L.find(e=>e.dev===DV.dev&&e.q===DV.q),q=g.getTransform().inverse().transformPoint(e.M.transformPoint(new DOMPoint(e.x+e.w/2,e.y)));T={x:q.x-4,y:q.y,w:8,h:4,dev:1}}
+  const DV=pcuiDevOf(p,op);if(DV&&typeof DVH!=='undefined'&&DVH.L.some(e=>e.dev===DV.dev&&e.q===DV.q)){DVH.f=DV;DVH.ft=performance.now();const e=DVH.L.find(e=>e.dev===DV.dev&&e.q===DV.q);dvhPaint(e);const q=g.getTransform().inverse().transformPoint(e.M.transformPoint(new DOMPoint(e.x+e.w/2,e.y)));T={x:q.x-4,y:q.y,w:8,h:4,dev:1}}
   // 相手を光る枠でかこむ（四すみのかぎと、うすい光）
   if(T&&!T.dev){const m=T.room?0:4+2*bl,x=T.x-m,y=T.y-m,w=T.w+2*m,h=T.h+2*m,c=Math.min(22,Math.min(w,h)*.3);
     g.fillStyle='rgba(255,226,120,'+((T.room?.05:.12)+.08*bl).toFixed(3)+')';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();
