@@ -28,7 +28,8 @@
  "src/stats.js",
  "src/b_models.js",
  "src/hud2.js",
- "src/mech.js", "src/helmfx.js",
+ "src/mech.js",
+ "src/helmfx.js",
  "src/wfx.js",
  "src/yard.js",
  "src/navy_look.js",
@@ -39,5 +40,6 @@
  "src/guide.js",
  "src/credits.js",
  "src/fitbox.js",
+ "src/boss.js",
  "src/escmenu.js"
 ]
