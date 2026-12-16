@@ -18,6 +18,7 @@
 - `src/fleet.js` … 味方の艦への命令（操艦の画面の海図の下の「艦隊」の札 `#fleetBar`：隊列にもどれ・ここへ移動（おしてから海図をおす。`fleetPick`）・目標を集中攻撃（指示した目標の敵艦）・前へ出て守れ。海図の印は `fleetMarks`）。見た目と操作だけで、計算は `rules_sim.js` の `act.allyOrder`・`allyGoal`（`S.fleetOrd`）、名前と数は `DATA.fleetOrd`。撤退・救援の目標（味方が自分で動く・止まっている）では出さない
 - 敵の空母（`rules_sim.js` の `DATA.carrier`・`carrierInit`・`carrierK`、`e.cv`）：砲を撃たずに遠くにいて、沈めるまで航空機を出しつづける。物語の第2部からあとの、敵が空母を持つ海軍で、目標が撃滅・生還の戦いに出る（その戦いの敵機の編隊と置きかわる）。艦種は戦艦（`cls:'bb'`）のままで、絵と3Dは空母の模型がとどくまで戦艦のもの。敵艦の名前は `foeName`（旗艦・空母）
 - 司令官の階級（`DATA.admiral`）：物語の戦いで経験（勝ち・負け・旗艦の撃退と撃沈）をつむと階級が上がり、味方の艦が強くなる・高い階級では味方が1隻ふえる。経験は海軍ごとの名声と同じ所の `f.adm`、出撃の名前（mid）の14番め＝階級の番号（`S.adm`）、画面は `navy.js` の `admRank`・`admText`
+- `src/skill.js` … 役の腕前（スキルツリー）：機関・整備・戦闘・操艦に3段・5つの技（`#skill`。メニューの「準備する」・造船所・結果の画面から開く）。表と計算は `rules_sim.js` の `DATA.skill`（`tree`・`cost`・`gain`）・`skK`（効き目は `nvK` に掛けるので、海軍の長所と同じ項目＋`DATA.skill.fxN` の新しい項目）・`skGain`。ポイントは役ごとの経験（1戦ごとに4つの役に入る。働き＝`S.stats` の `fireOut`・`patch`・`gunHit`・`dodge`・`engRun`。人が担当した役は2倍）で、名声は使わない（先生の決定）。保存は名声と同じ所の `f.sk`、戦いでは `S.skN`。協力プレイでは `mem/<uid>/sk` を送り、役ごとに担当した人の技を使う（自動の役は部屋を作った人）。startBattle・showOver を包むので files.json で flag.js より前。自動対戦は `SKILL=all node tools/autoplay.js …`
 - `src/flag.js` … 旗艦の乗り換え（自分の艦が沈んだとき、生きのこった味方の艦に司令官が移って戦いを続ける札 `#flagBox`。ひとりで遊ぶときだけ・1つの戦いで1回・誘爆の轟沈では出ない）。`showOver` を包む。計算は `rules_sim.js` の `flagCan`・`flagMove`（新しい艦で戦いを作りなおし、`FLAG_KEEP` の項目＝海の上のものを引きつぐ。S に海の上のものを足したら `FLAG_KEEP` にも足す）、数は `DATA.flagMove`。移る艦は、その艦種で自分が持っている艦の設計（`flagDesign`。なければひな型）
 - `src/wfx.js` … 艦内に流れこむ水の絵（泡・しぶきの小さな絵を一度だけ作って貼る）
 - `src/board.js` … 設計の画面の背景（製図板）
