@@ -5413,6 +5413,16 @@ const SNDCFG={volume:.6,
     cue(k,mul){const c=SNDCFG.cue[k];if(!c)return null;return play(pick(c.file),(c.vol===undefined?1:c.vol)*(mul===undefined?1:mul),c.fade)},
     cueEvery(k,sec,mul){const n=performance.now();this._last=this._last||{};if(n-(this._last[k]||0)<sec*1000)return null;this._last[k]=n;return this.cue(k,mul)},
     stopAll(sec){for(const h of Array.from(live))h.stop(sec)},
+    // くり返す音（浸水・火災・機関室など）。h.set(音量) で大きさを変え、h.stop(秒) で止める。音を「切」にすると止まる
+    loop(name,v,fade){if(!ctx||!on||!buf[name])return null;if(ctx.state==='suspended')ctx.resume();
+      const src=ctx.createBufferSource(),g2=ctx.createGain(),t=ctx.currentTime;src.buffer=buf[name];src.loop=true;g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+(fade||.4));src.connect(g2);g2.connect(master);src.start();
+      const h={v,dead:false,set(x,sec){if(h.dead||Math.abs(x-h.v)<.005)return;h.v=x;const n=ctx.currentTime;try{g2.gain.cancelScheduledValues(n);g2.gain.setValueAtTime(g2.gain.value,n);g2.gain.linearRampToValueAtTime(x,n+(sec||.3))}catch(e){}},
+        stop(sec){if(h.dead)return;h.dead=true;const n=ctx.currentTime,d=sec||.5;try{g2.gain.cancelScheduledValues(n);g2.gain.setValueAtTime(g2.gain.value,n);g2.gain.linearRampToValueAtTime(0,n+d);src.stop(n+d+.05)}catch(e){}live.delete(h)}};
+      live.add(h);return h},
+    // 同じ音を n 回、間 gap 秒でならべて鳴らす（SE-8 の警報：1秒の音をくり返す）
+    seq(name,n,gap,v){if(!ctx||!on||!buf[name])return;if(ctx.state==='suspended')ctx.resume();const d=buf[name].duration+(gap||0),t0=ctx.currentTime+.02;
+      for(let i=0;i<n;i++){try{const src=ctx.createBufferSource(),g2=ctx.createGain();src.buffer=buf[name];g2.gain.value=v;src.connect(g2);g2.connect(master);src.start(t0+i*d)}catch(e){}}},
+    has(name){return !!buf[name]},
     // 遠くの音：低い音だけを通し、低く、遅れて鳴らす
     distant(name,v,lp,rate,delay){if(!ctx||!on||!buf[name])return;if(ctx.state==='suspended')ctx.resume();try{const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g2=ctx.createGain(),t=ctx.currentTime+(delay||0);
       src.buffer=buf[name];src.playbackRate.value=rate||1;f.type='lowpass';f.frequency.value=lp||600;f.Q.value=.5;g2.gain.value=v;src.connect(f);f.connect(g2);g2.connect(master);src.start(t)}catch(e){}},

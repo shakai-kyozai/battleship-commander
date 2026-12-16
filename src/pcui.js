@@ -9,7 +9,7 @@
 const PCUI={cover:null,outSeen:false,mgBox:null,pill:null};
 // F を押した（キー・タッチの両方）：ミニゲーム中ならバーを止める。そうでなければ近くのものを使う
 function pcuiF(){if(!S||!S.pc||!pcuiWalk()||auto[role])return false;const p=S.pc[role];if(!p||!p.alive||p.out)return false;
-  if(p.job&&p.job.mg){const res=act.mgHit(S,role,mgPos(p.job.mg));try{if(res&&window.Snd&&Snd.cue)Snd.cue(res==='done'?'keyDone':'key')}catch(e){}return true}
+  if(p.job&&p.job.mg){const res=act.mgHit(S,role,mgPos(p.job.mg));try{if(res&&window.Snd&&Snd.cue)Snd.cue(res==='done'?'mgDone':res==='miss'?'mgFail':'key')}catch(e){}return true}
   if(!p.job){const L=pcOpts(S,role),o=L.length?L[(PCUI.sel||0)%L.length]:null;if(o)act.interact(S,role,o.k,o.tg);else act.interact(S,role);PCUI.sel=0}return true}
 const pcuiIn=(B,x,y)=>B&&x>=B.x&&x<=B.x+B.w&&y>=B.y&&y<=B.y+B.h;
 cv.addEventListener('pointerdown',e=>{if(typeof scr==='undefined'||scr!=='battle'||!S||!S.pc||S.over)return;const [x,y]=bPos(e),p=S.pc[role];
