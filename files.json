@@ -43,5 +43,6 @@
  "src/fitbox.js",
  "src/fleet.js",
  "src/boss.js",
+ "src/flag.js",
  "src/escmenu.js"
 ]
