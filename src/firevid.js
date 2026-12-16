@@ -12,3 +12,27 @@ function firevDraw(x,y,w,h,seed,flip,al){if(!firevOk()||w<1||h<1)return false;co
   if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FIRV.im,sx,sy,C.w,C.h,-w/2,-h,w,h);g.restore()}
   else g.drawImage(FIRV.im,sx,sy,C.w,C.h,x-w/2,y-h,w,h);
   g.globalAlpha=a0;return true}
+// ===== 黒煙の上がる炎（先生の動画から切り出した連番。data/FIRESMK.js） =====
+// 絵は 128×104 のこまを 6列（36こま・12fps・3秒のループ）。下のまん中が炎の根元、上へ黒い煙の柱。作りなおしは python3 tools/smoke_vid.py <動画>。
+// 使う所：照準器の大破して燃える敵艦（scopeShip）と、艦内の図で外へ煙が出ている燃える区画（drawSmokeOut）。見た目だけ。
+const FSMV={im:null,ok:false};
+if(typeof FIRESMK!=='undefined'){FSMV.im=new Image();FSMV.im.onload=()=>{FSMV.ok=true};FSMV.im.src=FIRESMK.src}
+function firesmkOk(){return FSMV.ok&&FSMV.im.naturalWidth>0}
+// x＝炎の根元のまん中、y＝根元、w＝絵の幅（px。高さは絵の形のまま）、seed＝こまのずれ、flip＝左右を返す、al＝濃さ
+function firesmkDraw(x,y,w,seed,flip,al){if(!firesmkOk()||w<2)return false;const C=FIRESMK,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
+  const i=((Math.floor(t*C.fps+seed*5.17)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;
+  const a0=g.globalAlpha;g.globalAlpha=a0*(al===undefined?1:al);
+  if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FSMV.im,sx,sy,C.w,C.h,-w/2,-h*.98,w,h);g.restore()}
+  else g.drawImage(FSMV.im,sx,sy,C.w,C.h,x-w/2,y-h*.98,w,h);
+  g.globalAlpha=a0;return true}
+// ===== 撃墜された敵機の炎の尾（先生の「エンジンが火を噴く」動画から。data/PLFIRE.js） =====
+// 絵は 160×82 のこまを 8列（47こま・12fps）。左はしが火の出口、右へ炎と黒い煙がのびる。撃墜から1回流し、そのあとは最後の loop こまをくり返す。
+// 作りなおしは python3 tools/plane_fire.py <動画>。使う所：艦内の図の火を噴いて落ちる敵機（game.js drawAir）。見た目だけ。
+const PLFV={im:null,ok:false};
+if(typeof PLFIRE!=='undefined'){PLFV.im=new Image();PLFV.im.onload=()=>{PLFV.ok=true};PLFV.im.src=PLFIRE.src}
+function plfireOk(){return PLFV.ok&&PLFV.im.naturalWidth>0}
+// x,y＝機体（火の出口）、len＝尾の長さ（px）、ang＝尾がのびる向き（ラジアン。機体の進む向きの反対）、age＝撃墜からの秒、al＝濃さ
+function plfireDraw(x,y,len,ang,age,al){if(!plfireOk()||len<2)return false;const C=PLFIRE,h=len*C.h/C.w;let i=Math.floor(Math.max(0,age)*C.fps);
+  if(i>=C.n){const L=C.loop||12;i=C.n-L+((i-C.n)%L)}
+  const sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;g.save();g.translate(x,y);g.rotate(ang);g.globalAlpha*=(al===undefined?1:al);
+  g.drawImage(PLFV.im,sx,sy,C.w,C.h,-len*.06,-h/2,len,h);g.restore();return true}
