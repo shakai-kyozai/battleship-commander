@@ -3351,7 +3351,7 @@ function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let
   const AN=DATA.ally.n,DD=()=>DATA.diff.find(d=>d.k===DIFF)||DATA.diff[1];
   const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:'');return`<div class="mc${id===sel?' on':''}" data-m="${id}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${M.n}</b><div class="s">${M.sub}</div><div class="lv">むずかしさ ${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div>${M.allies&&M.allies.length?`<div class="al">味方：${M.allies.map(k=>AN[k]).join('・')}</div>`:'<div class="al solo">味方なし（単独）</div>'}<div class="tx">${M.txt}</div>${M.time?`<div style="margin-top:4px;color:#8fa8bf">制限時間 ${Math.floor(M.time*DD().time/60)}分${Math.round(M.time*DD().time)%60?Math.round(M.time*DD().time)%60+'秒':''}</div>`:''}</div>`};
   const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}">${d.n}</button>`).join('')}</div><div class="dtx">${diffText(DD())}</div>`;
-  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0">${clsName((SAIL||DSG).cls)}${SAIL?'':'（設計した船）'}で出撃します。目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。</div>${dbar()}
+  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0">${sailNowHTML()}目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。</div>${dbar()}
     <div class="ms">${MS_ORDER.filter(id=>DATA.missions[id]).map(card).join('')}</div><div class="bt"><button class="back" id="msBack">${MENU_BACK?'もどる':'設計にもどる'}</button><button class="go" id="msGo">出撃する</button></div>`;
     el.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{sel=c.dataset.m;draw()});
     el.querySelectorAll('.dif button').forEach(c=>c.onclick=()=>{DIFF=c.dataset.d;try{localStorage.setItem('bsc_diff',DIFF)}catch(e){}draw()});
@@ -3644,10 +3644,11 @@ function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.
     const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="h3">遊び方</div><div class="opt">
       <button class="op${mode==='single'?' on':''}" data-md="single">シングルプレイ<small>1人で4つの役を切りかえて動かします</small></button>
       <button class="op" disabled>マルチプレイ（準備中）<small>4人で1隻を動かす通信対戦は、これから作ります</small></button></div>
-      <div class="h3">乗る船</div><div class="opt">${ships.map(([k,n,s,dis])=>`<button class="op${pick===k?' on':''}" data-sh="${k}"${dis?' disabled':''}>${n}<small>${s}</small></button>`).join('')}</div>
-      <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo">目標をえらぶ</button></div></div>`;
-      t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{pick=b.dataset.sh;SAIL_PICK=pick;draw()});
-      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{SAIL=yardSail(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
+      ${sailShipsHTML(ships,pick)}
+      <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo"${sailCan(pick)?'':' disabled'}>目標をえらぶ</button></div></div>`;
+      sailShipsBind(t);
+      t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{pick=b.dataset.sh;SAIL_PICK=pick;yardPickMark();draw()});
+      $('mnBack').onclick=()=>showMenu();$('mnGo').onclick=()=>{if(!sailCan(pick))return;SAIL=yardSail(pick);MENU_BACK=true;t.style.display='none';showMissions(goBattle)}};
     draw();t.style.display='flex';return}
   if(page==='tut'){t.innerHTML=head+`<div class="sub2"><div class="h3">どの役を練習しますか（1つ2〜3分）</div>
       <div class="menu">${ROLES.map((r,i)=>`<button class="mb" data-tr="${r}" style="width:230px;min-height:120px"><small>練習 ${i+1}</small><b style="color:${ROLE_C[r]}">${ROLE_N[r]}</b>${TUT_INTRO[r]}</button>`).join('')}</div>
