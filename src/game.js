@@ -3361,7 +3361,8 @@ function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let
 function diffText(d){const pc=v=>(v>=1?'+':'')+Math.round((v-1)*100)+'%';
   return `敵の数 ${pc(d.en)}・敵艦の強さ ${pc(d.hp)}・敵の命中 ${pc(1/d.disp)}・味方の強さ ${pc(d.ally)}・制限時間 ${pc(d.time)}・もらえる名声 ×${d.fame}`}
 // 戦闘中：上のバーに目標の進み具合
-function goalText(){const M=S.ms;if(!M)return'';if(M.calm)return TUT?ROLE_N[TUT.role]+'の練習':'練習';
+function goalText(){const g=goalText0();return S&&S.mag!=null?g+'　弾薬庫 '+S.mag+'発':g}
+function goalText0(){const M=S.ms;if(!M)return'';if(M.calm)return TUT?ROLE_N[TUT.role]+'の練習':'練習';
   const al=(S.allies||[]).filter(a=>!a.dead).length,alT=(S.allies||[]).length,dk=S.dk&&S.dk.k!=='normal'?'［'+S.dk.n+'］':'';
   if(M.id==='destroy')return dk+'撃沈 '+fleetKills(S)+'/'+M.need+'隻';
   if(M.id==='fleet'||M.id==='intercept')return dk+'敵艦 のこり'+S.enemies.filter(e=>e.kind==='ship').length+'隻・撃沈'+fleetKills(S)+'隻';

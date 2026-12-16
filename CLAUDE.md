@@ -13,7 +13,7 @@
 - `data/YARDPLAN.js` … 強化の段ごとに外すユニットを先に計算した表（`node tools/yard_plan.js` で作る）
 - `src/navy_look.js` … 海軍ごとの見た目（士官・水兵の衣装の表 `NAVY_LOOK`）と水兵の名前の表（`NAVY_NAMES`）、メニューのキャラメイク。`game.js` の `caBake`・`rgDraw` が `nlLook` を呼ぶ
 - `lib/avatar.js` … ソーシャルトレイルのキャラメイクの部品（先生の `TrailAvatar`。中は直さない。顔・髪型だけを士官の頭に使う）
-- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`
+- `src/navy.js` … 海軍をえらぶ画面と、海軍ごとの名声ポイントの保存（6つの海軍の表は `rules_sim.js` の `DATA.navy`）。物語（海図のキャンペーン：章・戦況・寄港地・続きの戦闘）の表は `DATA.navy.story`、進み具合は名声と同じ所の `camp.solo`／`camp.coop`。難しさの坂（部が進むほど敵が強い）は `story.slope`、補給なしの連戦（部の最後の3戦。寄港できず、損傷・乗員に加えて弾薬庫の弾と燃料を持ちこす。引き返す・沈むと、のこりは敗北）は `story.op`。出撃の名前（mid）の12番め＝補給（`'弾%~タンク1.タンク2'`、`'new'`＝連戦のはじめ）で、計算は `rules_sim.js` の `supplyApply`・`shipSupply`・`magTake`（`S.mag`＝弾薬庫の弾ののこり。null のときは数えない）
 - `src/wfx.js` … 艦内に流れこむ水の絵（泡・しぶきの小さな絵を一度だけ作って貼る）
 - `src/board.js` … 設計の画面の背景（製図板）
 - `src/helmfx.js` … 操艦の画面の2つ並び。左＝「近くの海」の窓（自分の船のまわりの拡大・進む先の点線・落下点の赤／緑・「回避！」。水柱・爆発などのエフェクトはこちら）、右＝紙の海図（`HFX.chart`。`game.js` の `drawHelm` の線と印を `hfxInk` で紙の上のインクの色に直してかく。海図の中心 `MAP.cx`・`MAP.cy` もここで決める。操艦の海図は 3D モードを使わない。沈めた艦の位置は `S.graves` の×の印と艦種で残す）。見た目だけで、計算は `rules_sim.js` の `leadPos`・`shellHits`、数は `DATA.sea`（海の上の速さの倍率）・`DATA.evade`（当たる幅・敵が旋回を読む回数）

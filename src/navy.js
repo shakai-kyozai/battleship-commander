@@ -32,15 +32,20 @@ let NVCH=null;
 const _sb=startBattle;startBattle=function(D,mid){const m=String(mid||lastMission||'survive').split(':');m[1]=m[1]||'normal';if(!m[2]||!DATA.navy.list.some(n=>n.k===m[2])){m.length=2;m[2]=navyKey()}_sb(D,m.join(':'))};
 // 章（no）か、続きの戦闘（ev）の中身。続きの戦闘の敵は、直前の章と同じ海軍
 const chOf=(no,ev)=>{const k=navyKey(),c=navyChapter(k,no)||navyChapter(k,1),E=ev&&DATA.navy.story.ev[ev];return E?Object.assign({no:c.no,ev,foe:c.foe,xy:c.xy},E):c};
-const chMid=(c,slot)=>{const k=navyKey(),C=campGet(slot),now=c.ev||c.no===C.step;return[c.ms,DIFF,k,c.foe,c.no,campTide(C),slot,now?C.crew:100,now?C.dmg:0,c.ev||'',now&&C.sea?C.wear:''].join(':')};
+const chMid=(c,slot)=>{const k=navyKey(),C=campGet(slot),now=c.ev||c.no===C.step;return[c.ms,DIFF,k,c.foe,c.no,campTide(C),slot,now?C.crew:100,now?C.dmg:0,c.ev||'',now&&C.sea?C.wear:'',now&&!c.ev&&opOf(c.no)?(C.sea&&C.sup&&c.no>opOf(c.no).first?C.sup:'new'):''].join(':')};
 const _smi=showMissions;showMissions=function(cb){if(NVCH){const c=chOf(NVCH.no,NVCH.ev),s=NVCH.slot;NVCH=null;if(c){cb(chMid(c,s));return}}_smi(cb)};
 // 物語の進み具合（海軍ごと。名声ポイントと同じ所に保存）：f.camp.solo／f.camp.coop＝
 //  {step:次の章の番号, res:['W','L',…]（章ごとの勝ち負け）, mk:[評価], crew:乗員%, dmg:損傷%, sea:戦いのあと海の上にいる, last:直前の章の勝ち負け, ev:これから起こる続きの戦闘}
-const campGet=slot=>{const f=fameLoad(),c=f.camp&&f.camp[slot]||{};return{step:c.step||1,res:c.res||[],mk:c.mk||[],crew:c.crew==null?100:c.crew,dmg:c.dmg||0,sea:!!c.sea,last:c.last||'',ev:c.ev||'',wear:c.wear||'',hands:c.hands||0,ship:c.ship||'',nr:c.nr||0}};
+const campGet=slot=>{const f=fameLoad(),c=f.camp&&f.camp[slot]||{};return{step:c.step||1,res:c.res||[],mk:c.mk||[],crew:c.crew==null?100:c.crew,dmg:c.dmg||0,sea:!!c.sea,last:c.last||'',ev:c.ev||'',wear:c.wear||'',hands:c.hands||0,ship:c.ship||'',nr:c.nr||0,sup:c.sup||''}};
 const campPut=(slot,c,pay)=>{const f=fameLoad();f.camp=f.camp||{};f.camp[slot]=c;if(pay)f.pts=Math.max(0,(f.pts||0)-pay);fameSave(f)};
 const campWins=c=>c.res.filter(r=>r==='W').length;
 // 部：n 回の戦いごとに、勝った数で判定する。戦況は判定の td を足したもの、無料の補充率は直前の部の判定で変わる
 const PN=()=>DATA.navy.story.part.n,partOf=no=>Math.ceil(no/PN());
+// 連戦（作戦）：部の最後の OP().n 回の戦い。opOf(章の番号)＝{i 連戦の何戦め, n, first, last}（連戦でない章は null）
+const OP=()=>DATA.navy.story.op||{n:0,fame:[]};
+const opOf=no=>{const n=PN(),o=OP().n||0,i=(no-1)%n+1-(n-o);return o&&i>=1?{i,n:o,first:no-i+1,last:no-i+o}:null};
+const supText=s=>{const a=String(s||'').split('~');if(!a[1])return'';const f=a[1].split('.').map(Number),F=DATA.fuel,full=f.length===1?F.other:F.first+(f.length-1)*F.other;return'弾 '+a[0]+'%・燃料 '+Math.min(100,Math.round(100*f.reduce((x,y)=>x+y,0)/full))+'%'};
+const slopeText=p=>{const s=(DATA.navy.story.slope||[])[p-1];if(!s)return'';const pc=v=>'＋'+Math.round((v-1)*100)+'%',L=[];if(s.en>1)L.push('数 '+pc(s.en));if(s.hp>1)L.push('耐久 '+pc(s.hp));if(s.disp<1)L.push('命中 '+pc(1/s.disp));if(s.plane>1)L.push('敵機 '+pc(s.plane));return L.length?'第'+p+'部の敵：'+L.join('・'):''};
 const campParts=c=>{const n=PN(),o=[];for(let p=0;(p+1)*n<=c.res.length;p++){const w=c.res.slice(p*n,p*n+n).filter(r=>r==='W').length;o.push(Object.assign({w},DATA.navy.story.part.judge.find(j=>w>=j.min)))}return o};
 const campTide=c=>{const T=DATA.navy.story.tide;return Math.max(-T.max,Math.min(T.max,campParts(c).reduce((a,v)=>a+v.td,0)))};
 const campFree=c=>{const P=campParts(c);return Math.max(30,Math.min(100,PT().free+(P.length?P[P.length-1].free:0)))};
@@ -50,7 +55,7 @@ const campEnd=(k,c)=>{const E=DATA.navy.story.end,w=campWins(c),i=w>=E.win?0:w>=
 const netGuest=()=>typeof NET!=='undefined'&&NET.on&&!NET.host;
 // 寄港：修理し、乗員は free% までは新しい水兵が配属される（それより上は名声ポイントで補充する）
 const PT=()=>DATA.navy.story.port;
-const arrive=C=>{C.sea=false;C.ev='';C.dmg=0;C.wear='';C.hands=0;C.crew=Math.max(C.crew,campFree(C))};
+const arrive=C=>{C.sea=false;C.ev='';C.dmg=0;C.wear='';C.hands=0;C.sup='';C.crew=Math.max(C.crew,campFree(C))};
 const shipState=C=>'乗員 '+C.crew+'%・損傷 '+C.dmg+'%';
 // 戦闘のあとの艦のようす：死んだ水兵の分だけ乗員がへる。こわれた部屋・浸水・火災はそのままのこり（wear）、艦内の確認の画面で、かぎられた手数（hands）で修理をえらぶ
 const wearPct=(s,nr)=>{const L=wearParse(s);return Math.min(80,Math.round(100*L.reduce((a,w)=>a+Math.max(1-w.hp/100,Math.min(1,w.water/100),w.fire?.3:0,w.leak?.3:0),0)/(nr||40)))};
@@ -152,6 +157,7 @@ function mapSvg(k,L,C,sel,LL){const P=[];LL=LL||L;
   for(const [w,x,y] of MAP.name){const sd=sideOf(w)===sideOf(k);P.push(`<text x="${x}" y="${y}" fill="${w===k?'#ffd27a':sd?'#a9d6b4':'#e2a79d'}" font-size="12.5" font-weight="${w===k?700:400}" paint-order="stroke" stroke="#0c1a24" stroke-width="3">${esc(navyGet(w).short)}</text>`)}
   // 章をつなぐ線と、章のしるし
   P.push(`<polyline points="${LL.map(c=>c.xy.join(',')).join(' ')}" fill="none" stroke="#e0a93b" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 5"/>`);
+  {const OL=LL.filter(c=>opOf(c.no));if(OL.length>1){P.push(`<polyline points="${OL.map(c=>c.xy.join(',')).join(' ')}" fill="none" stroke="#ff8a5a" stroke-opacity=".75" stroke-width="3.5" stroke-linejoin="round"/>`);const [x,y]=OL[0].xy;P.push(`<text x="${x}" y="${y-19}" text-anchor="middle" fill="#ffb37a" font-size="11.5" font-weight="700" paint-order="stroke" stroke="#0c1a24" stroke-width="3">連戦</text>`)}}
   LL.forEach(c=>{const no=c.no,i=no-1,r=C.res[i],cur=no===C.step,[x,y]=c.xy,col=r==='W'?'#6fd08a':r==='L'?'#ff8a7a':cur?'#ffd27a':'#6f8296';
     P.push(`<g data-ch="${no}" style="cursor:${r||cur?'pointer':'default'}">${cur?`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#ffd27a" stroke-width="2"><animate attributeName="r" values="15;23;15" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/></circle>`:''}
       <circle cx="${x}" cy="${y}" r="13" fill="${no===sel?'#1d3348':'#0d1b28'}" stroke="${col}" stroke-width="${no===sel?3.5:2}"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="${col}" font-size="14" font-weight="700">${r==='W'?'勝':r==='L'?'敗':(no-1)%PN()+1}</text>
@@ -164,27 +170,27 @@ function mapSvg(k,L,C,sel,LL){const P=[];LL=LL||L;
 // 物語を進める：海図から章へ出撃する。勝っても負けても次の章へ進み、戦況が変わる。前の章はもう一度戦える（名声ポイントをかせぐ）
 // 戦いのあとは海の上にいて、寄港する（修理・補充。途中で追撃や待ちぶせにあうことがある）か、このまま次の戦いへ進むかをえらぶ
 let SLOT='solo';
-window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.story,P0=PT(),L=(ST.ch[k]||[]).map((c,i)=>Object.assign({no:i+1},c));let sel=0,sure=false,note='',vp=0;
+window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.story,P0=PT(),L=(ST.ch[k]||[]).map((c,i)=>Object.assign({no:i+1},c));let sel=0,sure=false,note='',vp=0,quit=false;
   const AN=DATA.ally.n,alN=a=>{const q=a.split('@');return(q[1]?navyGet(q[1]).short+'の':'')+AN[q[0]]};
   const draw=()=>{if(netHost())SLOT='coop';const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
     const c=C.ev?chOf(sel,C.ev):L[sel-1],M=DATA.missions[c.ms]||{n:c.ms,sub:''},F=navyGet(c.foe),act=ST.acts[((C.ev?L[sel-1]:c).act||1)-1],DK=DATA.diff.find(x=>x.k===DIFF)||DATA.diff[1],r=C.ev?'':C.res[sel-1],cur=!!C.ev||(sel===C.step&&!over);
-    const tm=c.time||M.time,oth=[...new Set((c.al||[]).map(a=>a.split('@')[1]).filter(Boolean))],end=over?campEnd(k,C):null,atSea=C.sea&&!C.ev&&!over;
+    const tm=c.time||M.time,oth=[...new Set((c.al||[]).map(a=>a.split('@')[1]).filter(Boolean))],end=over?campEnd(k,C):null,atSea=C.sea&&!C.ev&&!over,O=!over&&!C.ev&&opOf(C.step),inOp=!!(O&&C.sea&&C.step>O.first),oSel=opOf(sel);
     const free=campFree(C),need=Math.ceil((100-C.crew)/P0.cost),pay=Math.min(need,f.pts||0),pRisk=C.last==='L'?P0.pLost:(C.dmg>=P0.hurtDmg||C.crew<=P0.hurtCrew)?P0.pHurt:0;
     el.innerHTML=`<h2>物語を進める</h2><div class="sub0">${esc(n.n)}　${sideLine(k)}　<span class="sl"><button data-sl="solo" class="${SLOT==='solo'?'on':''}">1人で進める</button><button data-sl="coop" class="${SLOT==='coop'?'on':''}">協力プレイで進める</button></span></div>
      <div class="nvw"><div><div class="tdb"><b>戦況：${tideN(td)}</b><span class="tg0">${[-3,-2,-1,0,1,2,3].map(v=>`<i class="${v===td?'on':''}${v<0?' m':v>0?' p':''}"></i>`).join('')}</span><span>${tideFx(td)}</span><span class="fp">名声ポイント ${f.pts||0}点</span></div><div class="tdb"><span class="sl">${[1,2,3].map(q=>`<button data-vp="${q}" class="${q===vp?'on':''}"${q>curP?' disabled':''}>第${q}部</button>`).join('')}</span><b style="font-size:13.5px">${esc(PL.n)}</b><span>${pr.length}/${PN()}戦　${pw}勝${pr.length-pw}敗${PJ[vp-1]?'　判定：'+PJ[vp-1].n:''}</span><span class="fp" style="color:var(--sub)">寄港地での無料の補充 ${free}%まで</span></div>${mapSvg(k,L,C,C.ev?0:sel,LL)}
-      <div class="tdb" style="margin:6px 0 0;flex-wrap:wrap;row-gap:4px"><b style="font-size:13px">${C.ev?'追われています':C.sea&&!over?'海の上':'寄港中'}</b><span style="color:${C.crew<100||C.dmg?'#ffd27a':'var(--sub)'}">${shipState(C)}</span>
-       ${C.sea&&!over&&C.wear&&C.hands>0?`<button class="bk sm" id="syFix" style="border-color:#ffd27a;color:#ffd27a">艦内を確認する（修理の手数 ${C.hands}）</button>`:''}${atSea?`<button class="bk sm" id="syPort">寄港する（修理・補充）</button><span>${pRisk?'途中で敵にあうおそれ：'+(pRisk>=.6?'大きい':'ある'):'安全に寄港できます'}</span>`:''}
+      <div class="tdb" style="margin:6px 0 0;flex-wrap:wrap;row-gap:4px"><b style="font-size:13px">${C.ev?'追われています':inOp?'連戦の途中（'+(O.i-1)+'/'+O.n+' 終了）':C.sea&&!over?'海の上':'寄港中'}</b><span style="color:${C.crew<100||C.dmg||inOp?'#ffd27a':'var(--sub)'}">${shipState(C)}${inOp&&supText(C.sup)?'・'+supText(C.sup):''}</span>
+       ${C.sea&&!over&&C.wear&&C.hands>0?`<button class="bk sm" id="syFix" style="border-color:#ffd27a;color:#ffd27a">艦内を確認する（修理の手数 ${C.hands}）</button>`:''}${inOp?`<button class="bk sm" id="syQuit" style="border-color:#ff8a7a;color:#ff8a7a">${quit?'本当に引き返す（のこりの'+(O.last-C.step+1)+'戦は敗北になります）':'引き返す（作戦をやめて寄港する）'}</button><span>連戦の途中なので、寄港できません。</span>`:atSea?`<button class="bk sm" id="syPort">寄港する（修理・補充）</button><span>${pRisk?'途中で敵にあうおそれ：'+(pRisk>=.6?'大きい':'ある'):'安全に寄港できます'}</span>`:''}
        ${!C.sea&&C.crew<100?`<button class="bk sm" id="syCrew"${pay?'':' disabled'}>乗員を補充する（名声 ${pay||need}点で ＋${Math.min(100-C.crew,(pay||need)*P0.cost)}%）</button>`:''}
        <span style="flex-basis:100%">${note?`<b style="color:#ffd27a;font-size:12.5px">${esc(note)}</b>　`:''}海図のしるしをおすと、戦いをえらべます。${SLOT==='coop'?'協力プレイの進み具合は、部屋を作る人の画面に保存されます。':''}</span></div></div>
      <div class="nd sy" style="width:520px">${end?`<div class="h4" style="margin-top:0">結末「${end.n}」（${campWins(C)}勝${C.res.length-campWins(C)}敗　部の判定：${PJ.map(x=>x.n).join('・')}）</div><p style="font-size:14px;color:#fff">${esc(end.txt)}</p>`:`<div class="h4" style="margin-top:0">第${vp}部　${esc(PL.n)}</div><p>${esc(PL.txt)}</p>`}
-      <div class="h4"${C.ev?' style="color:#ff8a7a"':''}>${C.ev?'続きの戦闘　':'第'+partOf(sel)+'部 '+((sel-1)%PN()+1)+'　'}${esc(c.t)}（${esc(c.pl)}）${r?'　'+(r==='W'?'勝利':'敗北')+(C.mk[sel-1]?'・評価 '+C.mk[sel-1]:''):''}</div><p style="font-size:14px;color:#fff">${esc(r?(r==='W'?c.win:c.lose):c.txt)}</p>
+      <div class="h4"${C.ev?' style="color:#ff8a7a"':''}>${C.ev?'続きの戦闘　':'第'+partOf(sel)+'部 '+((sel-1)%PN()+1)+'　'}${esc(c.t)}（${esc(c.pl)}）${r?'　'+(r==='W'?'勝利':'敗北')+(C.mk[sel-1]?'・評価 '+C.mk[sel-1]:''):''}</div><p style="font-size:14px;color:#fff">${esc(r?(r==='W'?c.win:c.lose):c.txt)}</p>${oSel&&!r&&!C.ev?`<p style="color:#ffb37a"><b>連戦 ${oSel.i}/${oSel.n}</b>　${oSel.i===1?'この戦いから'+oSel.n+'戦は、寄港せずに続けて戦います。損傷・乗員・弾薬庫の弾・燃料を持ちこします。艦が沈むと、作戦は失敗です。'+(cur&&C.sea?'出撃の前に寄港して、艦をととのえておくと安心です。':''):'寄港できません。前の戦いの損傷・乗員・弾・燃料のままで戦います。'}</p>`:''}
       <p><b>目標</b>　${esc(M.n)}（${esc(M.sub||'')}）${c.need?'・'+c.need+'隻':''}${tm?'・'+Math.floor(tm*DK.time/60)+'分'+(Math.round(tm*DK.time)%60?Math.round(tm*DK.time)%60+'秒':''):''}</p>
-      <p><b>敵</b>　${esc(F.n)}<span class="tg">${navyFoeFx(F).map(x=>esc(x.n)+' '+x.txt).join('・')}</span></p>
+      <p><b>敵</b>　${esc(F.n)}<span class="tg">${navyFoeFx(F).map(x=>esc(x.n)+' '+x.txt).join('・')}</span>${slopeText(partOf(sel))?`<span class="tg">${slopeText(partOf(sel))}</span>`:''}</p>
       <p><b>味方</b>　${(c.al||[]).length?(c.al||[]).map(alN).map(esc).join('・'):'なし（1隻で戦います）'}${oth.map(o=>`<span class="tg">${esc(navyGet(o).short)}の艦：${navyAllyFx(navyGet(o)).map(x=>esc(x.n)+' '+x.txt).join('・')}</span>`).join('')}</p>
       <div class="dif">${DATA.diff.map(x=>`<button data-d="${x.k}" class="${x.k===DIFF?'on':''}" style="--dc:${x.col}">${x.n}</button>`).join('')}</div>
       <div class="ft"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="bk sm" id="syFame">乗員を鍛える</button><button class="bk sm" id="syNavy">海軍を変える</button><button class="bk sm" id="syRe">${sure?'本当に最初から（進み具合が消えます）':'最初からやりなおす'}</button><button class="bk sm" id="syBack">もどる</button></span>
-       <button class="go" id="syGo">${cur?(netHost()?'全員で出撃する':SLOT==='coop'?'部屋を作って出撃':C.sea&&C.ship?(C.ev?'この艦で出撃する':'寄港せずに、この艦で出撃'):'出撃する'):'もう一度戦う'}</button></div>
-      <div style="color:var(--sub);font-size:12px;text-align:right;margin-top:3px">${cur?(atSea&&(C.crew<100||C.dmg)?'寄港しないと、乗員と損傷はそのままで、同じ艦で戦います。':''):'もう一度戦っても、戦況と艦のようすは変わりません。名声ポイントはもらえます。'}</div></div></div>`;
+       <button class="go" id="syGo">${cur?(netHost()?'全員で出撃する':SLOT==='coop'?'部屋を作って出撃':C.sea&&C.ship?(C.ev?'この艦で出撃する':inOp?'連戦を続ける（この艦で出撃）':'寄港せずに、この艦で出撃'):'出撃する'):'もう一度戦う'}</button></div>
+      <div style="color:var(--sub);font-size:12px;text-align:right;margin-top:3px">${cur?(inOp?'連戦の途中です。損傷・乗員・弾・燃料は、前の戦いのままです。':atSea&&(C.crew<100||C.dmg)?'寄港しないと、乗員と損傷はそのままで、同じ艦で戦います。':''):'もう一度戦っても、戦況と艦のようすは変わりません。名声ポイントはもらえます。'}</div></div></div>`;
     if(netHost()){el.querySelectorAll('[data-sl],#syNavy,#syFame').forEach(b=>{b.disabled=true;b.style.opacity=.4});$('syBack').textContent='部屋の画面へもどる';if(!cur)$('syGo').textContent='全員でもう一度戦う';campShare()}
     el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const no=+b.dataset.ch;if(!C.ev&&no<=top){sel=no;vp=partOf(no);sure=false;note='';draw()}});
     el.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{vp=+b.dataset.vp;sel=Math.min(top,vp*PN());if(partOf(sel)!==vp)sel=(vp-1)*PN()+1;sure=false;note='';const v=vp;draw();vp=v});
@@ -198,6 +204,8 @@ window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.stor
     $('syRe').onclick=()=>{if(!sure){sure=true;draw();return}campPut(SLOT,{step:1,res:[],mk:[]});sure=false;sel=0;vp=0;note='';draw()};
     // 寄港する：負けたあとは追撃、勝っても艦が傷ついていれば待ちぶせにあうことがある。何もなければ寄港して修理し、乗員が free% まで配属される
     if($('syPort'))$('syPort').onclick=()=>{const ev=Math.random()<pRisk?(C.last==='L'?'pursuit':'ambush'):'';if(ev){C.ev=ev;note='寄港地へ向かう途中で、敵に見つかりました。「'+ST.ev[ev].t+'」に出撃します。'}else{arrive(C);note='寄港しました。艦を修理し、'+(C.crew<100?'新しい水兵が配属されて乗員は'+C.crew+'%になりました。':'乗員もそろっています。')}campPut(SLOT,C);sel=0;vp=0;draw()};
+    // 引き返す：連戦をやめて寄港する。のこりの戦いは敗北になる（艦と乗員は助かる）
+    if($('syQuit'))$('syQuit').onclick=()=>{if(!quit){quit=true;draw();return}quit=false;for(let q=C.step;q<=O.last;q++){C.res[q-1]='L';C.mk[q-1]='−'}C.step=O.last+1;C.last='L';arrive(C);campPut(SLOT,C);note='作戦をやめて寄港しました。のこりの戦いは敗北になります。艦を修理し、乗員は'+C.crew+'%になりました。';sel=0;vp=0;draw()};
     if($('syCrew'))$('syCrew').onclick=()=>{if(!pay)return;C.crew=Math.min(100,C.crew+pay*P0.cost);campPut(SLOT,C,pay);note='名声ポイント'+pay+'点で、乗員を'+C.crew+'%まで補充しました。';draw()};
     $('syGo').onclick=()=>{close();
       // 協力プレイの部屋にいるとき：部屋にもどらずに、えらんだ戦いへ全員で出航する（艦と役はそのまま）
@@ -290,10 +298,13 @@ const _so=showOver;showOver=function(){_so();const b=document.querySelector('#ov
   if(S&&S.chap&&S.over){const c=S.chap,k=S.nv,L=DATA.navy.story.ch[k]||[],slot=String(lastMission||'').split(':')[6]==='coop'?'coop':'solo',win=!!S.over.win,sunk=!!(S.over.sunk||S.over.blow||S.sink);
     if(!S.over.chSaved){S.over.chSaved=1;S.over.chRec=false;if(!netGuest()&&k===navyKey()){const C=campGet(slot),E=c.ev;
       if(E?C.ev===E:C.step===c.no){if(!E){C.res[c.no-1]=win?'W':'L';C.mk[c.no-1]=(S.over.g||gradeOf(S)).mark;C.step=c.no+1;C.last=win?'W':'L';C.sea=true}
-        if(sunk){C.crew=PT().sunk;C.dmg=0;arrive(C);S.over.chNote='艦は沈みました。助かった乗員は味方に救助され、寄港地で新しい艦を受け取ります。'}
+        const O=!E&&opOf(c.no);if(sunk){C.crew=PT().sunk;C.dmg=0;arrive(C);S.over.chNote='艦は沈みました。助かった乗員は味方に救助され、寄港地で新しい艦を受け取ります。';if(O&&c.no<O.last){for(let q=c.no+1;q<=O.last;q++){C.res[q-1]='L';C.mk[q-1]='−'}C.step=O.last+1;C.last='L';S.over.chNote+='連戦の途中で艦を失ったので、作戦は失敗です。のこりの'+(O.last-c.no)+'戦は敗北になります。'}}
         else{battleWear(C,win);if(E){if(win||!c.next)arrive(C);else{C.ev=c.next;S.over.chNote='続いて「'+DATA.navy.story.ev[c.next].t+'」が起こります。'}}
+          if(O)C.sup=c.no<O.last?(shipSupply(S)||'new'):'';
           if(!E&&C.step>L.length)arrive(C)}
-        campPut(slot,C);S.over.chRec=true;const td=campTide(C),en=!E&&C.step>L.length?campEnd(k,C):null,pe=!E&&(C.step-1)%PN()===0?campParts(C)[partOf(C.step-1)-1]:null;S.over.chInfo={td:tideN(td),fx:tideFx(td),ship:shipState(C),sea:C.sea,fix:C.sea&&C.hands>0&&!!C.wear,part:pe&&{no:partOf(C.step-1),n:pe.n,w:pe.w,free:campFree(C)},end:en&&{n:en.n,txt:en.txt}}}}}
+        campPut(slot,C);
+        if(O&&c.no===O.last){const w=C.res.slice(O.first-1,O.last).filter(r=>r==='W').length,b=(OP().fame||[])[w]||0;if(b){const f=fameLoad();f.pts=(f.pts||0)+b;f.total=(f.total||0)+b;fameSave(f)}S.over.chNote=(S.over.chNote||'')+'連戦を最後まで戦いました（'+O.n+'戦中'+w+'勝）。'+(b?'名声ポイント ＋'+b+'点。':'')}
+        else if(O&&!sunk)S.over.chNote=(S.over.chNote||'')+'連戦の途中です（'+O.i+'/'+O.n+'）。寄港できません。のこり：'+supText(C.sup)+'。';S.over.chRec=true;const td=campTide(C),en=!E&&C.step>L.length?campEnd(k,C):null,pe=!E&&(C.step-1)%PN()===0?campParts(C)[partOf(C.step-1)-1]:null;S.over.chInfo={td:tideN(td),fx:tideFx(td),ship:shipState(C),sea:C.sea,fix:C.sea&&C.hands>0&&!!C.wear,part:pe&&{no:partOf(C.step-1),n:pe.n,w:pe.w,free:campFree(C)},end:en&&{n:en.n,txt:en.txt}}}}}
     const bx=document.querySelector('#overIn .fame')||document.querySelector('#overIn .res');
     // 記録した中身は S.over.chInfo に入れる（協力プレイでは、部屋を作った人の画面の結果がそのまま全員にとどく）
     if(bx&&(!document.getElementById('ovCh')||document.getElementById('ovCh')._i!==!!S.over.chInfo)){const I=S.over.chInfo,net=typeof NET!=='undefined'&&NET.on,old=document.getElementById('ovCh');if(old)old.remove();
