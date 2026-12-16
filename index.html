@@ -161,6 +161,7 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 #title .go{font:inherit;font-size:20px;font-weight:700;letter-spacing:.2em;padding:12px 44px;border-radius:4px;border:1px solid #ffd98a;background:linear-gradient(180deg,#f3c35c,#c98d22);color:#1b1206;cursor:pointer;box-shadow:0 0 24px rgba(240,180,60,.35)}
 #title .go:hover{filter:brightness(1.1)}
 #title .foot{position:absolute;bottom:16px;font-size:12px;color:#5f7a93}
+#title::after{content:var(--bver,'');position:absolute;left:12px;top:8px;font-size:11px;letter-spacing:.05em;color:#5f7a93;pointer-events:none}/* 版の番号（game.js の verShow） */
 /* 結果 */
 #over{background:radial-gradient(ellipse at 50% 40%,rgba(10,22,34,.85),rgba(0,0,0,.92))}
 #over>div{background:linear-gradient(180deg,#12253a,#0b1726);border:1px solid var(--acc);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.6);min-width:560px}
@@ -263,6 +264,7 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 <div id="over"><div id="overIn"></div></div>
 <div id="title"></div>
 <div id="mission"></div><div id="fame"></div>
+<script>window.BSC_VER0="88d66a0"</script>
 <script src="data/i18n_en.js"></script>
 <script src="src/i18n.js"></script>
 <script src="src/rules_sim.js"></script>
