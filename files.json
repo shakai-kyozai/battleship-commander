@@ -55,5 +55,6 @@
  "src/snd2.js",
  "src/escmenu.js",
  "src/lang.js",
+ "src/pwa.js",
  "src/bgm.js"
 ]
