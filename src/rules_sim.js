@@ -435,6 +435,24 @@ const DATA={
   cabin:{k:1.05},  // 艦長室があると、応急班の作業と主砲の装填がこの倍率で速くなる
   // 時刻と海：span＝戦闘の間に進む時間（時）、sea＝波の高さの幅（1＝ふつう）。gunSea＝波が高いと砲弾がばらつく割合（sea 1 をこえた分×）
   env:{span:3,sea:[.4,2.2],gunSea:.2},
+  // 操艦の「近くの海」の見た目（絵は data/SEATEX.js。かくのは helmfx.js の hseaDraw。計算には使わない）
+  // tile＝海面の絵1枚の、海の上での大きさ（m）、drift＝流れる速さ（m/秒）、dir＝流れる向き（度）。waveTile・waveDrift・waveDir＝白波の絵の同じ数（波が高いほど速く流れる）
+  // area＝海域。n＝名前、img＝海面の絵のキー（SEATEX.sea）。その絵がまだないときは alt の絵に tint の色を a の濃さで重ね、dark の分だけ暗くして使う。shade＝絵があっても、この分だけ暗くする（明るい海で白い文字と白波を見やすく）
+  //   新しい海面の絵が届いたら：python3 tools/sea_tex.py south=絵のファイル（キーは img と同じ名前）。表は変えなくてよい
+  // place＝物語の場所の名前（章の pl）にこの字が入っていれば、その海域（上から順に見る）。どれにも当たらない・物語でない戦いは def
+  // storm＝波の高さ（env.sea）がこれ以上なら嵐の海、dusk＝この時刻（時）の間は夕方の海、night＝夜のいちばん暗いときの暗さ
+  // wave＝白波の絵（SEATEX.wave の番号。0＝太くて多い・1＝中くらい・2＝細くて少ない・3＝かたまりの泡）ごとの濃さ。
+  //   k＝波の高さ（0＝いちばん静か〜1＝いちばん荒れ）の [出はじめ, いちばん濃い, 消える]、a＝いちばん濃いときの濃さ
+  seaLook:{tile:820,drift:5,dir:115,waveTile:640,waveDrift:14,waveDir:70,
+    area:{deep:{n:'大洋',img:'deep'},
+      south:{n:'南の海',img:'south',alt:'deep',tint:'#12b6cc',a:.42,dark:0},
+      north:{n:'北の海',img:'north',alt:'deep',tint:'#5d7468',a:.5,dark:.12},
+      shallow:{n:'浅い海',img:'shallow',alt:'deep',tint:'#52c2a0',a:.4,dark:0,shade:.3},
+      storm:{n:'嵐の海',img:'storm',alt:'deep',tint:'#3b424c',a:.62,dark:.28},
+      dusk:{n:'夕方の海',img:'dusk',alt:'deep',tint:'#c47a52',a:.2,dark:.3}},
+    place:[['氷','north'],['北','north'],['南','south'],['島','south'],['泊地','south'],['海峡','shallow'],['港','shallow'],['岸','shallow'],['沖','shallow']],
+    def:'deep',storm:1.9,dusk:[17.2,19.3],night:.55,
+    wave:[{img:2,k:[-.3,.2,.6],a:.42},{img:1,k:[.25,.55,.95],a:.7},{img:0,k:[.5,.85,2],a:.8},{img:3,k:[.75,1,2],a:.6}]},
   // 機関の判断：非常出力（time 秒のあいだ出力×k、熱が heat/秒ふえる。終わってから cool 秒は使えない）
   boost:{time:20,k:1.3,heat:1.6,cool:35},
   // ボイラーの圧力（機関の役の小さなゲーム）：士官が燃料の弁と給水の弁（0〜10）を回して、圧力の針を緑の帯 green に、水位を water の帯に保つ。

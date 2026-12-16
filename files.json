@@ -22,6 +22,7 @@
  "data/BLDS.js",
  "data/BLDW.js",
  "data/MAPART.js",
+ "data/SEATEX.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",
