@@ -80,6 +80,14 @@ function caDraw(x,y,h,cost,col,skin,face,pose){const im=caSprite(cost,col,skin,f
 const HLS=new WeakMap();
 function hlOn(id){return id===HOV.pin||id===HOV.hid}
 function hlAlpha(){return .42+.14*Math.sin(performance.now()/1000*6)}
+// 装置のハイライト（形どおり）：F の相手（DVH.f、pcui.js が入れる）・カーソルを合わせた装置（DVH.hov）を、水兵と同じく絵の形で薄く黄色に塗る。
+// かいた装置は DVH.L（その時の変換 M と絵の場所）に残し、マウスの当たり（dvhHit）に使う。当たりは絵の形（すき通る所は当たらない）。シルエットと当たりの表は絵ごとに一度だけ作る
+const DVH={f:null,ft:0,hov:null,L:[],A:new WeakMap()};
+function dvhOn(dev,q){const a=performance.now()-DVH.ft<250&&DVH.f,b=DVH.hov;return!!((a&&a.dev===dev&&a.q===q)||(b&&b.dev===dev&&b.q===q))}
+function dvhDraw(im,dev,q,x,y,w,h){if(!dev||!im)return;if(DVH.L.length>600)DVH.L.length=0;DVH.L.push({dev,q,im,x,y,w,h,M:g.getTransform()});if(dvhOn(dev,q)){g.save();g.globalAlpha=hlAlpha();g.shadowColor='rgba(255,213,79,.9)';g.shadowBlur=14;g.drawImage(hlSil(im),x,y,w,h);g.restore()}}
+function dvhAlpha(im){let a=DVH.A.get(im);if(!a){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,s=Math.min(1,96/Math.max(W,H)),w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(H*s)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);let d=null;try{d=x.getImageData(0,0,w,h).data}catch(e){}a={w,h,d};DVH.A.set(im,a)}return a}
+function dvhHit(hx,hy){const B=g.getTransform(),P=B.transformPoint(new DOMPoint(hx,hy));let best=null,ba=1e18;
+  for(const e of DVH.L){const l=e.M.inverse().transformPoint(P),u=(l.x-e.x)/e.w,v=(l.y-e.y)/e.h;if(u<0||u>=1||v<0||v>=1)continue;const A=dvhAlpha(e.im);if(A.d&&A.d[(Math.floor(v*A.h)*A.w+Math.floor(u*A.w))*4+3]<40)continue;const ar=e.w*e.h;if(ar<ba){ba=ar;best=e}}return best}
 function hlSil(im){let c=HLS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#ffd54f';x.fillRect(0,0,c.width,c.height);HLS.set(im,c)}return c}
 // 泳ぐ姿勢（先生 2026-12-14「泳いでいる水兵・士官は泳ぐ姿勢に」）：体を横にして水面にうかべ、頭を進む向きに少し上げる。
 // 腕は k1/k2 を交互に（水をかく）、体は少しゆれる。sy＝水面の高さ、dir＝進む向き（1 右・-1 左）。水の中の部分はうすくかく
@@ -2134,7 +2142,7 @@ const DEVPOS={pipe:{x:118,y:127},boiler:{x:194,y:127},panel:{x:236,y:250},turbin
 const devVar=(q,cls)=>q==='boiler'||q==='turbine'?q+'_'+(cls&&kindOf(cls)==='dd'?1:2):q;
 function drawDevs(x,y,w,h,cls,dev){const sx=w/256,sy=h/256,tm=performance.now()/1000;
   for(const q of ['pipe','boiler','panel','turbine']){const v=devVar(q,cls),m=typeof DEVMETA!=='undefined'&&DEVMETA[v],hp=dev?dev[q]:100,st=hpSt(hp),im=DEVI[v+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
-    const P=DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;g.drawImage(hdPick('e',v+'_'+st,im,m.w*sx),dx,dy,m.w*sx,m.h*sy);if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y});
+    const P=DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;{const di=hdPick('e',v+'_'+st,im,m.w*sx);g.drawImage(di,dx,dy,m.w*sx,m.h*sy);dvhDraw(di,dev,q,dx,dy,m.w*sx,m.h*sy)}if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y});
     if(!dev||hp>=50)continue;const cx=x+P.x*sx;
     if(q==='pipe'){// 蒸気がふき出す
       for(let i=0;i<5;i++){const u=(tm*.9+i/5)%1,r=(4+u*16)*sx;g.fillStyle='rgba(235,240,245,'+(.5*(1-u))+')';g.beginPath();g.arc(cx+(10+u*30)*sx,y+(P.y-60-u*14)*sy,r,0,7);g.fill()}}
@@ -2155,7 +2163,7 @@ function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==
   const half=w<rh*1.3&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
   for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
     const s2=rh/128,dw=m.w*s2,dh=m.h*s2,cx=x+px*sx;let by=y+(row||0)*rh+fl*rh-(up>0?up*s2:0);if(up===-1)by=y+(row||0)*rh+rh*.17+dh;
-    g.drawImage(hdPick('d',a+'_'+st,im,dw),cx-m.ax*s2,by-dh,dw,dh);if(dev&&hp<100)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
+    {const di=hdPick('d',a+'_'+st,im,dw);g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(dev&&hp<100)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
     if(!dev||hp>=50)continue;
     // こわれた装置：煙（0なら黒い煙と火花）
     const n=hp<=0?4:2;for(let i=0;i<n;i++){const u=(tm*.55+i/n+px*.013)%1;g.fillStyle=hp<=0?'rgba(30,30,34,'+(.5*(1-u))+')':'rgba(70,72,78,'+(.35*(1-u))+')';g.beginPath();g.arc(cx+(i-(n-1)/2)*8*s2+Math.sin(tm+i)*3*s2,by-dh-u*26*s2,(4+u*10)*s2,0,7);g.fill()}
@@ -2656,16 +2664,19 @@ function crewDoing(m){const t=m.task;if(m.hose)return m.hose.ok?(t&&t.room?'ホ�
   if(t){if(t.hyd)return'消火栓へ走りホースをつなぐ';if(t.rewind)return'ホースを巻きとって消火栓へ';if(t.orph)return'持ち主のいないホースを回収';if(t.ammo)return m.carry?'台車で砲弾を運ぶ':'弾薬庫へ弾を取りに行く';if(t.med)return m.carry==='h'?'担架で負傷者を運ぶ':m.carry==='b'?'遺体を運ぶ':'担架係（待機）';
     if(t.room){const j=typeof dcJobOf==='function'?dcJobOf(t.room):null;return S.SH.byId[t.room].n+'で'+({fire:'消火',patch:'穴ふさぎ',switch:'弾種の交換',torp:'魚雷の装填',tank:'タンクの修理',fline:'燃料管の修理'}[j]||(j?'修理':'待機'))}}
   return m.path.length?'持ち場へ移動':'持ち場で作業'}
-function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew;HOV.cur=null;HOV.hid=null;HOV.boxes=[];HOV.crew=[];if(typeof drawPin==='function')drawPin();else{HOV.pinQ=[];HOV.lastO=[]}if(HOV.x<0||!S||performance.now()-HOV.t>6000)return;
+function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew,dl=DVH.P=DVH.L;DVH.L=[];DVH.hov=null;HOV.cur=null;HOV.hid=null;HOV.boxes=[];HOV.crew=[];if(typeof drawPin==='function')drawPin();else{HOV.pinQ=[];HOV.lastO=[]}if(HOV.x<0||!S||performance.now()-HOV.t>6000)return;
   // 水兵（近い人）
   let best=null,bd=1e9;for(const q of hc){const [mx,my]=rotPt(q.o,HOV.x,HOV.y,true),dx=mx-q.x,dy=my-(q.y-q.h*.5);if(Math.abs(dx)<q.h*.35&&Math.abs(dy)<q.h*.6){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}}}
   if(best){HOV.hid=best.m.id;
     hoverPanel(crewLines(best.m));return}
+  // 装置（絵の形で当たりを見る。光らせるのは次のこまから）
+  {const L0=DVH.L;DVH.L=dl;const e=dvhHit(HOV.x,HOV.y);DVH.L=L0;if(e)DVH.hov={dev:e.dev,q:e.q}}
   // 区画と装置
   for(const q of hb){const {box,o}=q;if(HOV.x<box.x||HOV.x>box.x+box.w||HOV.y<box.y||HOV.y>box.y+box.h)continue;const [mx,my]=rotPt(o,HOV.x,HOV.y,true),c=Math.floor((mx-o.x)/o.cs),d=Math.floor((my-o.y)/o.cs),rid=roomAt(S,c,d);if(!rid)continue;
     const r=S.SH.byId[rid],R=S.rooms[rid],L=[[r.n+'（強さ '+Math.round(Math.max(0,R.hp))+'）','#ffe9a8',15]];
     if(R.dev)for(const k in R.dev){const v=R.dev[k];L.push([(DEVN[k]||k)+'　'+Math.round(v)+(v<50?'　'+(DEVEFF[k]||'こわれている'):v<100?'　傷あり':''),v<=0?'#ff8a80':v<50?'#ffb48a':v<100?'#ffe9a8':'#9fe0b0',12,v])}
     L.push(['空気：酸素 '+R.o2.toFixed(1)+'%・CO₂ '+R.co2.toFixed(1)+'%・CO '+Math.round(R.co)+'ppm','#b9f0ff',12]);L.push(['温度 '+Math.round(R.temp)+'℃'+(R.fire>0?'・火災 '+Math.round(R.fire):'')+(R.smother?'・くすぶり':'')+(R.flood>1?'・浸水 '+Math.round(R.flood)+'%':''),R.fire>0||R.temp>DATA.temp.burn?'#ffb08a':'#cfd8e2',12]);
+    if(DVH.hov){const hv=DVH.hov,hn=hv.q==='hyd'?'消火栓':DEVN[hv.q]||hv.q;if(hv.q==='hyd'?roomAt(S,hv.dev[0],hv.dev[1])===rid:R.dev===hv.dev)L.splice(1,0,['▶ '+hn+(hv.q!=='hyd'&&R.dev[hv.q]!==undefined?'（'+Math.round(R.dev[hv.q])+'）':''),'#ffd54f',13])}
     if(S.seal&&S.seal[rid])L.push(['閉鎖中（扉とはしご口が閉まっています）','#ffd27a',12]);if(S.fpipe&&S.fpipe[rid])L.push(['燃料管が裂けています','#ff8a80',12]);
     const n=S.crew.filter(m=>m.alive&&!m.path.length&&roomAt(S,m.c,m.d)===rid).length;L.push(['いる水兵 '+n+'人','#cfd8e2',12]);hoverPanel(L);return}}
 // いま水兵がいるマス（負傷者は倒れている所・担架の上、戦死者は遺体の所）
@@ -2846,7 +2857,7 @@ function splashAt(x,y,w,t,ph){g.fillStyle='rgba(225,245,255,.75)';for(let i=0;i<
 
 // 消火栓（先生の3D P-3）：ポンプ室の左はし。部屋の傷み（hp）で 無傷・損傷・大破 の絵
 function drawHydArt(h,k,X,Y){if(typeof DEVMETA2==='undefined'||!DEVMETA2.pump_hyd)return false;const rid=roomAt(S,h[0],h[1]),hp=rid&&S.rooms[rid]?S.rooms[rid].hp:100,im=DEVI2['pump_hyd_'+hpSt(hp)];if(!im||!im.complete||!im.naturalWidth)return false;
-  const m=DEVMETA2.pump_hyd,sc=k*.5/m.h,fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.pump)||.93;g.drawImage(hdPick('d','pump_hyd_'+hpSt(hp),im,m.w*sc),X(h[0])+k*.01,Y(h[1])+fl*k-m.h*sc,m.w*sc,m.h*sc);return true}
+  const m=DEVMETA2.pump_hyd,sc=k*.5/m.h,fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.pump)||.93;const di=hdPick('d','pump_hyd_'+hpSt(hp),im,m.w*sc),dx=X(h[0])+k*.01,dy=Y(h[1])+fl*k-m.h*sc;g.drawImage(di,dx,dy,m.w*sc,m.h*sc);dvhDraw(di,h,'hyd',dx,dy,m.w*sc,m.h*sc);return true}
 // 消火用ホースの物理（絵だけ。トレイルドライバーのウィンチの綱と同じ考え方）
 // ホースは短い節のつながり（ベルレ法）。重さで下にたれ、床・壁・天井をつきぬけない（水兵が通れる扉・はしご口だけ通る）。
 // 床に寝た所はこすれて止まりやすい。持ち手が遠ざかると巻き取り台から引き出され、もどると巻き取られる。
