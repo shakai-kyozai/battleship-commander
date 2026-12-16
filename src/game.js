@@ -1021,7 +1021,7 @@ function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOper
     if(age<.22){const r=k*(.9+.5*(T.g?T.g.bar:2)/3)*(1-age/.22*.5);g.globalAlpha=1-age/.22;g.drawImage(FXS.spr.fire,tx-r-dir*r*.4,cy-r*.7,2*r,1.4*r)}}
   // 対空砲火
   if(S.aaFire!==undefined&&S.t-S.aaFire<1.3){for(const id of S.SH.aas){if(!roomOk(S,id)||!aaReady(S,id))continue;const u=D.units[+id.slice(1)];if(!u)continue;const mz=aaMuzzle(D,id,o),cx=mz[0],cy=mz[1];
-    const aim=airAim(id,cx,cy,o);for(let i=0;i<4;i++){const ph=(S.t*3.3+i/4+gh(+id.slice(1),i))%1,an=aim!==null?aim+(gh(i,+id.slice(1))-.5)*.25+Math.sin(S.t*2+i)*.06:-Math.PI/2+(gh(i,+id.slice(1))-.5)*1.4+Math.sin(S.t*.7+i)*.2,L=k*7;
+    const bd=aaBarrelDir(D,id),aim=bd.an;for(let i=0;i<4;i++){const ph=(S.t*3.3+i/4+gh(+id.slice(1),i))%1,an=aim+(gh(i,+id.slice(1))-.5)*.07,L=k*7*bd.len;
       const x1=cx+Math.cos(an)*L*ph,y1=cy+Math.sin(an)*L*ph,x2=cx+Math.cos(an)*L*Math.max(0,ph-.08),y2=cy+Math.sin(an)*L*Math.max(0,ph-.08);
       if(!(window.VFX&&VFX.ready)){g.globalAlpha=1-ph;g.strokeStyle='rgba(255,226,150,.95)';g.lineWidth=Math.max(1.2,k*.04);g.beginPath();g.moveTo(x2,y2);g.lineTo(x1,y1);g.stroke()}
       if(ph<.12){const r=k*.35;g.globalAlpha=1-ph/.12;g.drawImage(FXS.spr.fire,cx-r,cy-r,2*r,2*r)}}}}
@@ -2086,10 +2086,26 @@ function aaMuzzleOff(k,frame,b){const key=k+'#'+frame;if(AAMZ[key])return AAMZ[k
   const sx=-Math.cos(b*Math.PI/180),sz=Math.abs(Math.sin(b*Math.PI/180));let best=-1e9,bx=m.ax,by=m.ay*.5;
   for(let j=0;j<m.fh;j++)for(let i=0;i<m.fw;i++){if(d[(j*m.fw+i)*4+3]<90)continue;const sc=sx*(i-m.ax)+(.55+.6*sz)*(m.ay-j);if(sc>best){best=sc;bx=i;by=j}}
   return AAMZ[key]=[bx-m.ax,by-m.ay]}
-// 対空砲の砲口の画面の位置（o＝{x,y,cs}）。絵がなければ砲座の上
-function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];if(typeof ART==='undefined')return base;
+// 対空砲の絵のキーと、今かいている向き（16方向のこま f、その角度 bq）
+function aaGunArt(D,id){const i=+String(id).slice(1),u=D.units[i];if(!u||typeof ART==='undefined')return null;
   let key=artKey('aa',D.cls||'cr',u.v);const cls=D.cls;if(cls){if(ART[key+'_'+cls])key=key+'_'+cls;else if(ART[key+'_'+kindOf(cls)])key=key+'_'+kindOf(cls)}
-  const hcx=analyzeCache(D).hcx,b=S&&S.aab&&S.aab[id]!==undefined?S.aab[id]:((u.c+.5)<hcx?0:180),f=yawFrame(b),q=aaMuzzleOff(key,f,(((b%360)+360)%360));if(!q)return base;const sc=k/64;return[cx+q[0]*sc,o.y+u.r*k+2+q[1]*sc]}
+  const hcx=analyzeCache(D).hcx,b=S&&S.aab&&S.aab[id]!==undefined?S.aab[id]:((u.c+.5)<hcx?0:180),f=yawFrame(b);return{u,key,f,bq:f*22.5}}
+// 対空砲の砲身の仰角（ラジアン）：真横を向いた絵（こま0）で、砲口から砲身の中心をたどって傾きをはかる（絵からはかるので、絵を書き出しなおしても合う）。はかれないときは AAEL.def
+const AAEL={def:20*Math.PI/180,min:5,max:70,c:new Map()};
+function aaBarrelEl(key){const m=ART[key],im=ARTI[key]&&ARTI[key].ok;if(!m||!im||!im.complete||!im.naturalWidth)return AAEL.def;if(AAEL.c.has(m))return AAEL.c.get(m);
+  let el=AAEL.def;try{const q=artCell(m,im,0),W=Math.round(q[2]),H=Math.round(q[3]),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,q[0],q[1],q[2],q[3],0,0,W,H);const d=x.getImageData(0,0,W,H).data,op=(i,j)=>d[(j*W+i)*4+3]>=90;
+    // 左から見て、列ごとにいちばん上の不透明なかたまりの中心。細い間（砲身）だけを集める
+    const P=[],thin=H*.16;let x0=-1;for(let i=0;i<W;i++){let j=0;while(j<H&&!op(i,j))j++;if(j>=H){if(x0>=0)break;continue}let e=j;while(e<H&&op(i,e))e++;if(x0<0)x0=i;if(e-j>thin){if(P.length>=6||i-x0>W*.15)break;P.length=0;continue}P.push([i,(j+e-1)/2])}
+    if(P.length>=6){const n=P.length,mx=P.reduce((a,p)=>a+p[0],0)/n,my=P.reduce((a,p)=>a+p[1],0)/n;let sxx=0,sxy=0;for(const p of P){sxx+=(p[0]-mx)*(p[0]-mx);sxy+=(p[0]-mx)*(p[1]-my)}
+      if(sxx>0){const a=Math.atan(sxy/sxx)*180/Math.PI;el=Math.max(AAEL.min,Math.min(AAEL.max,a))*Math.PI/180}}}catch(e){}
+  AAEL.c.set(m,el);return el}
+// 対空砲の砲口の画面の位置（o＝{x,y,cs}）。絵がなければ砲座の上
+function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];const A=aaGunArt(D,id);if(!A)return base;
+  const q=aaMuzzleOff(A.key,A.f,A.bq);if(!q)return base;const sc=k/64;return[cx+q[0]*sc,o.y+u.r*k+2+q[1]*sc]}
+// 対空砲の砲身が画面の上で向いている角度（曳光弾はこの向きに砲口から出す）。横の向き＝かいている絵の向き、上下＝絵の仰角。絵がなければ真上
+function aaBarrelAng(D,id){return aaBarrelDir(D,id).an}
+// 向き an と、画面の上で見える長さの割合 len（手前や奥を向いた砲は、弾のすじが短く見える）
+function aaBarrelDir(D,id){const A=aaGunArt(D,id);if(!A||!ART[A.key])return{an:-Math.PI/2,len:1};const el=aaBarrelEl(A.key),b=A.bq*Math.PI/180,dx=-Math.cos(b)*Math.cos(el),dy=-Math.sin(el);return{an:Math.atan2(dy,dx),len:Math.hypot(dx,dy)}}
 // 部屋の絵（Midjourney）。なければ今までの色のかき方
 const ROOMI={};if(typeof ROOMART!=='undefined')for(const k in ROOMART){const im=new Image();im.src=ROOMART[k];ROOMI[k]=im}
 let RFX=false;const rOk=k=>ROOMI[k]&&ROOMI[k].complete&&ROOMI[k].naturalWidth;
@@ -5326,9 +5342,9 @@ function vfxFrame(dt){const V=window.VFX;if(!V||!V.ready||!S||scr!=='battle'){if
     // 主砲の発砲
     const D=S.SH.D;for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined||T.fT===VXS.fT[id])continue;const first=VXS.fT[id]===undefined;VXS.fT[id]=T.fT;if(first||S.t-T.fT>.2)continue;const u=D.units[+id.slice(1)];if(!u)continue;
       const dir=Math.cos(rad(T.brg)),cx=o.x+(u.c+1)*k-dir*k*1.55,cy=o.y+u.r*k-.33*k,[x,y]=rot(cx,cy);V.muzzle(x,y,-Math.sign(dir)||1,k/40*(.8+.4*(T.g?T.g.bar:2)/3))}
-    // 対空砲火の曳光弾：撃っている砲座から、ねらっている機へ
-    if(d>0&&S.aaFire!==undefined&&S.t-S.aaFire<1.3)for(const id of S.SH.aas){if(!roomOk(S,id)||!aaReady(S,id))continue;const u=D.units[+id.slice(1)];if(!u)continue;const mz=aaMuzzle(D,id,o),cx=mz[0],cy=mz[1],aim=airAim(id,cx,cy,o);
-      VXS.acc[id]=(VXS.acc[id]||0)+d*V.cfg.aaRate;while(VXS.acc[id]>=1){VXS.acc[id]-=1;const an=aim!==null?aim+(Math.random()-.5)*.12:-Math.PI/2+(Math.random()-.5)*1.4,L=k*(aim!==null?9:7),[x0,y0]=rot(cx,cy),[x1,y1]=rot(cx+Math.cos(an)*L,cy+Math.sin(an)*L);V.tracer(x0,y0,x1,y1,'aa',0)}}
+    // 対空砲火の曳光弾：撃っている砲座の砲口から、砲身の向いている方へ
+    if(d>0&&S.aaFire!==undefined&&S.t-S.aaFire<1.3)for(const id of S.SH.aas){if(!roomOk(S,id)||!aaReady(S,id))continue;const u=D.units[+id.slice(1)];if(!u)continue;const mz=aaMuzzle(D,id,o),cx=mz[0],cy=mz[1],bd=aaBarrelDir(D,id),aim=bd.an;
+      VXS.acc[id]=(VXS.acc[id]||0)+d*V.cfg.aaRate;while(VXS.acc[id]>=1){VXS.acc[id]-=1;const an=aim+(Math.random()-.5)*.06,L=k*9*bd.len,[x0,y0]=rot(cx,cy),[x1,y1]=rot(cx+Math.cos(an)*L,cy+Math.sin(an)*L);V.tracer(x0,y0,x1,y1,'aa',0)}}
     // 機銃掃射：機首から砲座へ。当たった所で煙と跳弾
     if(d>0&&S.strafe&&typeof PLV!=='undefined')for(const z of S.strafe){const a=S.t-z.t;if(a<0||a>.7)continue;const v=PLV[z.eid],R2=S.SH.byId[z.rid];if(!v||!R2)continue;const fc=v.vx>=0?1:-1,nx=o.x+(v.X+fc*AIR.size*.5)*k,ny=o.y+v.Y*k,tx=o.x+(R2.c+R2.w/2)*k,ty=o.y+R2.d*k-k*.25;
       const key='z'+z.eid+'_'+z.t;VXS.acc[key]=(VXS.acc[key]||0)+d*V.cfg.strafeRate;while(VXS.acc[key]>=1){VXS.acc[key]-=1;V.tracer(nx,ny,tx+(Math.random()-.5)*k*.9,ty+(Math.random()-.5)*k*.3,'mg',1)}}}
