@@ -2,7 +2,7 @@
 // 機関＝ボイラーの圧力（計器盤の右上）：燃料の弁・給水の弁のハンドルを回し、圧力の針と水位を緑の帯に保つと、出力が上がる。
 // 整備＝被害の見張り盤（全体図の左）：新しい火災・穴の知らせが出ている間に応急班を送ると、その区画の被害の広がりをおさえる。
 // ここは見た目と操作だけ。計算は rules_sim.js の boilerStep・watchStep、数は DATA.boiler・DATA.watch。
-const DUTY={bx:896,by:14,wx:10,wy:172,ww:252,ok:0,miss:0,flash:0,missT:0};
+const DUTY={bx:886,by:14,wx:10,wy:172,ww:252,ok:0,miss:0,flash:0,missT:0};
 // 操作：bv:f:±1（燃料の弁）・bv:w:±1（給水の弁）・bauto（水兵にまかせる）・wgo:区画（知らせの区画へ応急班を送る）
 {const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&(a.startsWith('bv:')||a==='bauto'||a.startsWith('wgo:'))){if(!S||S.over||auto[role])return;
     if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}const q=a.split(':');
@@ -19,7 +19,7 @@ function dutyBoilerMsg(b){const B=DATA.boiler;
   if(b.w<B.water[0])return['#ffd27a','水位が低い：給水の弁をひらきます（▶）。'];
   if(b.w>B.water[1])return['#ffd27a','水位が高い：給水の弁をしめます（◀）。'];
   return['#9fe0b0','良い蒸気です。このまま保つと、出力が上がります。']}
-function dutyBoiler(){if(typeof mkTick==='function')mkTick();const B=DATA.boiler,b=boilerOf(S),sh=S.ship,X=DUTY.bx,Y=DUTY.by,W=454,H=158;
+function dutyBoiler(){if(typeof mkTick==='function')mkTick();const B=DATA.boiler,b=boilerOf(S),sh=S.ship,X=DUTY.bx,Y=DUTY.by,W=464,H=158;
   g.fillStyle='rgba(6,10,9,.38)';rrect(X,Y,W,H,8);g.fill();g.strokeStyle='rgba(214,180,100,.5)';g.lineWidth=1;rrect(X+.5,Y+.5,W-1,H-1,8);g.stroke();
   // 圧力計（緑の帯＝良い蒸気、赤＝危険）
   {const y0=BRASS.yel;BRASS.yel='#3fae5a';brGauge(X+68,Y+78,60,{key:'bp'+B.green+B.red,a0:-130,a1:130,min:0,max:100,major:20,minor:5,yel:[B.green],red:[[B.red,100]],title:'圧力'},b.p,{read:String(Math.round(b.p)),warn:b.p>B.red,rc:b.p>B.red?'#ff8a7a':boilerIn(S)?'#9fe0b0':'#ffe9a8'});BRASS.yel=y0}
@@ -31,15 +31,18 @@ function dutyBoiler(){if(typeof mkTick==='function')mkTick();const B=DATA.boiler
     // 緑の帯の印
     const y1=y+h*(1-B.water[1]/100),y2=y+h*(1-B.water[0]/100);g.fillStyle='#3fae5a';g.fillRect(x+w+6,y1,5,y2-y1);g.strokeStyle='rgba(240,225,180,.6)';g.lineWidth=1;for(let i=0;i<=10;i++){const yy=y+h*i/10+.5;g.beginPath();g.moveTo(x-9,yy);g.lineTo(x-(i%5?5:2),yy);g.stroke()}}
   // 2つの弁のハンドル（左半分＝しめる、右半分＝ひらく）
-  [['f','燃料の弁',b.fv,X+232],['w','給水の弁',b.wv,X+332]].forEach(([k,n,v,x])=>{const y=Y+72,r=29;kText(x-26,Y+20,n,'#f2c14e',12,true);
+  [['f','燃料の弁',b.fv,X+224],['w','給水の弁',b.wv,X+310]].forEach(([k,n,v,x])=>{const y=Y+72,r=27;kText(x-26,Y+20,n,'#f2c14e',12,true);
     mkHandWheel(x,y,r,v*.63,'bv'+k,'bv:'+k+':-1','bv:'+k+':1');
     g.font='bold 15px '+FONT;g.textAlign='center';g.fillStyle='rgba(255,243,196,.9)';g.fillText('◀',x-r-10,y+6);g.fillText('▶',x+r+10,y+6);g.textAlign='left';
     mkRead(x-24,Y+112,48,v+' / 10',b.man?'#ffd27a':'#9fb2aa');
     for(const d of [-1,1])if(dutyHi('bv:'+k+':'+d)){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(d<0?x-r*1.2-2:x,y-r*1.2-2,r*1.2+2,r*2.4+4)}});
   // 出力のボーナス
-  {const x=X+384,pc=Math.round((boilerK(S)-1)*100);kText(x,Y+20,'出力',pc>0?'#9fe0b0':'#c9d6d0',12,true);mkRead(x,Y+28,62,(pc>0?'＋':'±')+pc+'%',pc>0?'#9fe0b0':'#c9d6d0');
-    kBar(x,Y+56,62,8,b.q,'#3fae5a');kText(x,Y+78,'良い蒸気',"#9fb2aa",10);
-    if(b.man)kBtn(x-4,Y+94,70,34,'まかせる','bauto',{fs:12});else{kText(x,Y+106,'水兵が',"#9fb2aa",11);kText(x,Y+120,'調整中',"#9fb2aa",11)}}
+  {const x=X+374,pc=Math.round((boilerK(S)-1)*100);mkRead(x,Y+104,84,'出力 '+(pc>0?'＋':'±')+pc+'%',pc>0?'#9fe0b0':'#c9d6d0');kBar(x,Y+129,84,5,b.q,'#3fae5a');
+    if(b.man)kBtn(x,Y+137,84,19,'まかせる','bauto',{fs:11})}
+  // 非常出力・煙幕のトグルスイッチ（上げると決まった時間だけ動き、時間が来ると自分で下がる。先生 2026-12-16）
+  [['boost','非常出力',sh.boost,sh.boostCool,X+390],['smoke','煙幕',sh.smoke,sh.smokeCool,X+434]].forEach(([a,n,on,cool,x])=>{const y=Y+44;mkSwitch(x,y,n,on>0,a,{fs:11});CBTN.pop();mkHit(x-21,y-26,42,74,a);
+    g.font='bold 10px '+FONT;g.textAlign='center';g.fillStyle=on>0?'#7dfc9a':cool>0?'#ffb0a0':'#9fb2aa';g.fillText(on>0?Math.ceil(on)+'秒':cool>0?'準備'+Math.ceil(cool):'使える',x,y+48);g.textAlign='left';
+    if(dutyHi(a)){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(x-21,y-26,42,78)}});
   const m=dutyBoilerMsg(b);g.font='bold 12px '+FONT;g.textAlign='left';g.fillStyle=m[0];g.fillText(m[1],X+10,Y+H-6)}
 // ----- 整備：被害の見張り盤 -----
 function dutyWatchN(a){const r=S.SH.byId[a.id];return (a.k==='fire'?'火災':'穴')+'　'+r.n}
@@ -73,7 +76,7 @@ function mvBox(){if(MV.x0===undefined){MV.x0=MECH_BOX.x;MV.w0=MECH_BOX.w}const o
   if(MV.bS!==S.SH||MV.bH!==MECH_BOX.h){MECH_BOX.x=MV.x0;MECH_BOX.w=MV.w0;const o=shipLayout(S.SH.D,MECH_BOX);let L=1e9;for(const r of S.SH.rooms)L=Math.min(L,o.x+r.c*o.cs);MV.sh=Math.max(0,Math.min(110,Math.round(DUTY.wx+DUTY.ww+10-L)));MV.bS=S.SH;MV.bH=MECH_BOX.h}
   MECH_BOX.x=MV.x0+2*MV.sh;MECH_BOX.w=MV.w0-2*MV.sh}
 {const _dm=drawMech;drawMech=function(){mvBox();_dm();if(CON.on&&role==='mech'&&S&&!S.over&&planOn()){dutyWatch();if(PLAN.o){mvStat();mvSummary(DUTY.wy+(DUTY.wh||84)+10)}}}}
-{const _de=drawEng;drawEng=function(){_de();if(role==='eng'&&S&&!S.over&&CON.on){CBTN.role='eng';dutyBoiler()}}}
+{const _de=drawEng;drawEng=function(){_de();if(role==='eng'&&S&&!S.over&&CON.on){CBTN.role='eng';dutyBoiler();rvWheel()}}}
 // ===== 整備の盤：実際の艦内の様子を遠くから見る（先生 2026-12-15「地図上の記号だと情報が少なく、ほかの役に報告できることに限りがある」） =====
 // 応急指揮所の盤の前では、紙の図面のかわりに、船全体の艦内（火・水・煙・水兵・倒れた人がそのまま見える）をかく。
 // その上に、区画ごとの札（損傷％・浸水％・負傷・戦死の人数）と、左に「被害のまとめ」（ほかの役に伝える文）を出す。
@@ -220,3 +223,35 @@ function grpMarks(){const o=PLAN.o;if(!o)return;const A=S.dc.asg||{},now=perform
   // --- 声・空気の図 ---
   x=X+W-142;kHead(x,y,'声・空気');kBtn(x,y+10,132,32,'応援をたのみます','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+48,132,32,'ポンプに動力を','say:mech:機関、ポンプに動力を回してください。',{fs:12});
   kBtn(x,y+86,132,32,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})}}
+
+// ===== 圧力調整弁（先生 2026-12-16「蒸気を逃がすと出力半分、ではなく、熱のメーターの横の小さなハンドルで開度を調整。青い図の蒸気管に弁と、もれる蒸気。開度で音も変える」） =====
+// 計算は rules_sim.js（S.ship.rv＝開度 0〜100%、act.relief、数は DATA.heat.rv）。操作は rv:±10。
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('rv:')&&S&&!S.over&&!auto[role]&&S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}return _pa.apply(this,arguments)}}
+// 計器盤：熱のメーターと速力計の間の小さなハンドル
+function rvWheel(){const sh=S.ship,rv=sh.rv||0,x=480,y=206,r=23;g.font='bold 11px '+FONT;g.textAlign='center';g.fillStyle='#f2c14e';g.fillText('圧力弁',x,y-r-9);
+  mkHandWheel(x,y,r,rv/100*4.7,'rv','rv:-10','rv:10');g.font='bold 12px '+FONT;g.fillStyle='rgba(255,243,196,.9)';g.fillText('◀',x-r-9,y+5);g.fillText('▶',x+r+9,y+5);g.textAlign='left';
+  mkRead(x-26,y+r+8,52,rv+'%',rv?'#9fd3ff':'#9fb2aa');
+  if(dutyHi('rv:10')||dutyHi('rv:-10')){g.strokeStyle='#ffd27a';g.lineWidth=3;g.beginPath();g.arc(x,y,r+6,0,7);g.stroke()}}
+// 青い系統図：蒸気管の上の弁（開度の目盛り 0〜100%）と、ふき出す蒸気
+function rvPlan(px,cy,rh,ok){const sh=S.ship,rv=sh.vent>0?100:(sh.rv||0),f=rv/100,t=performance.now()/1000,col=f>0?'#ffffff':'#bfe6ff',big=rh>=56;
+  // 弁（蒸気管から下へ出る枝と、ちょうネクタイの形の弁）
+  g.strokeStyle='#e8f4ff';g.lineWidth=3;g.beginPath();g.moveTo(px,cy);g.lineTo(px,cy+7);g.stroke();
+  g.fillStyle=f>0?'#9fd3ff':'#173f63';g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(px-7,cy+7);g.lineTo(px+7,cy+17);g.lineTo(px+7,cy+7);g.lineTo(px-7,cy+17);g.closePath();g.fill();g.stroke();
+  // ふき出す蒸気：開度で数・大きさ・速さが変わる
+  if(f>0&&ok!==false){const n=Math.round(3+f*11);for(let i=0;i<n;i++){const ph=(t*(.7+f*1.3)+i/n)%1,sp=18+f*46,xx=px+8+ph*sp,yy=cy+12-ph*ph*(6+f*10)+Math.sin(i*7.3+t*3)*2*ph;g.globalAlpha=(1-ph)*(.55+.4*f);g.fillStyle='#ffffff';g.beginPath();g.arc(xx,yy,2+ph*(3+f*7),0,7);g.fill()}g.globalAlpha=1}
+  // 開度の目盛り
+  g.font='bold 10px '+FONT;g.textAlign='center';g.fillStyle=f>0?'#ffffff':'#9fc6e4';
+  if(big){const bw=56,bx=px-bw/2,by=cy+21;g.fillText('圧力弁 '+rv+'%',px,by+8);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(bx,by+11,bw,5);g.fillStyle=f>.6?'#ffcf5a':'#9fd3ff';g.fillRect(bx,by+11,bw*f,5);g.strokeStyle='#bfe6ff';g.lineWidth=1;g.strokeRect(bx+.5,by+11.5,bw-1,4);
+    for(let i=0;i<=4;i++){g.beginPath();g.moveTo(bx+bw*i/4+.5,by+16);g.lineTo(bx+bw*i/4+.5,by+19);g.stroke()}}
+  else g.fillText('弁 '+rv+'%',px-22,cy+17);
+  g.textAlign='left'}
+// 蒸気の音：白い雑音を帯域フィルターに通す。開度が小さいと細く高い「シュー」、大きいと太く大きい「ゴー」
+const RVS={ctx:null,g:null,f:null,f2:null};
+function rvSndInit(){if(RVS.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{const c=new AC(),n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource();s.buffer=b;s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=6000;f.Q.value=3;const f2=c.createBiquadFilter();f2.type='highpass';f2.frequency.value=900;const gn=c.createGain();gn.gain.value=0;
+    s.connect(f);f.connect(f2);f2.connect(gn);gn.connect(c.destination);s.start();Object.assign(RVS,{ctx:c,g:gn,f,f2})}catch(e){}}
+addEventListener('pointerdown',rvSndInit,true);addEventListener('keydown',rvSndInit,true);
+function rvSndFrame(){if(!RVS.ctx)return;let f=0;if(typeof scr!=='undefined'&&scr==='battle'&&S&&!S.over&&!paused&&role==='eng'&&window.Snd&&Snd.on&&S.SH.engines.some(id=>roomOk(S,id)))f=(S.ship.vent>0?100:(S.ship.rv||0))/100;
+  const c=RVS.ctx,t=c.currentTime;if(f>0&&c.state==='suspended')c.resume();
+  RVS.g.gain.setTargetAtTime(f>0?(.03+.2*f*f+.05*f)*(typeof SNDCFG!=='undefined'?SNDCFG.volume/.6:1):0,t,.08);RVS.f.frequency.setTargetAtTime(6500-4800*f,t,.1);RVS.f.Q.setTargetAtTime(4-3.4*f,t,.1);RVS.f2.frequency.setTargetAtTime(1800-1500*f,t,.1)}
+(function rvLoop(){try{rvSndFrame()}catch(e){}requestAnimationFrame(rvLoop)})();

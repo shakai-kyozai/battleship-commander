@@ -416,7 +416,9 @@ const DATA={
     // 加速＝acc÷m^.6（m/秒²）、減速はその dec 倍。舵を大きく切って回っている間は速さが turnLoss まで落ちる
     mRef:12000,rud0:1.5,rudK:4,turn:5,yaw0:1,yawK:2.5,acc:1.1,dec:.7,turnLoss:.3},   // 最初の船（設計で約25ノット）のとき maxSpeed。設計の速力に合わせて変わる
   orders:[{n:'後進',v:-0.3},{n:'停止',v:0},{n:'微速',v:0.3},{n:'半速',v:0.6},{n:'全速',v:1}],
-  heat:{rise:8,fall:8,base:1,ventCool:9,ventTime:5,start:30},
+  // rv＝圧力調整弁（蒸気管の弁。開度 0〜100%）：cool＝全開で1秒に下がる熱、loss＝全開で減る出力の割合、step＝ハンドル1回の開度、press＝全開で1秒に下がるボイラーの圧力。
+  //  全速の熱の上がり（(1−.7)×rise＝2.4/秒）は、開度 約27%（出力 −13%）でつり合う。ventTime＝安全弁がふいたとき出力が半分になる秒（自動の機関が弁を開けておく秒も同じ）
+  heat:{rise:8,fall:8,base:1,ventCool:9,ventTime:5,start:30,rv:{cool:9,loss:.5,step:10,press:3}},
   fuel:{first:30,other:100,use:0.14,leak:1.2},
   // 艦内の空気（部屋ごと）：o2＝酸素％・co2＝二酸化炭素％・co＝一酸化炭素 ppm
   // burn＝火100が1マスの酸素を1秒に減らす％。燃えた酸素1％あたり co2K％の CO2 と coK ppm の CO（酸素が lowO2 より少ないと不完全燃焼で coLow ppm）
@@ -1073,7 +1075,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   // 時刻と海の荒れ（戦闘ごとにちがう。乱数の順番を変えないよう、種から別に決める）：h0＝始まりの時刻、span＝戦闘の間に進む時間、sea＝波の高さ（1＝ふつう）
   const eh=i=>{const x=Math.sin((seed||1)*12.9898+i*78.233)*43758.5453;return x-Math.floor(x)};
   const S={env:{h0:5.2+eh(1)*11,span:DATA.env.span,sea:DATA.env.sea[0]+eh(2)*(DATA.env.sea[1]-DATA.env.sea[0])},t:0,over:null,rng:rngMaker(seed||1),wave:0,nextId:1,SH,
-    ship:{x:0,y:0,hdg:0,spd:6,rudder:0,order:3,th:3,heat:DATA.heat.start,vent:0,boost:0,boostCool:0,smoke:0,smokeCool:0,shares:{prop:.6,gun:.25,pump:.15},
+    ship:{x:0,y:0,hdg:0,spd:6,rudder:0,order:3,th:3,heat:DATA.heat.start,vent:0,rv:0,boost:0,boostCool:0,smoke:0,smokeCool:0,shares:{prop:.6,gun:.25,pump:.15},
       tanks:SH.tanks.map((id,i)=>({room:id,fuel:i||SH.tanks.length===1?DATA.fuel.other:DATA.fuel.first,leak:false,fix:0})),tank:0},
     rooms:{},bal:{},crew:[],hurt:[],healed:0,dc:{orders:{},jobs:{},ammo:6,med:DATA.med.bearers},dcT:0,lost:0,lostBy:{},
     aaSector:null,aaT:0,flak:[],tur:{},tp:{},torps:[],
@@ -1591,7 +1593,7 @@ const pipeK=(S,e)=>pipeBroken(S,e)?DES.adj.pipe.pow:1;
 function pipeHit(S,id){const E=S.SH.pipeRooms&&S.SH.pipeRooms[id];if(!E||S.fpipe&&S.fpipe[id])return false;if(S.rng()>=DES.adj.pipe.p)return false;
   S.fpipe=S.fpipe||{};S.fpipe[id]={t:S.t,fix:0};if(typeof dirtSplash==='function')dirtSplash(S,id,null,'oil',.6,1);say(S,'eng',S.SH.byId[id].n+'を通る燃料管が裂けました。'+E.map(e=>S.SH.byId[e].n).join('・')+'に燃料が届きません。');return true}
 function power(S){const SH=S.SH,sh=S.ship;let hf=0,hp0=0;for(const id of SH.engines){const e=S.rooms[id],y=SH.byId[id].ty;hp0+=y.pow;hf+=roomOk(S,id)?y.pow*devF(e,y)*(.2+.8*crewF(S,id))*(1+(cheerK(S,id)-1)*.5)*pipeK(S,id)*(S.vl&&S.vl.eng[id]?1+DATA.duct.eng:1):0}hf=hp0?hf/hp0:0;hf*=boilerK(S);
-  const tk=sh.tanks[sh.tank],fuelOk=tk&&tk.fuel>0;const bo=sh.boost>0?DATA.boost.k:1;const th=DATA.orders[sh.thE===undefined?sh.th:sh.thE].v*(fuelOk?1:0)*(sh.vent>0?.5:1)*bo;
+  const tk=sh.tanks[sh.tank],fuelOk=tk&&tk.fuel>0;const bo=sh.boost>0?DATA.boost.k:1;const th=DATA.orders[sh.thE===undefined?sh.th:sh.thE].v*(fuelOk?1:0)*(sh.vent>0?.5:1)*(1-DATA.heat.rv.loss*(sh.rv||0)/100)*bo;
   const P=hf===0?.2:(.4+.6*Math.min(1,Math.abs(th)))*hf*bo;
   hf*=devK(S,tk&&tk.room,'tank_valve');
   return {th:th*hf,P,gf:Math.min(1.6,P*sh.shares.gun/.25),pf:Math.min(2.5,P*sh.shares.pump/.15)}}
@@ -1710,6 +1712,8 @@ const act={
   throttle(S,i){if(S.ship.th!==i){S.ship.th=i;S.stats.eng++}},
   shares(S,p,g,u){const s=S.ship.shares;if(Math.abs(s.prop-p)+Math.abs(s.gun-g)>.001){S.ship.shares={prop:p,gun:g,pump:u};S.stats.eng++}},
   vent(S){if(S.ship.vent<=0){S.ship.vent=DATA.heat.ventTime;S.stats.eng++}},
+  // 圧力調整弁の開度（0〜100%）
+  relief(S,v){const st=DATA.heat.rv.step;v=Math.max(0,Math.min(100,Math.round(v/st)*st));if((S.ship.rv||0)!==v){S.ship.rv=v;S.stats.eng++}},
   // ボイラーの弁：k＝'f'（燃料）・'w'（給水）、v＝開き（0〜10）。さわると、士官が自分で調整する形（man）になる
   bvalve(S,k,v){const b=boilerOf(S);v=Math.max(0,Math.min(10,Math.round(v)));if(!b.man){b.man=true;S.stats.eng++}if(k==='f')b.fv=v;else b.wv=v},
   // ボイラーの弁を水兵にまかせる
@@ -1893,7 +1897,7 @@ function boilerStep(S,dt){const B=DATA.boiler,sh=S.ship,b=boilerOf(S),SH=S.SH;
   if(!(S.t<b.dT)){b.dT=S.t+B.driftT[0]+S.rng()*(B.driftT[1]-B.driftT[0]);b.dG=(S.rng()*2-1)*B.drift}b.dr=(b.dr||0)+((b.dG||0)-(b.dr||0))*Math.min(1,dt*.5);
   const d=boilerDemand(S),fl=1+b.dr+B.flick*(Math.sin(S.t*.37)+.6*Math.sin(S.t*.91+1.3))/1.6,steam=d*b.p/B.ref,feed=B.feed*b.wv/10,evap=B.feed*B.eq*steam;
   b.w=Math.max(B.wMin,Math.min(B.wMax,b.w+(feed-evap)*dt));
-  b.p+=(B.gain*b.fv/10*fl-B.gain*B.eq*steam-B.cold*Math.max(0,feed-evap))*dt;if(sh.vent>0)b.p-=B.vent*dt;b.p=Math.max(0,b.p);
+  b.p+=(B.gain*b.fv/10*fl-B.gain*B.eq*steam-B.cold*Math.max(0,feed-evap))*dt;if(sh.vent>0)b.p-=B.vent*dt;if(sh.rv>0&&b.man)b.p-=DATA.heat.rv.press*sh.rv/100*dt;b.p=Math.max(0,b.p);
   if(boilerIn(S)){b.q=Math.min(1,b.q+dt/B.up);b.good+=dt}else b.q=Math.max(0,b.q-dt/B.down);
   if(b.p>=100){b.p=B.blowTo;b.q=0;b.man=false;b.blow++;sh.vent=Math.max(sh.vent,DATA.heat.ventTime);say(S,'eng','ボイラーの圧力が上がりすぎて、安全弁がふきました。'+DATA.heat.ventTime+'秒のあいだ出力が半分になります。弁は水兵がもどします。')}
   else if(b.p>B.red){b.q=0;if(S.rng()<B.wearP*dt){const E=SH.engines.filter(id=>roomOk(S,id)&&S.rooms[id].dev&&S.rooms[id].dev.pipe!==undefined);if(E.length){const id=E[Math.floor(S.rng()*E.length)],R=S.rooms[id];
@@ -1969,6 +1973,7 @@ function step(S,dt){
   const ath=Math.abs(DATA.orders[sh.th].v);
   sh.heat+=(ath>.7?(ath-.7)*DATA.heat.rise:-(.7-ath)*DATA.heat.fall-DATA.heat.base)*dt;
   if(sh.vent>0){sh.vent-=dt;sh.heat-=DATA.heat.ventCool*dt}
+  if(sh.rv>0)sh.heat-=DATA.heat.rv.cool*sh.rv/100*dt;
   // 非常出力・煙幕
   if(sh.boost>0){sh.boost-=dt;sh.heat+=DATA.boost.heat*dt;if(sh.boost<=0){sh.boostCool=DATA.boost.cool;say(S,'eng','非常出力を終えました。')}}else if(sh.boostCool>0)sh.boostCool-=dt;
   {const Z=DATA.screen;S.smk=S.smk||[];if(sh.smoke>0){sh.smoke-=dt;sh.smT=(sh.smT||0)-dt;if(sh.smT<=0){sh.smT=Z.every;const L=(S.SH.hullLen||20)*6;S.smk.push({x:sh.x-Math.sin(rad(sh.hdg))*L,y:sh.y-Math.cos(rad(sh.hdg))*L,t:S.t})}if(sh.smoke<=0)sh.smokeCool=Z.cool}
@@ -2272,7 +2277,8 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
   eng(S){const m=M.eng;if(S.t<m.t)return;m.t=S.t+.7;const sh=S.ship;let want=sh.order;
     for(const r of repOf(S,'eng'))if(S.t-r.t>=DATA.cmd.bot){act.cmdDone(S,r);break}
     if(sh.heat>85&&want===4){want=3;if(S.t>S.flags.heatWarn){S.flags.heatWarn=S.t+15;act.voice(S,'eng','熱が限界です。半速に落とします。')}}
-    if(sh.heat>72&&sh.vent<=0&&sh.th===4&&sh.boost<=0)act.vent(S);
+    // 圧力調整弁：熱が高い全速のとき、ventTime 秒だけ全開にして閉じる（人が開けた弁にはさわらない）
+    if(m.rvT){if(S.t>=m.rvT){m.rvT=0;act.relief(S,0)}}else if(sh.heat>72&&!sh.rv&&sh.vent<=0&&sh.th===4&&sh.boost<=0){act.relief(S,100);m.rvT=S.t+DATA.heat.ventTime-.4}
     act.throttle(S,want);
     // ボイラーの弁：自動の役は自分からはさわらない（水兵にまかせたまま＝良いことも悪いことも起きない）。
     // 士官が調整を始めたあとで持ち場をはなれたとき（准士官）だけ、圧力を緑の帯のまん中へ、水位をまん中へ保つ（botT 秒に1つずつ）
