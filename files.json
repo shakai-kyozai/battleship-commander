@@ -19,6 +19,7 @@
  "data/YARDPLAN.js",
  "data/WSPL.js",
  "data/GSMK.js",
+ "data/BLDS.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",

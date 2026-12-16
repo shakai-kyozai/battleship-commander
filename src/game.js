@@ -3893,7 +3893,7 @@ function depHint(o,box){if(auto[role]||S.sink)return;const p=S.pc[role];if(!p||!
 const DIRT={k:['soot','oil','blood'],col:{blood:['rgba(122,14,12,','rgba(92,8,8,','rgba(150,24,20,'],oil:['rgba(22,18,14,','rgba(38,30,22,','rgba(10,8,6,'],soot:['rgba(40,40,42,','rgba(58,56,54,','rgba(24,24,26,']},
   step:.5,fire:.03,smoke:.012,leak:.05,wade:.04,carry:.012,med:.006,near:1.2,scr:.12};
 function dirtOf(m){return m.dirt||(m.dirt={blood:{a:0,h:0},oil:{a:0,h:0},soot:{a:0,h:0}})}
-function dirtAdd(m,k,da,h){if(!(da>0))return;if(k==='blood'&&!GORE_ON)return;const o=dirtOf(m)[k];o.a=Math.min(1,o.a+da);o.h=Math.max(o.h,Math.min(1,h))}
+function dirtAdd(m,k,da,h){if(!(da>0))return;if(k==='blood'&&!GORE_ON)return;const o=dirtOf(m)[k];o.a=Math.min(1,o.a+da);o.h=Math.max(o.h,Math.min(1,h));if(k==='blood'&&o.v===undefined)o.v=((m.id|0)+(m.role?ROLES.indexOf(m.role)*3+1:0))%BLD.vn}
 function dirtAddP(S,p,k,da){dirtAdd(p,k,da,.95);if(typeof pcSplat==='function')pcSplat(p.role,k,da)}
 // 部屋の中のみんなに飛び散る（cell があれば、近いほど多い）。src＝撃たれた本人（本人にも多くつく）
 function dirtSplash(S,rid,cell,k,amt,h,src){if(!rid)return;const W=(c,d)=>{if(roomAt(S,c,d)!==rid)return 0;if(!cell)return 1;const dd=Math.abs(c-cell[0])+Math.abs(d-cell[1])*1.5;return dd>DIRT.near?0:1/(1+dd*1.5)};
@@ -3911,6 +3911,27 @@ function dirtStep(S,dt){S._dirtT=(S._dirtT||0)+dt;if(S._dirtT<DIRT.step)return;c
   if(S.pc)for(const r of ROLES){const p=S.pc[r];if(p.alive)each(p,p.c,p.d,true)}}
 // ----- 絵：水兵・士官の絵の上に、汚れの模様を体の形に切り抜いて重ねる（足もとから h の高さまで） -----
 let CADIRT=null;const DIRTTEX=new WeakMap();
+// 血痕のスタンプ（先生の素材 data/BLDS.js：飛び散り sp・にじみ so・したたり dr・こすれ sm。tools/blood_stamps.py で作る）
+//  血の濃さ o.a を6つの段に分け、段が上がるたびにスタンプを1〜2こ足す。えらぶ絵・場所・向き・大きさは、人ごとの番号 o.v で決まる（同じ人はいつも同じつき方）。
+//  キャラの絵の形で切りぬくので、体の外にははみ出さない。絵は人の絵×番号×段ごとに1回だけ作って取っておく。
+const BLD={vn:8,cnt:[1,2,3,4,6,8],seq:['sp','so','dr','sp','sm','so','sp','dr'],im:null,ok(){return!!(this.im&&this.im.complete&&this.im.naturalWidth)}};
+if(typeof BLDS!=='undefined'){BLD.im=new Image();BLD.im.src=BLDS.src}
+function bldLv(a){return Math.max(0,Math.min(BLD.cnt.length-1,Math.ceil(a*BLD.cnt.length)-1))}
+// スタンプを1こかく（x は 2D の文脈、cx・cy＝中心、sz＝大きさ、rot＝向き、fl＝左右を返す）
+function bldStamp(x,i,cx,cy,sz,rot,fl){const C=BLDS.c;x.save();x.translate(cx,cy);if(rot)x.rotate(rot);if(fl)x.scale(-1,1);x.drawImage(BLD.im,(i%BLDS.cols)*C,Math.floor(i/BLDS.cols)*C,C,C,-sz/2,-sz/2,sz,sz);x.restore()}
+// スタンプをならべる（キャラの絵の座標 100×120。足もと＝(50,118)）
+function bldLay(x,v,lv){
+  let sd=(v+1)*7919+101;const rr=()=>{sd=(sd*1103515245+12345)>>>0;return sd/4294967296};let sx=50,sy=84;
+  const n=BLD.cnt[lv];for(let j=0;j<n;j++){const kd=BLD.seq[(j+v)%BLD.seq.length],K=BLDS.k[kd],i=K[0]+Math.floor(rr()*K[1]),a=rr(),b=rr(),q=rr(),e=rr();
+    if(kd==='so'){sx=50+(a-.5)*26;sy=74+b*24;bldStamp(x,i,sx,sy,34+q*14,e*6.3,e<.5)}
+    else if(kd==='dr'){bldStamp(x,i,sx+(a-.5)*8,sy+12+b*6,28+q*12,0,e<.5)}            // にじみの下へ流れる。向きは変えない
+    else if(kd==='sm'){bldStamp(x,i,50+(a-.5)*34,72+b*30,26+q*12,e*6.3,0)}
+    else{const face=q<.3;bldStamp(x,i,50+(a-.5)*(face?40:36),face?28+b*30:68+b*42,28+e*14,q*21,e<.5)}}}
+function bldTex(im,v,lv){let M=DIRTTEX.get(im);if(!M){M={};DIRTTEX.set(im,M)}const key='B'+v+'_'+lv;if(M[key])return M[key];
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d'),u=c.width/100;x.scale(u,u);
+  bldLay(x,v,lv);
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);
+  return M[key]=c}
 function dirtTex(im,k,v){let M=DIRTTEX.get(im);if(!M){M={};DIRTTEX.set(im,M)}const key=k+v;if(M[key])return M[key];
   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d'),w=c.width,h=c.height;x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';
   let sd=v*977+(k.length*131)+13;const rr=()=>{sd=(sd*1103515245+12345)>>>0;return sd/4294967296};const col=DIRT.col[k];
@@ -3922,7 +3943,9 @@ function dirtTex(im,k,v){let M=DIRTTEX.get(im);if(!M){M={};DIRTTEX.set(im,M)}con
   return M[key]=c}
 {const _cd=caDraw;caDraw=function(x,y,h,cost,col,skin,face,pose){_cd(x,y,h,cost,col,skin,face,pose);const D=CADIRT;if(!D||h<12)return;
   const im=caSprite(cost,col,skin,face,pose),w=h*100/120,top=y-h*117/120,v=(skin*2+face)%4;
-  for(const k of DIRT.k){if(k==='blood'&&!GORE_ON)continue;const o=D[k];if(!o||o.a<.04||o.h<.05)continue;const ft=y-h*.02,yh=ft-o.h*h*.98;g.save();g.beginPath();g.rect(x-w,yh,w*2,ft-yh+h*.1);g.clip();g.globalAlpha=Math.min(.95,o.a*(k==='soot'?.8:1.05));g.drawImage(dirtTex(im,k,v),x-w/2,top,w,h);g.restore()}}}
+  for(const k of DIRT.k){if(k==='blood'&&!GORE_ON)continue;const o=D[k];if(!o||o.a<.04||o.h<.05)continue;const ft=y-h*.02,yh=ft-o.h*h*.98,st=k==='blood'&&BLD.ok();g.save();g.beginPath();g.rect(x-w,yh,w*2,ft-yh+h*.1);g.clip();
+    // 血は、素材のスタンプ（読みこめないときは今までの丸）。量はスタンプの数で表すので、うすくしすぎない
+    g.globalAlpha=st?Math.min(.95,.62+o.a*.33):Math.min(.95,o.a*(k==='soot'?.8:1.05));g.drawImage(st?bldTex(im,(o.v===undefined?v:o.v)%BLD.vn,bldLv(o.a)):dirtTex(im,k,v),x-w/2,top,w,h);g.restore()}}}
 {const _hc=hovCrew;hovCrew=function(m,x,y,h,o){CADIRT=m.dirt||null;return _hc(m,x,y,h,o)}}
 {const _dc=drawCrew;drawCrew=function(o,mode){try{return _dc(o,mode)}finally{CADIRT=null}}}
 {const _ob=drawOfficerBodies;drawOfficerBodies=function(o){try{return _ob(o)}finally{CADIRT=null}}}
@@ -4550,6 +4573,11 @@ function rgDraw(x,y,h,cost,col,skinI,face,st){const NL=typeof nlLook==='function
     else if(side){g.fillStyle='#2f4c7a';g.beginPath();g.moveTo(-12,RIG.sh-9);g.lineTo(-2,RIG.sh-9);g.lineTo(-12,RIG.sh+8);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(8,RIG.sh-4);g.lineTo(14,RIG.sh-3);g.lineTo(11,RIG.sh+10);g.fill()}
     else{g.strokeStyle='#eef0f2';g.lineWidth=2;g.beginPath();g.moveTo(-13,RIG.sh-8);g.lineTo(0,RIG.sh+6);g.lineTo(13,RIG.sh-8);g.stroke();g.fillStyle=col;g.beginPath();g.moveTo(-6,RIG.sh-2);g.lineTo(6,RIG.sh-2);g.lineTo(0,RIG.sh+14);g.fill()}}
   else if(cost.body==='cover'){g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1.5;g.beginPath();if(side){g.moveTo(10,RIG.sh-6);g.lineTo(12,hipY)}else{g.moveTo(0,RIG.sh-8);g.lineTo(0,hipY)}g.stroke()}
+  // 血痕（近くで見たときの体）：胴の形の中だけに、焼いた絵と同じならびで重ねる
+  {const bo=CADIRT&&CADIRT.blood;if(bo&&bo.a>=.04&&GORE_ON&&BLD.ok()){g.save();g.beginPath();
+    if(side){g.moveTo(-12,RIG.sh-8);g.quadraticCurveTo(2,RIG.sh-13,13,RIG.sh-6);g.lineTo(15,hipY+2);g.quadraticCurveTo(0,hipY+6,-13,hipY+2);g.closePath()}
+    else{g.moveTo(-20,RIG.sh-6);g.quadraticCurveTo(0,RIG.sh-12,20,RIG.sh-6);g.lineTo(22,hipY+2);g.quadraticCurveTo(0,hipY+6,-22,hipY+2);g.closePath()}
+    g.clip();g.translate(-50,-118);g.globalAlpha*=Math.min(.95,.62+bo.a*.33);bldLay(g,(bo.v||0)%BLD.vn,bldLv(bo.a));g.restore()}}
   g.restore();
   if(side)legD(hipX+2,footN,false);
   if(f==='B'){armD(shF,hF,true,false);armD(shN,hN,true,false)}
