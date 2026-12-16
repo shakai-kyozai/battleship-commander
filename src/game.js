@@ -796,6 +796,7 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
   // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
   if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room])continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
+      if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,k*(1.6+1.2*f),rn*7+3,rn%2===1,.95)))// とても強い火災は大きな黒煙の柱
       firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
   for(const V of S.svent){if(V.rate<.2)continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
@@ -1779,7 +1780,7 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
     else{const n=hf<.3?6:3;for(let j=0;j<n;j++){const u=(tm*.25+j/n+e.id*.13)%1,r=Lpx*(.03+.09*u);g.fillStyle='rgba(30,30,32,'+(.55*(1-u)*(1-hz*.6)).toFixed(2)+')';g.beginPath();g.arc(P.x+(j%2?-1:1)*Lpx*.05+u*Lpx*.35,P.y-Lpx*(.07+.4*u),r,0,7);g.fill()}}
     if(hf<.3){const fa=(1-hz*.6),bw=Lpx*.5,bh=Lpx*.3;
       if(Lpx>30&&typeof firesmkOk==='function'&&firesmkOk()){// 先生の黒煙の上がる炎の動画の絵（大破した艦の上の火災）
-        const w=Lpx*.3*(hf<.15?1.3:1);firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
+        const w=Lpx*.3*(hf<.15?1.3:1);if(!(hf<.15&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(P.x-Lpx*.02,P.y-Lpx*.01,Lpx*.24,e.id*3.7,e.id%2===1,.95*fa)))firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
       else if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
         const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}
       else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}

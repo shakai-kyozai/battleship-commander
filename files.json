@@ -30,6 +30,7 @@
  "data/SEATEX.js",
  "data/FIREV.js",
  "data/FIRESMK.js",
+ "data/FIREBIG.js",
  "data/PLFIRE.js",
  "lib/avatar.js",
  "src/game.js",
