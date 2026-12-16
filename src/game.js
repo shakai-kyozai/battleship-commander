@@ -4023,7 +4023,7 @@ function pcSplat(r,k,amt){if(k==='blood'&&!GORE_ON)return;if(typeof role==='unde
     PSPL.f.push({x,y,r:(big?34:12)+Math.random()*(big?36:20),a:0,k,rot:Math.random()*6.3,v:Math.floor(Math.random()*4),dr:0,drv:k==='blood'?.004+Math.random()*.01:.0015+Math.random()*.003})}
   if(PSPL.f.length>160)PSPL.f.splice(0,PSPL.f.length-160);
   if(!PSPL.told[k]){PSPL.told[k]=1;say(S,role,(k==='blood'?'顔に返り血がかかり':k==='oil'?'顔に重油がかかり':'顔がすすで汚れ')+'、前が見えにくくなりました。E キーを押すと（画面の「ぬぐう」でも）、手でぬぐえます。')}}
-function pcWipe(){if(PSPL.wipe||!PSPL.f.length)return;PSPL.wipe={t:0,pass:1};for(const q of PSPL.f)q.push=0;if(typeof sndPlay==='function')try{sndPlay('rope',.5,.7)}catch(e){}}
+function pcWipe(){if(PSPL.wipe||!PSPL.f.length)return;PSPL.wipe={t:0,pass:1};for(const q of PSPL.f){q.push=0;q.w=1}if(typeof sndPlay==='function')try{sndPlay('rope',.5,.7)}catch(e){}}
 const SPLIM={};
 function splSprite(k,v){const key=k+v;if(SPLIM[key])return SPLIM[key];const c=document.createElement('canvas'),s=64;c.width=c.height=s;const x=c.getContext('2d');let sd=v*977+k.length*71+5;const rr=()=>{sd=(sd*1103515245+12345)>>>0;return sd/4294967296};
   const base=k==='blood'?[120,12,10]:k==='oil'?[20,16,12]:[40,40,42],rgba=(a,m)=>'rgba('+base.map(q=>Math.round(q*(m||1))).join(',')+','+a+')';
@@ -4043,13 +4043,15 @@ function drawSplHand(t,B){const h=splHand(t,B),sc=Math.min(B.w,B.h)/520;g.save()
   // ぬぐった血・油が手につく
   const kk=PSPL.wipe&&PSPL.wipe.k;if(kk){g.fillStyle=kk==='oil'?'rgba(25,20,14,.6)':'rgba(120,14,12,.55)';for(let i=0;i<9;i++){g.beginPath();g.ellipse(-110+i*28,(h.pass===1?1:-1)*(50+Math.sin(i*2.1)*8),14,8,0,0,7);g.fill()}}
   g.restore();g.globalAlpha=1}
+// ぬぐう：こまが少なくても手がしみを飛びこえないように、このこまで手が通った高さの間のしみを全部つかむ。ぬぐい終わったら、ぬぐい始めにあったしみ（q.w）は必ず消す
 function pcSplatTick(B){const now=performance.now()/1000,dt=Math.min(.1,now-(PSPL.lt||now));PSPL.lt=now;let area=0;
   for(const q of PSPL.f){q.a=Math.min(1,q.a+dt*6);if(q.dr<.12)q.dr+=q.drv*dt*3;area+=q.r*q.r*3.1*q.a}PSPL.cov=Math.min(1,area/(B.w*B.h)*1.6);
   for(const s of PSPL.sm)s.a-=dt*.25;PSPL.sm=PSPL.sm.filter(s=>s.a>0);
   if(PSPL.wipe){const w=PSPL.wipe,t0=Math.min(1,w.t);w.t+=dt/PSPL.dur;const t1=Math.min(1,w.t),h0=splHand(t0,B),h=splHand(t1,B),pass=t1<.5?1:2;
     if(pass!==w.pass){w.pass=pass;for(const q of PSPL.f)q.push=0}const vy=pass===h0.pass?(h.y-h0.y)/B.h:0;
-    for(const q of PSPL.f){const dx=B.x+q.x*B.w-h.x,dy=B.y+q.y*B.h-h.y;if(q.push===pass||(Math.abs(dx)<h.hw&&Math.abs(dy)<70)){if(!q.push){w.k=w.k||q.k;if(Math.random()<.5)PSPL.sm.push({x:q.x,y:q.y,r:q.r,k:q.k,a:.35,rot:q.rot})}q.push=pass;q.y+=vy*1.03;q.a=Math.max(.3,q.a-dt*.5)}}
-    PSPL.f=PSPL.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){PSPL.wipe=null;for(const q of PSPL.f)q.push=0}}}
+    const ya=Math.min(h0.pass===pass?h0.y:h.y,h.y)-70,yb=Math.max(h0.pass===pass?h0.y:h.y,h.y)+70;
+    for(const q of PSPL.f){const Y=B.y+q.y*B.h,side=pass===1?q.x<.55:q.x>.45;if(q.push===pass||(q.w&&side&&Y>ya&&Y<yb)){if(!q.push){w.k=w.k||q.k;if(Math.random()<.5)PSPL.sm.push({x:q.x,y:q.y,r:q.r,k:q.k,a:.35,rot:q.rot})}q.push=pass;q.y+=vy*1.03;q.a=Math.max(.3,q.a-dt*.5)}}
+    PSPL.f=PSPL.f.filter(q=>q.x>-.15&&q.x<1.15&&q.y>-.2&&q.y<1.2);if(w.t>=1){PSPL.wipe=null;PSPL.f=PSPL.f.filter(q=>!q.w);for(const q of PSPL.f)q.push=0}}}
 function pcSplatDraw(B){if(!S||!S.pc)return;const p=S.pc[role];if(!p||!p.alive||auto[role]){if(PSPL.f.length){PSPL.f=[];PSPL.sm=[];PSPL.wipe=null}PSPL.btn=null;return}
   if(!PSPL.f.length&&!PSPL.sm.length&&!PSPL.wipe){PSPL.btn=null;return}pcSplatTick(B);g.save();g.beginPath();g.rect(B.x,B.y,B.w,B.h);g.clip();
   // しみが多いほど、画面のふちが赤黒く（油は黒く）くもる
@@ -4062,7 +4064,7 @@ function pcSplatDraw(B){if(!S||!S.pc)return;const p=S.pc[role];if(!p||!p.alive||
   if(PSPL.wipe)drawSplHand(Math.min(1,PSPL.wipe.t),B);
   g.restore();
   // 「ぬぐう」：どのキーを押すかを書く（トレイルランナーと同じ黄色の札）
-  PSPL.btn=null;if(cov>PSPL.show&&!PSPL.wipe){const t2=TPAD.on?'ここをタップ':'E キーを押す',w=190,h=54,x=B.x+B.w-w-18,y=B.y+B.h-h-120;PSPL.btn={x,y,w,h};const pu=.75+.25*Math.sin(performance.now()/200);
+  PSPL.btn=null;if(PSPL.f.length&&!PSPL.wipe){const t2=TPAD.on?'ここをタップ':'E キーを押す',w=190,h=54,x=B.x+B.w/2-w/2,y=B.y+B.h-h-70;/* 右下は士官の箱（#pcbox）が上に重なっておせないので、下のまん中 */PSPL.btn={x,y,w,h};const pu=.75+.25*Math.sin(performance.now()/200);
     g.save();g.globalAlpha=.7+.3*pu;g.fillStyle='#f2c14e';g.strokeStyle='#1a1a1a';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,12);g.fill();g.stroke();g.globalAlpha=1;g.fillStyle='#10202e';g.textAlign='center';
     g.font='bold 20px '+FONT;g.fillText(t2,x+w/2,y+24);g.font='bold 15px '+FONT;g.fillText('（顔をぬぐう）',x+w/2,y+45);g.restore();g.textAlign='left'}}
 addEventListener('keydown',e=>{if(typeof scr==='undefined'||scr!=='battle'||!S||!S.pc||e.repeat)return;if(e.code==='KeyE'||(e.key||'').toLowerCase()==='e'){if(PSPL.f.length){pcWipe();e.preventDefault()}}},true);
