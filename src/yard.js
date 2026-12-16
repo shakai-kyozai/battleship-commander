@@ -20,17 +20,19 @@ function yardUp(cls){const f=yardGet(),s=f.ships[cls];if(!s)return false;const l
   f.pts-=c;s.lv=lv+1;fameSave(f);
   if(DSG.cls===cls){DSG.lock=yardLock(cls,s.lv);DSG.lv=s.lv;undoS.length=0;if(scr==='design')changed();else{DSG._v=(DSG._v||0)+1;DA=analyze(DSG);dSave()}}return true}
 // 艦ごとの設計：ほかの艦に切りかえるとき、いまの設計を f.dsg にしまう。もどったときはそれを出す
-function yardStash(){if(YARD_ALL||!DSG||!DSG.cls)return;const f=yardGet();if(!f.ships[DSG.cls])return;const d=JSON.parse(JSON.stringify(DSG));delete d._v;delete d.lock;f.dsg[DSG.cls]=d;fameSave(f)}
+function yardStash(force){if(YARD_ALL||!DSG||!DSG.cls)return;const f=yardGet();if(!f.ships[DSG.cls]&&!force)return;const d=JSON.parse(JSON.stringify(DSG));delete d._v;delete d.lock;f.dsg[DSG.cls]=d;fameSave(f)}
 const yardHit=D=>{const L=lockSet(D);return !!L&&D.units.some(u=>cellsOf(u).some(([c,r])=>L.has(c+','+r)))};
 function yardDesign(cls){const lv=yardLv(cls),C=DES.classes[cls];let s=null;try{s=YARD_ALL?null:yardGet().dsg[cls]}catch(e){}
   if(s&&s.cls===cls&&s.hull&&s.units&&!s.units.some(u=>!DES.units[u.t])&&!(C.long&&s.hull[0].length!==C.hull[0].length)&&(C.hv||0)===(s.hv||0)){
     const D=JSON.parse(JSON.stringify(s));D.walls=D.walls||[];D.hatches=D.hatches||[];D.lock=yardLock(cls,lv);D.lv=lv;if(!yardHit(D))return D}
   return yardFresh(cls,lv)}
 // いまの設計を、持っている艦・強化の段に合わせる（開いたとき・メニューにもどったとき・海軍を変えたときに呼ぶ）
-function yardSync(){if(YARD_ALL){if(DSG.lock){delete DSG.lock;DSG._v=(DSG._v||0)+1;DA=analyze(DSG)}return}
+// ★海軍ごとの保存（navy.js の fameLoad）ができる前に呼ぶと、古い所（'bsc_fame'）の「持っている艦」で決めてしまい、
+//   買った艦・強化した艦の設計を最初の配置に書きかえてしまう（2026-12-16 の不具合）。navy.js を読むまでは何もしない（navy.js が読み終わりに呼ぶ）
+function yardSync(){if(typeof navyKey!=='function')return;if(YARD_ALL){if(DSG.lock){delete DSG.lock;DSG._v=(DSG._v||0)+1;DA=analyze(DSG)}return}
   let ch=false;
-  if(!yardOwn(DSG.cls)){DSG=yardDesign(DES.yard.start);ch=true}
-  else{const lv=yardLv(DSG.cls),L=yardLock(DSG.cls,lv);if(JSON.stringify(DSG.lock||[])!==JSON.stringify(L)||DSG.lv!==lv){DSG.lock=L;DSG.lv=lv;if(yardHit(DSG))DSG=yardDesign(DSG.cls);ch=true}}
+  if(!yardOwn(DSG.cls)){yardStash(true);DSG=yardDesign(DES.yard.start);ch=true}
+  else{const lv=yardLv(DSG.cls),L=yardLock(DSG.cls,lv);if(JSON.stringify(DSG.lock||[])!==JSON.stringify(L)||DSG.lv!==lv){const D0=JSON.parse(JSON.stringify(DSG));DSG.lock=L;DSG.lv=lv;if(yardHit(DSG)){const K=DSG.cls;DSG=D0;yardStash(true);DSG=yardDesign(K)}ch=true}}
   if(ch){undoS.length=0;sel=-1;hold=null;DSG._v=(DSG._v||0)+1;DA=analyze(DSG);dSave();if(scr==='design')changed()}}
 // 出撃の画面（シングル・マルチ）の「乗る船」。画面は src/dsave.js の sailShipsHTML（設計した船と、ひな型の船を分けて出す）
 function yardSailList(){const N=yardMax(),L=[['mine','設計した船',clsName(DSG.cls)+'・強化 '+yardLv(DSG.cls)+'/'+N+(DA.ready?'':'（まだ出撃できません）'),!DA.ready]];
