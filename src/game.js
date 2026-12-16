@@ -1708,6 +1708,7 @@ function mapAllies(W2S,hull,sc,H3){if(!S.allies)return;const LB=[];for(const a o
   /* 名前とゲージは、ほかの名前や自分の船と重なるときは出さない（縮尺が大きいと隊列が重なる） */if(LB.some(q=>Math.abs(q.x-p.x)<70&&Math.abs(q.y-p.y)<26)||Math.hypot(p.x-MAP.cx,p.y-MAP.cy)<22)continue;LB.push(p);
   const f=Math.max(0,a.hp/a.hp0);g.fillStyle='rgba(5,12,20,.7)';g.fillRect(p.x-20,p.y-30,40,5);g.fillStyle=f>.5?'#7fe09a':f>.25?'#f2c14e':'#ff6a5a';g.fillRect(p.x-20,p.y-30,40*f,5);
   g.fillStyle='#bfe0ff';g.font='12px '+FONT;g.textAlign='center';g.fillText('味方 '+a.n+(a.stuck?'（停止）':''),p.x,p.y-34);g.textAlign='left'}
+  if(typeof fleetMarks==='function')fleetMarks(W2S);
   // 味方の砲弾（黄色い点）
   if(S.alOut&&!HFX.chart)for(const s of S.alOut){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ffe9a8';g.fillRect(q.x-1.5,q.y-1.5,3,3)}
   if(S.alIn&&!HFX.chart)for(const s of S.alIn){const f=Math.min(1,(S.t-s.tFire)/Math.max(.1,s.tLand-s.tFire)),q=W2S(s.x0+(s.x-s.x0)*f,s.y0+(s.y-s.y0)*f);g.fillStyle='#ff8a7a';g.fillRect(q.x-1.5,q.y-1.5,3,3)}}
@@ -2523,6 +2524,7 @@ function drawMech(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);g.fillStyle='#7f
   g.fillStyle='#10202e';g.fillText('水兵 '+all+'人（死傷 '+S.lost+'）　応急班 '+dc+'人',20,72);
   g.fillText('すぐ撃てる弾　'+S.SH.turrets.map(k=>turN(S,k).replace('砲塔','')+' '+S.tur[k].stock).join('　'),20,94);pcHud();drawRM()}
 cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over)return;if(bNoClick){bNoClick=false;return}const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*CW/b.width,y=(e.clientY-b.top)*CH/b.height;if(CON.on&&y>CH-CON.bot-20)return;/* 操作盤の上のクリックは海図・艦内の図にしない */
+  if(role==='helm'&&typeof fleetPick==='function'&&fleetPick(x,y))return;
   // 自動の役でも、艦内の図の区画をおしたら自分で操作に切りかえて歩く
   if(auto[role]&&role!=='mech'){const B0=roleBox();if(!(B0&&inBox(B0,x,y)&&S.pc))return;auto[role]=false;buildTabs();say(S,role,'区画をおしたので、自分で操作に切りかえました。');buildPanel()}
   const B=roleBox();if(role!=='mech'&&B&&inBox(B,x,y)&&S.pc&&!auto[role]){const o=shipLayout(S.SH.D,B),[ux,uy]=rotPt(o,x,y,true);for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){pcGo(S,role,r.id);return}}return}

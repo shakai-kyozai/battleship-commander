@@ -41,6 +41,7 @@
  "src/dsave.js",
  "src/credits.js",
  "src/fitbox.js",
+ "src/fleet.js",
  "src/boss.js",
  "src/escmenu.js"
 ]
