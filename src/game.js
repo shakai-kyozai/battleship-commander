@@ -84,7 +84,12 @@ function hlAlpha(){return .42+.14*Math.sin(performance.now()/1000*6)}
 // かいた装置は DVH.L（その時の変換 M と絵の場所）に残し、マウスの当たり（dvhHit）に使う。当たりは絵の形（すき通る所は当たらない）。シルエットと当たりの表は絵ごとに一度だけ作る
 const DVH={f:null,ft:0,hov:null,L:[],A:new WeakMap()};
 function dvhOn(dev,q){const a=performance.now()-DVH.ft<250&&DVH.f,b=DVH.hov;return!!((a&&a.dev===dev&&a.q===q)||(b&&b.dev===dev&&b.q===q))}
-function dvhDraw(im,dev,q,x,y,w,h){if(!dev||!im)return;if(DVH.L.length>600)DVH.L.length=0;DVH.L.push({dev,q,im,x,y,w,h,M:g.getTransform()});if(dvhOn(dev,q)){g.save();g.globalAlpha=hlAlpha();g.shadowColor='rgba(255,213,79,.9)';g.shadowBlur=14;g.drawImage(hlSil(im),x,y,w,h);g.restore()}}
+function dvhDraw(im,dev,q,x,y,w,h){if(!dev||!im)return;if(DVH.L.length>600)DVH.L.length=0;DVH.L.push({dev,q,im,x,y,w,h,M:g.getTransform(),B:DRAWBOX})}
+// 光らせる絵は、水兵・士官より手前（いちばん上）に塗る。前に人が立っていても形が見える。船の箱（DRAWBOX）の外には出さない
+function dvhPaint(e){if(!e)return;g.save();if(e.B){g.beginPath();g.rect(e.B.x,e.B.y,e.B.w,e.B.h);g.clip()}g.setTransform(e.M);g.globalAlpha=hlAlpha();g.shadowColor='rgba(255,213,79,.95)';g.shadowBlur=16;g.drawImage(hlSil(e.im),e.x,e.y,e.w,e.h);g.shadowBlur=0;g.globalAlpha=.9;g.drawImage(hlEdge(e.im),e.x,e.y,e.w,e.h);g.restore()}
+// 形のふち（明るい黄色の線）：絵ごとに一度だけ作る
+const HLE=new WeakMap();function hlEdge(im){let c=HLE.get(im);if(!c){const s=hlSil(im),W=s.width,H=s.height,d=Math.max(1,Math.round(Math.max(W,H)/90));c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  for(const [a,b] of [[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,-d],[d,-d],[-d,d]])x.drawImage(s,a,b);x.globalCompositeOperation='destination-out';x.drawImage(s,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff3b0';x.fillRect(0,0,W,H);HLE.set(im,c)}return c}
 function dvhAlpha(im){let a=DVH.A.get(im);if(!a){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,s=Math.min(1,96/Math.max(W,H)),w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(H*s)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);let d=null;try{d=x.getImageData(0,0,w,h).data}catch(e){}a={w,h,d};DVH.A.set(im,a)}return a}
 function dvhHit(hx,hy){const B=g.getTransform(),P=B.transformPoint(new DOMPoint(hx,hy));let best=null,ba=1e18;
   for(const e of DVH.L){const l=e.M.inverse().transformPoint(P),u=(l.x-e.x)/e.w,v=(l.y-e.y)/e.h;if(u<0||u>=1||v<0||v>=1)continue;const A=dvhAlpha(e.im);if(A.d&&A.d[(Math.floor(v*A.h)*A.w+Math.floor(u*A.w))*4+3]<40)continue;const ar=e.w*e.h;if(ar<ba){ba=ar;best=e}}return best}
@@ -2697,7 +2702,7 @@ function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew,dl=DVH.P=DVH.L;DVH.L=[];
   if(best){HOV.hid=best.m.id;
     hoverPanel(crewLines(best.m));return}
   // 装置（絵の形で当たりを見る。光らせるのは次のこまから）
-  {const L0=DVH.L;DVH.L=dl;const e=dvhHit(HOV.x,HOV.y);DVH.L=L0;if(e)DVH.hov={dev:e.dev,q:e.q}}
+  {const L0=DVH.L;DVH.L=dl;const e=dvhHit(HOV.x,HOV.y);DVH.L=L0;if(e){DVH.hov={dev:e.dev,q:e.q};const F=performance.now()-DVH.ft<250&&DVH.f;if(!(F&&F.dev===e.dev&&F.q===e.q))dvhPaint(e)}}
   // 区画と装置
   for(const q of hb){const {box,o}=q;if(HOV.x<box.x||HOV.x>box.x+box.w||HOV.y<box.y||HOV.y>box.y+box.h)continue;const [mx,my]=rotPt(o,HOV.x,HOV.y,true),c=Math.floor((mx-o.x)/o.cs),d=Math.floor((my-o.y)/o.cs),rid=roomAt(S,c,d);if(!rid)continue;
     const r=S.SH.byId[rid],R=S.rooms[rid],L=[[r.n+'（強さ '+Math.round(Math.max(0,R.hp))+'）','#ffe9a8',15]];
