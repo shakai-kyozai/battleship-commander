@@ -74,7 +74,9 @@ function mvBox(){if(MV.x0===undefined){MV.x0=MECH_BOX.x;MV.w0=MECH_BOX.w}const o
   if(MV.bS!==S.SH||MV.bH!==MECH_BOX.h){MECH_BOX.x=MV.x0;MECH_BOX.w=MV.w0;const o=shipLayout(S.SH.D,MECH_BOX);let L=1e9;for(const r of S.SH.rooms)L=Math.min(L,o.x+r.c*o.cs);MV.sh=Math.max(0,Math.min(110,Math.round(DUTY.wx+DUTY.ww+10-L)));MV.bS=S.SH;MV.bH=MECH_BOX.h}
   MECH_BOX.x=MV.x0+2*MV.sh;MECH_BOX.w=MV.w0-2*MV.sh}
 {const _dm=drawMech;drawMech=function(){mvBox();_dm();if(CON.on&&role==='mech'&&S&&!S.over&&planOn()){dutyWatch();if(PLAN.o){mvStat();mvSummary(DUTY.wy+(DUTY.wh||84)+10)}}}}
-{const _de=drawEng;drawEng=function(){_de();if(role==='eng'&&S&&!S.over&&CON.on){CBTN.role='eng';dutyBoiler();rvWheel()}}}
+{const _de=drawEng;drawEng=function(){_de();if(role==='eng'&&S&&!S.over&&CON.on){CBTN.role='eng';dutyBoiler();rvWheel();telHits(150,152,100)}}}
+// 出力のレバーは、上の速力通信機の文字盤をおして動かす（操作名 th:0〜4。先生の決定：下の盤のレバーは外した）
+function telHits(x,y,r){const N=DATA.orders.length,fr=r-Math.max(6,r*.12);for(let i=0;i<N;i++){const am=(-80+i*160/(N-1)-90)*Math.PI/180,hx=x+Math.cos(am)*fr*.66,hy=y+Math.sin(am)*fr*.66,a='th:'+i;mkHit(hx-23,hy-23,46,46,a)}}
 // ===== 整備の盤：実際の艦内の様子を遠くから見る（先生 2026-12-15「地図上の記号だと情報が少なく、ほかの役に報告できることに限りがある」） =====
 // 応急指揮所の盤の前では、紙の図面のかわりに、船全体の艦内（火・水・煙・水兵・倒れた人がそのまま見える）をかく。
 // その上に、区画ごとの札（損傷％・浸水％・負傷・戦死の人数）と、左に「被害のまとめ」（ほかの役に伝える文）を出す。
@@ -313,9 +315,9 @@ function crewPic(x,y,w,h,title,types,lendKey){const P=cpList(types),n=P.L.length
 // 機関の操作盤（下の段）：大きな出力のレバー・動力の配分・機関班
 function engConsole2(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'機関の操作盤');
   ENGTK.forEach((r,i)=>{CBTN.push({x:r.x,y:r.y,w:r.w,h:r.h,fn:()=>panelAct('tank:'+i)});if((window.TUTHIL||[]).includes('tank:'+i)&&Math.floor(performance.now()/500)%2){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(r.x-2,r.y-2,r.w+4,r.h+4)}});
-  const R=116;engLever(X+196,y0+182,R);kText(X+356,y0+150,'黄の点線＝',"#9fb2aa",11);kText(X+356,y0+166,'操艦の指示',"#9fb2aa",11);
+  
   // 動力の配分
-  let x=X+440,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
+  let x=X+28,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
   [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
   // 機関班
-  x=X+668;crewPic(x,y0+28,Math.min(560,X+W-x-10),152,'機関班',['engine'],'engine')}
+  x=X+262;crewPic(x,y0+28,Math.min(720,X+W-x-10),152,'機関班',['engine'],'engine')}
