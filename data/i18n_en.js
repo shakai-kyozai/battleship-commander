@@ -4148,5 +4148,10 @@ const I18N_EN={
 "{0}/{1}戦　{2}勝{3}敗":"{0}/{1} battles  {2}W {3}L",
 "次の階級まで 経験{0}":"next rank in {0} XP",
 "海図のしるしをおすと、戦いをえらべます。":"Click a marker on the chart to choose a battle.",
-"士官の表情・顔の輪郭・髪の色をえらびます。制服は、えらんだ海軍のものになります。":"Choose your officer's expression, face shape and hair color. The uniform is that of your chosen navy."
+"士官の表情・顔の輪郭・髪の色をえらびます。制服は、えらんだ海軍のものになります。":"Choose your officer's expression, face shape and hair color. The uniform is that of your chosen navy.",
+"最初の艦・強化 {0}/{1}":"Starting ship · upgrade {0}/{1}",
+"強化{0}で開くマス":"Cells opened at upgrade {0}",
+"強化{0}（最大）":"Upgrade {0} (max)",
+"{0}点":"{0} pts",
+"水兵にまかせたときの良い蒸気　{0}%まで":"Good steam on auto: up to {0}%"
 };

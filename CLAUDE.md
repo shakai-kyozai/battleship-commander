@@ -3,7 +3,7 @@
 先生の個人企画の、協力して1隻の軍艦を動かすゲームの試作。架空の国の軍艦。既存ゲームの再現はしない。
 
 ## ファイル
-- `src/page.html` … head・CSS・画面の HTML（script の前まで）
+- `src/page.html` … head・CSS・画面の HTML（script の前まで）。読みこみ中のガード `#bootBlk`：全部の script を読み終わる（DOMContentLoaded）まで、クリックとキーを止める（うしろのファイルの関数がまだないときにおすとエラーになるため）
 - `files.json` … 読む順。ここに書いた順に `<script>` で読む（classic script。グローバルを共有）
 - `src/rules_sim.js` … 先生が書きかえる表 DES・DATA と計算（`//SIM-START`〜`//SIM-END` は node で取り出して自動対戦できる）
 - `src/game.js` … 画面・描画・操作のすべて（もとは多くの部品を build.sh でつないだもの。部品の元ファイルはない）
