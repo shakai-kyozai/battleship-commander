@@ -63,7 +63,7 @@ function dutyWatch(){const Z=DATA.watch,W=watchOf(S),o=PLAN.o,now=performance.no
   W.L.forEach((a,i)=>{const y=Y+30+i*rh,left=Math.max(0,1-(S.t-a.t0)/Z.time),col=left>.5?'#3fae5a':left>.25?'#e0a13a':'#e0503c',bl=Math.floor(now/300)%2;
     g.fillStyle=bl?'rgba(70,30,24,.9)':'rgba(40,24,22,.9)';rrect(X+8,y,Wd-16,rh-4,5);g.fill();g.strokeStyle=col;g.lineWidth=2;rrect(X+8,y,Wd-16,rh-4,5);g.stroke();
     if(a.k==='fire')plFlame(X+24,y+15,18);else plDrop(X+24,y+15,16);
-    const t=dutyWatchN(a);kText(X+40,y+15,t.length>11?t.slice(0,10)+'…':t,'#fff',13,true);kText(X+Wd-70,y+15,typeof grpOn==='function'&&grpOn()?'★優先に':watchSend(S,a)+'人送る','#ffd27a',12,true);
+    const t=dutyWatchN(a);kText(X+40,y+15,trCut(t,11),'#fff',13,true);kText(X+Wd-70,y+15,typeof grpOn==='function'&&grpOn()?'★優先に':watchSend(S,a)+'人送る','#ffd27a',12,true);
     g.fillStyle='#0b0f0d';g.fillRect(X+40,y+21,Wd-58,6);g.fillStyle=col;g.fillRect(X+40,y+21,(Wd-58)*left,6);
     mkHit(X+8,y,Wd-16,rh-4,'wgo:'+a.id);if(dutyHi('wgo:'+a.id)){g.strokeStyle='#ffd27a';g.lineWidth=4;rrect(X+5,y-3,Wd-10,rh+2,7);g.stroke()}});
   DUTY.wh=H;
@@ -119,7 +119,7 @@ function mvSummary(y0){const X=DUTY.wx,Wd=DUTY.ww,L=MV.rep,n=Math.max(0,Math.min
   kText(X+14,y+16,'負傷のうち、医務室 '+bay+'人・まだ現場 '+(hurt-bay)+'人',"#9fb2aa",11);y+=24;
   if(!n)kText(X+14,y+18,'大きな被害はありません。','#9fe0b0',12,true);
   for(let i=0;i<n;i++){const a=L[i],yy=y+i*30,sel=a.id===selRoom;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.25)';rrect(X+8,yy,Wd-16,27,4);g.fill();
-    kText(X+14,yy+12,(i+1)+'. '+a.n,'#ffe9a8',12,true);const t=a.t.length>19?a.t.slice(0,18)+'…':a.t;kText(X+14,yy+24,t,'#e8eef4',11);CBTN.push({x:X+8,y:yy,w:Wd-16,h:27,fn:()=>{selRoom=a.id}})}
+    kText(X+14,yy+12,(i+1)+'. '+a.n,'#ffe9a8',12,true);const t=trCut(a.t,19);kText(X+14,yy+24,t,'#e8eef4',11);CBTN.push({x:X+8,y:yy,w:Wd-16,h:27,fn:()=>{selRoom=a.id}})}
   y+=Math.max(1,n)*30+4;kBtn(X+10,y,Wd-104,30,'全員に報告する','mvsay',{fs:12});kText(X+12,y+46,'歩いて区画に行き、立ち止まると',"#9fe0b0",11);kText(X+12,y+60,'その区画の作業が'+DATA.lead.k+'倍になります。',"#9fe0b0",11);kBtn(X+Wd-88,y,78,30,MV.real?'図面にする':'艦内を見る','mvtog',{fs:11})}
 {const _dp=drawPlan;drawPlan=function(box){if(!MV.real)return _dp(box);const o=drawShip(box,'full');PLAN.o=o;if(o&&S&&!S.over&&!S.sink&&!S.blow)mvMarks(o);return o}}
 // ===== 現場で指揮（先生 2026-12-15 のカード）：整備の士官が応急班の働く区画で立ち止まると、作業が DATA.lead.k 倍（計算は rules_sim.js の leadRoom） =====
@@ -156,7 +156,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   if(!L.length){kText(x,y+30,'まだ、どこにも命令していません。',"#c9d6d0",12);kText(x,y+48,'左の見張り盤の知らせか、図の区画の［＋］で送ります。',"#9fb2aa",11)}
   L.slice(0,4).forEach((q,i)=>{const yy=y+8+i*31,sel=q.r.id===selRoom,RW=312;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.28)';rrect(x,yy,RW,28,4);g.fill();
     if(q.R.fire>0)plFlame(x+12,yy+14,16);else if(q.R.leak)plDrop(x+12,yy+14,14);
-    const nm=q.r.n.length>7?q.r.n.slice(0,6)+'…':q.r.n;kText(x+24,yy+18,nm,'#ffe9a8',13,true);kText(x+124,yy+18,mcJob(q.r),"#c9d6d0",11);
+    const nm=trCut(q.r.n,7);kText(x+24,yy+18,nm,'#ffe9a8',13,true);kText(x+124,yy+18,mcJob(q.r),"#c9d6d0",11);
     kText(x+200,yy+19,q.w+'／'+q.n,q.w<q.n?'#ffd27a':'#9fe0b0',13,true);CBTN.push({x,y:yy,w:RW-72,h:28,fn:()=>{selRoom=q.r.id}});
     cBtn(x+RW-68,yy+1,32,26,'−',()=>{selRoom=q.r.id;panelAct('dco:-1')},{fs:16});cBtn(x+RW-34,yy+1,32,26,'＋',()=>{selRoom=q.r.id;panelAct('dco:1')},{fs:16})});
   if(L.length>4)kText(x,y+8+4*31+12,'ほか '+(L.length-4)+'区画',"#9fb2aa",11);
@@ -217,7 +217,7 @@ function grpMarks(){const o=PLAN.o;if(!o||S.sink||S.blow)return;const A=S.dc.asg
   if(!L.length){kText(x,y+30,'いまは、どこにも被害がありません。',"#c9d6d0",12);kText(x,y+48,'被害が出ると、班が自分で向かいます。',"#9fb2aa",11)}
   L.slice(0,4).forEach((q,i)=>{const yy=y+8+i*31,col=GRP.C[q.a.g];g.fillStyle=q.a.p?'rgba(242,193,78,.25)':'rgba(0,0,0,.3)';rrect(x,yy,RW,28,4);g.fill();g.fillStyle=col;g.fillRect(x,yy,5,28);
     g.font='bold 16px '+FONT;g.fillStyle=q.a.p?'#ffd23a':'#5d6b66';g.fillText(q.a.p?'★':'☆',x+10,yy+20);
-    const nm=q.r.n.length>7?q.r.n.slice(0,6)+'…':q.r.n;kText(x+30,yy+18,nm,'#ffe9a8',13,true);kText(x+RW-112,yy+18,GRP.N[q.a.g],col,12,true);
+    const nm=trCut(q.r.n,7);kText(x+30,yy+18,nm,'#ffe9a8',13,true);kText(x+RW-112,yy+18,GRP.N[q.a.g],col,12,true);
     kText(x+RW-74,yy+19,q.a.n?q.w+'／'+q.a.n+'人':'待ち',!q.a.n?'#ff8a7a':q.a.n<q.a.want?'#ffd27a':'#9fe0b0',13,true);mkHit(x,yy,RW,28,'pri:'+q.r.id)});
   if(L.length>4)kText(x,y+8+4*31+10,'ほか '+(L.length-4)+'区画',"#9fb2aa",11);
   // --- 声・空気の図 ---

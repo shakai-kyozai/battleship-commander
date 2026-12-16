@@ -1,4 +1,6 @@
 [
+ "data/i18n_en.js",
+ "src/i18n.js",
  "src/rules_sim.js",
  "lib/pixi.js",
  "lib/three.js",
@@ -50,5 +52,6 @@
  "src/flag.js",
  "src/snd2.js",
  "src/escmenu.js",
+ "src/lang.js",
  "src/bgm.js"
 ]
