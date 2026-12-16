@@ -153,10 +153,24 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
     case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
     default:return room(SH.byId[op.tg]||rm)}}
+// F の相手が絵のある装置（消火栓も）なら {dev,q}（game.js の dvhDraw がかいた絵と同じ組）。絵がない相手は null（今までどおり枠でかこむ）
+function pcuiDevOf(p,op){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.SH.byId[id],hy=(c,d)=>(S.SH.hyd||[]).find(h=>h[0]===c&&h[1]===d);
+  switch(op.k){case 'fix':return R&&R.dev?{dev:R.dev,q:op.tg}:null;
+    case 'shell':return R&&R.dev?{dev:R.dev,q:'mag_shell'}:null;
+    case 'magflood':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'mag_flood'}:null}
+    case 'give':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'tur_hoist'}:null}
+    case 'put':return R&&R.dev&&rm?(rm.t==='mag'?{dev:R.dev,q:'mag_shell'}:rm.t==='turret'?{dev:R.dev,q:'tur_hoist'}:null):null;
+    case 'med':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'sb_cab'}:null}
+    case 'food':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'berth_table'}:null}
+    case 'hose':{const a=String(op.tg).split(',').map(Number),h=hy(a[0],a[1]);return h?{dev:h,q:'hyd'}:null}
+    case 'drop':{const h=p.hose&&hy(p.hose[0],p.hose[1]);return h?{dev:h,q:'hyd'}:null}}
+  return null}
 function pcuiFNear(o){PCUI.pill=null;if(!S||!S.pc||S.over||S.blow)return;const p=S.pc[role];if(!p||!p.alive||p.out||p.path.length)return;if(TPAD.btn.noz&&!PCUI.nozP)pcuiQ();PCUI.nozP=!!TPAD.btn.noz;if(p.hose)pcuiHoseChip(o,p);if(p.job)return;const OL=pcOpts(S,role);if(!OL.length){PCUI.sel=0;return}const op=OL[(PCUI.sel||0)%OL.length];
-  const k=o.cs,t=performance.now()/1000,bl=.5+.5*Math.sin(t*5),T=pcuiTarget(o,p,op);g.save();
+  const k=o.cs,t=performance.now()/1000,bl=.5+.5*Math.sin(t*5);let T=pcuiTarget(o,p,op);g.save();
+  // 絵のある装置は、枠ではなく絵の形を光らせる（game.js の dvhDraw がこの次のこまから塗る）。このこまでかかれていなければ枠のまま
+  const DV=pcuiDevOf(p,op);if(DV&&typeof DVH!=='undefined'&&DVH.L.some(e=>e.dev===DV.dev&&e.q===DV.q)){DVH.f=DV;DVH.ft=performance.now();const e=DVH.L.find(e=>e.dev===DV.dev&&e.q===DV.q),q=g.getTransform().inverse().transformPoint(e.M.transformPoint(new DOMPoint(e.x+e.w/2,e.y)));T={x:q.x-4,y:q.y,w:8,h:4,dev:1}}
   // 相手を光る枠でかこむ（四すみのかぎと、うすい光）
-  if(T){const m=T.room?0:4+2*bl,x=T.x-m,y=T.y-m,w=T.w+2*m,h=T.h+2*m,c=Math.min(22,Math.min(w,h)*.3);
+  if(T&&!T.dev){const m=T.room?0:4+2*bl,x=T.x-m,y=T.y-m,w=T.w+2*m,h=T.h+2*m,c=Math.min(22,Math.min(w,h)*.3);
     g.fillStyle='rgba(255,226,120,'+((T.room?.05:.12)+.08*bl).toFixed(3)+')';g.beginPath();g.roundRect(x,y,w,h,8);g.fill();
     g.shadowColor='rgba(255,220,90,.9)';g.shadowBlur=10+8*bl;g.strokeStyle='rgba(255,236,150,'+(.75+.25*bl).toFixed(2)+')';g.lineWidth=T.room?3:3.5;g.lineJoin='round';g.beginPath();
     g.moveTo(x,y+c);g.lineTo(x,y);g.lineTo(x+c,y);g.moveTo(x+w-c,y);g.lineTo(x+w,y);g.lineTo(x+w,y+c);g.moveTo(x+w,y+h-c);g.lineTo(x+w,y+h);g.lineTo(x+w-c,y+h);g.moveTo(x+c,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h-c);g.stroke();
