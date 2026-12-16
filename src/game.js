@@ -1628,10 +1628,12 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   // 砲弾の落下点・水柱・対空砲火
   for(const s of S.salvos){const p=W2S(s.x,s.y),r=Math.max(10,DATA.enemy.hitR*sc*1.4);g.strokeStyle='#ff5252';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,r,0,7);g.stroke();g.fillStyle='#ffcdd2';g.textAlign='center';g.font='bold 13px '+FONT;g.fillText((s.tLand-S.t).toFixed(0),p.x,p.y+5)}
   // 魚雷の航跡（白＝味方、赤＝敵）
-  for(const q of S.torps){const p=W2S(q.x,q.y),bk=Math.min(q.run,600),t=W2S(q.x-Math.sin(rad(q.hdg))*bk,q.y-Math.cos(rad(q.hdg))*bk);const gr=g.createLinearGradient(t.x,t.y,p.x,p.y);
+  for(const q of S.torps){const p=W2S(q.x,q.y),bk=Math.min(q.run,600),t=W2S(q.x-Math.sin(rad(q.hdg))*bk,q.y-Math.cos(rad(q.hdg))*bk);
+    if(typeof hfxTorpBody==='function'){const a=rad(q.hdg);hfxTorpWake(W2S,q,600,q.own?1.4:1.8,16);hfxTorpBody(p.x,p.y,Math.atan2(-Math.cos(a),Math.sin(a)),q.own?11:13,q.own?'#40505a':'#3a2a2a',q.own?'#ffffff':'#ff5252',1);if(!q.own){g.strokeStyle='rgba(255,82,82,.85)';g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,10+2*Math.sin(S.t*8),0,7);g.stroke()}continue}
+    const gr=g.createLinearGradient(t.x,t.y,p.x,p.y);
     gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,q.own?'rgba(240,250,255,.85)':'rgba(255,110,90,.95)');g.strokeStyle=gr;g.lineWidth=q.own?2:3;g.beginPath();g.moveTo(t.x,t.y);g.lineTo(p.x,p.y);g.stroke();
     g.fillStyle=q.own?'#ffffff':'#ff5252';g.beginPath();g.arc(p.x,p.y,q.own?2:3,0,7);g.fill()}
-  if(S.torps.some(q=>!q.own)){g.fillStyle='#ff5252';g.font='bold 18px '+FONT;g.textAlign='center';g.fillText('魚雷の航跡に注意（赤い線）',M.cx,CH-18);g.textAlign='left'}
+  if(S.torps.some(q=>!q.own)){g.fillStyle='#ff5252';g.font='bold 18px '+FONT;g.textAlign='center';g.fillText('敵の魚雷に注意（赤い輪）',M.cx,CH-18);g.textAlign='left'}
   // 船の形
   const hull=(p,hdg,L,B,col)=>{g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));g.fillStyle=col;g.beginPath();g.moveTo(0,-L/2);g.quadraticCurveTo(B/2,-L/4,B/2,L/3);g.lineTo(B/3,L/2);g.lineTo(-B/3,L/2);g.lineTo(-B/2,L/3);g.quadraticCurveTo(-B/2,-L/4,0,-L/2);g.fill();g.restore()};
   for(const e of S.enemies){const p=W2S(e.x,e.y);const des=S.des&&S.des.id===e.id;
