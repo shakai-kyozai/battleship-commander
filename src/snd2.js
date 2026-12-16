@@ -4,7 +4,7 @@
 Object.assign(SNDCFG.cue,{
   torpLaunch:{file:'se1',vol:.8},            // SE-1 自分の艦の魚雷の発射
   torpHit:{file:'se2',vol:1},                // SE-2 自分の艦に魚雷が命中
-  incoming:{file:'se3',vol:.5},              // SE-3 敵弾が飛んでくる
+  incoming:{file:'se3',vol:.5,rate:[.8,1.2]},  // SE-3 敵弾が飛んでくる（先生「何パターンか」：毎回 高さと速さを変える。SE3_2 などが届いたら file に足す）
   nearMiss:{file:['se4_1','se4_2','se4_3'],vol:.6},   // SE-4 至近弾の水柱
   reload:{file:'se5',vol:.45},               // SE-5 主砲の装填（戦闘の役のとき）
   seal:{file:'se7',vol:.7},                  // SE-7 水密扉を閉めてロック

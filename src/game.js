@@ -5404,13 +5404,14 @@ const SNDCFG={volume:.6,
   function init(){if(ctx||!window.SND_B64)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ctx=new AC()}catch(e){ctx=null;return}
     master=ctx.createGain();master.gain.value=on?SNDCFG.volume:0;master.connect(ctx.destination);
     for(const k in window.SND_B64){try{const s=atob(window.SND_B64[k]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);ctx.decodeAudioData(a.buffer,b=>{buf[k]=b},()=>{})}catch(e){}}}
-  function play(name,v,fade){if(!ctx||!on||!buf[name])return null;if(ctx.state==='suspended')ctx.resume();
-    const src=ctx.createBufferSource(),g2=ctx.createGain(),t=ctx.currentTime;src.buffer=buf[name];g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+(fade||.02));src.connect(g2);g2.connect(master);src.start();
+  function play(name,v,fade,rate){if(!ctx||!on||!buf[name])return null;if(ctx.state==='suspended')ctx.resume();
+    const src=ctx.createBufferSource(),g2=ctx.createGain(),t=ctx.currentTime;src.buffer=buf[name];if(rate)src.playbackRate.value=rate;g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v,t+(fade||.02));src.connect(g2);g2.connect(master);src.start();
     const h={stop(sec){const n=ctx.currentTime,d=sec||.8;try{g2.gain.cancelScheduledValues(n);g2.gain.setValueAtTime(g2.gain.value,n);g2.gain.linearRampToValueAtTime(0,n+d);src.stop(n+d+.05)}catch(e){}live.delete(h)}};
     src.onended=()=>live.delete(h);live.add(h);return h}
   const pick=f=>Array.isArray(f)?f[Math.floor(Math.random()*f.length)]:f;
   window.Snd={init,
-    cue(k,mul){const c=SNDCFG.cue[k];if(!c)return null;return play(pick(c.file),(c.vol===undefined?1:c.vol)*(mul===undefined?1:mul),c.fade)},
+    // rate:[下,上] を書くと、毎回その間で高さと速さを変える（同じ音が続いても聞きあきないように）
+    cue(k,mul){const c=SNDCFG.cue[k];if(!c)return null;return play(pick(c.file),(c.vol===undefined?1:c.vol)*(mul===undefined?1:mul),c.fade,c.rate?c.rate[0]+Math.random()*(c.rate[1]-c.rate[0]):0)},
     cueEvery(k,sec,mul){const n=performance.now();this._last=this._last||{};if(n-(this._last[k]||0)<sec*1000)return null;this._last[k]=n;return this.cue(k,mul)},
     stopAll(sec){for(const h of Array.from(live))h.stop(sec)},
     // くり返す音（浸水・火災・機関室など）。h.set(音量) で大きさを変え、h.stop(秒) で止める。音を「切」にすると止まる
