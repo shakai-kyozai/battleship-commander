@@ -2200,11 +2200,11 @@ function step(S,dt){
   // 沈めた敵艦は消さず、ゆっくり沈む残がい（S.wrecks）に移す（先生 2026-12-14）。大きく打ちぬかれたときや弾薬庫に当たったときは轟沈（大爆発ですぐ沈む）
   for(const e of S.enemies)if(e.dead&&e.boss&&!e.boss.done){e.boss.done=1;S.bossRes=e.fled?'fled':'sunk';S.bossEv={t:S.t,k:S.bossRes,n:e.boss.n};if(!e.fled)say(S,'sys','敵の旗艦「'+e.boss.n+'」を撃沈しました！')}
   for(const e of S.enemies)if(e.dead&&e.kind==='ship'&&!e.wr){e.wr=1;const W=DATA.wreck,mx=(DATA.enemy.ships[e.cls]||{hp:100}).hp,boom=e.hp<-mx*W.overkill||S.rng()<W.boomP*fnK(S,'boom');
-    (S.wrecks=S.wrecks||[]).push({id:e.id,cls:e.cls,x:e.x,y:e.y,hdg:e.hdg,spd:(DATA.enemy.ships[e.cls]||{spd:8}).spd*.5,t:S.t,boom,dur:boom?W.boomDur:W.dur[e.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});
+    (S.wrecks=S.wrecks||[]).push({id:e.id,cls:e.cls,cv:!!e.cv,x:e.x,y:e.y,hdg:e.hdg,spd:(DATA.enemy.ships[e.cls]||{spd:8}).spd*.5,t:S.t,boom,dur:boom?W.boomDur:W.dur[e.cls]||45,side:S.rng()<.5?-1:1,bow:S.rng()<.5?1:-1});
     if(boom){S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:true});say(S,'gun',(DATA.enemy.ships[e.cls]||{n:'敵艦'}).n+'が大爆発！ 轟沈しました。')}}
   if(S.wrecks&&S.wrecks.length){for(const w of S.wrecks){w.spd=Math.max(0,w.spd-dt*.4);const a=w.hdg*Math.PI/180;w.x+=Math.sin(a)*w.spd*dt;w.y+=Math.cos(a)*w.spd*dt}
     // 沈みきった艦は、海図に残す印（S.graves：位置・艦種）に移す（先生 2026-12-15）
-    for(const w of S.wrecks)if(!(S.t-w.t<w.dur+6))(S.graves=S.graves||[]).push({id:w.id,cls:w.cls,x:w.x,y:w.y,t:w.t,ally:!!w.ally,boom:!!w.boom});
+    for(const w of S.wrecks)if(!(S.t-w.t<w.dur+6))(S.graves=S.graves||[]).push({id:w.id,cls:w.cls,cv:!!w.cv,x:w.x,y:w.y,t:w.t,ally:!!w.ally,boom:!!w.boom});
     S.wrecks=S.wrecks.filter(w=>S.t-w.t<w.dur+6)}
   S.enemies=S.enemies.filter(e=>!e.dead);
   if(S.des&&!S.enemies.find(e=>e.id===S.des.id))S.des=null;
