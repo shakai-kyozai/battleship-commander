@@ -37,6 +37,7 @@
  "src/yard.js",
  "src/navy_look.js",
  "src/navy.js",
+ "src/skill.js",
  "src/board.js",
  "src/pcui.js",
  "src/duty.js",

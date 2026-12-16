@@ -117,13 +117,14 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
       ${R.map(r=>`<tr class="${own&&r.l===lv?'now':r.l>lv||!own?'yet':''}"><td>${r.l===0?'はじめ':r.l===N?'強化'+r.l+'（最大）':'強化'+r.l}${own&&r.l===lv?'　← いま':''}</td><td>${r.open} / ${r.cells}</td><td>${r.tur}</td>${isDD?`<td>${r.torp}</td>`:''}<td>${r.aa}</td><td>${r.eng}</td><td>${r.spd.toFixed(0)}ノット</td><td>${r.crew}人</td><td>${r.l===0?'−':yardUpCost(k,r.l-1)+'点'}</td></tr>`).join('')}</table>
       <div class="sub0" style="margin-bottom:8px">表の数は「最初の配置」のものです。開いたマスには、設計の画面で好きなユニットを置けます。強化しても、置いてあるユニットはそのまま残ります。</div>
       <div class="act">${act}</div></div></div>
-     <div class="bt"><button id="ydFame">乗員を鍛える</button><button id="ydBack">もどる</button></div>`;
+     <div class="bt"><button id="ydFame">乗員を鍛える</button><button id="ydSkill">役の腕前</button><button id="ydBack">もどる</button></div>`;
     const cv=$('ydCv');yardCanvas(cv,k,own?lv:-1);
     el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const sc=el.querySelector('.ls').scrollTop;YARD_SEL=b.dataset.k;draw();el.querySelector('.ls').scrollTop=sc});
     if($('ydBuy'))$('ydBuy').onclick=()=>{if(yardBuy(k))draw()};
     if($('ydUp'))$('ydUp').onclick=()=>{if(yardUp(k))draw()};
     if($('ydDsg'))$('ydDsg').onclick=()=>{el.style.display='none';const t=$('title');if(t)t.style.display='none';if(scr!=='design')toDesign();pickTpl(k)};
     $('ydFame').onclick=()=>{el.style.display='none';showFame(()=>showYard(null,back))};
+    $('ydSkill').onclick=()=>{el.style.display='none';showSkill(()=>showYard(null,back))};
     $('ydBack').onclick=()=>{el.style.display='none';if(back)back()}};
   draw();el.style.display='flex'}
 
