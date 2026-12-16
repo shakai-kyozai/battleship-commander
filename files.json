@@ -39,5 +39,6 @@
  "src/duty.js",
  "src/guide.js",
  "src/credits.js",
+ "src/fitbox.js",
  "src/escmenu.js"
 ]
