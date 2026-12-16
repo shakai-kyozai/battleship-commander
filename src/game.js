@@ -305,8 +305,8 @@ function swimText(){const q=S.swim&&S.swim.find(q=>q.pc===role);if(!q)return nul
 // 水兵の骨・筋肉・内臓（先生の絵から切りぬき、負傷兵と遺体に使う）
 // ===== 死んだ水兵の絵（倒れた体・血だまり・壁の血しぶき・ばらばらの体・黒焦げ） =====
 // 計算（sim.js）は S.dead に「どこで・いつ・どう死んだか」だけを残す。ここでは、その記録から毎回同じ形をかく（乱数は記録の番号から作る）。
-// 流血・欠損の表現の入/切（設定。localStorage bsc_gore＝'1' で入。はじめは切）
-let GORE_ON=(()=>{try{return localStorage.getItem('bsc_gore')==='1'}catch(e){return false}})();
+// 流血・欠損の表現の入/切（設定。localStorage bsc_gore＝'1' で入・'0' で切。はじめは入＝先生 2026-12-16。切りかえは 設定 と、メニューのはじめの画面の左下のボタン #mGore）
+let GORE_ON=(()=>{try{return localStorage.getItem('bsc_gore')!=='0'}catch(e){return true}})();
 const GORE={wall:'rgb(176,48,40)',blood:'rgba(110,11,11,.72)',blood2:'rgba(142,20,20,.75)',char:'rgba(22,15,10,.88)'};
 const gh=(id,i)=>{let h=(id*2654435761+i*40503)>>>0;h=(h^(h>>>15))*2246822519>>>0;h=(h^(h>>>13))>>>0;return h/4294967296};
 function caChar(cost,col,skin){const k='char'+cost.body+cost.hat+col+skin;if(CA.cache[k])return CA.cache[k];const s=caSprite(cost,col,skin,0,'st'),c=document.createElement('canvas');c.width=s.width;c.height=s.height;
@@ -373,7 +373,7 @@ function deadOne(D,o,k,big,h){const age=S.t-D.t,R=S.SH.byId[D.rid],x0=o.x+(D.c+b
     const W=S.rooms[D.rid]||{},wet=W.water>0&&R?o.y+wSurf(S,R)*k:null;
     if(GORE_ON&&(D.cause==='shell'||D.cause==='blast'||D.cause==='shot')){
       // 壁の血しぶき（すぐ広がる）
-      const n=D.out?0:D.cause==='shell'?4:D.cause==='shot'?1:2,gr=Math.min(1,age/.15);for(let i=0;i<n;i++)splat(D.id*7+i,x0+k*(.1+.8*gh(D.id,10+i)),o.y+D.d*k+k*(.2+.45*gh(D.id,20+i)),k*(.07+.08*gh(D.id,30+i))*gr,.85,age,yf);
+      const n=D.out?0:D.cause==='shell'?4:D.cause==='shot'?1:2,gr=Math.min(1,age/.15);if(!BM.ok())for(let i=0;i<n;i++)splat(D.id*7+i,x0+k*(.1+.8*gh(D.id,10+i)),o.y+D.d*k+k*(.2+.45*gh(D.id,20+i)),k*(.07+.08*gh(D.id,30+i))*gr,.85,age,yf);
       // 床の血だまり
       bleed(D,x,yf,k,age,wet)}
     if(D.cause==='shell'&&GORE_ON){// ばらばら：頭・胴・腕・脚・肉片が飛んで床に落ちる
@@ -422,7 +422,7 @@ function deadC(D,o,k,big,h){const age=S.t-D.t,R=S.SH.byId[D.rid];
 function drawOutDead(D,o,k,h,cost,col,skin,dir){const age=S.t-D.t,R=S.SH.byId[D.rid];if(!R)return true;if(unitCovered(S.SH.D,D.rid))return false;const T1=1.5,T2=4.2;
   if(!D.stay&&age>=T2)return true;
   const im=caSprite(cost,col,skin,D.id%2,'st'),cx=o.x+(R.c+.5)*k,deck=o.y+R.d*k-1,px=D.px!==undefined?o.x+(R.c+D.px)*k:cx+AAPX[D.post||0]*k,floor=o.y+(R.d+1)*k-3,lad=o.x+(R.c+.12)*k;
-  const pool=(x,y,r)=>{if(!GORE_ON)return;g.fillStyle=GORE.blood;g.globalAlpha=.9;g.beginPath();g.ellipse(x,y+1,r,r*.22,0,0,7);g.fill();g.globalAlpha=1};
+  const pool=(x,y,r)=>{if(!GORE_ON||bmPool(x,y,r,D.id))return;g.fillStyle=GORE.blood;g.globalAlpha=.9;g.beginPath();g.ellipse(x,y+1,r,r*.22,0,0,7);g.fill();g.globalAlpha=1};
   // 甲板の血は残る
   pool(px,deck,k*(.16*Math.min(1,age/2+.3)+(D.stay?.16*Math.min(1,age/90):0)));if(age<.2&&GORE_ON)splat(D.id*7,px,deck-h*.5,k*.1*age/.2,.8,age,deck);
   if(D.stay||age<T1){lying(im,px,deck,h,dir,Math.min(1,age/.35));return false}
@@ -430,7 +430,7 @@ function drawOutDead(D,o,k,h,cost,col,skin,dir){const age=S.t-D.t,R=S.SH.byId[D.
   const f=(age-T1)/(T2-T1),f1=Math.min(1,f/.4),f2=Math.max(0,(f-.4)/.6),bx=px+(lad-px)*f1,by=deck+(floor-deck)*f2,V=S.SH.divs[D.rid],hc=V?V.col:col,leg=Math.floor(age*6)%2?'hw1':'hw2';
   lying(im,bx+(f2>0?0:dir*h*.1),by,h,f2>0?0:dir,f2>0?.15:1);
   caDraw(bx+(f2>0?k*.12:-k*.12*Math.sign(px-lad||1)),by,h,caCost('aa'),hc,(D.id+1)%3,(D.id+1)%2,leg);
-  if(f1<1&&GORE_ON){g.fillStyle=GORE.blood;g.globalAlpha=.7;g.fillRect(Math.min(px,bx),deck-1,Math.abs(px-bx),2);g.globalAlpha=1}
+  if(f1<1&&GORE_ON&&!bmDrag(px,bx,deck,D.id)){g.fillStyle=GORE.blood;g.globalAlpha=.7;g.fillRect(Math.min(px,bx),deck-1,Math.abs(px-bx),2);g.globalAlpha=1}
   return false}
 // 水兵の骨（先生の GLB「born」を正面から部品ごとに写し、水兵の絵の 100×120 の座標に合わせた。1単位＝4px）
 // body＝頭骨・胴・脚、armL・armR＝横向きの腕（肩が armL は右はし・armR は左はし）。作り方：/tmp/bone/comp.js（写し：絵/コードの写し/bone_comp.js）
@@ -637,6 +637,45 @@ function lqStep(){if(!S||!S.SH)return;if(!LQ||LQ.S!==S)lqReset();const dt=Math.m
         if(kd!=='b'&&dr.some(([a,b])=>x>=a&&x<=b)){const v=H[i]*Math.min(1,dt*3);H[i]-=v;if(Math.random()<dt*6)lqDrop(x,r+.99,0,.3,kd,v*3);else lqAdd(r+1,x,kd,v);continue}
         if(cellWet(S,c,r)>.06){const W=S.rooms[id],v=H[i]*Math.min(1,dt*.8);H[i]-=v;if(kd==='b')W.bl=(W.bl||0)+v*60;else W.oil=(W.oil||0)+v*60}
         if(L.dry[kd])H[i]=Math.max(0,H[i]-L.dry[kd]*dt*H[i]*60)}}}}
+// ===== 床と壁に残る血痕（先生の素材 data/BLDW.js：床の血だまり po・引きずった跡 dg・壁の飛び散り ws・壁をつたう跡 wd・手のあと hd。tools/blood_stamps.py --wall で作る） =====
+// 見た目だけ。S.dead の記録（どこで・いつ・どう死んだか）から、倒れた所の壁と床に血痕を置く。遺体が運ばれたあとも残る。
+// 担架で運ぶ道すじには、うすい引きずった跡を残す。部屋ごとに1枚の絵に焼いておき（新しい血痕が広がる間だけ 1.5秒ごとにかき直す）、壁と床に「かけ合わせ」で重ねる。
+const BM={S:null,by:{},seen:new Set(),car:{},cv:new Map(),per:40,im:null,ok(){return!!(this.im&&this.im.complete&&this.im.naturalWidth)}};
+if(typeof BLDW!=='undefined'){BM.im=new Image();BM.im.src=BLDW.src}
+function bmReset(){BM.S=S;BM.by={};BM.seen=new Set();BM.car={};BM.cv=new Map()}
+function bmPush(rid,m){const L=BM.by[rid]||(BM.by[rid]=[]);L.push(m);if(L.length>BM.per)L.shift();L.ver=(L.ver||0)+1;L.tl=Math.max(L.tl||0,m.t)}
+// 新しく倒れた人・担架で運ぶ人を見て、血痕を足す
+function bmScan(){if(BM.S!==S)bmReset();const K=BLDW.k;
+  if(S.dead)for(const D of S.dead){if(S.t<D.t)continue;const key=D.id+':'+D.t;if(BM.seen.has(key))continue;BM.seen.add(key);
+    const c=D.cause;if(D.out||!D.rid||!S.SH.byId[D.rid]||(c!=='shell'&&c!=='blast'&&c!=='shot'))continue;const H=(i)=>gh(D.id,i),bx=D.c+.15+.7*H(1);
+    const n=c==='shell'?4:c==='shot'?1:2;
+    for(let i=0;i<n;i++)bmPush(D.rid,{k:'w',x:D.c+.1+.8*H(10+i),y:D.d+.2+.45*H(20+i),d:D.d,r:.07+.08*H(30+i),i:Math.floor(H(33+i)*K.ws.n),rot:H(36+i)*6.283,dr:H(39+i)<.6?Math.floor(H(42+i)*K.wd.n):-1,fl:H(45+i)<.5,t:D.t});
+    if(c!=='shell'&&H(48)<.45)bmPush(D.rid,{k:'h',x:bx+(H(49)-.5)*.3,d:D.d,i:Math.floor(H(50)*K.hd.n),fl:H(51)<.5,t:D.t});   // 壁にもたれてずり落ちた跡
+    bmPush(D.rid,{k:'p',x:bx,d:D.d,i:Math.floor(H(52)*K.po.n),fl:H(53)<.5,s:c==='shell'?1.2:c==='blast'?1:.75,t:D.t})}
+  for(const m of S.crew){const on=m.alive&&(m.carry==='b'||m.carry==='h')&&!(m.task&&m.task.fol!=null);if(!on){if(BM.car[m.id])delete BM.car[m.id];continue}
+    const last=BM.car[m.id];if(last&&last.d===m.d&&Math.abs(last.c-m.c)===1){const rid=roomAt(S,m.c,m.d);if(rid)bmPush(rid,{k:'g',x:(last.c+m.c)/2+.5,d:m.d,i:Math.floor(Math.random()*K.dg.n),fl:m.c<last.c,a:(m.carry==='b'?.3:.18)+Math.random()*.2,t:S.t})}
+    BM.car[m.id]={c:m.c,d:m.d}}}
+// 素材の1こ（種類 kd の i 番め）を、(x,y) を左上に w×h でかく。sh＝上から見せる割合（つたう跡がのびる）、fl＝左右を返す
+function bmImg(x,kd,i,px,py,w,h,sh,fl){const K=BLDW.k[kd];sh=sh===undefined?1:sh;x.save();x.translate(px+w/2,py);if(fl)x.scale(-1,1);x.drawImage(BM.im,i*K.w,K.y,K.w,K.h*sh,-w/2,0,w,h*sh);x.restore()}
+// 部屋 R の血痕を、絵 x にかく（kk＝この絵での1マスの大きさ）
+function bmRender(x,L,R,kk){const t=S.t,K=BLDW.k;
+  for(const m of L){const age=Math.max(0,t-m.t),lx=(m.x-R.c)*kk,yf=(m.d+1-R.d)*kk-3*kk/100;
+    if(m.k==='w'){const ly=(m.y-R.d)*kk,sz=m.r*kk*4.4*Math.min(1,age/.15+.2);x.globalAlpha=.92;x.save();x.translate(lx,ly);x.rotate(m.rot);x.drawImage(BM.im,m.i*K.ws.w,K.ws.y,K.ws.w,K.ws.h,-sz/2,-sz/2,sz,sz);x.restore();
+      if(m.dr>=0){const hh=Math.min(yf-ly,kk*.85),w=hh*K.wd.w/K.wd.h*1.15;x.globalAlpha=.85;bmImg(x,'wd',m.dr,lx-w/2,ly-hh*.04,w,hh,.12+.88*(1-Math.exp(-age/9)),m.fl)}}
+    else if(m.k==='h'){const hh=kk*.42,w=hh*K.hd.w/K.hd.h;x.globalAlpha=.85;bmImg(x,'hd',m.i,lx-w/2,yf-hh,w,hh,Math.min(1,.3+age/2.5),m.fl)}
+    else if(m.k==='p'){const pr=kk*(.2*Math.min(1,age/3+.2)+.24*Math.min(1,age/90))*m.s,w=pr*2.3,h=Math.max(2,w*.2);x.globalAlpha=.9;bmImg(x,'po',m.i,lx-w/2,yf-h*.55,w,h,1,m.fl)}
+    else{const w=kk*1.15,h=Math.max(2,kk*.07);x.globalAlpha=m.a;bmImg(x,'dg',m.i,lx-w/2,yf-h*.7,w,h,1,m.fl)}}
+  x.globalAlpha=1}
+function bmDraw(o){if(!GORE_ON||!BM.ok()||!S||!S.SH)return;bmScan();const k=o.cs;if(k<40)return;
+  for(const rid in BM.by){const L=BM.by[rid],R=S.SH.byId[rid];if(!R||!L.length)continue;const q=roomRect(R,o);if(q.x>CW||q.x+q.w<0||offV(q.x,q.y,q.w,q.h))continue;
+    const f=Math.min(1,640/Math.max(q.w,q.h)),key=Math.round(k*100)+'|'+L.ver;let c=BM.cv.get(rid);
+    if(!c||c.key!==key||(S.t-L.tl<95&&Math.abs(S.t-c.t)>1.5)){if(!c){if(BM.cv.size>=14){let old=null;for(const [r2,c2] of BM.cv)if(!old||c2.use<BM.cv.get(old).use)old=r2;BM.cv.delete(old)}c={cv:document.createElement('canvas')};BM.cv.set(rid,c)}
+      c.key=key;c.t=S.t;c.cv.width=Math.max(2,Math.ceil(q.w*f));c.cv.height=Math.max(2,Math.ceil(q.h*f));bmRender(c.cv.getContext('2d'),L,R,k*f)}
+    c.use=performance.now();g.save();const W=S.rooms[rid];if(W&&W.water>0){const wy=o.y+wSurf(S,R)*k;g.beginPath();g.rect(q.x,q.y,q.w,Math.max(0,wy-q.y));g.clip()}   // 水につかった所の血痕は見えない
+    g.globalCompositeOperation='multiply';g.globalAlpha=.92;g.drawImage(c.cv,q.x,q.y,q.w,q.h);g.restore()}}
+// 甲板の血だまり・引きずった跡（対空砲座の外で倒れた人）。素材があれば true
+function bmPool(x,y,r,id){if(!BM.ok())return false;const w=r*2.3,h=Math.max(2,w*.2);g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.9;bmImg(g,'po',id%BLDW.k.po.n,x-w/2,y+1-h*.55,w,h,1,id%2);g.restore();return true}
+function bmDrag(x0,x1,y,id){if(!BM.ok())return false;const w=Math.abs(x1-x0),h=Math.max(2,w*.06+2);if(w<2)return true;g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.75;bmImg(g,'dg',id%BLDW.k.dg.n,Math.min(x0,x1),y-h*.7,w,h,1,x1<x0);g.restore();return true}
 // 床の液と壁のしみをかく（船の絵の中で。傾きの回転の内側）
 function drawLiquid(o){if(!LQ||LQ.S!==S)return;const k=o.cs,B=LQ_DEF.bins,bw=k/B,T=LQ_DEF.thick*k,t=S.t;g.save();
   // 壁のしみ：血は背景が透けるうすい赤（かけ合わせ）。時間とともに壁をつたって床まで流れ落ちる
@@ -2234,7 +2273,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;
     g.strokeStyle='#9fb2c4';g.lineWidth=k>30?2:1;if(r.t==='corridor'){const cr=(c2)=>{const id=S.SH.cellRoom[c2+','+r.d];return id&&S.SH.byId[id].t==='corridor'};g.beginPath();g.moveTo(q.x,q.y+.5);g.lineTo(q.x+q.w,q.y+.5);g.moveTo(q.x,q.y+q.h-.5);g.lineTo(q.x+q.w,q.y+q.h-.5);if(!cr(r.c-1)){g.moveTo(q.x+.5,q.y);g.lineTo(q.x+.5,q.y+q.h)}if(!cr(r.c+1)){g.moveTo(q.x+q.w-.5,q.y);g.lineTo(q.x+q.w-.5,q.y+q.h)}g.stroke()}else g.strokeRect(q.x+.5,q.y+.5,q.w-1,q.h-1);if(r.ar)armorFrame(g,q.x,q.y,q.w,q.h,r.ar,k/56,r.af);
     if(mode==='lamps'&&(R.fire>0||R.flood>5||R.leak)&&Math.floor(S.t*3)%2){g.fillStyle=R.fire>0?'#ff7043':'#4fc3f7';g.beginPath();g.arc(q.x+q.w/2,q.y+q.h/2,Math.max(2.5,k*.18),0,7);g.fill()}}
-  STAIRLATE=true;drawDoorsWalls(D,o);STAIRLATE=false;if(S.SH.A&&S.SH.A.adj&&o.cs>=12)drawAdjLinks(D,S.SH.A.adj,o,false,S);drawStairsAll(D,o);drawHoles(o);if(o.cs>=20)drawLiquid(o);drawAirFx(o);drawDeckIn(o);drawHoses(o);drawHoistFx(o);if(typeof drawPhones==='function')drawPhones(o);
+  STAIRLATE=true;drawDoorsWalls(D,o);STAIRLATE=false;if(S.SH.A&&S.SH.A.adj&&o.cs>=12)drawAdjLinks(D,S.SH.A.adj,o,false,S);drawStairsAll(D,o);drawHoles(o);if(o.cs>=20){bmDraw(o);drawLiquid(o)}drawAirFx(o);drawDeckIn(o);drawHoses(o);drawHoistFx(o);if(typeof drawPhones==='function')drawPhones(o);
   if(side)phyStep();drawDead(o);phyDraw(o);drawHurt(o);
   drawCrew(o,mode);drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
   drawFire(o);if(side)drawSmoke(o);drawBdText(o);
@@ -5401,6 +5440,7 @@ changed();drawMid();pxInit();pxbInit();requestAnimationFrame(frame);
 function goreSet(on){GORE_ON=!!on;try{localStorage.setItem('bsc_gore',on?'1':'0')}catch(e){}
   if(!on&&typeof PSPL!=='undefined'){PSPL.f=PSPL.f.filter(q=>q.k!=='blood');if(PSPL.sm)PSPL.sm=PSPL.sm.filter(q=>q.k!=='blood')}
   if(typeof DEADC!=='undefined'&&typeof S!=='undefined'&&S&&S.dead)for(const D of S.dead)DEADC.delete(D);
+  if(typeof goreBtn==='function')goreBtn();
   const c=$('setGore');if(c)c.checked=GORE_ON;const s=$('setGoreS');if(s)s.textContent=GORE_ON?'入（血・遺体の損傷をかく）':'切（血・遺体の損傷をかかない）'}
 function setPanel(show){let P=$('setP');
   if(!P){P=document.createElement('div');P.id='setP';P.className='setp';
