@@ -22,6 +22,25 @@
             ".write": "auth != null && root.child('rooms/' + $code + '/mem/' + auth.uid + '/r').val() === $r",
             ".validate": "newData.child('j').isString() && newData.child('j').val().length < 4000"
           }
+        },
+        "sw": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('rooms/' + $code + '/mem/' + auth.uid).exists())",
+            ".validate": "newData.child('to').isString() && newData.child('r').isString() && newData.child('want').isString()"
+          }
+        },
+        "ans": {
+          "$t": {
+            ".write": "auth != null && auth.uid === $t && (!newData.exists() || root.child('rooms/' + $code + '/mem/' + auth.uid).exists())",
+            "$f": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        "res": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !newData.exists()"
+          }
         }
       }
     }

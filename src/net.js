@@ -156,16 +156,59 @@ function netListen(){netUnlisten();
     if(!NET.host&&m.st==='play'&&m.D&&m.t0!==NET.t0){NET.t0=m.t0;netStartClient()}
     if(!NET.host&&m.st==='lobby'&&NET.live){NET.live=false;if(scr==='battle')toDesign();netLobby()}
     netLobbyDraw()}));
-  NET.unsub.push(NET.db.on(netR('mem'),m=>{NET.mem=m||{};netRolesFix();netLobbyDraw()}))}
+  NET.unsub.push(NET.db.on(netR('mem'),m=>{NET.mem=m||{};netRolesFix();netSwapKick();netLobbyDraw()}));
+  NET.unsub.push(NET.db.on(netR('sw'),v=>{NET.sw=v||{};netSwapKick();netLobbyDraw()}));
+  NET.unsub.push(NET.db.on(netR('res/'+NET.uid),netSwapRes));
+  if(NET.host)NET.unsub.push(NET.db.on(netR('ans'),v=>{NET.ans=v||{};netSwapKick()}))}
 function netUnlisten(){for(const u of NET.unsub)try{u()}catch(e){}NET.unsub=[]}
 // 役の持ち主（同じ役を2人がえらんだら、先に部屋にいた人）
 function netRolesOf(){const R={};for(const [u,m] of Object.entries(NET.mem||{}))if(m&&m.r&&!R[m.r])R[m.r]=u;return R}
 function netRolesFix(){NET.roles=netRolesOf();if(!NET.live||!S)return;for(const r of ROLES)auto[r]=r===NET.my?false:!NET.roles[r];
   for(const r in NET.pcIn)if(!NET.roles[r])delete NET.pcIn[r];if(typeof buildTabs==='function')buildTabs()}
-async function netPick(r){if(!NET.on||NET.live)return;const R=netRolesOf();if(R[r]&&R[r]!==NET.uid)return;await NET.db.update(netR('mem/'+NET.uid),{r,sk:typeof skMyStr==='function'?skMyStr():''})}
+async function netPick(r){if(!NET.on||NET.live||!ROLES.includes(r))return;const R=netRolesOf(),me=(NET.mem[NET.uid]||{}).r;
+  if(R[r]&&R[r]!==NET.uid)return netSwapAsk(r);
+  if((NET.sw||{})[NET.uid])await NET.db.remove(netR('sw/'+NET.uid));// 空いている役へ移るときは、出していた交換の依頼を取り消す
+  await NET.db.update(netR('mem/'+NET.uid),{r,sk:typeof skMyStr==='function'?skMyStr():''})}
+// ---- 役の交換（先生 2026-12-16）：ほかの人の役をおすと、その人に「交換しませんか」の依頼が出る ----
+// 依頼は sw/<たのんだ人>＝{to:相手, r:自分の役, want:相手の役}（1人1つまで。新しく出すと前のは消える）。
+// 答えは ans/<相手>/<たのんだ人>＝true（受ける）／false（断る）。役を入れかえるのは部屋を作った人の画面だけ（netSwapRun）で、
+// そのときの役が依頼と同じかを確かめてから、2人の役・依頼・答えを1回の書きこみでまとめて直す。結果は res/<人> で知らせる。
+const NETSW={t:20};// 依頼の時間（秒）
+function netSwapAsk(r){const R=netRolesOf(),me=(NET.mem[NET.uid]||{}).r,to=R[r];if(!to||to===NET.uid)return;
+  const cur=(NET.sw||{})[NET.uid];if(cur&&cur.to===to&&cur.want===r)return netSwapCancel();// もう一度おすと取り消し
+  if(!me||R[me]!==NET.uid){netToast('先に、空いている役をえらんでください。交換をたのめるのは、自分の役があるときです。');return}
+  NET.db.set(netR('sw/'+NET.uid),{to,r:me,want:r,ts:Date.now()});NET.db.onDisc(netR('sw/'+NET.uid));
+  NET.swMine={to,want:r,t:performance.now()}}
+function netSwapCancel(){NET.swMine=null;return NET.db.remove(netR('sw/'+NET.uid))}
+function netSwapAnswer(f,ok){NET.swDone=NET.swDone||{};NET.swDone[f+'>'+((NET.sw||{})[f]||{}).ts]=1;
+  NET.db.set(netR('ans/'+NET.uid+'/'+f),!!ok);NET.db.onDisc(netR('ans/'+NET.uid));netLobbyDraw()}
+// 依頼が出てからの秒（相手の時計ではなく、この画面で初めて見た時から数える）
+function netSwapAge(f,q){NET.swSeen=NET.swSeen||{};const k=f+'>'+q.to+'>'+q.want+'>'+q.ts;if(!NET.swSeen[k])NET.swSeen[k]=performance.now();return (performance.now()-NET.swSeen[k])/1000}
+function netSwapKick(){if(NET.swQ)return;NET.swQ=setTimeout(()=>{NET.swQ=0;netSwapRun()},0)}
+function netSwapRun(){if(!NET.on||!NET.host||NET.live||!NET.db)return;const sw=NET.sw||{},ans=NET.ans||{},mem=NET.mem||{},R=netRolesOf(),upd={},used=new Set();
+  const nm=u=>((mem[u]||{}).n||'');
+  for(const [f,q] of Object.entries(sw)){if(!q||!q.to)continue;const a=(ans[q.to]||{})[f];
+    if(!mem[f]){upd['sw/'+f]=null;continue}// たのんだ人が部屋を出た
+    if(!mem[q.to]||R[q.r]!==f||R[q.want]!==q.to){upd['sw/'+f]=null;upd['res/'+f]={k:'gone',n:nm(q.to)};continue}// どちらかの役が変わった
+    if(a===true){if(used.has(f)||used.has(q.to))continue;used.add(f);used.add(q.to);// 1回の書きこみで、1人が2つの交換に入らない（のこりは次の回で確かめる）
+      upd['mem/'+f+'/r']=q.want;upd['mem/'+q.to+'/r']=q.r;upd['sw/'+f]=null;
+      upd['res/'+f]={k:'ok',n:nm(q.to),r:q.want};upd['res/'+q.to]={k:'ok',n:nm(f),r:q.r};
+      if(sw[q.to])upd['sw/'+q.to]=null;// 相手が出していた依頼は、役が変わったので消す
+    }else if(a===false){upd['sw/'+f]=null;upd['res/'+f]={k:'no',n:nm(q.to)}}
+    else if(netSwapAge(f,q)>NETSW.t+1){upd['sw/'+f]=null;upd['res/'+f]={k:'time',n:nm(q.to)}}}
+  for(const [t,x] of Object.entries(ans))for(const f in (x||{})){const q=sw[f];if(!q||q.to!==t||upd['sw/'+f]===null)upd['ans/'+t+'/'+f]=null}
+  for(const k in upd)if(upd[k]===null&&k.startsWith('sw/')&&!sw[k.slice(3)])delete upd[k];
+  if(Object.keys(upd).length)NET.db.update(netR(),upd)}
+function netSwapRes(v){if(!v||!v.k)return;const n=String(v.n||'').replace(/[<>"&]/g,'');
+  const msg={ok:`${n} さんと役を交換しました。あなたは「${ROLE_N[v.r]||''}」です。`,no:`${n} さんは交換を断りました。`,
+    time:`${n} さんから返事がなかったので、交換の依頼は時間切れになりました。`,gone:`${n} さんかあなたの役が変わったので、交換の依頼は取り消されました。`}[v.k];
+  if(v.k!=='ok')NET.swMine=null;if(msg)netToast(msg);NET.db.remove(netR('res/'+NET.uid))}
+// 1秒ごと：残りの秒を書きなおす・部屋を作った人は時間切れを確かめる・たのんだ人の画面は部屋を作った人が答えないときに自分で消す
+setInterval(()=>{if(!NET.on||NET.live||!NET.lobbyOn)return;const sw=NET.sw||{};if(!Object.keys(sw).length)return;
+  netSwapRun();const q=sw[NET.uid];if(q&&netSwapAge(NET.uid,q)>NETSW.t+6){netSwapCancel();netToast('交換の依頼は時間切れになりました。')}netLobbyDraw()},1000);
 async function netLeave(quiet){const was=NET.on;NET.live=false;netUnlisten();
-  if(was&&NET.db&&NET.code){if(NET.host)await NET.db.remove(netR());else await NET.db.remove(netR('mem/'+NET.uid))}
-  Object.assign(NET,{on:false,host:false,code:null,my:null,meta:null,mem:{},roles:{},gotSnap:false,endOK:false,overSent:false,pcIn:{},snapGot:0,evKeys:[]});
+  if(was&&NET.db&&NET.code){if(NET.host)await NET.db.remove(netR());else{await NET.db.remove(netR('mem/'+NET.uid));await NET.db.remove(netR('sw/'+NET.uid));await NET.db.remove(netR('ans/'+NET.uid))}}
+  Object.assign(NET,{sw:{},ans:{},swMine:null,on:false,host:false,code:null,my:null,meta:null,mem:{},roles:{},gotSnap:false,endOK:false,overSent:false,pcIn:{},snapGot:0,evKeys:[]});
   const pb=$('pause'),rb=$('breset');if(pb)pb.style.display='';if(rb)rb.style.display='';
   if(!quiet||scr==='battle'){$('over').style.display='none';if(scr==='battle')toDesign();showMenu()}else showMenu()}
 
@@ -182,6 +225,7 @@ function netBeginLocal(D,mid){NET.my=(NET.mem[NET.uid]||{}).r;NET.roles=netRoles
   buildTabs();buildPanel();netGameListen()}
 async function netStart(){if(!NET.host)return;const R=netRolesOf();if(!R[(NET.mem[NET.uid]||{}).r]){netToast('先に自分の役をえらんでください。');return}
   await NET.db.remove(netR('ev'));await NET.db.remove(netR('pc'));await NET.db.remove(netR('snap'));await NET.db.remove(netR('fast'));
+  await NET.db.update(netR(),{sw:null,ans:null,res:null});
   await NET.db.update(netR('meta'),{st:'play',D:NET.D,mid:NET.mid,t0:Date.now()});
   netBeginLocal(NET.D,NET.mid);netSendSnap()}
 function netStartClient(){const m=NET.meta;if(!m||!m.D)return;if(!(NET.mem[NET.uid]||{}).r){netToast('役をえらばないまま出航したので、見学はできません。部屋にもどります。');return}
@@ -215,17 +259,33 @@ function netMulti(){const t=$('title');let pick=yardPick(SAIL_PICK),err='';
     $('netIn').onclick=async()=>{nm();const c=$('netCd').value;if(!/^\d{4}$/.test(c)){err='4けたの番号を入れてください。';draw();return}
       $('netIn').disabled=true;try{const e=await netJoin(c);if(e){err=e;draw()}}catch(e){console.error(e);NET.on=false;err=e.message||'つながりませんでした。';draw()}}};
   draw();t.style.display='flex'}
+// ロビーの交換の札：自分あての依頼（受ける・断る）と、自分が出している依頼（取り消す）
+function netSwapBox(esc){const sw=NET.sw||{},mem=NET.mem||{},R=netRolesOf(),me=(mem[NET.uid]||{}).r,out=[];const left=(f,q)=>Math.max(0,Math.ceil(NETSW.t-netSwapAge(f,q)));
+  const st='background:#1d2f40;border:2px solid #f2c14e;border-radius:8px;padding:8px 12px;margin-top:8px;color:#e8eef4;font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  for(const [f,q] of Object.entries(sw)){if(!q||q.to!==NET.uid||!mem[f]||R[q.r]!==f||R[q.want]!==NET.uid)continue;if((NET.swDone||{})[f+'>'+q.ts])continue;
+    out.push(`<div style="${st}"><b style="color:#f2c14e">交換の依頼</b><span>${esc((mem[f]||{}).n)} さん（<span style="color:${ROLE_C[q.r]}">${ROLE_N[q.r]}</span>）が、役の交換をたのんでいます。受けると、あなたは「<span style="color:${ROLE_C[q.r]}">${ROLE_N[q.r]}</span>」、${esc((mem[f]||{}).n)} さんは「<span style="color:${ROLE_C[q.want]}">${ROLE_N[q.want]}</span>」になります。</span>
+      <button class="go" data-swy="${f}" style="font-size:16px;padding:6px 22px;min-width:0">受ける</button><button class="back" data-swn="${f}" style="font-size:15px;padding:6px 16px">断る</button><small style="color:#8fa8bf">あと ${left(f,q)} 秒</small></div>`)}
+  const q=sw[NET.uid];if(q&&mem[q.to])out.push(`<div style="${st};border-color:#8fa8bf"><span>${esc((mem[q.to]||{}).n)} さん（<span style="color:${ROLE_C[q.want]}">${ROLE_N[q.want]}</span>）に交換をたのんでいます。返事を待っています。</span>
+      <button class="back" id="netSwC">取り消す</button><small style="color:#8fa8bf">あと ${left(NET.uid,q)} 秒</small></div>`);
+  return out.join('')}
 function netLobby(){const t=$('title');t.style.display='flex';$('over').style.display='none';NET.lobbyOn=true;netLobbyDraw()}
 function netLobbyDraw(){const t=$('title');if(!NET.on||NET.live||!t||t.style.display==='none')return;const m=NET.meta||{},R=netRolesOf(),mem=NET.mem||{};
   const _mp=String(m.mid||'').split(':'),ms=DATA.missions&&DATA.missions[_mp[0]],_dk=(DATA.diff||[]).find(d=>d.k===_mp[1]),me=(mem[NET.uid]||{}).r;const esc=s=>String(s||'').replace(/[<>"&]/g,'');
+  const myQ=(NET.sw||{})[NET.uid];
   t.innerHTML=NET_HEAD()+`<div class="sub2" style="max-width:900px">
    <div class="h3">部屋の番号</div><div style="font-size:44px;letter-spacing:10px;color:#f2c14e;font-weight:bold" id="netCode">${NET.code}</div>
    <div style="color:#c9d6e2;font-size:14px;margin:4px 0 10px">船：${m.cls?clsName(m.cls):'—'}${m.mine?'（設計した船）':''}　目標：${ms?ms.n+(_dk?'［'+_dk.n+'］':'')+'（'+ms.sub+'）':'—'}　${NET.host?'あなたが部屋を作りました。':''}</div>
-   <div class="h3">役をえらぶ（だれもいない役はコンピューターが動かします）</div>
-   <div class="opt">${ROLES.map((r,i)=>{const u=R[r],who=u?esc((mem[u]||{}).n)+(u===NET.uid?'（あなた）':''):'自動';return `<button class="op${u===NET.uid?' on':''}" data-nr="${r}"${u&&u!==NET.uid?' disabled':''} style="min-width:170px"><span style="color:${ROLE_C[r]}">${i+1} ${ROLE_N[r]}</span><small>${who}</small></button>`}).join('')}</div>
+   <div class="h3">役をえらぶ（だれもいない役はコンピューターが動かします。ほかの人の役をおすと、交換をたのめます）</div>
+   <div class="opt">${ROLES.map((r,i)=>{const u=R[r],who=u?esc((mem[u]||{}).n)+(u===NET.uid?'（あなた）':''):'自動',ask=myQ&&myQ.want===r&&myQ.to===u,can=u&&u!==NET.uid&&me&&R[me]===NET.uid;
+     const sub=ask?'交換をたのんでいます（おすと取り消し）':can?'おすと交換をたのめます':'';
+     return `<button class="op${u===NET.uid?' on':''}" data-nr="${r}"${u&&u!==NET.uid&&!can?' disabled':''} style="min-width:170px${ask?';border-color:#f2c14e;box-shadow:0 0 0 2px #f2c14e inset':''}"><span style="color:${ROLE_C[r]}">${i+1} ${ROLE_N[r]}</span><small>${who}</small>${sub?`<small style="color:#f2c14e">${sub}</small>`:''}</button>`}).join('')}</div>
+   ${netSwapBox(esc)}
    <div style="color:#c9d6e2;font-size:14px;margin-top:8px">部屋にいる人（${Object.keys(mem).length}/4）：${Object.entries(mem).map(([u,x])=>esc(x&&x.n)+(u===m.host?'（部屋）':'')).join('、')}</div>
    <div class="opt" style="margin-top:12px"><button class="back" id="netOut">部屋を出る</button>${NET.host?`<button class="go" id="netGo"${me?'':' disabled'}>出航する</button>`:`<span style="color:#8fa8bf;align-self:center">部屋を作った人が「出航する」を押すと始まります。</span>`}</div></div>`;
   t.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>netPick(b.dataset.nr));
+  t.querySelectorAll('[data-swy]').forEach(b=>b.onclick=()=>netSwapAnswer(b.dataset.swy,true));
+  t.querySelectorAll('[data-swn]').forEach(b=>b.onclick=()=>netSwapAnswer(b.dataset.swn,false));
+  if($('netSwC'))$('netSwC').onclick=()=>netSwapCancel();
   $('netOut').onclick=()=>netLeave();if($('netGo'))$('netGo').onclick=()=>netStart()}
 {const sm0=showMenu;showMenu=function(pg){if(pg==='multi')return netMulti();const r=sm0(pg);
   if(pg==='sail'){const t=$('title');const fix=()=>{const b=[...t.querySelectorAll('button.op')].find(b=>b.textContent.startsWith('マルチプレイ'));
