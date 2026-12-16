@@ -84,7 +84,12 @@ function hlAlpha(){return .42+.14*Math.sin(performance.now()/1000*6)}
 // かいた装置は DVH.L（その時の変換 M と絵の場所）に残し、マウスの当たり（dvhHit）に使う。当たりは絵の形（すき通る所は当たらない）。シルエットと当たりの表は絵ごとに一度だけ作る
 const DVH={f:null,ft:0,hov:null,L:[],A:new WeakMap()};
 function dvhOn(dev,q){const a=performance.now()-DVH.ft<250&&DVH.f,b=DVH.hov;return!!((a&&a.dev===dev&&a.q===q)||(b&&b.dev===dev&&b.q===q))}
-function dvhDraw(im,dev,q,x,y,w,h){if(!dev||!im)return;if(DVH.L.length>600)DVH.L.length=0;DVH.L.push({dev,q,im,x,y,w,h,M:g.getTransform()});if(dvhOn(dev,q)){g.save();g.globalAlpha=hlAlpha();g.shadowColor='rgba(255,213,79,.9)';g.shadowBlur=14;g.drawImage(hlSil(im),x,y,w,h);g.restore()}}
+function dvhDraw(im,dev,q,x,y,w,h){if(!dev||!im)return;if(DVH.L.length>600)DVH.L.length=0;DVH.L.push({dev,q,im,x,y,w,h,M:g.getTransform(),B:DRAWBOX})}
+// 光らせる絵は、水兵・士官より手前（いちばん上）に塗る。前に人が立っていても形が見える。船の箱（DRAWBOX）の外には出さない
+function dvhPaint(e){if(!e)return;g.save();if(e.B){g.beginPath();g.rect(e.B.x,e.B.y,e.B.w,e.B.h);g.clip()}g.setTransform(e.M);g.globalAlpha=hlAlpha();g.shadowColor='rgba(255,213,79,.95)';g.shadowBlur=16;g.drawImage(hlSil(e.im),e.x,e.y,e.w,e.h);g.shadowBlur=0;g.globalAlpha=.9;g.drawImage(hlEdge(e.im),e.x,e.y,e.w,e.h);g.restore()}
+// 形のふち（明るい黄色の線）：絵ごとに一度だけ作る
+const HLE=new WeakMap();function hlEdge(im){let c=HLE.get(im);if(!c){const s=hlSil(im),W=s.width,H=s.height,d=Math.max(1,Math.round(Math.max(W,H)/90));c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  for(const [a,b] of [[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,-d],[d,-d],[-d,d]])x.drawImage(s,a,b);x.globalCompositeOperation='destination-out';x.drawImage(s,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff3b0';x.fillRect(0,0,W,H);HLE.set(im,c)}return c}
 function dvhAlpha(im){let a=DVH.A.get(im);if(!a){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,s=Math.min(1,96/Math.max(W,H)),w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(H*s)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);let d=null;try{d=x.getImageData(0,0,w,h).data}catch(e){}a={w,h,d};DVH.A.set(im,a)}return a}
 function dvhHit(hx,hy){const B=g.getTransform(),P=B.transformPoint(new DOMPoint(hx,hy));let best=null,ba=1e18;
   for(const e of DVH.L){const l=e.M.inverse().transformPoint(P),u=(l.x-e.x)/e.w,v=(l.y-e.y)/e.h;if(u<0||u>=1||v<0||v>=1)continue;const A=dvhAlpha(e.im);if(A.d&&A.d[(Math.floor(v*A.h)*A.w+Math.floor(u*A.w))*4+3]<40)continue;const ar=e.w*e.h;if(ar<ba){ba=ar;best=e}}return best}
@@ -240,16 +245,18 @@ function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))
   for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k;if(sy>=q.y+q.h-1)continue;
     const top=Math.max(q.y,sy),gr=g.createLinearGradient(0,top,0,q.y+q.h);const rd=GORE_ON&&R.bl&&R.water>0?Math.min(1,R.bl/R.water/.18):0;gr.addColorStop(0,wMix([170,215,228],[165,28,24],rd,.09+.3*rd));gr.addColorStop(1,wMix([70,125,150],[95,12,14],rd,.24+.3*rd));g.fillStyle=gr;// 水はほぼ透明（うすい色だけ）。中の人や装置がそのまま見える
     // 水面のゆれ（流れこむ所ほど大きい）
-    const amp=Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0));g.beginPath();g.moveTo(q.x,q.y+q.h);
-    for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4);g.lineTo(x,y)}g.lineTo(q.x+q.w,q.y+q.h);g.closePath();g.fill();
+    const ag=typeof wsAgit==='function'?wsAgit(r,R):0;// 波立ち 0〜1（流れこむ水・水かさの動き。wfx.js）
+    const amp=Math.min(k*.1,Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0))+ag*k*.025),wv=i=>Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4+Math.sin(i*1.6-t*6.1+r.c*2)*amp*.35*ag;g.beginPath();g.moveTo(q.x,q.y+q.h);
+    for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));g.lineTo(x,y)}g.lineTo(q.x+q.w,q.y+q.h);g.closePath();g.fill();
     // 水面にうく重油：黒い膜（にじんだ虹色のふち）
-    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4);i?g.lineTo(x,y):g.moveTo(x,y)}
-      for(let i=16;i>=0;i--){const x=q.x+q.w*i/16,y=Math.max(q.y,top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4)+th;g.lineTo(x,y)}g.closePath();g.fill();
+    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));i?g.lineTo(x,y):g.moveTo(x,y)}
+      for(let i=16;i>=0;i--){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i))+th;g.lineTo(x,y)}g.closePath();g.fill();
       g.strokeStyle='rgba(140,120,170,.35)';g.lineWidth=1;g.stroke()}
     if(sy>q.y){// 水面：すぐ下の明るい帯と、白い線
       {const bh=Math.min(q.y+q.h-top,k*.16);if(bh>1){const bg=g.createLinearGradient(0,top,0,top+bh);bg.addColorStop(0,'rgba(215,240,250,.34)');bg.addColorStop(1,'rgba(215,240,250,0)');g.fillStyle=bg;g.fillRect(q.x,top,q.w,bh)}}
       if(k>=40&&!offV(q.x,q.y,q.w,q.h)){g.strokeStyle='rgba(235,248,255,.5)';g.lineWidth=1;const hh=q.y+q.h-top;for(let i=0;i<3;i++){const u=((t*.35+i*.37+r.c*.13)%1),bx=q.x+q.w*((i*.31+r.c*.17+.2)%1),by=q.y+q.h-u*hh;if(by>top+3){g.beginPath();g.arc(bx+Math.sin(t*2+i)*2,by,1.2+i*.5,0,7);g.stroke()}}}
-      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+wv(i);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+      if(typeof wsSurf==='function')wsSurf(r,R,q,top,x=>top+wv((x-q.x)/q.w*16),ag,o,t)}}// 水面の泡・白波（wfx.js）
   if(!S.wflow||k<20)return;
   for(const f of S.wflow){const w=Math.min(1,f.rate/40);
     if(typeof wfxFlow==='function'&&wfxFlow(f,o,t))continue;// 激しい流れの絵（wfx.js）
@@ -796,6 +803,7 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
   // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
   if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room])continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
+      if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,k*(1.6+1.2*f),rn*7+3,rn%2===1,.95)))// とても強い火災は大きな黒煙の柱
       firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
   for(const V of S.svent){if(V.rate<.2)continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
@@ -1779,7 +1787,7 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
     else{const n=hf<.3?6:3;for(let j=0;j<n;j++){const u=(tm*.25+j/n+e.id*.13)%1,r=Lpx*(.03+.09*u);g.fillStyle='rgba(30,30,32,'+(.55*(1-u)*(1-hz*.6)).toFixed(2)+')';g.beginPath();g.arc(P.x+(j%2?-1:1)*Lpx*.05+u*Lpx*.35,P.y-Lpx*(.07+.4*u),r,0,7);g.fill()}}
     if(hf<.3){const fa=(1-hz*.6),bw=Lpx*.5,bh=Lpx*.3;
       if(Lpx>30&&typeof firesmkOk==='function'&&firesmkOk()){// 先生の黒煙の上がる炎の動画の絵（大破した艦の上の火災）
-        const w=Lpx*.3*(hf<.15?1.3:1);firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
+        const w=Lpx*.3*(hf<.15?1.3:1);if(!(hf<.15&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(P.x-Lpx*.02,P.y-Lpx*.01,Lpx*.24,e.id*3.7,e.id%2===1,.95*fa)))firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
       else if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
         const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}
       else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
@@ -2697,7 +2705,7 @@ function drawHoverCard(){const hb=HOV.boxes,hc=HOV.crew,dl=DVH.P=DVH.L;DVH.L=[];
   if(best){HOV.hid=best.m.id;
     hoverPanel(crewLines(best.m));return}
   // 装置（絵の形で当たりを見る。光らせるのは次のこまから）
-  {const L0=DVH.L;DVH.L=dl;const e=dvhHit(HOV.x,HOV.y);DVH.L=L0;if(e)DVH.hov={dev:e.dev,q:e.q}}
+  {const L0=DVH.L;DVH.L=dl;const e=dvhHit(HOV.x,HOV.y);DVH.L=L0;if(e){DVH.hov={dev:e.dev,q:e.q};const F=performance.now()-DVH.ft<250&&DVH.f;if(!(F&&F.dev===e.dev&&F.q===e.q))dvhPaint(e)}}
   // 区画と装置
   for(const q of hb){const {box,o}=q;if(HOV.x<box.x||HOV.x>box.x+box.w||HOV.y<box.y||HOV.y>box.y+box.h)continue;const [mx,my]=rotPt(o,HOV.x,HOV.y,true),c=Math.floor((mx-o.x)/o.cs),d=Math.floor((my-o.y)/o.cs),rid=roomAt(S,c,d);if(!rid)continue;
     const r=S.SH.byId[rid],R=S.rooms[rid],L=[[r.n+'（強さ '+Math.round(Math.max(0,R.hp))+'）','#ffe9a8',15]];
