@@ -582,6 +582,8 @@ const DATA={
   // 司令官（プレイヤー）の階級：物語の戦いで経験をつむと上がる（海軍ごとに保存）。xp＝その階級になる経験、ally＝味方の艦の強さの倍率、extra＝物語の戦いで味方に1隻足す艦（味方のいる戦いだけ）
   // gain＝もらえる経験（win 勝ち・lose 負け・fled 旗艦を退かせた・sunk 旗艦を沈めた）
   admiral:{ranks:[{n:'少佐',xp:0,ally:1},{n:'中佐',xp:6,ally:1.05},{n:'大佐',xp:14,ally:1.1},{n:'少将',xp:26,ally:1.15,extra:'dd'},{n:'中将',xp:40,ally:1.2,extra:'dd'},{n:'大将',xp:60,ally:1.25,extra:'cr'}],gain:{win:2,lose:1,fled:2,sunk:4}},
+  // 旗艦の乗り換え：自分の艦が沈んだとき、生きのこった味方の艦に司令官が移って戦いを続ける。max＝1つの戦いで移れる回数、dmg＝移る艦の傷（味方の艦の耐久がへった分×この数％を損傷として持ちこむ）、fame＝乗り換えた戦いの名声の倍率
+  flagMove:{max:1,dmg:60,fame:.5},
   // 敵の空母：砲は撃たず、遠く（keep m）にいて、沈めるまで every 秒ごとに n 機の航空機を出す（first＝あらわれてから最初の発進までの秒、max＝出す回数の上限）。hp・spd＝戦艦の何倍か
   // 物語では、第 fromPart 部からあとの、敵が navies の海軍で、目標が ms のどれかで、敵機の出る戦いに出る。その戦いの敵機の編隊は、空母の発進に置きかわる（最初の編隊の時刻と方位に空母があらわれる）
   // 「敵をすべて沈める」目標（艦隊決戦・迎撃）には入れない（遠くにいる空母を追いきれずに時間切れになるため）
@@ -1572,6 +1574,14 @@ function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/
   if(f>=1||early){const safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(early?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
     for(const m of S.crew)if(m.alive)killCrew(S,m,'drown');const me=S.swim.filter(q=>q.pc&&safe(q)).map(q=>q.pc);
     S.over={win:false,sunk:true,saved,total,pcSaved:me,why:(S.sink.order?'船は沈みました。':'総員退艦の命令が出ないまま、船は沈みました。')+'助かった水兵 '+saved+'人／'+total+'人。'}}}
+// 旗艦の乗り換え：味方の艦 ai に移る。新しい艦（design）で戦いを作りなおし、海の上のもの（敵・味方・時刻・目標・記録）を今の戦いから引きつぐ。もどり値＝新しい S（できないときは null）
+const FLAG_KEEP=['env','t','wave','nextId','enemies','torps','log','hits','kills','shipKills','stats','perMin','allies','allyKills','alOut','alIn','alNv','wrecks','graves','aaKills','shots','apHits','aimMoves','bossEv','bossRes','bossAim','fleetOrd','ms','dk','cv','cvSalvos','goal','up'];
+function flagCan(S){const F=DATA.flagMove;return !!(S&&S.over&&!S.over.win&&S.over.sunk&&!S.calm&&S.ms&&!S.ms.retreat&&!S.ms.stranded&&(S.xfer||0)<F.max&&(S.allies||[]).some(a=>!a.dead))}
+function flagMove(S,design,ai,seed,mid){const a=(S.allies||[])[ai];if(!a||a.dead)return null;const F=DATA.flagMove,mp=String(mid||'survive').split(':');
+  if(mp[7]){mp[7]=100;mp[8]=Math.round((1-a.hp/a.hp0)*F.dmg);mp[10]='';mp[11]=''}
+  const N=newGame(seed,design,mp.join(':'));for(const k of FLAG_KEEP)if(S[k]!==undefined)N[k]=S[k];N.flags.planes=S.flags.planes;
+  a.dead=true;a.flag=true;N.ship.x=a.x;N.ship.y=a.y;N.ship.hdg=a.hdg;N.ship.spd=a.spd;N.xfer=(S.xfer||0)+1;N.lock=null;
+  say(N,'sys','司令官は味方の'+DATA.ally.n[a.cls]+'に移りました。この艦で戦いを続けます。');return N}
 // 部屋にふれている穴（床・天井・仕切りの穴）。応急班の「穴ふさぎ」で直す
 function holesOf(S,id){if(!S.holes)return[];return S.holes.filter(H=>H.k==='w'?(roomAt(S,H.X-1,H.d)===id||roomAt(S,H.X,H.d)===id):(roomAt(S,Math.floor(H.x),H.e-1)===id||roomAt(S,Math.floor(H.x),H.e)===id))}
 const needPatch=(S,id)=>S.rooms[id].leak||holesOf(S,id).length>0;
@@ -2320,7 +2330,7 @@ function fameOf(S){const F=DATA.fame,M=S.ms;if(!M||M.calm)return{pts:0,parts:[]}
   if(ok)P.push(['目標「'+(M.n||M.id)+'」の達成（評価 '+G.mark+'）',Math.round((F.base[M.id]||10)*(F.mark[G.mark]||1))]);else P.push(['出撃した',F.lose]);
   if(S.shipKills)P.push(['敵艦の撃沈 '+S.shipKills+'隻',S.shipKills*F.kill]);
   {const sum=P.reduce((a,p)=>a+p[1],0);if(S.dk&&S.dk.fame!==1&&sum>0)P.push(['難しさ「'+S.dk.n+'」×'+S.dk.fame,Math.round(sum*(S.dk.fame-1))])}
-  return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
+  if(S.xfer){const t=P.reduce((a,p)=>a+p[1],0),c=Math.round(t*DATA.flagMove.fame)-t;if(c)P.push(['旗艦を乗り換えた',c])}return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
 // ----- 自動操作（1人で試すとき、ほかの役をまかせます。試験にも使います） -----
 function makeBots(){const B=makeBots0();const W={};W.raw=B;for(const r of ROLES)W[r]=S=>{if(S.sink){if(r==='helm'&&!S.sink.order&&S.t-S.sink.t0>=DATA.sinkX.botAfter)abandonShip(S);if(S.pc&&S.sink.order)pcEscapeBot(S,r);return}if(!S.pc)return B[r](S);const p=S.pc[r];if(!p.alive)return;
     // 自動の士官は持ち場にもどって操作する
