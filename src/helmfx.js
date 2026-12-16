@@ -117,16 +117,50 @@ function hfxGunSmoke(W,sc,mL){if(!wciOk(WCI.gun))return;const sh=S.ship,hl=S.SH.
     const p=W(sh.x+Math.sin(h)*(off-back)+Math.sin(th)*bl,sh.y+Math.cos(h)*(off-back)+Math.cos(th)*bl);
     gsmkDraw(p.x,p.y,th+Math.PI/2,mL*(1.0+.25*(T.g?T.g.bar:2)/3),age,false,.95)}}
 
+// ----- 近くの海の海面と白波（先生の素材。data/SEATEX.js＝つなぎ目のない海面の絵と、白波の絵4枚。数と海域の表は DATA.seaLook） -----
+// 海面は海に固定してゆっくり流し、白波は別の向き・速さで上に流す。波が高いほど白波が濃く、太い絵になる。見た目だけ
+const HSEA={im:{},wv:[],cv:{},pat:{}};
+if(typeof SEATEX!=='undefined'){for(const k in SEATEX.sea){HSEA.im[k]=new Image();HSEA.im[k].src=SEATEX.sea[k]}SEATEX.wave.forEach((u,i)=>{HSEA.wv[i]=new Image();HSEA.wv[i].src=u})}
+// いまの戦いの海域（DATA.seaLook.area のキー）：嵐 → 夕方 → 物語の場所の名前 → def
+function hseaArea(){const L=DATA.seaLook;if(HSEA.force)return HSEA.force;if(seaK()>=L.storm)return'storm';const h=envHour()%24;if(h>=L.dusk[0]&&h<=L.dusk[1])return'dusk';
+  const pl=S.chap&&S.chap.pl;if(pl)for(const q of L.place)if(pl.indexOf(q[0])>=0&&L.area[q[1]])return q[1];return L.def}
+// 海域の海面の絵（絵がまだない海域は、alt の絵に色を重ねて1度だけ作る）
+function hseaTex(k){if(HSEA.cv[k])return HSEA.cv[k];const A=DATA.seaLook.area[k]||DATA.seaLook.area[DATA.seaLook.def];
+  if(wciOk(HSEA.im[A.img]))return HSEA.cv[k]=HSEA.im[A.img];const im=HSEA.im[A.alt];if(!wciOk(im))return null;
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
+  x.globalCompositeOperation='color';x.globalAlpha=A.a||0;x.fillStyle=A.tint||'#000';x.fillRect(0,0,c.width,c.height);
+  if(A.dark){x.globalCompositeOperation='source-over';x.globalAlpha=A.dark;x.fillStyle='#000';x.fillRect(0,0,c.width,c.height)}return HSEA.cv[k]=c}
+// 絵をくり返しでぬる。tile＝絵1枚の大きさ（m）、ox・oy＝流れた分（m）、rot＝絵を回す角度（度。くり返しを目立たなくする）
+function hseaFill(src,key,tile,ox,oy,rot,al,B){if(al<=.01)return;let p=HSEA.pat[key];if(!p||p.src!==src){p=g.createPattern(src,'repeat');if(!p)return;p.src=src;HSEA.pat[key]=p}
+  const T=tile*B.sc,k=T/(src.naturalWidth||src.width),md=v=>((v%T)+T)%T,m=new DOMMatrix().translateSelf(B.cx+md(-(S.ship.x-ox)*B.sc),B.cy+md((S.ship.y-oy)*B.sc)).rotateSelf(rot).scaleSelf(k);
+  p.setTransform(m);g.globalAlpha=al;g.fillStyle=p;g.fillRect(B.x,B.y,B.w,B.h);g.globalAlpha=1}
+// 窓 B＝{x,y,w,h,cx,cy,sc} に海をかく。かけたら true（絵がまだ読めていないときは false。もとの色と線の波でかく）
+function hseaDraw(B){if(typeof SEATEX==='undefined'||!g.createPattern||typeof DOMMatrix==='undefined')return false;const L=DATA.seaLook,ak=hseaArea(),tx=hseaTex(ak);if(!tx)return false;
+  const t=S.t,d=rad(L.dir),dx=Math.sin(d)*L.drift*t,dy=Math.cos(d)*L.drift*t;
+  hseaFill(tx,'s0',L.tile,dx,dy,0,1,B);hseaFill(tx,'s1',L.tile*1.43,-dx*.7+311,dy*.5+97,90,.38,B);{const A=L.area[ak];if(A&&A.shade){g.fillStyle='rgba(6,30,44,'+A.shade+')';g.fillRect(B.x,B.y,B.w,B.h)}}
+  // 白波：波の高さ 0〜1
+  const E=DATA.env.sea,kk=Math.max(0,Math.min(1,(seaK()-E[0])/(E[1]-E[0]))),wd=rad(L.waveDir),ws=L.waveDrift*(.5+kk)*t,wx=Math.sin(wd)*ws,wy=Math.cos(wd)*ws;
+  for(let i=0;i<L.wave.length;i++){const w=L.wave[i],im=HSEA.wv[w.img];if(!wciOk(im))continue;const f=kk<=w.k[1]?(kk-w.k[0])/(w.k[1]-w.k[0]):(w.k[2]-kk)/(w.k[2]-w.k[1]),al=w.a*Math.max(0,Math.min(1,f));if(al<=.01)continue;
+    const br=.86+.14*Math.sin(t*.9+i*2.1);
+    hseaFill(im,'w'+i,L.waveTile,wx+i*173,wy+i*89,0,al*br,B);hseaFill(im,'v'+i,L.waveTile*1.37,wx*.55-wy*.3+i*61,wy*.55+wx*.3+i*233,90,al*.45*(1.86-br),B)}
+  // 夜は暗く
+  const sl=Math.max(0,Math.min(1,.35+sunEl(envHour())*1.2)),nt=L.night*(1-sl);if(nt>.01){g.fillStyle='rgba(4,9,26,'+nt+')';g.fillRect(B.x,B.y,B.w,B.h)}
+  // ふちを少し暗く（文字と印を読みやすく）
+  const vg=g.createRadialGradient(B.cx,B.cy,B.h*.3,B.cx,B.cy,B.w*.66);vg.addColorStop(0,'rgba(4,20,40,0)');vg.addColorStop(1,'rgba(4,20,40,.38)');g.fillStyle=vg;g.fillRect(B.x,B.y,B.w,B.h);return true}
+
 // ----- 近くの海の窓 -----
 function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=L.w,Hd=L.h,E=evadeHalf(S);const W=(x,y)=>({x:cx+(x-sh.x)*sc,y:cy-(y-sh.y)*sc});
   let danger=false;for(const s of S.salvos)if(!s.done&&hfxThreat(s))danger=true;
   g.save();
   g.fillStyle='rgba(0,0,0,.45)';hfxRR(X+4,Y+5,Wd,Hd,8);g.fill();
   g.save();hfxRR(X,Y,Wd,Hd,8);g.clip();
+  let seaOk=false;try{seaOk=hseaDraw({x:X,y:Y,w:Wd,h:Hd,cx,cy,sc})}catch(e){if(!HSEA.err){HSEA.err=1;console.error(e)}}g.globalAlpha=1;
+  if(!seaOk){
   const gd=g.createRadialGradient(cx,cy,0,cx,cy,Wd*.6);gd.addColorStop(0,'#1a6f9c');gd.addColorStop(1,'#0c4a70');g.fillStyle=gd;g.fillRect(X,Y,Wd,Hd);
   // 流れる波（海に固定。船が進むと後ろへ流れる）
   const cell=46,i0=Math.floor((sh.x-(cx-X)/sc)/cell)-1,i1=Math.ceil((sh.x+(X+Wd-cx)/sc)/cell)+1,j0=Math.floor((sh.y-(Y+Hd-cy)/sc)/cell)-1,j1=Math.ceil((sh.y+(cy-Y)/sc)/cell)+1;g.lineWidth=1.6;
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const h=hash(i,j);if(h>.6)continue;const p=W((i+hash(j,i))*cell,(j+hash(i+7,j))*cell),a=.16+.2*(.5+.5*Math.sin(S.t*1.3+h*40)),l=5+h*8;g.strokeStyle='rgba(205,235,255,'+a+')';g.beginPath();g.moveTo(p.x-l,p.y);g.quadraticCurveTo(p.x-l/2,p.y-3,p.x,p.y);g.quadraticCurveTo(p.x+l/2,p.y+3,p.x+l,p.y);g.stroke()}
+  }
   // 200m ごとの目盛り
   g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;g.setLineDash([4,6]);g.font='11px '+FONT;g.fillStyle='rgba(255,255,255,.45)';g.textAlign='left';for(let d=200;d<=600;d+=200){g.beginPath();g.arc(cx,cy,d*sc,0,7);g.stroke();g.fillText(d+'m',cx+d*sc*.707+3,cy+d*sc*.707+10)}g.setLineDash([]);
   // 航跡（白い泡。速いほど太い）
