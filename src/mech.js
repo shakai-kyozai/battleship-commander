@@ -113,9 +113,9 @@ gunConsole=function(){mkTick();const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;br
   // 対空砲火のつまみ・応急班・魚雷
   const x2=X+720;if(X+W-x2<230)return;const si=SECT.findIndex(s=>s.v===S.aaSector);
   mkKnob(x2+70,y0+86,22,'aa',SECT.map(s=>s.n),si<0?0:si,SECT.map(s=>'aa:'+s.v),{title:'対空砲火の向き',fs:11,span:160,lr:22});
-  if(typeof crewPic==='function'){const px=x2+146,pw=Math.min(520,X+W-px-10),hh=SH.torps.length?98:150,gw=Math.floor((pw-8)/2);crewPic(px,y0+28,gw,hh,'砲員',['turret'],'turret');crewPic(px+gw+8,y0+28,gw,hh,'対空',['aa'],'aa')}
+  if(typeof crewPic==='function'){const px=x2+146,pw=Math.min(520,X+W-px-10),gw=Math.floor((pw-8)/2),wide=pw>=360,o={rh:26,gap:3,cols:wide?3:1},sh=supH('gun',o),hh=152-sh-4;crewPic(px,y0+28,gw,hh,'砲員',['turret']);crewPic(px+gw+8,y0+28,gw,hh,'対空',['aa']);supRows(px,y0+28+hh+4,pw,'gun',o)}
   else{kHead(x2+150,y0+44,'応急班へ');mkPlate(x2+150,y0+52,70,24,'砲員5人','lend:sel',{fs:11});mkPlate(x2+150,y0+80,70,24,'対空5人','lend:aa',{fs:11});mkPlate(x2+150,y0+108,70,24,'もどす','recall:gun',{fs:11})}
-  if(SH.torps.length){kHead(x2+10,y0+150,'魚雷');mkPlate(x2+52,y0+136,84,24,'照準の向き','torp:aim',{fs:11});mkPlate(x2+140,y0+136,84,24,'方位盤の向き','torp:lead',{fs:11});kText(x2+52,y0+176,domT('r_torp').slice(0,20),'#9fb2aa',11)}};
+  if(SH.torps.length){/* 魚雷：応援の行と重ならないよう、対空のつまみの下の左にまとめる */mkPlate(x2+2,y0+134,68,24,'魚雷：照準','torp:aim',{fs:10});mkPlate(x2+74,y0+134,68,24,'魚雷：方位盤','torp:lead',{fs:10});kText(x2+2,y0+176,trCut(domT('r_torp'),12),'#9fb2aa',10)}};
 
 // ===== 操艦の操作盤（先生の書きこみ：色は艦橋の計器にそろえる・木の舵輪・速力は上下のレバー・海図の広さはつまみ） =====
 function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'艦橋の操作盤');
@@ -136,11 +136,11 @@ function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16
   const R=[3000,6000,9000];mkKnob(HL.kn,y0+92,26,'zoom',['3km','6km','9km'],R.indexOf(HV.range),R.map(r=>'zoom:'+r),{title:'海図の広さ'});
   // 艦内の小さな図（枠の内側）と、艦橋の班
   {const B=MINI_BOX;g.fillStyle='#7fb2d6';g.fillRect(B.x,B.y,B.w,B.h);g.save();g.beginPath();g.rect(B.x,B.y,B.w,B.h);g.clip();drawShip(B,'lamps');g.restore();g.strokeStyle=BRASS.md;g.lineWidth=2;g.strokeRect(B.x,B.y,B.w,B.h);
-   if(typeof crewPic==='function')crewPic(X+W-HL.pw-8,y0+28,HL.pw,152,HL.nar?'艦橋':'艦橋の班',['bridge'],'bridge')}}
+   if(typeof crewPic==='function'){const o={rh:26,gap:3},sh=supH('helm',o),ph=152-sh-4;crewPic(X+W-HL.pw-8,y0+28,HL.pw,ph,HL.nar?'艦橋':'艦橋の班',['bridge']);supRows(X+W-HL.pw-8,y0+28+ph+4,HL.pw,'helm',o)}}}
 // 操艦も操作盤の画面にする（持ち場にいるとき）
 {const cw0=conWant;conWant=function(){return cw0()||(typeof scr!=='undefined'&&scr==='battle'&&!!S&&!S.over&&!S.sink&&!S.blow&&role==='helm'&&!shipView.helm)}}
 {const _dh=drawHelm;drawHelm=function(){const r=_dh.apply(this,arguments);if(CON.on&&role==='helm'){CBTN.length=0;CBTN.role='helm';helmConsole()}return r}}
 // 操艦の艦内の小さな図は、操作盤の枠の内側（右）に置く（先生 2026-12-16）。その右に艦橋の班のピクトグラム
 {const _cs=conSync;conSync=function(){_cs();if(CON.on&&role==='helm'){const L=helmLay();MINI_BOX.w=L.mw;MINI_BOX.h=148;MINI_BOX.x=L.mx;MINI_BOX.y=CH-CON.bot-16+32}else{MINI_BOX.w=335;MINI_BOX.x=CW-340}}}
 // 盤の並び：幅がせまい窓（1366）では、舵輪・レバー・つまみを左へつめて、右に艦内の図と班の場所を作る
-function helmLay(){const X=8,W=CW-300-16,nar=W<1250,cx=X+(nar?440:470),lv=cx+(nar?198:230),kn=cx+(nar?338:400),pw=nar?86:120,left=kn+(nar?52:62),mw=Math.max(90,Math.min(360,X+W-pw-16-left));return{X,W,nar,cx,lv,kn,pw,mw,mx:X+W-pw-16-mw,lw:nar?272:300}}
+function helmLay(){const X=8,W=CW-300-16,nar=W<1250,cx=X+(nar?440:470),lv=cx+(nar?198:230),kn=cx+(nar?338:400),pw=nar?118:150,left=kn+(nar?52:62),mw=Math.max(90,Math.min(360,X+W-pw-16-left));return{X,W,nar,cx,lv,kn,pw,mw,mx:X+W-pw-16-mw,lw:nar?272:300}}
