@@ -101,7 +101,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
 let MENU_GRP=null;// いま開いている分かれ道（null＝はじめの2つのボタン、'go'＝出撃する、'prep'＝準備する）。中の画面からもどると同じ分かれ道へ
 function menuTidy(){const mn=document.querySelector('#title .menu');if(!mn||mn.closest('.mgrp')||!$('mSail'))return;
   const sail=$('mSail');sail.innerHTML='<small>1回だけの戦い・マルチプレイ</small><b>自由に出撃</b>物語とは別に、船と目標（生還・護衛・艦隊決戦など）を自分でえらんで1回だけ戦います。物語の進み具合は変わりません。';
-  const g1=['mNavy','mSail','mTut'],g2=['mBuild','mYard','mFame','mChar'];
+  const g1=['mNavy','mSail','mTut'],g2=['mBuild','mYard','mFame','mSkill','mChar'];
   const mk=(cls,h,ids,key)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.dataset.g=key;G.innerHTML=`<div class="mgh">${h}</div>`;const M=document.createElement('div');M.className='menu';
     for(const id of ids){const b=$(id);if(b){M.appendChild(b);b.addEventListener('click',()=>{MENU_GRP=key},true)}}G.appendChild(M);
     const bk=document.createElement('button');bk.className='mback';bk.textContent='◀ もどる';bk.onclick=()=>{MENU_GRP=null;menuShowGrp()};G.appendChild(bk);return G};
@@ -109,7 +109,7 @@ function menuTidy(){const mn=document.querySelector('#title .menu');if(!mn||mn.c
   for(const b of [...mn.children])B.querySelector('.menu').appendChild(b);// 知らないカードは「準備する」の後ろへ
   const T=document.createElement('div');T.className='mgrp m0';T.dataset.g='';
   T.innerHTML=`<div class="menu"><button class="mb big" id="mGo"><small>物語・自由に出撃・チュートリアル</small><b>出撃する</b>船に乗って戦います。はじめての人は、ここのチュートリアルから始めてください。</button>
-    <button class="mb big" id="mPrep"><small>船を造る・造船所・乗員を鍛える・キャラメイク</small><b>準備する</b>出撃の前に、船の設計や新しい艦、乗員の訓練、あなたの士官の見た目を整えます。</button></div>`;
+    <button class="mb big" id="mPrep"><small>船を造る・造船所・乗員を鍛える・役の腕前・キャラメイク</small><b>準備する</b>出撃の前に、船の設計や新しい艦、乗員の訓練、あなたの士官の見た目を整えます。</button></div>`;
   mn.replaceWith(T);T.after(A);A.after(B);
   $('mGo').onclick=()=>{MENU_GRP='go';menuShowGrp()};$('mPrep').onclick=()=>{MENU_GRP='prep';menuShowGrp()};menuShowGrp()}
 function menuShowGrp(){for(const G of document.querySelectorAll('#title .mgrp'))G.style.display=(G.dataset.g||null)===MENU_GRP?'flex':'none'}

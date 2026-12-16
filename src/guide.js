@@ -85,7 +85,7 @@ const GD_LESSONS=[
   {t:'S ではしごを下りる',view:'in',h:'<kbd>S</kbd> を押しつづけると、いちばん近いはしご（タラップ）まで歩いて、下の甲板へ下ります。光っている所が、いちばん近いはしごです。',keys:['S'],tg:()=>[gdPc(),gdLadder(1)],dim:0,setup:()=>{TUT.d0=p.d},ok:()=>p.d>TUT.d0&&!p.path.length},
   {t:'W ではしごを上る',view:'in',h:'<kbd>W</kbd> を押しつづけると、いちばん近いはしごまで歩いて、上の甲板へ上ります。',keys:['W'],tg:()=>[gdPc(),gdLadder(-1)],dim:0,setup:()=>{TUT.d0=p.d},ok:()=>p.d<TUT.d0&&!p.path.length},
   {see:1,view:'in',t:'歩きかたのまとめ',h:'<kbd>A</kbd><kbd>D</kbd> 左右に歩く　<kbd>W</kbd><kbd>S</kbd> はしごを上る・下りる　<kbd>Shift</kbd> 走る<br>持ち場をはなれているあいだは、矢印キー（<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>）でも同じように歩けます。行きたい区画をおして、そこまで歩かせることもできます。<br>火災の区画に長くいると、士官もけがをします。',tg:gdPc},
-  {t:'持ち場（艦橋）へもどる',view:'in',home:1,h:'下の「持ち場へもどす」をおすと、士官が持ち場（艦橋）まで自分で歩きます。着くまで待ちます。<br>自分で歩いてもどっても、艦橋の区画をおして歩かせてもかまいません。',ok:()=>atStation(S,'helm')&&!p.path.length},
+  {t:'持ち場（艦橋）へもどる',view:'in',home:1,h:'<kbd>H</kbd> を押すか、下の「▶ 持ち場へもどる（H）」をおすと、士官が持ち場（艦橋）まで道を探して自分で歩きます。水色に光る線と矢印が、通る道です。着くまで待ちます。<br>艦内で迷ったときに使います。<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> を押すと、自分で歩く操作にもどります。閉鎖した区画の扉は通れず、火災や浸水の区画はなるべくよけます。<br>自分で歩いてもどっても、艦橋の区画をおして歩かせてもかまいません。',ok:()=>atStation(S,'helm')&&!p.path.length},
   {t:'F で修理を始める',view:'in',h:'艦橋の舵輪がこわれました。こわれた装置や火災の近くで止まると、士官のそばに［F］の札が出て、使う相手が光る枠でかこまれます。<br><kbd>F</kbd> を押すと、舵輪の応急修理が始まります（［F］の札をおしても始められます）。',keys:['F'],tg:()=>(typeof PCUI!=='undefined'&&PCUI.pill?{x:PCUI.pill.x-8,y:PCUI.pill.y-8,w:PCUI.pill.w+16,h:PCUI.pill.h+16}:{x:CW/2-270,y:300,w:540,h:120}),setup:()=>{R.dev.br_helm=55;TUT.f=0},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60)R.dev.br_helm=55},ok:()=>!!(p.job&&p.job.mg)},
   {t:'バーを緑の所で止める',view:'in',h:'白い線が左右に行き来します。緑の所に来たときに <kbd>F</kbd>（または「止める」のボタン）で止めると、修理ゲージがたまります。まんなかの黄色で止めると、多くたまります。<br>緑の外で止めると失敗で、ゲージがへり、士官がけがをします。あわてて連打しないで、線をよく見て止めます。<br>ゲージが100になると装置が直ります。歩くと修理をやめます（やめたときは、もう一度 <kbd>F</kbd> で始めます）。',keys:['F'],tg:()=>PCUI.mgBox?{x:PCUI.mgBox.x-8,y:42,w:PCUI.mgBox.w+16,h:PCUI.mgBox.y+PCUI.mgBox.h-34}:{x:CW/2-270,y:42,w:540,h:84},keep:()=>{if(!(p.job&&p.job.mg)&&R.dev.br_helm>60&&R.dev.br_helm<95)R.dev.br_helm=55;if(p.hp<40)p.hp=60},ok:()=>!p.job&&R.dev.br_helm>=95},
   {see:1,view:'in',t:'F でできるほかの作業',h:'<kbd>F</kbd> では、倒れた水兵の手当て（包帯）・消火器・砲弾の受け渡しなどもできます。近くに相手がいくつもあるときは <kbd>Q</kbd> で切りかえます。手当てや消火器は、終わるまで動かずに待ちます（動くとやめます）。<br>消火栓のホースをつかんだら、火の方を向いて <kbd>スペース</kbd> をおしている間、放水します。<kbd>Q</kbd> で水の出方（遠くまで届く棒状・近くに広がる霧状）を変えます。<br>ボイラーなどの複雑な装置ほど、修理の緑の所はせまくなります。こわれきった装置では、線が速く動きます。',tg:gdPc},
@@ -129,7 +129,7 @@ const GD_LESSONS=[
     tg:()=>{const b=boilerOf(S),B=DATA.boiler;return b.p<B.green[0]?'act:bv:f:1':b.p>B.green[1]?'act:bv:f:-1':b.w<B.water[0]?'act:bv:w:1':b.w>B.water[1]?'act:bv:w:-1':{x:DUTY.bx,y:DUTY.by,w:DUTY.bw,h:158}},setup:()=>{const b=boilerOf(S);b.w=DATA.boiler.water[0]-10;b.q=0},keep:()=>{const b=boilerOf(S);if(b.p>96)b.p=96},ok:()=>boilerOf(S).q>=.5},
   {see:1,t:'水兵にまかせる',h:'いそがしいときは「まかせる」をおすと、水兵が弁を調整します。圧力は緑の帯より下で落ち着き、良いことも悪いことも起きません。<br>余裕ができたら、もう一度ハンドルを回して、良い蒸気をねらいます。',tg:'act:bauto'},
   {see:1,t:'動力の配分',h:'機関の力を、推進・砲塔・ポンプに分けます。浸水が多いときはポンプへ、撃ち合いのときは砲塔へ回します。残りが推進（速力）になります。',tg:'acts:sh:'},
-  {see:1,t:'機関班の人数',h:'右の人の形は、機関班の水兵です。白は持ち場にいる人、灰色は負傷した人、濃い赤は戦死した人です。<br>下の［＋］をおすと、1人を応急班の応援に出します（水色になります）。［−］でもどします。人を出すと、その分だけ機関の仕事はおそくなります。ほかの役の盤にも、同じ形で自分の班が出ます。',tg:'acts:crew:'}]}},
+  {see:1,t:'機関班の人数',h:'右の人の形は、機関班の水兵です。白は持ち場にいる人、灰色は負傷した人、赤い×は戦死した人です。<br>下のまん中のボタンで行き先（応急・砲員・対空・艦橋など）をえらび、［＋］をおすと1人をそこへ回します（行き先の色になります）。［−］で1人ずつもどします。人を出すと、その分だけ機関の仕事はおそくなります。なれない持ち場に回った人の働きは、もとの持ち場の人の6割です。ほかの役の盤にも、同じ形で自分の班が出ます。',tg:'acts:crew:'}]}},
 
 {id:'gun',n:'戦闘',sub:'砲塔をえらぶ・目標を追う・撃つ・弾種・対空砲火',min:4,scr:'battle',role:'gun',steps:S=>{const SH=S.SH,T2=SH.turrets[1]||SH.turrets[0];return[
   {see:1,t:'戦闘の仕事',h:'戦闘は、主砲の向きと距離を合わせて撃ち、対空砲火の向きを決める役です。<br>上の窓は照準器です。えらんだ砲塔が向いている方向の海が見えます。',tg:()=>({x:17,y:31,w:CW-16-360-26-10+18,h:Math.min(300,CH-CON.bot-28-226)+18}),setup:()=>tutEnemy(S,60,5500)},
@@ -312,7 +312,7 @@ function gdGuard(s){if(TUT.L.scr!=='battle'||s.any)return null;const r=TUT.role;
   if(role!==r)return{h:'この練習は「'+ROLE_N[r]+'」の役で行います。<kbd>'+(ROLES.indexOf(r)+1)+'</kbd> を押すか、上の「'+ROLE_N[r]+'」のタブをおしてもどります。',tg:'dom:#tabs [data-r="'+r+'"]'};
   if(auto[r])return{h:'「'+ROLE_N[r]+'」が自動になっています。タブの右の「自動」のスイッチを切ります。',tg:'dom:#tabs [data-a="'+r+'"]'};
   if(s.view==='in')return shipView[r]||r==='mech'?null:{h:'<kbd>M</kbd> を押して、艦内の図に出ます。',tg:null};
-  if(r!=='mech'&&shipView[r]||!atStation(S,r))return{h:atStation(S,r)?'<kbd>M</kbd> を押して、役の操作の画面にもどります。':'士官が持ち場をはなれています。下の「持ち場へもどす」をおすと、士官が持ち場へ歩いてもどります。',tg:null,home:1};
+  if(r!=='mech'&&shipView[r]||!atStation(S,r))return{h:atStation(S,r)?'<kbd>M</kbd> を押して、役の操作の画面にもどります。':'士官が持ち場をはなれています。<kbd>H</kbd> か、下の「持ち場へもどす」をおすと、士官が持ち場へ歩いてもどります。',tg:null,home:1};
   return null}
 function gdDoneFlash(){return GD.okT&&gdNow()-GD.okT<650}
 

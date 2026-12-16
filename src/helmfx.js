@@ -46,7 +46,27 @@ function hfxChartBg(sc){const C=HFX.C,sh=S.ship;
   hfxInkOn()}
 // 飛んでいく砲弾：弧をえがいて上がり、落ちてくる（上がるほど大きく、海の上の影からはなれる）。光る尾と、うすい煙の尾。
 //  o＝{x0,y0,x,y,tFire,tLand}、n＝まとめてかく弾の数（1つの斉射を何発かに見せる）、col＝弾の色、glow＝尾の色（'r,g,b'）
-function hfxShell(W,o,n,col,glow,big){if(o.x0===undefined||o.done)return;const T=Math.max(.1,o.tLand-o.tFire),f=(S.t-o.tFire)/T;if(f<0||f>1)return;
+// 砲弾の形（とがった弾頭・銅の帯・平らな底）。x,y＝弾のまん中、an＝進む向き（画面の角度）、L＝長さ（px）、col＝本体の色。丸い玉ではなく形で魚雷と区別する
+function hfxShellBody(x,y,an,L,col){const w=L*.38;g.save();g.translate(x,y);g.rotate(an);
+  g.fillStyle=col;g.beginPath();g.moveTo(L*.5,0);g.quadraticCurveTo(L*.24,-w*.56,L*.02,-w/2);g.lineTo(-L*.5,-w/2);g.lineTo(-L*.5,w/2);g.lineTo(L*.02,w/2);g.quadraticCurveTo(L*.24,w*.56,L*.5,0);g.closePath();g.fill();
+  g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=Math.max(.7,L*.05);g.stroke();
+  g.fillStyle='#c98a3c';g.fillRect(-L*.38,-w/2,L*.1,w);
+  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(-L*.46,-w*.34,L*.66,w*.16);g.restore()}
+// 魚雷の形（丸い頭・長い胴・十字の尾びれ・回るスクリュー）。海の中を進むので少しすけて見える。head＝頭の色（敵は赤）
+function hfxTorpBody(x,y,an,L,col,head,al){const w=L*.14;g.save();g.translate(x,y);g.rotate(an);g.globalAlpha=al;
+  g.fillStyle=col;g.beginPath();g.moveTo(-L*.34,-w*.5);g.lineTo(-L*.47,-w*1.55);g.lineTo(-L*.47,w*1.55);g.lineTo(-L*.34,w*.5);g.closePath();g.fill();
+  g.beginPath();g.moveTo(-L*.44,-w*.5);g.lineTo(L*.34,-w*.5);g.quadraticCurveTo(L*.5,-w*.5,L*.5,0);g.quadraticCurveTo(L*.5,w*.5,L*.34,w*.5);g.lineTo(-L*.44,w*.5);g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=1;g.stroke();
+  g.fillStyle=head;g.beginPath();g.moveTo(L*.3,-w*.5);g.lineTo(L*.34,-w*.5);g.quadraticCurveTo(L*.5,-w*.5,L*.5,0);g.quadraticCurveTo(L*.5,w*.5,L*.34,w*.5);g.lineTo(L*.3,w*.5);g.closePath();g.fill();
+  const sp=Math.abs(Math.sin(S.t*24))*w*1.3+w*.3;g.strokeStyle=col;g.lineWidth=Math.max(1,L*.035);g.beginPath();g.moveTo(-L*.5,-sp);g.lineTo(-L*.5,sp);g.stroke();
+  g.fillStyle='rgba(255,255,255,.4)';g.fillRect(-L*.3,-w*.38,L*.6,w*.24);g.restore();g.globalAlpha=1}
+// 魚雷の航跡：泡の白い筋と、海に残って広がる泡のつぶ。len＝かく長さ（m）、px＝筋の太さ、n＝泡の数
+function hfxTorpWake(W,q,len,px,n){const a=rad(q.hdg),sx=Math.sin(a),sy=Math.cos(a),bk=Math.min(q.run||0,len),P=W(q.x,q.y);if(bk<1)return;const B=W(q.x-sx*bk,q.y-sy*bk),dd=Math.hypot(P.x-B.x,P.y-B.y)||1,nx=-(P.y-B.y)/dd,ny=(P.x-B.x)/dd;
+  const gr=g.createLinearGradient(B.x,B.y,P.x,P.y);gr.addColorStop(0,'rgba(215,240,250,0)');gr.addColorStop(.7,'rgba(225,246,255,.32)');gr.addColorStop(1,'rgba(240,252,255,.7)');
+  g.strokeStyle=gr;g.lineCap='round';g.lineWidth=px*2.2;g.beginPath();g.moveTo(B.x,B.y);g.lineTo(P.x,P.y);g.stroke();g.lineWidth=px*.7;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.moveTo((B.x+P.x*3)/4,(B.y+P.y*3)/4);g.lineTo(P.x,P.y);g.stroke();g.lineCap='butt';
+  const st=len/n,sd=Math.abs(Math.round(q.hdg*7+(q.t0||0)*13))%101,run=q.run||0;g.fillStyle='#f4fbff';
+  for(let k=Math.ceil((run-bk)/st);k*st<=run;k++){const d=run-k*st,f=d/len;if(f<0||f>1)continue;const h1=hash(k,sd),h2=hash(sd,k),sp=(h1-.5)*px*(1.2+f*3.5),p=W(q.x-sx*d,q.y-sy*d);
+    g.globalAlpha=(1-f)*.75;g.beginPath();g.arc(p.x+nx*sp,p.y+ny*sp,px*(.22+.4*h2)*(1+f*1.4),0,7);g.fill()}g.globalAlpha=1}
+function hfxShell(W,o,n,col,glow,big,noFlash,sz){if(o.x0===undefined||o.done)return;const T=Math.max(.1,o.tLand-o.tFire),f=(S.t-o.tFire)/T;if(f<0||f>1)return;
   const a=W(o.x0,o.y0),b=W(o.x,o.y),dx=b.x-a.x,dy=b.y-a.y,D=Math.hypot(dx,dy)||1,H=Math.min(big?90:64,D*.22),nx=-dy/D,ny=dx/D,sd=Math.round(o.tFire*31)%97;
   for(let i=0;i<n;i++){const off=n>1?(i-(n-1)/2)*5+(hash(sd,i)-.5)*4:0,lag=n>1?hash(i,sd)*.035:0,ff=Math.max(0,Math.min(1,f-lag));
     const at=u=>{const h=Math.sin(Math.PI*u)*H;return{gx:a.x+dx*u+nx*off,gy:a.y+dy*u+ny*off,h}},P=at(ff),Q=at(Math.max(0,ff-.05)),R=at(Math.max(0,ff-.16)),k=P.h/Math.max(1,H),r=(big?2.2:1.6)+k*(big?2.6:2);
@@ -56,9 +76,9 @@ function hfxShell(W,o,n,col,glow,big){if(o.x0===undefined||o.done)return;const T
     g.strokeStyle='rgba(90,90,90,.22)';g.lineWidth=r*.9;g.lineCap='round';g.beginPath();g.moveTo(R.gx,R.gy-R.h);g.quadraticCurveTo((R.gx+P.gx)/2,(R.gy-R.h+P.gy-P.h)/2,P.gx,P.gy-P.h);g.stroke();
     // 光る尾と弾
     const gr=g.createLinearGradient(Q.gx,Q.gy-Q.h,P.gx,P.gy-P.h);gr.addColorStop(0,'rgba('+glow+',0)');gr.addColorStop(1,'rgba('+glow+',.95)');g.strokeStyle=gr;g.lineWidth=r*1.1;g.beginPath();g.moveTo(Q.gx,Q.gy-Q.h);g.lineTo(P.gx,P.gy-P.h);g.stroke();
-    g.fillStyle=col;g.beginPath();g.arc(P.gx,P.gy-P.h,r,0,7);g.fill();g.fillStyle='rgba(255,236,170,.9)';g.beginPath();g.arc(P.gx-r*.3,P.gy-P.h-r*.3,r*.4,0,7);g.fill()}
+    {let vx=P.gx-Q.gx,vy=(P.gy-P.h)-(Q.gy-Q.h);if(Math.hypot(vx,vy)<.01){vx=dx;vy=dy}hfxShellBody(P.gx,P.gy-P.h,Math.atan2(vy,vx),Math.max(6,r*2.9)*(sz||1),col)}}
   // 発砲の光と煙
-  const t=S.t-o.tFire;if(t<1.6){const u=t/1.6;if(t<.22){g.fillStyle='rgba(255,170,40,'+(1-t/.22)+')';g.beginPath();g.arc(a.x+dx/D*8,a.y+dy/D*8,(big?9:7)*(1+t*3),0,7);g.fill()}
+  const t=S.t-o.tFire;if(t<1.6&&!noFlash){const u=t/1.6;if(t<.22){g.fillStyle='rgba(255,170,40,'+(1-t/.22)+')';g.beginPath();g.arc(a.x+dx/D*8,a.y+dy/D*8,(big?9:7)*(1+t*3),0,7);g.fill()}
     g.fillStyle='rgba(70,70,70,'+(.4*(1-u))+')';g.beginPath();g.arc(a.x+dx/D*(8+u*10),a.y+dy/D*(8+u*10)-u*6,4+u*9,0,7);g.fill()}
   g.lineCap='butt'}
 function hfxShells(W){const big=c=>c==='bb'||c==='cr';
@@ -168,9 +188,12 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
   // 進む先（5秒ごとに印）
   {const P=hfxPath(L.ahead,32);g.setLineDash([7,6]);g.strokeStyle=danger?'rgba(255,120,110,.95)':'rgba(140,255,170,.95)';g.lineWidth=2.5;g.beginPath();P.forEach((p,i)=>{const q=W(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke();g.setLineDash([]);
     g.font='bold 11px '+FONT;g.textAlign='center';for(const p of P){if(!p.t||Math.abs(p.t/5-Math.round(p.t/5))>.01)continue;const q=W(p.x,p.y);g.fillStyle='#eafff0';g.beginPath();g.arc(q.x,q.y,3,0,7);g.fill();g.fillText(Math.round(p.t)+'秒',q.x+16,q.y+4)}}
-  // 敵の魚雷
-  for(const q of S.torps){if(q.own)continue;const p=W(q.x,q.y),a=rad(q.hdg),f=W(q.x+Math.sin(a)*900,q.y+Math.cos(a)*900),b=W(q.x-Math.sin(a)*Math.min(q.run,400),q.y-Math.cos(a)*Math.min(q.run,400));
-    g.strokeStyle='rgba(255,90,80,.35)';g.lineWidth=2;g.setLineDash([3,6]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(f.x,f.y);g.stroke();g.setLineDash([]);g.strokeStyle='rgba(255,235,230,.8)';g.lineWidth=3;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(p.x,p.y);g.stroke();g.fillStyle='#ff5252';g.beginPath();g.arc(p.x,p.y,4,0,7);g.fill()}
+  // 魚雷（海の中の形と泡の航跡。敵は赤い頭と、進む先の赤い点線）
+  for(const q of S.torps){if(q.done)continue;const p=W(q.x,q.y),a=rad(q.hdg),an=Math.atan2(-Math.cos(a),Math.sin(a));
+    if(!q.own){const f=W(q.x+Math.sin(a)*900,q.y+Math.cos(a)*900);g.strokeStyle='rgba(255,90,80,.45)';g.lineWidth=2;g.setLineDash([3,6]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(f.x,f.y);g.stroke();g.setLineDash([])}
+    hfxTorpWake(W,q,400,3.2,42);
+    if(!q.own){const bl=.5+.5*Math.sin(S.t*8);g.strokeStyle='rgba(255,82,82,'+(.45+.45*bl)+')';g.lineWidth=2;g.beginPath();g.ellipse(p.x,p.y,17+bl*3,9+bl*2,an,0,7);g.stroke()}
+    hfxTorpBody(p.x,p.y,an,30,'#4a5a62',q.own?'#9fb0b8':'#e0463a',.88)}
   // 落下点（当たる形の実寸）。外の輪が着弾までの時間でちぢむ
   for(const s of S.salvos){if(s.done)continue;const fl=Math.max(0,s.tLand-S.t),th=hfxThreat(s),p=W(s.x,s.y),r=E.L*.5*sc,bl=.5+.5*Math.sin(S.t*12),q=leadPos(S,fl,true);
     g.fillStyle=th?'rgba(255,50,50,'+(.22+.2*bl)+')':'rgba(140,255,170,.12)';hfxCap(p,q.h,E.L*sc,E.w*sc);g.fill();g.strokeStyle=th?'#ff5252':'#8cffaa';g.lineWidth=2.5;g.stroke();
@@ -180,7 +203,9 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
   for(const s of S.salvos){if(s.done||s.x0===undefined)continue;const fl=s.tLand-S.t;if(fl<0||fl>3.5)continue;const p=W(s.x,s.y),a0=W(s.x0,s.y0),d=Math.hypot(p.x-a0.x,p.y-a0.y)||1,ux=(p.x-a0.x)/d,uy=(p.y-a0.y)/d,n=s.cls==='bb'?4:s.cls==='cr'?3:2,sd=Math.round(s.tFire*31)%97;
     for(let i=0;i<n;i++){const ox=(hash(sd,i)-.5)*E.w*sc*1.2,oy=(hash(i,sd)-.5)*E.w*sc*1.2,back=fl*70,h=fl*fl*26+fl*30,x=p.x+ox-ux*back,y=p.y+oy-uy*back;
       g.fillStyle='rgba(0,15,30,'+(.35*(1-fl/3.5))+')';g.beginPath();g.ellipse(x,y,5,3,0,0,7);g.fill();
-      g.strokeStyle='rgba(255,170,90,.85)';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(x-ux*14,y-h-uy*14-10);g.lineTo(x,y-h);g.stroke();g.fillStyle='#2a2a2a';g.beginPath();g.arc(x,y-h,3+fl*.8,0,7);g.fill()}}
+      const vx=ux*70,vy=uy*70+52*fl+30,vd=Math.hypot(vx,vy)||1,L=n>=4?17:n>=3?14:12,hx=x,hy=y-h;g.strokeStyle='rgba(255,170,90,.8)';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(hx-vx/vd*(L+12),hy-vy/vd*(L+12));g.lineTo(hx,hy);g.stroke();g.lineCap='butt';hfxShellBody(hx,hy,Math.atan2(vy,vx),L,'#5a2a22')}}
+  // 自分の砲弾（撃ってすぐの、窓の中を飛ぶあいだ）
+  try{for(const o of S.shells)hfxShell(W,o,1,'#c3ccd4','255,170,60',false,true,2.2)}catch(e){}
   // 自艦（実寸に近い大きさ）
   {const mL=Math.max(30,E.L*sc),B=Math.max(8,mL*.17);g.save();g.translate(cx,cy);g.rotate(rad(sh.hdg));
     const k=Math.min(1,Math.abs(sh.spd)/14);if(k>.08){g.strokeStyle='rgba(255,255,255,'+(.75*k)+')';g.lineWidth=2;const ph=(S.t*1.6)%1;for(let i=0;i<3;i++){const f=(i+ph)/3,y=-mL/2+f*mL*.9,w=B*(.6+f*2.2*k);g.globalAlpha=1-f;g.beginPath();g.moveTo(-w,y+6);g.quadraticCurveTo(0,y-10*k,w,y+6);g.stroke()}g.globalAlpha=1}

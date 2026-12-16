@@ -443,7 +443,7 @@ const DATA={
   // storm＝波の高さ（env.sea）がこれ以上なら嵐の海、dusk＝この時刻（時）の間は夕方の海、night＝夜のいちばん暗いときの暗さ
   // wave＝白波の絵（SEATEX.wave の番号。0＝太くて多い・1＝中くらい・2＝細くて少ない・3＝かたまりの泡）ごとの濃さ。
   //   k＝波の高さ（0＝いちばん静か〜1＝いちばん荒れ）の [出はじめ, いちばん濃い, 消える]、a＝いちばん濃いときの濃さ
-  seaLook:{tile:820,drift:5,dir:115,waveTile:640,waveDrift:14,waveDir:70,
+  seaLook:{tile:380,drift:4,dir:115,waveTile:290,waveDrift:9,waveDir:70,
     area:{deep:{n:'大洋',img:'deep'},
       south:{n:'南の海',img:'south',alt:'deep',tint:'#12b6cc',a:.42,dark:0},
       north:{n:'北の海',img:'north',alt:'deep',tint:'#5d7468',a:.5,dark:.12},
@@ -470,6 +470,9 @@ const DATA={
   // 現場で指揮：整備の士官が、応急班の働いている区画（持ち場の外）で立ち止まると、その区画の作業が k 倍になる。歩いている間・泳いでいる間はきかない
   lead:{k:1.6},
   // 応急班の3つの班（消火・防水・修理）。def＝最初の人数の割合、priK＝優先の区画に送る人数の倍率、minor＝急ぎの度合いがこれより低い仕事（小さな修理など）は、手のあいた人だけで行う
+  // 水兵をほかの持ち場へ回す（ピクトグラムの盤の［行き先］［＋］［−］）。k＝慣れない持ち場で働く1人の働き（同じ種類の持ち場どうしは 1）。
+  // to＝回せる行き先の種類（医務室・魚雷・ポンプなどは、その仕事を知る人だけなので回さない）。n＝盤の行き先の名前
+  xfer:{k:.6,to:['dc','turret','aa','engine','bridge'],n:{dc:'応急',turret:'砲員',aa:'対空',engine:'機関',bridge:'艦橋'},same:{turret:'ほかの砲塔',aa:'ほかの対空砲',engine:'ほかの機関室'}},
   dcg:{def:{fire:.45,flood:.35,rep:.2},priK:1.4,minor:50,n:{fire:'消火班',flood:'防水班',rep:'修理班'}},
   watch:{time:12,dur:30,cut:.5,work:.3,kMin:.4,bot:.5,max:5,send:{fire:6,leak:8,mag:14}},
   // 機関の無理：熱が from をこえると、1秒ごとに p×(熱の超え具合) の確率で機関室の装置が傷む（非常出力中は×2）
@@ -522,20 +525,23 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、沈みきる前に結果へ  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
-  blow:{dur:11,magR:3,turR:[2,2,1,1],turAt:100,kill:1},  // 誘爆：弾薬庫は船が折れて沈むまでの秒・その場で死ぬ範囲（マス）。砲塔は装甲（なし・薄い・中・厚い）ごとの爆発の半径・誘爆する火の強さ
+  blow:{dur:11,under:6,wait:5,magR:3,turR:[2,2,1,1],turAt:100,kill:1},  // 誘爆：弾薬庫は船が折れて沈むまでの秒（dur のあと under 秒で2つの半分が海面の下まで沈み、そこから wait 秒で結果へ。先生 2026-12-16）・その場で死ぬ範囲（マス）。砲塔は装甲（なし・薄い・中・厚い）ごとの爆発の半径・誘爆する火の強さ
   boom:{lead:.55,angMin:14,angMax:48,hole:.24,keep:9,apP:.6,penDmg:10,penKill:.6},  // apP＝敵弾が徹甲弾の割合（ほかは榴弾）・penDmg＝徹甲弾が通りぬけた部屋の傷・penKill＝通り道の人が死ぬ確率
   // 被弾の絵：弾が見えてから爆発までの秒・弾の落ちる角度（近い 14度〜遠い 48度）・穴の幅（マス）・爆発の記録を残す秒
   spall:{k:[0,.25,.38,.5],R:1.3,cone:.3,n:[0,10,16,24]},  // 装甲板がこわれたときの破片：装甲の厚さごとの死傷の強さ k（近いほど・弾の進む向きほど当たる、R マスで1/e）、飛ぶ破片の数 n（見た目）
   aaPost:{n:4,climb:3,airR:1500,hit:.8,frag:.4,fragR:3,turn:90},  // 外の射撃員は、その砲座への直撃（hit）か、船体への命中の破片（frag×近さ、fragR マスで1/e）でだけ死傷する。turn＝旋回（度/秒）
   gunPost:{n:3,climb:2.5,hit:.7,frag:.3,fragR:3},  // 単装砲（砲身1本：単装砲塔・速射砲）の外の射撃員：人数・交代に上がる秒・空襲中1秒ごと／至近弾／その部屋に命中で死傷する確率  // 対空砲座の外の射撃要員：人数・交代に上がる秒・空襲中1秒ごとに死傷する確率・至近弾のとき・空襲とみなす距離
   strafe:{r:420,p:.22},   // 敵機の機銃掃射：距離 r（m）で1回、外の射撃員1人ずつが死傷する確率 p
-  pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9},
+  pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9,say:30},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
   cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12,lives:3},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
+  // 持ち場へ自動でもどる（H・「持ち場へもどる」）：道の遠さ＝1マス1、はしご・タラップは +lad。危ない区画に入るマスは足す（火災 fire、腰より深い浸水 flood、濃い煙 smoke、蒸気 steam、酸素が少ない o2）。
+  // 閉鎖した区画（S.seal）の扉・はしご口は通らない。stuck 秒マスが変わらなければやめる
+  pcHome:{lad:.6,fire:10,flood:5,smoke:3,steam:8,o2:6,stuck:10},
   // 部屋の装置。pick＝被弾でその装置に当たる重み、rep＝直す速さ、k＝[50未満のときの力, 0のときの力]
   dev:{pick:{vent_fan:.5,vent_duct:.5,boiler:.35,turbine:.3,pipe:.2,panel:.15,br_helm:.4,br_tele:.3,br_chart:.3,tur_hoist:.4,tur_train:.3,tur_fcs:.3,aa_rack:.5,aa_lift:.5,mag_shell:.45,mag_powder:.4,mag_flood:.15,tank_body:.7,tank_valve:.3,pump_main:.6,pump_board:.4,dc_rack:.5,dc_hose:.5,berth_bunk:.7,berth_table:.3,hoist_cage:.6,hoist_winch:.4,torp_spare:.5,torp_air:.5,sb_table:.35,sb_cot:.4,sb_cab:.25,mor_rack:.6,mor_str:.4,gen_main:.55,gen_board:.45},
     dmgK:1.6,rep:{boiler:1.4,turbine:.9,pipe:2.4,panel:2.4},repDef:2,steam:.012,lag:4,pipePow:.85,
@@ -625,6 +631,50 @@ const DATA={
       {k:'gas',n:'防毒マスク',d:'酸素の少ない部屋や一酸化炭素に、長くたえられます。',per:.15,max:4,cost:[15,25,40,60]},
       {k:'nerve',n:'砲火の訓練',d:'近くで爆発が起きても、ひるまずに持ち場にとどまって働き続ける水兵が増えます。',per:.1,max:5,cost:[15,25,40,60,85]}]}
 };
+// ===== 役ごとの腕前（スキルツリー、先生 2026-12-16）：機関・整備・戦闘・操艦の4つの役に、それぞれ3段・5つの技 =====
+// ポイントは役ごとの経験（1戦ごとに、勝ち負けの分 base と、その役の働き deed で4つの役に入る。1戦で1つの役は cap まで。人が担当した役は、それを hum 倍）
+// 技を取ると、その役の経験を cost 点使う。need＝先に取っておく技。fx＝効き目（倍率。1がふつう。下の fxN の項目）
+// 効き目は nvK（海軍の長所・短所と同じ口）に掛けるので、項目は DATA.navy.fx の項目（gun・aa・disp・flood・fire・speed・torpLoad・gunDmg・ally）と、ここの新しい項目を使える
+// 保存は名声と同じ所（海軍ごと）の f.sk＝{pts:{役:点},tot:{役:点},own:[技のキー]}。協力プレイでは、その役を担当した人の技を使う（自動の役は部屋を作った人の技）
+DATA.skill={
+  roles:['eng','mech','gun','helm'],
+  gain:{base:{win:3,lose:1},hum:2,cap:8,
+    // 働き：eng＝ボイラーの良い蒸気の秒÷boil＋原速より速く走った秒÷run、mech＝消した火・ふさいだ穴×fix、gun＝主砲の命中×hit＋撃沈×kill、helm＝かわした敵弾×dodge
+    deed:{boil:25,run:60,fix:.5,hit:.25,kill:1,dodge:.5}},
+  cost:[6,12,20],  // 段ごとの値段（1段・2段・3段）
+  fxN:{boilUp:{n:'良い蒸気がたまる速さ'},boilDrift:{n:'ボイラーの圧力のゆらぎ',low:true},boilAuto:{n:'水兵にまかせたときの良い蒸気',add:true},heat:{n:'機関の熱がたまる速さ',low:true},speed:{n:'速力'},
+    fireOut:{n:'消火の速さ'},plug:{n:'穴ふさぎの速さ'},pump:{n:'排水の速さ'},flood:{n:'破れた外板から水が入る速さ',low:true},fire:{n:'火災が強まる速さ',low:true},
+    gun:{n:'主砲の装填の速さ'},aa:{n:'対空砲火の力'},disp:{n:'主砲の弾のちらばり',low:true},torpLoad:{n:'魚雷の次発装填の速さ'},gunDmg:{n:'主砲の威力'},
+    helm:{n:'舵が切れる速さ'},turn:{n:'旋回の速さ'},bomb:{n:'敵機の爆弾が当たる割合',low:true},evade:{n:'敵弾が当たる幅',low:true},ally:{n:'味方の艦の強さ'}},
+  tree:{
+    eng:[{k:'e_boil',t:1,n:'罐焚きの訓練',d:'ボイラーの圧力と水位を緑の帯に保ったとき、良い蒸気が早くたまります。',fx:{boilUp:1.4}},
+      {k:'e_cool',t:1,n:'冷却の工夫',d:'全速で走っても、機関に熱がたまりにくくなります。',fx:{heat:.85}},
+      {k:'e_eye',t:2,need:['e_boil'],n:'圧力計の見張り',d:'ボイラーの圧力のゆらぎが小さくなり、緑の帯に保ちやすくなります。',fx:{boilDrift:.6}},
+      {k:'e_tune',t:2,need:['e_cool'],n:'機関の手入れ',d:'機関の力がわずかに上がり、速力が出ます。',fx:{speed:1.04}},
+      {k:'e_chief',t:3,need:['e_eye','e_tune'],n:'熟練の機関兵曹',d:'機関の役を水兵にまかせているときも、良い蒸気の半分までを保ちます（協力プレイで機関の担当がいないときに役立ちます）。',fx:{boilAuto:1.5}}],
+    mech:[{k:'m_fire',t:1,n:'消火の訓練',d:'応急班が火を消す速さが上がります。',fx:{fireOut:1.2}},
+      {k:'m_plug',t:1,n:'防水の訓練',d:'応急班が穴をふさぐ速さが上がります。',fx:{plug:1.25}},
+      {k:'m_tidy',t:2,need:['m_fire'],n:'可燃物の片づけ',d:'燃えやすい物を片づけておくので、火災が強まりにくくなります。',fx:{fire:.9}},
+      {k:'m_door',t:2,need:['m_plug'],n:'水密扉の点検',d:'破れた外板から入る水が少し減ります。',fx:{flood:.9}},
+      {k:'m_pump',t:3,need:['m_tidy','m_door'],n:'排水ポンプの熟練',d:'排水ポンプでくみ出す速さが上がります。',fx:{pump:1.25}}],
+    gun:[{k:'g_load',t:1,n:'装填の訓練',d:'主砲の砲員が次の弾を装填する速さが上がります。',fx:{gun:1.08}},
+      {k:'g_aa',t:1,n:'対空射撃の訓練',d:'対空砲火の力が上がります。',fx:{aa:1.1}},
+      {k:'g_rng',t:2,need:['g_load'],n:'測距の訓練',d:'距離をはかる腕が上がり、主砲の弾のちらばりが小さくなります。',fx:{disp:.92}},
+      {k:'g_torp',t:2,need:['g_aa'],n:'魚雷の次発装填',d:'魚雷発射管に次の魚雷を入れる速さが上がります。',fx:{torpLoad:1.2}},
+      {k:'g_vital',t:3,need:['g_rng','g_torp'],n:'急所をねらう',d:'敵艦の弱い所をねらって撃つので、主砲の威力が上がります。',fx:{gunDmg:1.08}}],
+    helm:[{k:'h_wheel',t:1,n:'操舵員の訓練',d:'舵輪を回してから、舵が切れるまでが速くなります。',fx:{helm:1.3}},
+      {k:'h_look',t:1,n:'見張りの訓練',d:'敵機が爆弾を落とす前に気づいてかわすので、爆弾が当たりにくくなります。',fx:{bomb:.85}},
+      {k:'h_turn',t:2,need:['h_wheel'],n:'急旋回の訓練',d:'船が回る速さが少し上がります。',fx:{turn:1.08}},
+      {k:'h_zig',t:2,need:['h_look'],n:'之字運動',d:'敵弾の落ちる所を読んで船体をずらすので、敵弾が当たる幅が少しせまくなります。',fx:{evade:.92}},
+      {k:'h_sig',t:3,need:['h_turn','h_zig'],n:'艦隊の信号',d:'旗と発光信号で味方の艦をうまく動かすので、味方の艦が強くなります。',fx:{ally:1.06}}]}};
+// 技のキー → 技（役 r をつける）
+function skNode(k){for(const r in DATA.skill.tree){const n=DATA.skill.tree[r].find(n=>n.k===k);if(n)return Object.assign({r},n)}return null}
+// その戦いで取っている技の効き目の倍率（S.skN＝技のキーの配列。画面の側で newGame のあとに入れる）
+function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S.skN){const F={n:S.skN};for(const key of S.skN){const n=skNode(key);if(n)for(const q in n.fx)F[q]=(F[q]||1)*n.fx[q]}S._skF=F}return S._skF[k]||1}
+// 1戦でもらう役ごとの経験（hum＝人が担当した役 {役:true}）
+function skGain(S,hum){const G=DATA.skill.gain,st=S.stats||{},ok=!!(S.over&&S.over.win),b=ok?G.base.win:G.base.lose,bp=S.ship&&S.ship.bp;
+  const deed={eng:(bp?bp.good:0)/G.deed.boil+(st.engRun||0)/G.deed.run,mech:((st.fireOut||0)+(st.patch||0))*G.deed.fix,gun:(st.gunHit||0)*G.deed.hit+(S.shipKills||0)*G.deed.kill,helm:(st.dodge||0)*G.deed.dodge},o={};
+  for(const r of DATA.skill.roles)o[r]=Math.round(Math.min(G.cap,b+deed[r])*(hum&&hum[r]?G.hum:1));return o}
 // ===== 海軍（先生 2026-12-14）：プレイヤーは6つの架空の海軍から1つをえらぶ。名声ポイント・鍛えた分・持っている艦は海軍ごとに別に保存する =====
 // k＝キー（保存に使うので変えない）、n＝名前、short＝短い名前、motif＝衣装と名前の手本（de・uk・us・su・jp・fr。画面には出さない）、col・col2＝旗の色、
 // motto＝標語、desc＝国と海軍の説明、style＝戦い方、buff＝長所と短所（倍率。1がふつう。項目は下の fx）、why＝その理由（画面の文）
@@ -1032,7 +1082,7 @@ Object.assign(DES.units,{
   nv_lute:{n:'高圧補機室',w:1,h:1,col:'#c79a4a',weight:40,crew:0,max:1,cond:['hull'],navy:'lute',nvb:{speed:1.04},desc:'フランキア共和国海軍だけのユニット。高い圧力の蒸気をつくるボイラーの送風機と給水ポンプです。こわれていないあいだ、速力がさらに4%上がります。甲板より下に置きます。1隻に1つまで。'}});
 const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===DATA.navy.def)||DATA.navy.list[0];
 // 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
-function nvK(S,k){const B=S&&S.nvB;let v=B&&B[k]||1;if(!S||!S.SH)return v;const SH=S.SH;
+function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
   if(!SH._nvR)SH._nvR=SH.rooms.filter(r=>DES.units[r.t]&&DES.units[r.t].nvb&&navyAllows(DES.units[r.t],S.nv)).map(r=>({id:r.id,b:DES.units[r.t].nvb}));
   for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=m}return v}
 // 敵の海軍の倍率（S.fnvB＝敵の海軍の foe。ないときは d）
@@ -1062,7 +1112,7 @@ function bossInit(S,e){const P=DATA.navy.story.boss,st=Math.max(1,S.bossSt||1),f
   e.hp*=P.hp[Math.min(P.hp.length,final?P.hp.length:st)-1];e.boss={k:S.fnv,n:I.n,st,final,hp0:e.hp,parts:Object.fromEntries(Object.entries(P.parts).map(([k,v])=>[k,v.hp])),ph:1,flee:0};e.torpT=S.t+20;
   S.bossEv={t:S.t,k:'in',n:I.n,line:I.line,final};say(S,'sys','敵の旗艦「'+I.n+'」があらわれました。'+I.line+(final?'ここで決着をつけます。':'耐久を'+Math.round(P.flee*100)+'%までへらすと、退かせることができます。'))}
 // 旗艦への損害：戦闘の役の砲弾（src 'gun'）は、えらんだ部位に入る（船体には partK 倍）。こわれた部位・船体をねらったときは、そのまま船体へ
-function foeDmg(S,e,d,src){const B=e.boss;if(!B){e.hp-=d;return}const P=DATA.navy.story.boss,k=src==='gun'?(S.bossAim||'hull'):'hull';
+function foeDmg(S,e,d,src){if(src==='gun'&&S.stats)S.stats.gunHit=(S.stats.gunHit||0)+1;const B=e.boss;if(!B){e.hp-=d;return}const P=DATA.navy.story.boss,k=src==='gun'?(S.bossAim||'hull'):'hull';
   if(B.parts[k]>0){B.parts[k]=Math.max(0,B.parts[k]-d);e.hp-=d*P.partK;if(B.parts[k]<=0){S.bossEv={t:S.t,k:'part',p:k,n:B.n};say(S,'gun','敵の旗艦の'+P.parts[k].n+'を破壊しました。'+P.parts[k].msg)}}else e.hp-=d;
   if(!B.final&&!B.flee&&e.hp>0&&e.hp<=B.hp0*P.flee&&B.parts.eng>0){B.flee=S.t;e.legT=0;S.bossEv={t:S.t,k:'flee',n:B.n};say(S,'sys','敵の旗艦「'+B.n+'」は、損害を受けて退きはじめました。')}}
 // 旗艦の今の戦い方（段階と、こわれた部位の効果）。退ききったら海図から消す
@@ -1212,6 +1262,25 @@ const pcFx=p=>(p.x!=null&&p.xd===p.d&&Math.floor(p.x)===p.c)?p.x:p.c+.5;
 function pcClimbX(S,c,d,d2,f){if(typeof stairSame==='function'&&stairSame(c,d,d2))return stairPos(c,d,d2,f||0)[0];return c+(typeof ladOff==='function'?ladOff(S.SH.D,c,Math.max(d,d2)):.8)}
 // 閉鎖した区画：水密扉とはしご口はロックされ、歩いて動かす士官は通れない（sealLock）。通ろうとした時刻を p.lockT に入れ、画面で知らせる
 const sealLock=(S,c,d,C,R)=>{const SL=S.seal;if(!SL)return false;const a=roomAt(S,c,d),b=roomAt(S,C,R);return a!==b&&!!(SL[a]||SL[b])};
+// ===== 持ち場へ自動でもどる（先生 2026-12-16「船の中で迷子になったプレイヤーのために」） =====
+// 士官のいるマスから、持ち場の区画のマスまでの道（ダイクストラ）。閉鎖した区画の扉・はしご口は通らず（sealLock）、火災・浸水・煙・蒸気の区画は遠回りしてでもよける（DATA.pcHome）。
+// 返す値：{at:true}＝もう持ち場にいる、{cells:[[c,d],…], to:区画 id, risk:危ない区画を通るか}＝道、{none:'seal'|'self'|'far'}＝道がない
+function pcHomeCost(S,c,d){const H=DATA.pcHome,id=roomAt(S,c,d),R=id&&S.rooms[id];if(!R)return 0;let k=0;if(R.fire>0)k+=H.fire;if(R.flood>60)k+=H.flood;if(R.smoke>50)k+=H.smoke;if(R.dev&&R.dev.pipe<50)k+=H.steam;if(R.o2!=null&&R.o2<DATA.air.hypo)k+=H.o2;return k}
+function pcRoute(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive)return null;const SH=S.SH,L=stationRooms(SH,r),c0=p.c,d0=p.d,here=roomAt(S,c0,d0);
+  if(L.includes(here))return{at:true,to:here,cells:[[c0,d0]]};
+  const goal={};for(const id of L)for(const [c,d] of SH.byId[id].cells)goal[c+','+d]=id;
+  const H=DATA.pcHome,dist={},prev={},done={},k0=c0+','+d0,Q=[[0,c0,d0]];dist[k0]=0;let end=null,blocked=false;
+  while(Q.length){let bi=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[bi][0])bi=i;const [w,c,d]=Q.splice(bi,1)[0],k=c+','+d;if(done[k])continue;done[k]=1;if(goal[k]){end=k;break}
+    for(const [C,R] of SH.nbf(c,d)){const K=C+','+R;if(done[K])continue;if(sealLock(S,c,d,C,R)){blocked=true;continue}
+      const nw=w+1+(R!==d?H.lad:0)+(roomAt(S,C,R)!==roomAt(S,c,d)||K===k0?pcHomeCost(S,C,R):0);if(dist[K]===undefined||nw<dist[K]){dist[K]=nw;prev[K]=k;Q.push([nw,C,R])}}}
+  if(!end)return{none:S.seal&&S.seal[here]?'self':blocked?'seal':'far'};
+  const cells=[];let k=end;while(k){const [c,d]=k.split(',').map(Number);cells.unshift([c,d]);k=prev[k]}
+  let risk=false;for(let i=1;i<cells.length;i++)if(pcHomeCost(S,cells[i][0],cells[i][1])>0){risk=true;break}
+  return{cells,to:goal[end],risk}}
+// 道の次のマスへ向かう押し方（p.mv と同じ形）。横は次のマスの中ほどへ、たてははしご・タラップ（pcMove がはしごの位置へ寄せて上り下りする）。着いたら null
+function pcRouteMv(S,r,R){const p=S.pc[r];if(!R||!R.cells)return null;const x=pcFx(p);
+  if(R.at||R.cells.length<2){const dx=p.c+.5-x;return Math.abs(dx)<.18?null:{h:Math.sign(dx),v:0}}
+  const [C,D]=R.cells[1];if(D!==p.d)return{h:0,v:Math.sign(D-p.d)};return{h:Math.sign(C-p.c)||Math.sign(C+.5-x),v:0}}
 function pcMove(S,r,p,dt){const PT=DATA.pc.tr,m=p.mv,nb0=S.SH.nbf,anyS=S.seal&&Object.keys(S.seal).length>0,nb=anyS?(c,d)=>nb0(c,d).filter(([C,R])=>{if(!sealLock(S,c,d,C,R))return true;if(c===p.c&&d===p.d&&((m.h&&C===c+Math.sign(m.h)&&R===d)||(m.v&&C===c&&R===d+m.v)))p.lockT=S.t;return false}):nb0;let x=pcFx(p),h=m.h||0,goal=null;if(m.h)p.dir=Math.sign(m.h);
   if(m.v){const dd=m.v,hasV=c=>nb(c,p.d).some(([C,R])=>C===c&&R===p.d+dd);
     if(hasV(p.c)){const lx=pcClimbX(S,p.c,p.d,p.d+dd,0);if(Math.abs(x-lx)<=PT.snap){p.x=lx;p.xd=p.d;p.vx=0;p.path=[{c:p.c,d:p.d+dd,lad:true}];p.stepT=0;p.working=!stationRooms(S.SH,r).includes(roomAt(S,p.c,p.d+dd));return}
@@ -1568,11 +1637,11 @@ function jump(S,m,role){const [a,b]=shipSpan(S),mid=(a+b)/2;const q={id:m.id,x:m
 function pcEscapeBot(S,r){const p=S.pc[r],sw=S.swim&&S.swim.find(z=>z.pc===r&&z.alive);if(sw){sw.push=S.t+.3;return}if(!p.alive)return;if(!p.path.length){if(isExit(S,p.c,p.d))jump(S,p,r);else pathExit(S,p)}}
 // 渦の中心（低く沈む側へ寄る）・半径（マス）・強さ f（0〜1）。沈みかけるまでは null
 function vortexOf(S){const K=DATA.sink,f=sinkF(S);if(!S.sink||f<K.vAt)return null;const vf=(f-K.vAt)/(1-K.vAt),[a,b]=shipSpan(S),mid=(a+b)/2,half=(b-a)/2,t=S.trim||0;
-  return{x:mid-Math.sign(t)*half*.5*Math.min(1,Math.abs(t)/20),r:half*.6+K.vR*vf,f:vf}}
+  return{x:mid-Math.sign(t)*half*.5*Math.min(1,Math.abs(t)/20),r:half*.6+K.vR*vf,f:vf,w:Math.min(1,f/(K.vFull||.5))}}// w＝引きこむ強さ（沈みはじめは弱く、vFull で前と同じ強さ）
 function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/2;
   // 沈む速さは浸水の状況で決まる：船の中の水がふえるほど速く沈む（穴や開いた口が多いと速く、閉鎖した区画が多いとおそい）
   {let w=0,cap=0;for(const r of S.SH.rooms){w+=S.rooms[r.id].water;cap+=100*r.nc}const ff=w/Math.max(1,cap);if(SK.w0===undefined)SK.w0=ff;
-    const q=Math.max(0,Math.min(1,(ff-SK.w0)/Math.max(.05,K.full-SK.w0)));SK.rate=1/K.durMax+(1/K.durMin-1/K.durMax)*Math.pow(q,K.pow);SK.f=Math.min(1,(SK.f||0)+SK.rate*dt);SK.ff=ff}
+    const q=Math.max(0,Math.min(1,(ff-SK.w0)/Math.max(.05,K.full-SK.w0)));SK.rate=1/K.durMax+(1/K.durMin-1/K.durMax)*Math.pow(q,K.pow);SK.f=Math.min(1,(SK.f||0)+(SK.esc!==undefined?Math.max(SK.rate,1/K.esc):SK.rate)*dt);SK.ff=ff}
   const f=sinkF(S);
   // 水は、海面より下になった口（穴・ハッチ・出口）から入り、扉やはしご口を通って広がる（deckInflow・waterFlow）。口のない部屋・閉鎖した部屋には空気が残る。
   // 深く沈んだ部屋には、水圧で少しずつしみこむ（空気の残る部屋も、いずれは水につかる）
@@ -1583,17 +1652,19 @@ function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/
   // 渦：沈んでいく船のまわりに大きな渦ができ、近い人を引きこんで海の底へ沈める（士官は A・D で泳いで逃げられる）
   const V=vortexOf(S);
   for(const q of S.swim){if(!q.alive||S.t-q.t<K.fall)continue;let v=0;if(q.pc){if(S.t<q.push)v=q.dir*K.pcSwim}else v=q.dir*K.swim*(.7+.6*((q.id*.37)%1));
-    if(V){const d=Math.abs(q.x-V.x),core=V.r*K.vCore;if(d<V.r){v-=Math.sign(q.x-V.x||1)*K.vPull*(1-d/V.r)*(.4+V.f);q.spin=(q.spin||0)+dt*(1-d/V.r)*6}
-      if(d<core)q.dn=(q.dn||0)+K.vDown*dt*(1-d/core*.7)*(.5+V.f);else if(q.dn)q.dn=Math.max(0,q.dn-dt*.4)}
+    if(V){const d=Math.abs(q.x-V.x),core=V.r*K.vCore;if(d<V.r){v-=Math.sign(q.x-V.x||1)*K.vPull*(1-d/V.r)*(.4+V.f)*V.w;q.spin=(q.spin||0)+dt*(1-d/V.r)*6}
+      if(d<core)q.dn=(q.dn||0)+K.vDown*dt*(1-d/core*.7)*(.5+V.f)*V.w;else if(q.dn)q.dn=Math.max(0,q.dn-dt*.4)}
     q.x+=v*dt;
     if(q.dn>=1){q.alive=false;q.dt=S.t;q.sucked=1;if(q.pc){const p=S.pc[q.pc];p.hp=0;deadMark(S,{id:p.id,c:Math.floor(q.x),d:0},'drown','off',q.pc);say(S,'sys','あなたの士官は渦に巻きこまれ、海に沈みました。')}}}
   // 先生 2026-12-15「最後の士官（プレイヤー）が画面外に脱出したら、沈没の描画を終えて結果へ」：人が動かす役の士官が全員、遠くへ泳ぎ出たか死んだら終わり
   let early=false;{const H=ROLES.filter(r=>S.hum&&S.hum[r]);if(H.length){let esc=0;early=H.every(r=>{const q=S.swim.find(z=>z.pc===r&&z.alive);if(q){const o=Math.abs(q.x-mid)>(b-a)/2+K.out;if(o)esc++;return o}return !S.pc[r].alive});if(early&&!esc)early=f>=.98}}
-  if(f>=1||early){const safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(early?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
+  // 先生 2026-12-16「船が完全に水面に沈んで5秒くらいしたらリザルト画面」：士官が泳ぎ出たら（early）沈むのを速め、沈みきって（f＝1）から wait 秒で結果へ
+  if(early&&SK.esc===undefined)SK.esc=S.t;if(f>=1&&SK.under===undefined)SK.under=S.t;
+  if(SK.under!==undefined&&S.t-SK.under>=K.wait){const ex=SK.esc!==undefined,safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(ex?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
     for(const m of S.crew)if(m.alive)killCrew(S,m,'drown');const me=S.swim.filter(q=>q.pc&&safe(q)).map(q=>q.pc);
     S.over={win:false,sunk:true,saved,total,pcSaved:me,why:(S.sink.order?'船は沈みました。':'総員退艦の命令が出ないまま、船は沈みました。')+'助かった水兵 '+saved+'人／'+total+'人。'}}}
 // 旗艦の乗り換え：味方の艦 ai に移る。新しい艦（design）で戦いを作りなおし、海の上のもの（敵・味方・時刻・目標・記録）を今の戦いから引きつぐ。もどり値＝新しい S（できないときは null）
-const FLAG_KEEP=['env','t','wave','nextId','enemies','torps','log','hits','kills','shipKills','stats','perMin','allies','allyKills','alOut','alIn','alNv','wrecks','graves','aaKills','shots','apHits','aimMoves','bossEv','bossRes','bossAim','fleetOrd','ms','dk','cv','cvSalvos','goal','up'];
+const FLAG_KEEP=['env','t','wave','nextId','enemies','torps','log','hits','kills','shipKills','stats','perMin','allies','allyKills','alOut','alIn','alNv','wrecks','graves','aaKills','shots','apHits','aimMoves','bossEv','bossRes','bossAim','fleetOrd','ms','dk','cv','cvSalvos','goal','up','skN'];
 function flagCan(S){const F=DATA.flagMove;return !!(S&&S.over&&!S.over.win&&S.over.sunk&&!S.calm&&S.ms&&!S.ms.retreat&&!S.ms.stranded&&(S.xfer||0)<F.max&&(S.allies||[]).some(a=>!a.dead))}
 function flagMove(S,design,ai,seed,mid){const a=(S.allies||[])[ai];if(!a||a.dead)return null;const F=DATA.flagMove,mp=String(mid||'survive').split(':');
   if(mp[7]){mp[7]=100;mp[8]=Math.round((1-a.hp/a.hp0)*F.dmg);mp[10]='';mp[11]=''}
@@ -1609,7 +1680,9 @@ const atRoom=(S,m,id)=>!m.path.length&&roomAt(S,m.c,m.d)===id;
 const homeOf=(S,m)=>m.div==='dc'||m.dep?m.home:S.SH.divs[m.div].home;
 // 持ち場にそろっている人数の割合（0〜1）
 const scared=(S,m)=>!!(m.scare&&m.scare.until>S.t);
-function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(1,n/V.need)}
+// 持ち場の働き（0〜1）。ほかの種類の持ち場から回ってきた人は DATA.xfer.k 人分
+const crewT=(S,dv)=>dv==='dc'?'dc':(S.SH.divs[dv]||{}).t;
+function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m))n+=m.orig===dv||crewT(S,m.orig)===V.t?1:DATA.xfer.k;return Math.min(1,n/V.need)}
 const dcWorkers=(S,id)=>{let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc'&&m.task&&m.task.room===id&&atRoom(S,m,id)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(n,DATA.crew.cap)};
 // 区画 id へ歩く道。区画の中のマスは、水兵ごとに散らばる
 function pathTo(S,m,id){const SH=S.SH,r=SH.byId[id];if(!r)return;const cell=r.cells[m.id%r.nc],dm=SH.dmap(cell[0]+','+cell[1],[cell]);
@@ -1881,6 +1954,20 @@ const act={
   lend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div===dv&&!m.dep).slice(0,n);for(const m of L){m.div='dc';m.task=null;m.home=S.SH.shops[0]||m.home}if(L.length){S.stats[role]++;if(n>1)say(S,role,S.SH.divs[dv].n+'から'+L.length+'人、応急班の応援に出します。')}},
   // 応援に出した人を n 人だけもどす（ピクトグラムの［−］）
   unlend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv).slice(0,n);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length)S.stats[role]++},
+  // 種類 from の持ち場から1人を、種類 to の持ち場（いちばん人の足りない所）へ回す。from===to は同じ種類の別の持ち場へ
+  xfer(S,from,to,role){const SH=S.SH,X=DATA.xfer;if(!X.to.includes(to))return;const ds=t=>t==='dc'?['dc']:Object.keys(SH.divs).filter(k=>k!=='dc'&&SH.divs[k].t===t&&roomOk(S,k));
+    const here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length,need=d=>d==='dc'?1e3:SH.divs[d].need;
+    const src=ds(from).filter(d=>here(d)>0).sort((a,b)=>here(b)/need(b)-here(a)/need(a))[0];if(!src)return;
+    const dst=ds(to).filter(d=>d!==src).sort((a,b)=>(need(b)-here(b))-(need(a)-here(a)))[0];if(!dst)return;
+    const L=S.crew.filter(m=>m.alive&&m.div===src&&!m.dep&&!m.promoted&&!m.carry&&!(m.task&&(m.task.h!=null||m.task.b!=null))),sc=m=>(m.hose?4:0)+(m.task&&(m.task.med||m.task.ammo)?2:0)+(m.task?1:0)+(m.orig===src?0:-.5);
+    const m=L.sort((a,b)=>sc(a)-sc(b))[0];if(!m)return;
+    if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
+    if(m.home0==null)m.home0=m.home;m.div=dst;m.task=null;m.carry=0;if(dst==='dc')m.home=SH.shops[0]||m.home;else{m.home=SH.divs[dst].home;pathTo(S,m,SH.divs[dst].home)}
+    S.xfers=(S.xfers||0)+1;S.stats[role]=(S.stats[role]||0)+1;say(S,role,(from==='dc'?'応急班':SH.divs[src].n)+'から1人、'+(dst==='dc'?'応急班':SH.divs[dst].n)+'へ回します。')},
+  // 種類 t の持ち場から外へ回した人を1人だけもとの持ち場にもどす
+  xback(S,t,role){const SH=S.SH,m=S.crew.filter(m=>m.alive&&!m.dep&&!m.promoted&&m.div!==m.orig&&crewT(S,m.orig)===t).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];if(!m)return;
+    if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
+    m.div=m.orig;m.task=null;m.carry=0;if(m.home0!=null)m.home=m.home0;if(m.orig!=="dc")pathTo(S,m,m.home);S.stats[role]=(S.stats[role]||0)+1},
   recall(S,dv,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length){S.stats[role]++;say(S,role,'応援の'+L.length+'人を'+S.SH.divs[dv].n+'にもどします。')}},
   voice(S,role,text){say(S,role,text);S.stats[role]++}
 };
@@ -1979,7 +2066,7 @@ function smokeBlock(S,x0,y0,x1,y1){if(!S.smk||!S.smk.length)return false;const d
 DATA.sea={k:2};
 DATA.evade={w:42,len:1,arcQ:4,dW:1.2};
 function evadeHalf(S){const EL=DATA.torp.shipLen,SH=S.SH;return{L:Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me))*DATA.evade.len,w:DATA.evade.w*(DATA.enemy.size[kindOf(SH.D.cls)]||1)}}
-function shellHits(S,px,py,x,y,hdg){const E=evadeHalf(S);return segDist(px,py,x,y,hdg,E.L)<E.w}
+function shellHits(S,px,py,x,y,hdg){const E=evadeHalf(S);return segDist(px,py,x,y,hdg,E.L)<E.w*nvK(S,'evade')}
 // t 秒後の自分の船の位置。arc＝今の旋回を続けるとして読む（false はまっすぐ）
 function leadPos(S,t,arc){const sh=S.ship,k=DATA.sea.k,w=arc?(sh.yawR||0):0,n=Math.max(1,Math.ceil(t/.5)),dt=t/n;let x=sh.x,y=sh.y,h=sh.hdg;for(let i=0;i<n;i++){h+=w*dt;x+=Math.sin(rad(h))*sh.spd*k*dt;y+=Math.cos(rad(h))*sh.spd*k*dt}return{x,y,h}}
 function segDist(px,py,x,y,hdg,L){const ux=Math.sin(rad(hdg)),uy=Math.cos(rad(hdg)),t=Math.max(-L/2,Math.min(L/2,(px-x)*ux+(py-y)*uy));return Math.hypot(px-(x+ux*t),py-(y+uy*t))}
@@ -1994,12 +2081,12 @@ function boilerK(S){const b=S.ship.bp;return b?1+DATA.boiler.k*b.q*(S.ship.boost
 function boilerStep(S,dt){const B=DATA.boiler,sh=S.ship,b=boilerOf(S),SH=S.SH;
   if(S.sink||!SH.engines.some(id=>roomOk(S,id))){b.p=Math.max(0,b.p-4*dt);b.q=0;b.man=false;return}
   if(!b.man){// 水兵にまかせている：圧力は auto、水位はまん中へ。良いことも悪いことも起きない
-    b.p+=(B.auto-b.p)*Math.min(1,dt*.6);b.w+=(50-b.w)*Math.min(1,dt*.4);b.fv=b.wv=boilerValveFor(S,B.auto);b.q=Math.max(0,b.q-dt/B.down);return}
-  if(!(S.t<b.dT)){b.dT=S.t+B.driftT[0]+S.rng()*(B.driftT[1]-B.driftT[0]);b.dG=(S.rng()*2-1)*B.drift}b.dr=(b.dr||0)+((b.dG||0)-(b.dr||0))*Math.min(1,dt*.5);
+    b.p+=(B.auto-b.p)*Math.min(1,dt*.6);b.w+=(50-b.w)*Math.min(1,dt*.4);b.fv=b.wv=boilerValveFor(S,B.auto);{const qa=Math.max(0,nvK(S,'boilAuto')-1);b.q=b.q<qa?Math.min(qa,b.q+dt*nvK(S,'boilUp')/B.up):Math.max(qa,b.q-dt/B.down)}return}
+  if(!(S.t<b.dT)){b.dT=S.t+B.driftT[0]+S.rng()*(B.driftT[1]-B.driftT[0]);b.dG=(S.rng()*2-1)*B.drift*nvK(S,'boilDrift')}b.dr=(b.dr||0)+((b.dG||0)-(b.dr||0))*Math.min(1,dt*.5);
   const d=boilerDemand(S),fl=1+b.dr+B.flick*(Math.sin(S.t*.37)+.6*Math.sin(S.t*.91+1.3))/1.6,steam=d*b.p/B.ref,feed=B.feed*b.wv/10,evap=B.feed*B.eq*steam;
   b.w=Math.max(B.wMin,Math.min(B.wMax,b.w+(feed-evap)*dt));
   b.p+=(B.gain*b.fv/10*fl-B.gain*B.eq*steam-B.cold*Math.max(0,feed-evap))*dt;if(sh.vent>0)b.p-=B.vent*dt;if(sh.rv>0&&b.man)b.p-=DATA.heat.rv.press*sh.rv/100*dt;b.p=Math.max(0,b.p);
-  if(boilerIn(S)){b.q=Math.min(1,b.q+dt/B.up);b.good+=dt}else b.q=Math.max(0,b.q-dt/B.down);
+  if(boilerIn(S)){b.q=Math.min(1,b.q+dt*nvK(S,'boilUp')/B.up);b.good+=dt}else b.q=Math.max(0,b.q-dt/B.down);
   if(b.p>=100){b.p=B.blowTo;b.q=0;b.man=false;b.blow++;sh.vent=Math.max(sh.vent,DATA.heat.ventTime);say(S,'eng','ボイラーの圧力が上がりすぎて、安全弁がふきました。'+DATA.heat.ventTime+'秒のあいだ出力が半分になります。弁は水兵がもどします。')}
   else if(b.p>B.red){b.q=0;if(S.rng()<B.wearP*dt){const E=SH.engines.filter(id=>roomOk(S,id)&&S.rooms[id].dev&&S.rooms[id].dev.pipe!==undefined);if(E.length){const id=E[Math.floor(S.rng()*E.length)],R=S.rooms[id];
     R.dev.pipe=Math.max(0,R.dev.pipe-B.wearD);R.hp=devAvg(R);say(S,'eng',SH.byId[id].n+'：圧力が高すぎて、蒸気管が傷みました。燃料の弁をしめてください。')}}}}
@@ -2060,7 +2147,7 @@ function step(S,dt){
   if(S.inc&&S.inc.length){for(const h of S.inc)if(S.t>=h.t){h.done=1;applyHit(S,h)}S.inc=S.inc.filter(h=>!h.done)}
   if(S.over){if(!S.over.g)S.over.g=gradeOf(S);return}S.t+=dt;const sh=S.ship,SH=S.SH;if(typeof dirtStep==='function')dirtStep(S,dt);
   // 弾薬庫の誘爆：船は2つに折れて轟沈する（脱出の時間はない）
-  if(S.blow){const B=S.blow;if(S.t-B.t0>=B.dur){for(const m of S.crew)if(m.alive)killCrew(S,m,'drown',true);if(S.pc)for(const r of ROLES)if(S.pc[r].alive){S.pc[r].alive=false;S.pc[r].hp=0}
+  if(S.blow){const B=S.blow;if(S.t-B.t0>=B.dur+(DATA.blow.under||0)+(DATA.blow.wait||0)){for(const m of S.crew)if(m.alive)killCrew(S,m,'drown',true);if(S.pc)for(const r of ROLES)if(S.pc[r].alive){S.pc[r].alive=false;S.pc[r].hp=0}
       S.over={win:false,blow:true,why:SH.byId[B.id].n+'が誘爆し、船は真っ二つに折れて轟沈しました。'}}return}
   // 操縦台がこわれていると、レバーが機関に伝わるのがおそい
   if(sh.thE===undefined)sh.thE=sh.th;if(sh.thE!==sh.th){sh.thLag=(sh.thLag||0)+dt;const bad=SH.engines.some(id=>S.rooms[id].dev&&S.rooms[id].dev.panel<50)||(S.rooms[SH.bridge]&&S.rooms[SH.bridge].dev&&S.rooms[SH.bridge].dev.br_tele<50);if(!bad||sh.thLag>=DATA.dev.lag){sh.thE=sh.th;sh.thLag=0}}else sh.thLag=0;
@@ -2073,8 +2160,8 @@ function step(S,dt){
     if(w.cv){carrierInit(S,S.enemies[S.enemies.length-1]);continue}
     say(S,'sys',w.kind==='plane'?'（操艦の画面に航空機'+(w.n||1)+'機の編隊があらわれました）':'（操艦の画面に'+DATA.enemy.ships[w.kind].n+'があらわれました）')}
   // 機関
-  const ath=Math.abs(DATA.orders[sh.th].v);
-  sh.heat+=(ath>.7?(ath-.7)*DATA.heat.rise:-(.7-ath)*DATA.heat.fall-DATA.heat.base)*dt;
+  const ath=Math.abs(DATA.orders[sh.th].v);if(ath>=.7&&!S.sink&&S.stats)S.stats.engRun=(S.stats.engRun||0)+dt;// 役の経験（機関）：原速より速く走った秒
+  sh.heat+=(ath>.7?(ath-.7)*DATA.heat.rise*nvK(S,'heat'):-(.7-ath)*DATA.heat.fall-DATA.heat.base)*dt;
   if(sh.vent>0){sh.vent-=dt;sh.heat-=DATA.heat.ventCool*dt}
   if(sh.rv>0)sh.heat-=DATA.heat.rv.cool*sh.rv/100*dt;
   // 非常出力・煙幕
@@ -2094,12 +2181,12 @@ function step(S,dt){
   const ft=floodTotal(S);
   // スクリュー：機関が動いている間は回る（前進・後進で向きが変わる。停止の命令でもゆっくり回る）
   {const tk=sh.tanks[sh.tank],run=!S.sink&&SH.engines.some(id=>roomOk(S,id))&&tk&&tk.fuel>0;sh.propA=((sh.propA||0)+(run?(pw.th<0?-1:1)*Math.max(.15,Math.abs(pw.th))*600*dt:0)+3600)%360}
-  const Y=DATA.ship,ms=Math.sqrt(SH.mass||1),brOk=SH.bridge&&roomOk(S,SH.bridge),helmK=(brOk?.5+.5*crewF(S,SH.bridge):.3)*devK(S,SH.bridge,'br_helm')*Math.min(1.15,cheerK(S,SH.bridge));
+  const Y=DATA.ship,ms=Math.sqrt(SH.mass||1),brOk=SH.bridge&&roomOk(S,SH.bridge),helmK=(brOk?.5+.5*crewF(S,SH.bridge):.3)*devK(S,SH.bridge,'br_helm')*Math.min(1.15,cheerK(S,SH.bridge))*nvK(S,'helm');
   // 舵：命令の角度（rudder）へ、本当の舵（rudA）が少しずつ動く。舵輪がこわれるとおそい
   if(sh.rudA===undefined)sh.rudA=0;if(sh.yawR===undefined)sh.yawR=0;
   {const rs=dt/((Y.rud0+Y.rudK*ms)/Math.max(.3,helmK)),d=sh.rudder-sh.rudA;sh.rudA+=Math.abs(d)<=rs?d:Math.sign(d)*rs}
   // 旋回：目ざす回る速さへ、重さに応じておくれて近づく（回りはじめが重く、舵をもどしてもしばらく回る）
-  const yMax=Y.turn/ms,yTgt=sh.rudA*yMax*Math.max(.15,Math.min(1,Math.abs(sh.spd)/10))*Math.sign(sh.spd||1);sh.yawR+=(yTgt-sh.yawR)*Math.min(1,dt/(Y.yaw0+Y.yawK*ms));
+  const yMax=Y.turn/ms*nvK(S,'turn'),yTgt=sh.rudA*yMax*Math.max(.15,Math.min(1,Math.abs(sh.spd)/10))*Math.sign(sh.spd||1);sh.yawR+=(yTgt-sh.yawR)*Math.min(1,dt/(Y.yaw0+Y.yawK*ms));
   const tgt=SH.maxSpeed*nvK(S,'speed')*(S.dmgK||1)*pw.th*Math.min(1.15,sh.shares.prop/.6)*(1-ft/500)*(1-Y.turnLoss*Math.min(1,Math.abs(sh.yawR)/Math.max(.1,yMax)));
   const ac=Y.acc/Math.pow(SH.mass||1,.6),up=Math.abs(tgt)>Math.abs(sh.spd)&&Math.sign(tgt||1)===Math.sign(sh.spd||tgt||1);
   sh.spd+=Math.max(-(up?ac:ac*Y.dec)*dt,Math.min((up?ac:ac*Y.dec)*dt,tgt-sh.spd));
@@ -2161,7 +2248,7 @@ function step(S,dt){
       if(!e.strafed&&dist<DATA.strafe.r&&!S.sink){e.strafed=true;const SH=S.SH,L=SH.rooms.filter(r=>(r.t==='aa'||isGunPost(SH,r.id))&&S.aap&&S.aap[r.id]&&S.aap[r.id].some(p=>p.m!==null));
         if(L.length){const r=L[Math.floor(S.rng()*L.length)],P=S.aap[r.id];let n=0;P.forEach((p,i)=>{if(p.m!==null&&S.rng()<DATA.strafe.p){postKill(S,r.id,i,'shot');n++}});
           (S.strafe=S.strafe||[]).push({t:S.t,eid:e.id,rid:r.id});if(S.strafe.length>30)S.strafe.shift();S.stats.strafe=(S.stats.strafe||0)+n;if(n)say(S,'gun','敵機の機銃掃射で、'+r.n+'の射撃員'+n+'人がたおれました。');if(S.pc)for(const q of ROLES){const PP=S.pc[q];if(PP.alive&&roomAt(S,PP.c,PP.d)===r.id&&S.rng()<DATA.strafe.p*2)pcHurt(S,PP,35+S.rng()*30,'機銃掃射')}}}
-      if(dist<250&&!S.sink){e.dead=true;e.bombT=S.t;const p=DATA.enemy.bombHit*(Math.abs(sh.spd)>10?.6:1)*(Math.abs(sh.rudder)>.4?.7:1);if(S.rng()<p){e.bombHit=true;hitShip(S,'bomb');S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}else{S.fx.push({t:S.t,k:'splash',x:sh.x+Math.sin(e.id*2.1)*80,y:sh.y+Math.cos(e.id*2.1)*80,near:true});say(S,'sys','爆弾は、はずれました。')}}}}
+      if(dist<250&&!S.sink){e.dead=true;e.bombT=S.t;const p=DATA.enemy.bombHit*nvK(S,'bomb')*(Math.abs(sh.spd)>10?.6:1)*(Math.abs(sh.rudder)>.4?.7:1);if(S.rng()<p){e.bombHit=true;hitShip(S,'bomb');S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}else{S.fx.push({t:S.t,k:'splash',x:sh.x+Math.sin(e.id*2.1)*80,y:sh.y+Math.cos(e.id*2.1)*80,near:true});say(S,'sys','爆弾は、はずれました。')}}}}
   allyStep(S,dt);
   // 対空砲座の向き：射撃員がいる砲座だけ、ねらう方へ回る（全滅した砲座は止まったまま）
   // 対空砲座：1基がねらえるのは1度に1機だけ。届く距離（高角砲6km・機関砲3km）の中の、いちばん近い1機（向きを決めたときはその向きの中だけ）をねらい、
@@ -2223,8 +2310,8 @@ function step(S,dt){
     if(p.mv&&!p.path.length&&!S.sink)pcMove(S,r,p,dt);else if(p.st!=null&&p.st<DATA.pc.st.max){p.st=Math.min(DATA.pc.st.max,p.st+DATA.pc.st.still*dt);if(p.tired&&p.st>=DATA.pc.st.back)p.tired=false;p.running=false}
     // 医務室：けがをした士官が医務室で止まっていると、軍医が来て手当てする（医療スタッフがいるときだけ）
     {const rid0=roomAt(S,p.c,p.d),rm0=rid0&&S.SH.byId[rid0];if(rm0&&rm0.t==='sickbay'&&p.hp<100&&!p.path.length&&Math.abs(p.vx||0)<.05&&medStaff(S,rid0)&&S.rooms[rid0].fire<=0){
-      const doc=S.crew.find(m=>m.alive&&m.div===rid0);p.healT=(p.healT||0)+dt;if(!p.healSaid){p.healSaid=1;S.bub=S.bub||[];if(doc)S.bub.push({who:'crew',id:doc.id,text:'軍医です。すぐに手当てします。',t0:S.t});say(S,r,ROLE_N[r]+'の士官が、'+rm0.n+'で手当てを受けています。')}
-      if(p.healT>DATA.pc.heal.wait){p.hp=Math.min(100,p.hp+DATA.pc.heal.rate*dt);if(p.hp>=100){p.healT=0;p.healSaid=0;if(doc)S.bub.push({who:'crew',id:doc.id,text:'手当てが終わりました。持ち場へもどってください。',t0:S.t})}}}
+      const doc=S.crew.find(m=>m.alive&&m.div===rid0);p.healT=(p.healT||0)+dt;if(!p.healSaid){p.healSaid=1;S.bub=S.bub||[];/* 少し動いて手当てが途切れても、DATA.pc.heal.say 秒は言いなおさない（先生 2026-12-16：何回も出る） */if(!(S.t-(p.healSayT??-1e9)<DATA.pc.heal.say)){p.healSayT=S.t;if(doc)S.bub.push({who:'crew',id:doc.id,text:'軍医です。すぐに手当てします。',t0:S.t});say(S,r,ROLE_N[r]+'の士官が、'+rm0.n+'で手当てを受けています。')}}
+      if(p.healT>DATA.pc.heal.wait){p.hp=Math.min(100,p.hp+DATA.pc.heal.rate*dt);if(p.hp>=100){p.healT=0;p.healSaid=0;if(doc&&!(S.t-(p.healEndT??-1e9)<DATA.pc.heal.say)){p.healEndT=S.t;S.bub=S.bub||[];S.bub.push({who:'crew',id:doc.id,text:'手当てが終わりました。持ち場へもどってください。',t0:S.t})}}}}
     else if(p.healT){p.healT=0;p.healSaid=0}}
     if(p.path.length){const nx=p.path[0];const rid=roomAt(S,nx.c,nx.d),R=rid&&S.rooms[rid];p.stepT+=dt/(R&&R.flood>60?2:1);if(nx.door){S.wo=S.wo||{};S.wo[Math.max(p.c,nx.c)+','+nx.d]=S.t+.5}if(p.stepT>=(nx.lad?PC.ladder:PC.walk)+(nx.door?DES.wall.door:0)){const ex=nx.lad?pcClimbX(S,p.c,p.d,nx.d,1):nx.c+.5;p.c=nx.c;p.d=nx.d;p.x=ex;p.xd=p.d;p.vx=0;p.path.shift();p.stepT=0}}
     const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id];if(!R)continue;
@@ -2267,8 +2354,8 @@ function step(S,dt){
     // 整備がえらんだ対応を先に。その仕事がなければ、急ぐ順（消火 → 穴ふさぎ → 弾種の交換 → タンク → 修理）
     const JOBS={fire:()=>R.fire>0,patch:()=>needPatch(S,rm.id),switch:()=>k&&S.tur[k].req,torp:()=>!!tpm&&tpm.ready===0&&tpm.spare>0,tank:()=>!!lt,fline:()=>!!(S.fpipe&&S.fpipe[rm.id]),repair:()=>R.hp<100,r_boiler:()=>!!R.dev&&R.dev.boiler<100,r_turbine:()=>!!R.dev&&R.dev.turbine<100,r_pipe:()=>!!R.dev&&R.dev.pipe<100,r_panel:()=>!!R.dev&&R.dev.panel<100};if(R.dev)for(const q in R.dev)JOBS['r_'+q]=()=>R.dev[q]<100;
     const ch=S.dc.jobs[rm.id],job=ch&&JOBS[ch]&&JOBS[ch]()?ch:['fire','patch','switch','torp','tank','fline','repair'].find(j=>JOBS[j]());
-    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id)*leadK(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;say(S,'mech',rm.n+'の火を消しました。')}}
-    else if(job==='patch'){R.patch+=n*dt*dcK(S,'dc_rack');if(R.patch>=C.patch){R.patch=0;if(R.leak)R.leak=false;else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;say(S,'mech',rm.n+'の穴をふさぎました。')}}
+    if(job==='fire'){R.fought=true;const nf=SH.hyd&&SH.hyd.length?(hoseWorkers(S,rm.id)+pcWorkers(S,rm.id))*(1-DATA.smoke.slow*(R.smoke||0)/100)*elK(S,'dc')*airWork(R)*upF(S,'dcWork')*cheerK(S,rm.id)*firstW(S,rm.id)*leadK(S,rm.id):n;R.temp=Math.max(DATA.temp.air,R.temp-DATA.temp.fight*nf*dt);R.fire-=C.fire*nf*dt*dcK(S,'dc_hose')*nvK(S,'fireOut')*(rm.t==='mag'?devK(S,rm.id,'mag_flood'):1);if(R.fire<=0){R.fire=0;S.stats.mech++;S.stats.fireOut=(S.stats.fireOut||0)+1;say(S,'mech',rm.n+'の火を消しました。')}}
+    else if(job==='patch'){R.patch+=n*dt*dcK(S,'dc_rack')*nvK(S,'plug');if(R.patch>=C.patch){R.patch=0;if(R.leak)R.leak=false;else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;S.stats.patch=(S.stats.patch||0)+1;say(S,'mech',rm.n+'の穴をふさぎました。')}}
     else if(job==='switch'){const T=S.tur[k];T.prog+=n*dt;if(T.prog>=C.switchWork){T.ammo=T.req;T.req=null;T.prog=0;S.stats.mech++;say(S,'mech',rm.n+'、'+ammoN(T.ammo)+'にかえました。')}}
     else if(job==='torp'){tpm.work+=n*dt*devK(S,rm.id,'torp_spare')*devK(S,rm.id,'torp_air')*nvK(S,'torpLoad');if(tpm.work>=DATA.torp.reloadWork){tpm.work=0;const m=Math.min(DATA.torp.tubes,tpm.spare);tpm.ready=m;tpm.spare-=m;S.stats.mech++;say(S,'mech',rm.n+'、次の魚雷'+m+'本を装填しました。')}}
     else if(job==='fline'){const F=S.fpipe[rm.id];F.fix+=n*dt*(repPending(S,rm.id,'fline')?DATA.cmd.wait:1);if(F.fix>=DES.adj.pipe.work){S.fpipe[rm.id]=null;S.stats.mech++;say(S,'mech',rm.n+'の燃料管をつなぎ直しました。')}}
@@ -2292,7 +2379,7 @@ function step(S,dt){
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
     deckInflow(S,r,dt);
-    if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*dt/Math.max(1,wet.length))}
+    if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length))}
   // バラストタンクの注水・排水（弁の操作なので人は行かなくてよい。排水はポンプの力で）
   const BA=DATA.ballast;for(const id in S.bal){const b=S.bal[id],r=SH.byId[id],cap=100*r.nc;if(!b.mode)continue;if(S.rooms[id].hp<=0){b.mode=0;say(S,'mech',r.n+'の弁がこわれ、動かせません。');continue}
     if(b.mode>0){b.w=Math.min(cap,b.w+BA.fill*dt);if(b.w>=cap){b.mode=0;say(S,'mech',r.n+'がいっぱいになりました。')}}
