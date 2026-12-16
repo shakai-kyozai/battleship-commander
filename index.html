@@ -2,7 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+<!-- スマホでは #app（1366 の幅）に合わせてブラウザが縮めて表示してしまうので、倍率を1に固定する（縮めるのは fit() がする） -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1620">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="バトルシップ">
+<link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png">
+<link rel="apple-touch-icon" href="pwa/apple-touch-icon.png">
 <title>バトルシップコマンダー 試作11 設計した船で戦う</title>
 <meta name="claude:search" content="架空の軍艦を設計して戦う、協力型の軍艦ゲームの試作です。駆逐艦・巡洋艦・戦艦のひな型を選び、横から見た船の断面に艦橋・主砲塔・機関室などのユニットを置いて船を組みます。出撃すると、操艦・機関・戦闘・整備の4つの役に分かれて1隻を動かします。">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
@@ -307,5 +316,6 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 <script src="src/flag.js"></script>
 <script src="src/snd2.js"></script>
 <script src="src/escmenu.js"></script>
+<script src="src/pwa.js"></script>
 <script src="src/bgm.js"></script>
 </body></html>
