@@ -239,9 +239,28 @@ function nlSailorSpec(col,si,fc){const key=col+'|'+si+'|'+fc;let p=NL_SP[key];if
   const ex=pk([0,0,0,1,2,3,4,5],5);
   return NL_SP[key]=p={jaw:pk([0,0,1,2,3],1),eye:pk([0,0,1,2],2),brow:fc?pk([1,2,5,0],3):pk([0,3,1,0],3),mouth:fc?pk([1,1,3,4],4):pk([0,0,2,4],4),
     brd:ex===1?2:ex===2?1:0,scar:ex===3?1:0,mole:ex===4?1:0,frk:ex===5?1:0,tuft:pk([0,0,1,2],6)}}
-function nlSailorHead(g,P,sk,hair){nlJaw(g,P.jaw,sk);g.fillStyle='#f19c8b';g.globalAlpha=.5;for(const cx of [-13,13]){g.beginPath();g.arc(cx,9,3.5,0,7);g.fill()}g.globalAlpha=1;
+// 苦しそうな顔（負傷者）。p＝1 こらえる（目を細める・ハの字のまゆ・歯を食いしばる）・2 うめく（目をかたくつぶる・口を大きくあける）・3 ぐったり（目を閉じる・口が少しあく・青ざめる）
+// 小さな絵でも伝わるように、白目をなくす・口を大きく暗くする・顔色を変える・あせのしずく、の4つで表す
+function nlMix(a,b,t){const p=c=>{const n=parseInt(c.slice(1),16);return[n>>16,(n>>8)&255,n&255]};if(!/^#[0-9a-f]{6}$/i.test(a))return a;const A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
+function nlDrop(g,x,y,r){g.fillStyle='#c9ecff';g.strokeStyle='rgba(40,90,130,.7)';g.lineWidth=.8;g.beginPath();g.moveTo(x,y-r*2.1);g.quadraticCurveTo(x+r*1.5,y+r*.2,x,y+r);g.quadraticCurveTo(x-r*1.5,y+r*.2,x,y-r*2.1);g.fill();g.stroke()}
+function nlPain(g,P,sk,p){g.lineCap='round';g.lineJoin='round';
+  for(const s of [-1,1]){const ex=8*s;g.strokeStyle=NL_INK;
+    if(p===1){g.fillStyle='#fff';g.beginPath();g.ellipse(ex,3.1,4.8,2.3,0,0,7);g.fill();g.fillStyle=NL_INK;g.beginPath();g.arc(ex-s*.6,3.3,1.8,0,7);g.fill();g.lineWidth=1.9;nlLine(g,[ex-5.2,1,ex+5.2,1]);
+      g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;g.beginPath();g.arc(ex,2.4,5.6,.25*Math.PI,.75*Math.PI);g.stroke()}
+    else if(p===2){g.lineWidth=2.5;g.beginPath();g.moveTo(ex+4.6*s,-1.2);g.lineTo(ex-4*s,2.6);g.lineTo(ex+4.6*s,6);g.stroke()}
+    else{g.lineWidth=2.1;g.beginPath();g.arc(ex,.6,4.6,.12*Math.PI,.88*Math.PI);g.stroke();g.strokeStyle='rgba(60,40,70,.3)';g.lineWidth=1.6;g.beginPath();g.arc(ex,3.4,5.2,.2*Math.PI,.8*Math.PI);g.stroke()}
+    // まゆ：内側が上がるハの字（苦しい顔）
+    g.strokeStyle=NL_INK;g.lineWidth=p===3?2.3:2.9;g.beginPath();g.moveTo(13.6*s,p===3?-2.6:-1.6);g.lineTo(3.4*s,p===2?-6.6:p===1?-5.6:-4.8);g.stroke();
+    if(p!==3){g.lineWidth=1.2;nlLine(g,[1.4*s,-4.6,1.9*s,-1.4])}}
+  g.strokeStyle=NL_INK;g.beginPath();
+  if(p===1){g.fillStyle='#fff';g.roundRect(-6.6,9.8,13.2,5.8,1.8);g.fill();g.lineWidth=1.6;g.stroke();g.lineWidth=1;nlLine(g,[-2.2,10,-2.2,15.4]);nlLine(g,[2.2,10,2.2,15.4]);nlLine(g,[-6.4,12.7,6.4,12.7]);g.lineWidth=1.6;nlLine(g,[-6.8,13.4,-8.6,15.6]);nlLine(g,[6.8,13.4,8.6,15.6])}
+  else if(p===2){g.fillStyle='#4a1414';g.ellipse(0,14,5.8,6,0,0,7);g.fill();g.lineWidth=1.6;g.stroke();g.fillStyle='#fff';g.fillRect(-3.6,9.4,7.2,2);g.fillStyle='#c9655a';g.beginPath();g.ellipse(0,17.6,3.2,1.7,0,0,7);g.fill()}
+  else{g.fillStyle='#4a1414';g.ellipse(.6,13.6,3.3,2.5,0,0,7);g.fill();g.lineWidth=1.3;g.stroke()}
+  if(p===3){nlDrop(g,-17.5,6,1.7);nlDrop(g,18,10,1.4)}else nlDrop(g,18,4.5,p===2?2:1.7)}
+function nlSailorHead(g,P,sk,hair,pain){if(pain===3){sk=nlMix(sk,'#b9c6cf',.38);g.fillStyle=sk;g.beginPath();g.arc(0,0,23,0,7);g.fill()}
+  nlJaw(g,P.jaw,sk);g.fillStyle=pain?'#e8705e':'#f19c8b';g.globalAlpha=pain===3?0:pain?.62:.5;for(const cx of [-13,13]){g.beginPath();g.arc(cx,9,3.5,0,7);g.fill()}g.globalAlpha=1;
   if(P.tuft!==1){g.fillStyle=hair;for(const s of [-1,1]){g.beginPath();g.moveTo(23*s,-7);if(P.tuft===2){g.quadraticCurveTo(24*s,5,20.5*s,13);g.lineTo(17.5*s,3)}else g.quadraticCurveTo(23*s,2,20*s,7);g.lineTo(17*s,-6);g.closePath();g.fill()}}
-  nlFace(g,P,sk);nlExtra(g,P,hair,P.jaw);return true}
+  if(pain)nlPain(g,P,sk,pain);else nlFace(g,P,sk);nlExtra(g,P,hair,P.jaw);return true}
 // 横向き（右向き）：game.js がかいた横顔の上に、あごの形・ひげを足し、口とほおをかきなおす。帽子はこのあとにかく
 function nlSideFace(g,P,sk,hair){g.lineCap='round';
   if(P.jaw){g.fillStyle=sk;g.beginPath();if(P.jaw===2)g.ellipse(2,7,19.5,23,0,0,7);else{const w=P.jaw===3?1.5:0;g.moveTo(21+w,5);g.quadraticCurveTo(23+w,22,12,24.5);g.lineTo(-6,23.5);g.quadraticCurveTo(-13-w,18,-11-w,8);g.closePath()}g.fill();
@@ -265,9 +284,9 @@ function nlAvHead(g,a,v,clip){if(v==='S')return false;const im=nlHeadImg(a,v==='
 function nlLook(cost,col){const k=nlNavy(),a=nlWho(cost,col),key=k+cost.body+cost.hat+col+(a?JSON.stringify(a):'');let o=NLK.looks[key];if(o)return o;
   const L=NAVY_LOOK[k],B=cost.body==='jumper'?L.sailor:cost.body==='cover'?L.cover:L.officer;
   o={C:{top:B.top,leg:B.leg},sk:i=>a?TrailAvatar.colors.skin[a.skin||0]:L.people[i%3][0],hr:i=>a?nlHairCol(a):L.people[i%3][1],
-    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v,si,fc)=>{if(v==='S'){if(a){nlSideFace(g,{jaw:a.jaw||0,brd:a.brd||0},TrailAvatar.colors.skin[a.skin||0],nlHairCol(a));nlSideHead(g,a)}else nlSideFace(g,nlSailorSpec(col,si||0,fc?1:0),L.people[(si||0)%3][0],L.people[(si||0)%3][1])}nlHat(g,L,cost,col,v)},
+    torso:(g,v,bake)=>nlTorso(g,L,cost,col,v,bake),hat:(g,v,si,fc)=>{if(v==='S'){if(a){nlSideFace(g,{jaw:a.jaw||0,brd:a.brd||0},TrailAvatar.colors.skin[a.skin||0],nlHairCol(a));nlSideHead(g,a)}else nlSideFace(g,nlSailorSpec(col,si||0,fc&1),L.people[(si||0)%3][0],L.people[(si||0)%3][1])}nlHat(g,L,cost,col,v)},
     // 自分の姿の頭。帽子の帯より上の髪はかかない（帽子からはみ出さない）。横向きは game.js の横顔に nlSideHead で髪・めがねを足す
-    head:a?(g,v)=>nlAvHead(g,a,v,true):(g,v,si,fc)=>v==='F'?nlSailorHead(g,nlSailorSpec(col,si||0,fc?1:0),L.people[(si||0)%3][0],L.people[(si||0)%3][1]):false};
+    head:a?(g,v)=>nlAvHead(g,a,v,true):(g,v,si,fc)=>v==='F'?nlSailorHead(g,nlSailorSpec(col,si||0,fc&1),L.people[(si||0)%3][0],L.people[(si||0)%3][1],fc>>1):false};
   return NLK.looks[key]=o}
 
 // ---------- 水兵の名前・出身・経歴を、海軍に合わせる ----------

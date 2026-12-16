@@ -38,6 +38,7 @@
 - `data/GSMK.js` … 先生の砲煙の素材（動画から切り出した、発砲の火の玉が黒い煙に変わるまでの連番28こま。空の背景をぬいた WebP。艦は写していない）。かくのは `helmfx.js` の `gsmkDraw`（近くの海の `hfxGunSmoke` と、艦の横の図の `sideGuns`）
 - `data/BLDS.js` … 先生の血痕の素材（体につく血：飛び散り sp・にじみ so・したたり dr・こすれ sm、あわせて36こ。白をぬいて色を血の色にそろえた 64px の WebP）。`python3 tools/blood_stamps.py 種類=元の絵…` で作る（元の絵はリポジトリに入れない）。かくのは `game.js` の `bldTex`（焼いた絵。キャラの絵の形で切りぬく）と `rgDraw`（近くで見た体。胴の形で切りぬく）、ならびは `bldLay`。血の濃さ `m.dirt.blood.a` を6段に分け、段ごとにスタンプが増える。
 - `data/BLDW.js` … 先生の血痕の素材（床と壁：床の血だまり po・引きずった跡 dg・壁の飛び散り ws・壁をつたう跡 wd・手のあと hd、あわせて31こ。壁と床に「かけ合わせ」で重ねるので、体用より明るい赤）。`python3 tools/blood_stamps.py --wall 種類=元の絵…` で作る。かくのは `game.js` の `bmDraw`（`S.dead` の記録から倒れた所の壁と床に置く `bmScan`、部屋ごとに1枚に焼く `bmRender`。遺体が運ばれたあとも残る。担架の道すじにうすい引きずった跡。見た目だけ）。甲板の血だまり・引きずった跡は `bmPool`・`bmDrag`
+- 負傷者の表情：倒れた負傷者・担架の上・医務室の患者は苦しい顔になる（`game.js` の `hurtFace`・`hurtBody`。顔の番号に 2×表情 を足して絵のキーにする。1 こらえる＝軽い傷・2 うめく＝もがく間とときどき・3 ぐったり＝重い傷。顔の絵は `navy_look.js` の `nlPain`。見た目だけ）
 - 流血・欠損の表現（`GORE_ON`、localStorage `bsc_gore`）：はじめは入。切りかえは設定の画面と、メニューのはじめの画面の右下のボタン `#mGore`（`escmenu.js` の `goreBtn`。どちらも `goreSet`）
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
 - `firebase/database.rules.json` … データベースのルール

@@ -61,7 +61,7 @@ function caBake(cost,col,skin,face,pose){const W=Math.ceil(100*CA.sc),H=Math.cei
   x.fillStyle=NL?NL.hr(skin):CA.hair;x.fill(caP('M27 31 Q27 40 30 45 L33 32z M73 31 Q73 40 70 45 L67 32z'));
   x.fillStyle='#fff';for(const ex of [42,58]){x.beginPath();x.arc(ex,40,4.5,0,7);x.fill()}x.fillStyle=CA.ink;for(const ex of [43,57]){x.beginPath();x.arc(ex,41,2,0,7);x.fill()}
   x.strokeStyle=CA.ink;x.lineWidth=2.4;x.lineCap='round';x.beginPath();
-  if(face){x.moveTo(36,33);x.lineTo(46,35);x.moveTo(64,33);x.lineTo(54,35);x.moveTo(45,51);x.lineTo(55,51)}else{x.moveTo(37,34);x.lineTo(46,33);x.moveTo(63,34);x.lineTo(54,33);x.moveTo(44,50);x.quadraticCurveTo(50,54,56,50)}x.stroke()}
+  if(face&1){x.moveTo(36,33);x.lineTo(46,35);x.moveTo(64,33);x.lineTo(54,35);x.moveTo(45,51);x.lineTo(55,51)}else{x.moveTo(37,34);x.lineTo(46,33);x.moveTo(63,34);x.lineTo(54,33);x.moveTo(44,50);x.quadraticCurveTo(50,54,56,50)}x.stroke()}
   // 帽子
   if(NL){x.save();x.translate(50,38);NL.hat(x,'F',skin,face);x.restore()}
   else if(cost.hat==='cap'){x.fillStyle=col;x.fill(caP('M25 33 Q25 11 50 11 Q75 11 75 33z'));x.fillStyle=caDark(col,.7);x.beginPath();x.roundRect(23,28,54,6,3);x.fill();
@@ -520,12 +520,15 @@ function blPieces(cost,col,skin,face,id){if(!blReady())return null;
 // 骨だけ（焼けて骨が見えるとき）
 function blBoneSprite(pose){if(!blReady())return null;return blGet('b'+(pose||'st'),()=>blBones(CA_POSE[pose||'st']))}
 // 負傷者の絵（傷つき）。なければ今までの絵
-function hurtBody(H,pose){pose=pose||'st';if(!GORE_ON)return caSprite(caCost(H.div),H.col||'#cfd8dc',H.id%3,H.id%2,pose);return blBody(caCost(H.div),H.col||'#cfd8dc',H.id%3,H.id%2,pose,blWounds(H.id,H.sev==='H'?'hurtH':'hurt',pose),'h'+H.id)||hurtSprite(H,pose)}
+// 負傷者の表情（先生 2026-12-16「負傷した水兵や医務室にいる水兵は苦しそうな顔を」）：顔の番号に 2×表情 を足して絵のキーにする。
+// 表情 1＝こらえる（軽い傷）・2＝うめく（もがく間と、ときどき）・3＝ぐったり（重い傷）。顔の絵は navy_look.js の nlPain
+function hurtFace(H,wr){const hv=H.sev==='H';let p=hv?3:1;if(!H.stay&&(wr||Math.floor(((typeof S!=='undefined'&&S&&S.t)||0)*.5+H.id*1.7)%(hv?5:4)===0))p=2;return H.id%2+2*p}
+function hurtBody(H,pose){pose=pose||'st';const fc=hurtFace(H,pose==='k2');if(!GORE_ON)return caSprite(caCost(H.div),H.col||'#cfd8dc',H.id%3,fc,pose);return blBody(caCost(H.div),H.col||'#cfd8dc',H.id%3,fc,pose,blWounds(H.id,H.sev==='H'?'hurtH':'hurt',pose),'h'+H.id)||hurtSprite(H,pose,fc)}
 // ===== 負傷者・担架・医務室・遺体安置所の絵 =====
 // 計算（sim.js）は S.hurt に負傷者、S.dead の mv（運ばれている）・mor（安置所）に遺体の場所を残す。ここでは毎回その記録からかく。
 const MED={cross:'#c62828',sheet:'#eef1f3',cot:'#7d8b96',shroud:'#cdc6b2',tie:'#7a6a4a',wall:'#7f919d',mwall:'#39434c'};
 function medCross(x,y,r){g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=MED.cross;const a=r*.62,b=r*.22;g.fillRect(x-a,y-b,2*a,2*b);g.fillRect(x-b,y-a,2*b,2*a)}
-function hurtSprite(h,pose){return caSprite(caCost(h.div),h.col||'#cfd8dc',h.id%3,h.id%2,pose||'st')}
+function hurtSprite(h,pose,fc){return caSprite(caCost(h.div),h.col||'#cfd8dc',h.id%3,fc===undefined?h.id%2:fc,pose||'st')}
 // 倒れて手当てを待つ負傷者：横になってもがく・頭の包帯・赤十字のしるし
 function drawHurt(o){if(!S.hurt||!S.hurt.length)return;const k=o.cs,big=k>=40,h=k*.4;
   for(const H of S.hurt){if(H.bay||H.by!==null)continue;const R=S.SH.byId[roomAt(S,H.c,H.d)];const x=o.x+(H.c+.2+.6*gh(H.id,5))*k,yf=o.y+(H.d+1)*k-3,dir=gh(H.id,6)<.5?-1:1;
