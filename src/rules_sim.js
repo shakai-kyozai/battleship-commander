@@ -649,6 +649,14 @@ DATA.navy.story={
     {n:'第5幕　決戦',txt:'追いつめられた帝国同盟は、残った艦隊のすべてを出撃させます。北の海と大洋で、戦争のゆくえを決める艦隊決戦が始まります。'}],
   // 戦況：部の判定（part.judge の td）を足したもの（−max〜＋max）。1につき、味方の艦の強さ（ally）と敵艦の数（en）がこの割合だけ変わる
   tide:{ally:.08,en:.06,max:3,n:['とても不利','不利','やや不利','五分','やや有利','有利','とても有利']},
+  // 難しさの坂：部が進むほど敵が強くなる（上から第1部・第2部・第3部。難しさの倍率にかける）
+  // en 敵艦の数・hp 敵艦の耐久・disp 敵の弾のちらばり（小さいほど当たる）・fire 敵の撃つ間かく（小さいほど速く撃つ）・plane 敵機の数
+  slope:[{en:1,hp:1,disp:1,fire:1,plane:1},{en:1.15,hp:1.15,disp:.9,fire:.92,plane:1.15},{en:1.25,hp:1.25,disp:.85,fire:.88,plane:1.25}],
+  // 連戦（作戦）：部の最後の n 回の戦いは、寄港せずに続けて戦う。損傷・乗員に加えて、弾薬庫の弾と燃料も持ちこす。艦が沈むか、引き返すと、のこりの戦いは敗北になる
+  // shells＝作戦のはじめに弾薬庫1つに積んである弾の数、low＝弾ののこりがこの割合（%）を切ると知らせる
+  // fuelK＝連戦のあいだの燃料のへり方の倍率（燃料タンクが1つの小さい艦でも、速力をおさえれば3戦つづけられる数にする）
+  // fame＝作戦を最後まで戦ったときにもらえる名声ポイント（作戦の中で勝った数が 0・1・2・3 のとき）
+  op:{n:3,shells:50,low:[50,25],fuelK:.65,fame:[0,5,15,30]},
   // 部：海軍ごとに3つの部、1つの部が n 回の戦い。部が終わると勝った数で判定（judge：min 勝以上でその判定）。td＝次の部からの戦況に足す数、free＝次の部の無料の補充率（%）に足す数
   part:{n:5,judge:[{min:5,n:'大勝',td:2,free:20},{min:3,n:'優勢',td:1,free:10},{min:1,n:'劣勢',td:-1,free:-10},{min:0,n:'大敗',td:-2,free:-20}],
     // 部の名前と、はじめの説明（海軍ごと）
@@ -993,6 +1001,15 @@ function wearParse(s){return String(s||'').split('|').filter(Boolean).map(q=>{co
 function wearStr(L){return L.filter(w=>w.hp<100||w.water>=2||w.leak||w.fire>=1||w.dev.some(v=>v<99)).map(w=>[w.id,w.hp,w.water,w.leak,w.fire,w.dev.join('.')].join('~')).join('|')}
 function wearApply(S,s){for(const w of wearParse(s)){const R=S.rooms[w.id],r=S.SH.byId[w.id];if(!R||!r)continue;R.hp=w.hp;R.fire=w.fire;R.water=Math.min(100*(r.lowN||0),w.water);
     if(w.leak&&r.lowN){R.leak=true;R.leakK=w.leak/10;R.patch=0;R.hole={c:r.c,d:r.d+r.h-1}}if(R.dev){Object.keys(R.dev).forEach((k,i)=>{if(w.dev[i]!=null&&!isNaN(w.dev[i]))R.dev[k]=w.dev[i]})}}}
+// 連戦の補給：s＝'弾の割合%~タンク1.タンク2…'（'new'＝作戦のはじめ。弾薬庫はいっぱい、燃料は出港のときのまま）
+// S.mag＝弾薬庫の弾ののこり（null＝数えない。ふつうの戦い）、S.mag0＝いっぱいのときの数。砲塔のすぐ撃てる弾も、弾薬庫の分から出す
+function supplyApply(S,s){const O=DATA.navy.story.op,full=Math.max(1,S.SH.mags.length)*O.shells,a=String(s).split('~');let m=s==='new'?full:Math.floor(full*Math.max(0,Math.min(100,+a[0]||0))/100);S.mag0=full;
+  if(a[1]){const f=a[1].split('.').map(Number);S.ship.tanks.forEach((t,i)=>{if(f[i]!=null&&!isNaN(f[i]))t.fuel=Math.max(0,Math.min(100,f[i]))});const i=S.ship.tanks.findIndex(t=>t.fuel>0);if(i>=0)S.ship.tank=i}
+  for(const k of S.SH.turrets){const T=S.tur[k],n=Math.min(T.stock,m);T.stock=n;m-=n}S.mag=m}
+function shipSupply(S){if(S.mag==null)return'';const n=S.mag+S.SH.turrets.reduce((a,k)=>a+(S.tur[k].gone?0:S.tur[k].stock),0);return Math.round(100*Math.min(1,n/(S.mag0||1)))+'~'+S.ship.tanks.map(t=>Math.round(t.fuel)).join('.')}
+// 弾薬庫から弾を1発出す（数えない戦いではいつでも出せる）。のこりが少なくなると知らせる
+function magTake(S){if(S.mag==null)return true;if(S.mag<=0)return false;const b=S.mag/S.mag0*100;S.mag--;const a=S.mag/S.mag0*100;
+  if(S.mag<=0)say(S,'sys','弾薬庫の弾がなくなりました。砲塔にのこった弾だけで戦います。');else for(const v of DATA.navy.story.op.low||[])if(b>=v&&a<v)say(S,'sys','弾薬庫の弾が、のこり'+S.mag+'発（'+v+'%より少ない）になりました。');return true}
 function navyWaves(w){return String(w||'').split(';').map(s=>s.trim()).filter(Boolean).map(s=>{const q=s.split(/\s+/),t=+q[0];
     if(q[1]==='p')return{t,kind:'plane',n:+q[2],brg:+q[3],dist:+q[4]||9000};
     if(q[1]==='f')return{t,kind:'fleet',ships:q[2].split(','),brg:+q[3],dist:+q[4]||9000};
@@ -1084,8 +1101,8 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   // 海軍：自分の海軍の長所・短所（S.nvB）と、敵の海軍（S.fnv。耐久・ちらばり・撃つ間かく・敵機の数は難しさの倍率にかける）。
   // mid＝'目標:難しさ:海軍:敵の海軍:章の番号'。章の番号があれば物語の章で、敵の出方・味方の艦・制限時間が章のものになる
   if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff;const EV=!MS.calm&&_mp[9]&&DATA.navy.story.ev[_mp[9]],CH=MS.calm?null:EV?Object.assign({no:+_mp[4]||0,ev:_mp[9],foe:_mp[3]||navyFoe(NV.k,MS.id)},EV):_mp[4]?navyChapter(NV.k,+_mp[4]):null;
-    if(CH&&_mp[7]){const P=DATA.navy.story.port;S.crewK=Math.max(P.crewMin,Math.min(100,+_mp[7]||100))/100;S.dmg0=Math.max(0,Math.min(80,+_mp[8]||0))/100;S.wear0=_mp[10]||'';S.dmgK=S.wear0?1:1-P.dmgSpd*S.dmg0}let WV=MS.waves==='base'||!MS.waves?DATA.waves:MS.waves;
-    if(CH&&CH.ms===MS.id){S.chap=CH;{const T=DATA.navy.story.tide,td=Math.max(-T.max,Math.min(T.max,Math.round(+_mp[5]||0)));S.tide=td;if(td){DK=Object.assign({},DK,{ally:DK.ally*(1+T.ally*td),en:DK.en*(1-T.en*td)});S.dk=DK}}WV=navyWaves(CH.w);MS.waves=WV;const AL=CH.al||[];MS.allies=AL.map(a=>a.split('@')[0]);MS.alNv=AL.map(a=>a.split('@')[1]||null);
+    if(CH&&_mp[7]){const P=DATA.navy.story.port;S.crewK=Math.max(P.crewMin,Math.min(100,+_mp[7]||100))/100;S.dmg0=Math.max(0,Math.min(80,+_mp[8]||0))/100;S.wear0=_mp[10]||'';S.sup0=_mp[11]||'';S.dmgK=S.wear0?1:1-P.dmgSpd*S.dmg0}let WV=MS.waves==='base'||!MS.waves?DATA.waves:MS.waves;
+    if(CH&&CH.ms===MS.id){S.chap=CH;{const SL=(DATA.navy.story.slope||[])[Math.ceil((CH.no||1)/DATA.navy.story.part.n)-1];if(SL){DK=Object.assign({},DK,{en:DK.en*SL.en,hp:DK.hp*SL.hp,disp:DK.disp*SL.disp,fire:DK.fire*SL.fire,plane:DK.plane*SL.plane});S.dk=DK;S.slope=SL}}{const T=DATA.navy.story.tide,td=Math.max(-T.max,Math.min(T.max,Math.round(+_mp[5]||0)));S.tide=td;if(td){DK=Object.assign({},DK,{ally:DK.ally*(1+T.ally*td),en:DK.en*(1-T.en*td)});S.dk=DK}}WV=navyWaves(CH.w);MS.waves=WV;const AL=CH.al||[];MS.allies=AL.map(a=>a.split('@')[0]);MS.alNv=AL.map(a=>a.split('@')[1]||null);
       if(CH.time)MS.time=Math.round(CH.time*DK.time);if(CH.dist&&MS.to)MS.to=Object.assign({},MS.to,{dist:Object.fromEntries(Object.entries(MS.to.dist).map(([c,v])=>[c,Math.round(v*CH.dist)]))});if(CH.need)MS.need=CH.need;MS.W=diffWaves(WV,DK)}
     const fk=MS.calm?null:(CH&&S.chap?CH.foe:_mp[3]||navyFoe(NV.k,MS.id)),FN=fk&&DATA.navy.list.find(n=>n.k===fk);
     if(FN){const f=FN.foe||{};S.fnv=FN.k;S.fnvB=f;S.dk=Object.assign({},DK,{hp:DK.hp*(f.hp||1),disp:DK.disp*(f.disp||1),fire:DK.fire*(f.fire||1),plane:DK.plane*(f.plane||1)});
@@ -1098,6 +1115,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   for(const r of SH.rooms)S.rooms[r.id]={o2:DATA.air.o2,co2:.04,co:0,temp:DATA.temp.air,hp:100,fire:0,smoke:0,water:0,flood:0,leak:false,patch:0,fought:false,...(DEVSET[r.t]?{dev:Object.fromEntries(DEVSET[r.t].map(q=>[q,100]))}:{})};
   if(S.wear0){wearApply(S,S.wear0);say(S,'sys','前の戦いの損傷がのこっています。こわれた部屋・浸水・火災は、応急班で対応してください。')}
   SH.turrets.forEach((id,i)=>{const fw=SH.off(id)>0,b=fw?0:180;S.tur[id]={brg:b,want:b,wantAbs:b,ammo:i%2?'AP':'HE',reload:0,req:null,prog:0,stock:DATA.ammo.max,g:SH.byId[id].ty}});
+  if(S.sup0){supplyApply(S,S.sup0);say(S,'sys','連戦です。補給はできません。弾薬庫の弾は のこり'+S.mag+'発、燃料は のこり'+Math.round(S.ship.tanks.reduce((a,t)=>a+t.fuel,0))+'です。')}
   let n=0;for(const [dv,V] of Object.entries(SH.divs)){const homes=dv==='dc'?SH.shops:[V.home];if(!homes.length)continue;
     for(let i=0,sz=S.crewK<1?Math.max(1,Math.round(V.size*S.crewK)):V.size;i<sz;i++){const h=SH.byId[homes[i%homes.length]],cell=h.cells[i%h.cells.length];S.crew.push({id:n++,div:dv,orig:dv,home:h.id,c:cell[0],d:cell[1],path:[],stepT:0,task:null,carry:0,work:0,alive:true,lane:((n*37)%11)/10-.5})}}
   // 士官：持ち場の最初の区画から始める
@@ -1630,7 +1648,7 @@ function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.ove
     const inv=p.inv||{},full=k=>{const d=typeof DATA.items!=='undefined'&&DATA.items.list.find(q=>q.k===k);return !d||(inv[k]!=null?inv[k]:d.max)>=d.max};
     if(rm.t==='sickbay'&&roomOk(S,id)&&!(full('band')&&full('morph')))L.push({k:'med',tg:id,n:'医薬品（包帯・モルヒネ）を受け取る'});
     if(rm.t==='mess'&&roomOk(S,id)&&!(full('food')&&full('water')))L.push({k:'food',tg:id,n:'乾パンと水を受け取る'});
-    if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
+    if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id)&&(S.mag==null||S.mag>0))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
     if(p.carry==='shell'&&S.tur&&S.tur[id]&&!S.tur[id].gone&&S.tur[id].stock<DATA.ammo.max)L.push({k:'give',tg:id,n:'砲弾を砲塔へ渡す'})}
   // かかえた砲弾は、どこでも下ろせる（弾薬庫では棚にもどす。弾がいっぱいの砲塔でも下ろせる）
   if(p.carry==='shell')L.push({k:'put',tg:id||'',n:rm&&rm.t==='mag'?'砲弾を棚にもどす':S.tur&&S.tur[id]&&!S.tur[id].gone?'砲弾を下ろす（この砲塔は弾がいっぱいです）':'砲弾を下ろす'});
@@ -1663,9 +1681,9 @@ function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES
   else if(J.k==='bal'){const B=S.bal&&S.bal[J.tg];if(B)act.ballast(S,J.tg,B.mode>0?0:1)}
   else if(J.k==='rep'){const R=S.rooms[J.tg];if(R&&R.hp>0){R.hp=Math.min(100,R.hp+I.rep.hp);say(S,r,'修理をしました（'+Math.round(R.hp)+'）。')}}
   else if(J.k==='med'||J.k==='food'){if(typeof DATA.items!=='undefined')for(const d of DATA.items.list)if(J.k==='med'?(d.k==='band'||d.k==='morph'):(d.k==='food'||d.k==='water'))inv[d.k]=d.max;p.inv=inv;say(S,r,J.k==='med'?'衛生兵から包帯とモルヒネを受け取りました。':'炊事兵から乾パンと水筒の水をもらいました。')}
-  else if(J.k==='shell'){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}
+  else if(J.k==='shell'){if(magTake(S)){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}}
   else if(J.k==='give'){const T=S.tur&&S.tur[J.tg];if(T&&T.stock<DATA.ammo.max){T.stock++;p.carry=0;say(S,r,'砲弾を砲塔へ渡しました（すぐ撃てる弾 '+T.stock+'発）。')}}
-  else if(J.k==='put'){p.carry=0;say(S,r,'砲弾を下ろしました。')}
+  else if(J.k==='put'){if(S.mag!=null){const rm=S.SH.byId[roomAt(S,p.c,p.d)];if(rm&&rm.t==='mag')S.mag++}p.carry=0;say(S,r,'砲弾を下ろしました。')}
   else if(J.k==='hose'){p.hose=J.tg.split(',').map(Number);say(S,r,'ホースをつかみました。スペースをおしている間、向いている方へ放水します。Q で水の出方（棒状・霧状）を変えます。')}
   else if(J.k==='pick'){const D=(S.dead||[]).find(q=>q.id+':'+q.t===J.tg);if(D&&!D.bk){if(D.pkBy!=null){const m=S.crew.find(q=>q.id===D.pkBy);if(m)m.pk=null;D.pkBy=null}D.pk=1;D.bk=1;S.bkt=S.bkt||{};const key=D.rid+':'+D.d;S.bkt[key]=(S.bkt[key]||0)+1;say(S,r,'遺体を拾い、バケツに入れました。')}}
   else if(J.k==='drop'){p.hose=null;say(S,r,'ホースを消火栓にもどしました。')}}
@@ -1985,7 +2003,7 @@ function step(S,dt){
   {const Wr=DATA.wear;if(sh.heat>Wr.from&&!S.sink){const p=Wr.p*(sh.heat-Wr.from)/(100-Wr.from)*(sh.boost>0?2:1)*dt;if(S.rng()<p){const E=SH.engines.filter(id=>roomOk(S,id)&&S.rooms[id].dev);if(E.length){const id=E[Math.floor(S.rng()*E.length)],R=S.rooms[id],q=DEVS[Math.floor(S.rng()*DEVS.length)];
     if(R.dev[q]>=50){R.dev[q]=Wr.to[0]+S.rng()*(Wr.to[1]-Wr.to[0]);R.hp=devAvg(R);say(S,'eng',SH.byId[id].n+'：無理な運転で'+DEVN[q]+'が傷みました。')}}}}}
   if(sh.heat>=100){for(const id of SH.engines)dmgRoom(S,id,30,'heat');sh.heat=70;say(S,'sys','機関が過熱して、こわれました。')}
-  const tk=sh.tanks[sh.tank];if(tk)tk.fuel=Math.max(0,tk.fuel-DATA.fuel.use*(.3+ath)*dt);
+  const tk=sh.tanks[sh.tank];if(tk)tk.fuel=Math.max(0,tk.fuel-DATA.fuel.use*(.3+ath)*(S.mag!=null?DATA.navy.story.op.fuelK:1)*dt);
   // 裂けた燃料管：使っているタンクから重油がもれ、人がいないと火がつく
   if(S.fpipe){const PP=DES.adj.pipe,tk=sh.tanks[sh.tank];for(const id in S.fpipe){if(!S.fpipe[id])continue;if(tk&&tk.fuel>0)tk.fuel=Math.max(0,tk.fuel-PP.leak*dt);const R=S.rooms[id];if(R.fire<30&&tk&&tk.fuel>0&&dcWorkers(S,id)<=0&&!(S.seal&&S.seal[id]))R.fire+=PP.fire*dt}}
   for(const t of sh.tanks)if(t.leak){t.fuel=Math.max(0,t.fuel-DATA.fuel.leak*dt);const R=S.rooms[t.room],mh=dcWorkers(S,t.room)>0;if(R.fire<30&&t.fuel>0&&!mh)R.fire+=.6*dt}
@@ -2018,7 +2036,7 @@ function step(S,dt){
     T.brg=n180(Math.abs(d)<=mv?T.want:T.brg+Math.sign(d)*mv);
     const working=T.req&&T.prog>0;
     if(T.reload>0&&!working&&roomOk(S,k))T.reload-=dt*pw.gf*crewF(S,k)*gunPostF(S,k)*upF(S,'gun')*cheerK(S,k);
-    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;T.stock++}}}
+    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(magTake(S))T.stock++}}}
   // 味方の砲弾
   for(const s of S.shells)if(!s.done&&S.t>=s.tLand){s.done=true;let best=null,bd=1e9;
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
@@ -2153,7 +2171,7 @@ function step(S,dt){
   for(const m of S.crew){if(!m.alive||m.div!=='dc'||!m.task||!m.task.ammo||m.path.length)continue;
     if(!m.carry){const okM=SH.mags.filter(id=>roomOk(S,id));const cur=roomAt(S,m.c,m.d);
       if(!okM.includes(cur)){if(okM.length){const tg=okM.sort((a,b)=>dist(S,m,a)-dist(S,m,b))[0];pathTo(S,m,tg)}continue}
-      m.work+=dt;if(m.work>=AM.load){m.work=0;m.carry=1;
+      m.work+=dt;if(m.work>=AM.load){m.work=0;if(!magTake(S))continue;m.carry=1;
         const inc=k=>S.crew.filter(q=>q.alive&&q.carry&&q.task&&q.task.to===k).length;const k=SH.turrets.slice().sort((a,b)=>(S.tur[a].stock+inc(a))-(S.tur[b].stock+inc(b))||dist(S,m,a)-dist(S,m,b))[0];if(!k){m.carry=0;continue}m.task.to=k;pathTo(S,m,k)}}
     else{const k=m.task.to;if(!atRoom(S,m,k)){pathTo(S,m,k);continue}const T=S.tur[k];if(T.stock>=AM.max)continue;m.work+=dt;if(m.work>=AM.unload){m.work=0;m.carry=0;T.stock++;S.stats.mech+=.25}}}
   repStep(S,dt);
