@@ -470,6 +470,9 @@ const DATA={
   // 現場で指揮：整備の士官が、応急班の働いている区画（持ち場の外）で立ち止まると、その区画の作業が k 倍になる。歩いている間・泳いでいる間はきかない
   lead:{k:1.6},
   // 応急班の3つの班（消火・防水・修理）。def＝最初の人数の割合、priK＝優先の区画に送る人数の倍率、minor＝急ぎの度合いがこれより低い仕事（小さな修理など）は、手のあいた人だけで行う
+  // 水兵をほかの持ち場へ回す（ピクトグラムの盤の［行き先］［＋］［−］）。k＝慣れない持ち場で働く1人の働き（同じ種類の持ち場どうしは 1）。
+  // to＝回せる行き先の種類（医務室・魚雷・ポンプなどは、その仕事を知る人だけなので回さない）。n＝盤の行き先の名前
+  xfer:{k:.6,to:['dc','turret','aa','engine','bridge'],n:{dc:'応急',turret:'砲員',aa:'対空',engine:'機関',bridge:'艦橋'},same:{turret:'ほかの砲塔',aa:'ほかの対空砲',engine:'ほかの機関室'}},
   dcg:{def:{fire:.45,flood:.35,rep:.2},priK:1.4,minor:50,n:{fire:'消火班',flood:'防水班',rep:'修理班'}},
   watch:{time:12,dur:30,cut:.5,work:.3,kMin:.4,bot:.5,max:5,send:{fire:6,leak:8,mag:14}},
   // 機関の無理：熱が from をこえると、1秒ごとに p×(熱の超え具合) の確率で機関室の装置が傷む（非常出力中は×2）
@@ -1609,7 +1612,9 @@ const atRoom=(S,m,id)=>!m.path.length&&roomAt(S,m.c,m.d)===id;
 const homeOf=(S,m)=>m.div==='dc'||m.dep?m.home:S.SH.divs[m.div].home;
 // 持ち場にそろっている人数の割合（0〜1）
 const scared=(S,m)=>!!(m.scare&&m.scare.until>S.t);
-function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(1,n/V.need)}
+// 持ち場の働き（0〜1）。ほかの種類の持ち場から回ってきた人は DATA.xfer.k 人分
+const crewT=(S,dv)=>dv==='dc'?'dc':(S.SH.divs[dv]||{}).t;
+function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m))n+=m.orig===dv||crewT(S,m.orig)===V.t?1:DATA.xfer.k;return Math.min(1,n/V.need)}
 const dcWorkers=(S,id)=>{let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc'&&m.task&&m.task.room===id&&atRoom(S,m,id)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(n,DATA.crew.cap)};
 // 区画 id へ歩く道。区画の中のマスは、水兵ごとに散らばる
 function pathTo(S,m,id){const SH=S.SH,r=SH.byId[id];if(!r)return;const cell=r.cells[m.id%r.nc],dm=SH.dmap(cell[0]+','+cell[1],[cell]);
@@ -1881,6 +1886,20 @@ const act={
   lend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div===dv&&!m.dep).slice(0,n);for(const m of L){m.div='dc';m.task=null;m.home=S.SH.shops[0]||m.home}if(L.length){S.stats[role]++;if(n>1)say(S,role,S.SH.divs[dv].n+'から'+L.length+'人、応急班の応援に出します。')}},
   // 応援に出した人を n 人だけもどす（ピクトグラムの［−］）
   unlend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv).slice(0,n);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length)S.stats[role]++},
+  // 種類 from の持ち場から1人を、種類 to の持ち場（いちばん人の足りない所）へ回す。from===to は同じ種類の別の持ち場へ
+  xfer(S,from,to,role){const SH=S.SH,X=DATA.xfer;if(!X.to.includes(to))return;const ds=t=>t==='dc'?['dc']:Object.keys(SH.divs).filter(k=>k!=='dc'&&SH.divs[k].t===t&&roomOk(S,k));
+    const here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length,need=d=>d==='dc'?1e3:SH.divs[d].need;
+    const src=ds(from).filter(d=>here(d)>0).sort((a,b)=>here(b)/need(b)-here(a)/need(a))[0];if(!src)return;
+    const dst=ds(to).filter(d=>d!==src).sort((a,b)=>(need(b)-here(b))-(need(a)-here(a)))[0];if(!dst)return;
+    const L=S.crew.filter(m=>m.alive&&m.div===src&&!m.dep&&!m.promoted&&!m.carry&&!(m.task&&(m.task.h!=null||m.task.b!=null))),sc=m=>(m.hose?4:0)+(m.task&&(m.task.med||m.task.ammo)?2:0)+(m.task?1:0)+(m.orig===src?0:-.5);
+    const m=L.sort((a,b)=>sc(a)-sc(b))[0];if(!m)return;
+    if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
+    if(m.home0==null)m.home0=m.home;m.div=dst;m.task=null;m.carry=0;if(dst==='dc')m.home=SH.shops[0]||m.home;else{m.home=SH.divs[dst].home;pathTo(S,m,SH.divs[dst].home)}
+    S.xfers=(S.xfers||0)+1;S.stats[role]=(S.stats[role]||0)+1;say(S,role,(from==='dc'?'応急班':SH.divs[src].n)+'から1人、'+(dst==='dc'?'応急班':SH.divs[dst].n)+'へ回します。')},
+  // 種類 t の持ち場から外へ回した人を1人だけもとの持ち場にもどす
+  xback(S,t,role){const SH=S.SH,m=S.crew.filter(m=>m.alive&&!m.dep&&!m.promoted&&m.div!==m.orig&&crewT(S,m.orig)===t).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];if(!m)return;
+    if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
+    m.div=m.orig;m.task=null;m.carry=0;if(m.home0!=null)m.home=m.home0;if(m.orig!=="dc")pathTo(S,m,m.home);S.stats[role]=(S.stats[role]||0)+1},
   recall(S,dv,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length){S.stats[role]++;say(S,role,'応援の'+L.length+'人を'+S.SH.divs[dv].n+'にもどします。')}},
   voice(S,role,text){say(S,role,text);S.stats[role]++}
 };

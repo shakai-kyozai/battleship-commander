@@ -3738,8 +3738,8 @@ function rstCat(m){if(m.div==='dc')return'dc';const V=S.SH.divs[m.div];return V&
 // 応急班のしていること（名簿の行）
 function rstDcRow(m){const t=m.task;if(m.hose||t&&(t.hyd||t.rewind||t.orph))return'消火・ホース';if(t&&t.ammo)return'弾運び';if(t&&t.med)return'担架係';
   if(t&&t.room){const j=typeof dcJobOf==='function'?dcJobOf(t.room):null;return j==='fire'?'消火・ホース':'修理・穴ふさぎ'}return'待機・移動'}
-function rstState(m){if(m.alive)return m.div==='dc'&&m.orig!=='dc'?'lend':'';const h=S.hurt&&S.hurt.find(h=>h.id===m.id);return h?(h.sev==='H'?'heavy':'hurt'):'dead'}
-function rstChip(m){const P=crewProfile(m),V=S.SH.divs[m.orig],col=m.div==='dc'?DATA.crewCol.dc:V?V.col:'#cfd8dc',st=rstState(m);
+function rstState(m){if(m.alive)return m.div!==m.orig?'lend':'';const h=S.hurt&&S.hurt.find(h=>h.id===m.id);return h?(h.sev==='H'?'heavy':'hurt'):'dead'}
+function rstChip(m){const P=crewProfile(m),V=S.SH.divs[m.orig],V2=S.SH.divs[m.div],col=m.div==='dc'?DATA.crewCol.dc:V2?V2.col:V?V.col:'#cfd8dc',st=rstState(m);
   return`<i class="cw ${st}${HOV.pin===m.id?' pin':''}" data-cid="${m.id}" style="border-color:${col}">${P.name.split(' ')[0]}</i>`}
 function rstBody(){const cat=RST.tab[role]||RST_DEF[role]||'dc',rows=new Map(),add=(k,m)=>{if(!rows.has(k))rows.set(k,[]);rows.get(k).push(m)};
   if(cat==='dc'){for(const k of['消火・ホース','修理・穴ふさぎ','弾運び','担架係','待機・移動','けが・戦死'])rows.set(k,[]);
@@ -3749,7 +3749,7 @@ function rstBody(){const cat=RST.tab[role]||RST_DEF[role]||'dc',rows=new Map(),a
   return h||'<div class="rr"><b>この役の水兵はいません</b></div>'}
 function rosterHTML(){const cat=RST.tab[role]||RST_DEF[role]||'dc';
   return`<div class="grp rst"><h3>乗員の名簿（名前に重ねると艦内で光ります）</h3><div class="rt">${RST_TABS.map(([k,n])=>`<button data-rt="${k}" class="${k===cat?'on':''}">${n}</button>`).join('')}</div><div class="rb" id="r_rst">${rstBody()}</div><div class="ri" id="r_rsti">${rstInfo()}</div></div>`}
-function rstInfo(){if(HOV.pin===null||!S)return'色の帯＝持ち場の色　うすい赤＝負傷　灰色＝戦死　点線＝応急班へ応援中';const m=S.crew.find(q=>q.id===HOV.pin);if(!m)return'';
+function rstInfo(){if(HOV.pin===null||!S)return'色の帯＝持ち場の色　うすい赤＝負傷　灰色＝戦死　点線＝ほかの持ち場へ応援中';const m=S.crew.find(q=>q.id===HOV.pin);if(!m)return'';
   const P=crewProfile(m),p=crewPos(m),rid=p&&roomAt(S,p.c,p.d),L=crewLines(m);return P.rank+' '+P.name+'　'+L[4][0].replace('いま：','')+(rid?'　［'+S.SH.byId[rid].n+'］':'')}
 // 操作盤を作りなおすとき名簿を足す（整備は応急班のとなり、ほかの役は最後）
 // 整備の操作盤は列に組みなおす：①えらんだ区画＋弾運び・担架係 ②名簿（応急班の人数をふくむ） ③仕事の一覧 ④声・空気と温度
