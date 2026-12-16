@@ -221,8 +221,18 @@ function grpMarks(){const o=PLAN.o;if(!o)return;const A=S.dc.asg||{},now=perform
     kText(x+RW-74,yy+19,q.a.n?q.w+'／'+q.a.n+'人':'待ち',!q.a.n?'#ff8a7a':q.a.n<q.a.want?'#ffd27a':'#9fe0b0',13,true);mkHit(x,yy,RW,28,'pri:'+q.r.id)});
   if(L.length>4)kText(x,y+8+4*31+10,'ほか '+(L.length-4)+'区画',"#9fb2aa",11);
   // --- 声・空気の図 ---
-  x=X+W-142;crewPic(x,y0+26,132,104,'応急班',['dc'],null);
-  kBtn(x,y+96,132,26,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})}}
+  x=X+W-142;crewPic(x,y0+26,132,82,'応急班',['dc'],null);
+  mvZoomRow(x,y0+112,132,28);
+  kBtn(x,y0+142,132,24,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})}}
+// 艦内の図のズーム（先生 2026-12-16「整備担当の下のUIにズームの＋とーボタン」）。マウスのホイール・図の右下の［＋］［－］［全体］と同じ bZoom（倍率 1〜5）。
+// 士官が歩いて追うカメラの間（pcLocked）は、カメラが倍率を決めるのでおせない（うすく表示）。
+function mvZoomOk(){return !(typeof pcLocked==='function'&&pcLocked())}
+function mvZoomRow(x,y,w,h){const ok=mvZoomOk(),v=BVIEW.get(MECH_BOX),z=v?v.z:1,bw=Math.floor((w-8)/3);
+  g.save();g.globalAlpha=ok?1:.4;
+  kBtn(x,y,bw,h,'－','mvz:out',{fs:20});kBtn(x+bw+4,y,bw,h,'＋','mvz:in',{fs:20});kBtn(x+2*(bw+4),y,w-2*(bw+4),h,'全体','mvz:all',{fs:12,on:ok&&z>1.001});
+  g.restore()}
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('mvz:')){if(!S||S.over||!mvZoomOk())return;const B=MECH_BOX,k=a.slice(4);
+    if(k==='all'){BVIEW.set(B,{z:1,px:0,py:0});if(typeof folStop==='function')folStop()}else bZoom(B,k==='in'?1.4:1/1.4,B.x+B.w/2,B.y+B.h/2);return}return _pa.apply(this,arguments)}}
 
 // ===== 圧力調整弁（先生 2026-12-16「蒸気を逃がすと出力半分、ではなく、熱のメーターの横の小さなハンドルで開度を調整。青い図の蒸気管に弁と、もれる蒸気。開度で音も変える」） =====
 // 計算は rules_sim.js（S.ship.rv＝開度 0〜100%、act.relief、数は DATA.heat.rv）。操作は rv:±10。
