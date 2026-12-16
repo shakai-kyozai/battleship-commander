@@ -2329,12 +2329,12 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
     g.shadowBlur=0;
   }
   if(mode==='full'||mode==='eng'||side)drawDevMarks(k);
-  drawOfficers(o);if(typeof spkDraw==='function')spkDraw(o);if(typeof cheerDraw==='function')cheerDraw(o);if(box===roleBox()){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}if(typeof depDraw==='function')depDraw(o,box);
+  drawOfficers(o);if(typeof spkDraw==='function')spkDraw(o);if(typeof cheerDraw==='function')cheerDraw(o);if(box===roleBox()&&!(side&&S.blow)){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}if(typeof depDraw==='function')depDraw(o,box);
   if(typeof sealLamps==='function')sealLamps(o);
-  sideGuns(D,o);if(typeof drawCasings==='function')drawCasings(D,o);drawAAPosts(o);if(side){drawBowWave(o);drawSmokeOut(o);drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o)}
+  sideGuns(D,o);if(typeof drawCasings==='function')drawCasings(D,o);drawAAPosts(o);if(side&&!S.blow){drawBowWave(o);drawSmokeOut(o);drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o)}
   // 砲塔の弾の数
   if(mode==='full'||mode==='gun')for(const id of S.SH.turrets){const r=S.SH.byId[id],q=roomRect(r,o),st=S.tur[id].stock;for(let i=0;i<DATA.ammo.max;i++){g.fillStyle=i<st?'#f2c14e':'#3a4654';g.fillRect(q.x+q.w*.08+i*q.w*.12,q.y+q.h*.44,q.w*.09,k*.12)}}
-  pxFallback(o);g.restore();if(side&&S.blow)blowSplit(o,box);
+  pxFallback(o);g.restore();if(side&&S.blow){blowSplit(o,box);/* 誘爆で折れるとき：空の敵機・砲弾・画面全体の効果（酸欠のゆがみ・顔の血）は、折れた船の絵の写しに入れず、あとから回さずにかく（入れると船の半分といっしょに回り、空に大きな三角の影ができた） */drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o);if(box===roleBox()){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}}
   if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(VT){g.save();vtApply(VT)}drawSinkFront(o,VT?{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4}:box);drawSwimmers(o);if(VT)g.restore()}
  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&!qLite()){PXF.o=o;PXF.box=box}
   g.restore();VB=null;if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX)bZoomBtns(box);g.textAlign='left';return o}
@@ -3584,11 +3584,11 @@ function drawFuncs(x,y,w,names){const F=funcState(S).filter(f=>!names||names.inc
   rows.slice(0,5).forEach((q,i)=>{const yy=y+40+i*34,bl=q.v<=0&&Math.floor(S.t*3)%2;g.fillStyle=bl?'#3a0c08':q.v<=0?'#e04a3a':'#f0a030';g.beginPath();g.arc(x+20,yy,6,0,7);g.fill();g.strokeStyle=BRASS.md;g.lineWidth=1.5;g.stroke();
     g.font='bold 13px '+FONT;g.fillStyle='#f0e6cc';g.fillText(q.t,x+34,yy+1);g.font='11px '+FONT;g.fillStyle='#ffb48a';g.fillText(q.s,x+34,yy+16)});return Math.min(h,26+5*34)}
 // 区画のボタン（整備の画面）：弾薬庫に注水・区画を閉鎖・閉鎖をとく
-function roomButtons(box){const o=shipLayout(S.SH.D,box);if(o.cs<16)return;for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o),sealed=S.seal&&S.seal[r.id];let L=[];
+function roomButtons(box){if(S.sink||S.blow)return;const o=shipLayout(S.SH.D,box);if(o.cs<16)return;for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o),sealed=S.seal&&S.seal[r.id];let L=[];
     if(r.t==='mag'&&R.fire>0&&!R.wetMag)L.push(['注水する',()=>tryAct('mech',()=>act.magFlood(S,r.id)),1]);
     L.forEach(([t,fn,red],i)=>{const [cx,cy]=rotPt(o,q.x+q.w/2,q.y+q.h*.5);const bw=Math.max(64,t.length*13+14);cBtn(cx-bw/2,cy-11+i*24,bw,22,t,fn,{red:!!red})})}}
 // 区画の閉鎖：どの区画にも右上に小さなボタン（だれでも押せる。操艦・戦闘は艦内の図に出たときだけ＝この絵がある画面だけ）
-function sealButtons(box,r0){const o=shipLayout(S.SH.D,box);if(o.cs<22||auto[r0])return;for(const r of S.SH.rooms){if(r.t==='corridor'||r.t==='ballast')continue;const q=roomRect(r,o),sealed=S.seal&&S.seal[r.id];
+function sealButtons(box,r0){/* 沈没・総員退艦・誘爆で折れたあとは出さない（船といっしょに回らず海の上に残るため。先生 2026-12-16） */if(S.sink||S.blow)return;const o=shipLayout(S.SH.D,box);if(o.cs<22||auto[r0])return;for(const r of S.SH.rooms){if(r.t==='corridor'||r.t==='ballast')continue;const q=roomRect(r,o),sealed=S.seal&&S.seal[r.id];
     if(r0==='mech'&&typeof planOn==='function'&&planOn()&&r.id!==selRoom&&!sealed&&!(S.rooms[r.id].flood>35||S.rooms[r.id].fire>40))continue;/* 図面では、えらんだ区画・閉鎖中・危ない区画だけ */
     if(sealed){const [ax,ay]=rotPt(o,q.x,q.y);g.strokeStyle='rgba(255,210,122,.9)';g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(ax+2,ay+2,q.w-4,q.h-4);g.setLineDash([]);
       if(o.cs>=30){g.font='bold 10px '+FONT;g.fillStyle='#ffd27a';g.textAlign='right';g.fillText('閉鎖中',ax+q.w-4,ay+q.h-5);g.textAlign='left'}}

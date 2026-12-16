@@ -121,10 +121,10 @@ function mvSummary(y0){const X=DUTY.wx,Wd=DUTY.ww,L=MV.rep,n=Math.max(0,Math.min
   for(let i=0;i<n;i++){const a=L[i],yy=y+i*30,sel=a.id===selRoom;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.25)';rrect(X+8,yy,Wd-16,27,4);g.fill();
     kText(X+14,yy+12,(i+1)+'. '+a.n,'#ffe9a8',12,true);const t=a.t.length>19?a.t.slice(0,18)+'…':a.t;kText(X+14,yy+24,t,'#e8eef4',11);CBTN.push({x:X+8,y:yy,w:Wd-16,h:27,fn:()=>{selRoom=a.id}})}
   y+=Math.max(1,n)*30+4;kBtn(X+10,y,Wd-104,30,'全員に報告する','mvsay',{fs:12});kText(X+12,y+46,'歩いて区画に行き、立ち止まると',"#9fe0b0",11);kText(X+12,y+60,'その区画の作業が'+DATA.lead.k+'倍になります。',"#9fe0b0",11);kBtn(X+Wd-88,y,78,30,MV.real?'図面にする':'艦内を見る','mvtog',{fs:11})}
-{const _dp=drawPlan;drawPlan=function(box){if(!MV.real)return _dp(box);const o=drawShip(box,'full');PLAN.o=o;if(o&&S&&!S.over)mvMarks(o);return o}}
+{const _dp=drawPlan;drawPlan=function(box){if(!MV.real)return _dp(box);const o=drawShip(box,'full');PLAN.o=o;if(o&&S&&!S.over&&!S.sink&&!S.blow)mvMarks(o);return o}}
 // ===== 現場で指揮（先生 2026-12-15 のカード）：整備の士官が応急班の働く区画で立ち止まると、作業が DATA.lead.k 倍（計算は rules_sim.js の leadRoom） =====
 // 盤をはなれている間は、全体の様子が見えず、見張り盤の初動も准士官まかせ（効き目は半分）になる。どちらにいるかが整備の判断。
-function leadDraw(){if(!S||!S.pc||S.over||S.sink||role!=='mech'||CON.on||auto.mech)return;const p=S.pc.mech;if(!p||!p.alive)return;const id=roomAt(S,p.c,p.d),n=id?dcWorkers(S,id):0;
+function leadDraw(){if(!S||!S.pc||S.over||S.sink||S.blow||role!=='mech'||CON.on||auto.mech)return;const p=S.pc.mech;if(!p||!p.alive)return;const id=roomAt(S,p.c,p.d),n=id?dcWorkers(S,id):0;
   if(S.lead)pcuiPill(['現場で指揮中：'+S.SH.byId[S.lead].n+'の作業が'+DATA.lead.k+'倍'],CH-150,'#7dfc9a');
   else if(n>0&&!atStation(S,'mech'))pcuiPill(['立ち止まると、この区画の応急班を指揮します（作業が'+DATA.lead.k+'倍）'],CH-150,'#ffd27a')}
 {const _dm=drawMech;drawMech=function(){_dm();leadDraw()}}
@@ -180,7 +180,7 @@ const grpOn=()=>!!S&&typeof dcgOn==='function'&&dcgOn(S)&&!!S.dc.grp;
 {const _ro=rmOpen;rmOpen=function(id,x,y){if(grpOn()&&S.SH.byId[id]&&S.SH.byId[id].t!=='ballast'){selRoom=id;if(S.pc&&!atStation(S,'mech')&&!auto.mech)pcGo(S,'mech',id);return}return _ro(id,x,y)}}
 function grpTot(k){let n=0,want=0,rooms=0;const A=S.dc.asg||{};for(const id in A)if(A[id].g===k){n+=A[id].n;want+=A[id].want;rooms++}return{n,want,rooms}}
 // 図の上：班が向かう区画に、班の色のわく・札（着いた人／送った人）・優先の★。区画をおすと優先の入・切
-function grpMarks(){const o=PLAN.o;if(!o)return;const A=S.dc.asg||{},now=performance.now(),st=S.SH.byId[(stationRooms(S.SH,'mech')||[])[0]];
+function grpMarks(){const o=PLAN.o;if(!o||S.sink||S.blow)return;const A=S.dc.asg||{},now=performance.now(),st=S.SH.byId[(stationRooms(S.SH,'mech')||[])[0]];
   for(const id in GRP.seen)if(!A[id]||!A[id].n)delete GRP.seen[id];
   for(const r of S.SH.rooms){const a=A[r.id];if(!a)continue;const q=roomRect(r,o),col=GRP.C[a.g],w=dcWorkers(S,r.id);
     if(a.n&&!GRP.seen[r.id]){GRP.seen[r.id]=1;GRP.go[r.id]={t:now,g:a.g,n:a.n}}
