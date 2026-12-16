@@ -87,6 +87,14 @@ body.tui{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;ov
 #tuAsk .in{background:#132131;border:2px solid #e8402a;border-radius:10px;padding:16px 20px;max-width:86vw;text-align:center;font-size:16px}
 #tuAsk button{font:inherit;font-weight:700;min-height:48px;min-width:140px;margin:8px 10px 0;border-radius:8px;border:2px solid #44607c;background:#1d3247;color:#e8eef4}
 #tuAsk button.ok{background:#8a1f14;border-color:#e8402a}
+#tuSup{position:fixed;inset:0;z-index:99980;display:none;align-items:center;justify-content:center;background:rgba(3,8,14,.55);font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#e8eef4}
+#tuSup .in{background:#132131;border:2px solid #4dd0e1;border-radius:10px;padding:12px 16px;text-align:center;font-size:16px}
+#tuSup .hd{font-weight:700;color:#f2c14e;margin-bottom:6px}
+#tuSup .row{display:flex;align-items:center;gap:10px;margin:6px 0}
+#tuSup .nm{min-width:150px;font-weight:700;color:#ffe9a8}#tuSup .nm b{color:#4dd0e1}
+#tuSup button{font:inherit;font-weight:700;min-height:48px;min-width:72px;border-radius:8px;border:2px solid #8a6a2a;background:#3a2e14;color:#ffe9a8}
+#tuSup button:disabled{opacity:.35}
+#tuSup .nt{font-size:12px;color:#9fb2aa;margin:4px 0}#tuSup .x{border-color:#44607c;background:#1d3247;color:#e8eef4;min-width:140px}
 #title #mFs{position:absolute;left:12px;bottom:56px;font:inherit;font-size:15px;font-weight:700;min-height:48px;padding:6px 16px;border-radius:6px;border:2px solid #f2c14e;background:rgba(10,22,34,.9);color:#f4e6c8}`;
   document.head.appendChild(st);
   const L=document.createElement('div');L.id='tuL';const R=document.createElement('div');R.id='tuR';document.body.append(L,R);
@@ -131,7 +139,17 @@ function tuRight(){const R=[{k:'fs',t:tuFsLabel(),a:()=>tuFs()}];if(!tuOk())retu
   if(role==='mech'){
     R.push({k:'zi',t:'＋<small>拡大</small>',rep:1,a:P('mvz:in')},{k:'zo',t:'－<small>縮小</small>',rep:1,a:P('mvz:out')},{k:'za',t:'全体',cls:'w2',a:P('mvz:all')},
       {k:'h',t:'持ち場<small>へもどる</small>',cls:'w2',a:()=>tuKey('h','KeyH')})}
+  if(typeof supTo==='function'&&supTo(role).length){const b={k:'sup',t:'応援<small>ほかの役へ</small>',cls:'w2',a:()=>tuSup(true)},i=R.findIndex(r=>r.sp);if(i<0)R.push(b);else{/* 戦闘は「撃て」が下に残るよう、斉射と1段に並べる */const sv=R.find(r=>r.k==='sv');if(sv){sv.cls='';b.cls='';b.t='応援<small>ほかへ</small>'}R.splice(i,0,b)}}
   return R}
+// 応援の札（スマホ）：盤の［−1 役 ＋1］と同じ操作を、大きなボタンで。開いている間も戦闘は進む
+function tuSup(open){let b=document.getElementById('tuSup');if(!b){b=document.createElement('div');b.id='tuSup';document.body.appendChild(b);
+    b.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-s]');if(t){panelAct(t.dataset.s);tuSup()}else if(e.target.closest('.x')||(e.target===b&&performance.now()-(b._t||0)>500))b.style.display='none'})}
+  if(open){b.style.display='flex';b._t=performance.now()}if(b.style.display!=='flex')return;if(!tuOk()||auto[role]){b.style.display='none';return}
+  const X=DATA.xfer,can=!!supPick(S,role);let h='<div class="in"><div class="hd">'+X.rn[role]+'の班から、ほかの役へ応援を出す</div>';
+  for(const to of supTo(role)){const n=supOut0(S,role,to).length,dst=!!supDst(S,to);
+    h+='<div class="row"><button data-s="sup:'+role+':'+to+':-1"'+(n?'':' disabled')+'>−1</button><span class="nm">'+X.rn[to]+'へ応援 <b>'+n+'人</b></span><button data-s="sup:'+role+':'+to+':1"'+(can&&dst?'':' disabled')+'>＋1</button></div>'}
+  b.innerHTML=h+'<div class="nt">負傷・戦死した人は引き上げられません。</div><button class="x">とじる</button></div>'}
+setInterval(()=>{if(TRAIL.on)tuSup()},700);
 // 文字が同じなら作りなおさない（おしている間にボタンが消えないように）
 function tuBig(t){return String(t).replace(/^([◀▶▲▼＋－Ⅱ☰])(<small>)/,'<span class="big">$1</span>$2')}
 function tuSync(){const Lb=tuLeft(),Rb=tuRight(),sig=JSON.stringify([Lb,Rb].map(a=>a.map(b=>[b.k,b.t,b.cls,!!b.off])));TUI.btn={};for(const b of Lb.concat(Rb))TUI.btn[b.k]=b;
