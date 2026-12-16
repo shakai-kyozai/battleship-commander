@@ -1779,7 +1779,9 @@ const act={
   dcMed(S,n){n=Math.max(0,Math.min(16,n));if(S.dc.med!==n){S.dc.med=n;S.stats.mech++}},
   dcAmmo(S,n){n=Math.max(0,Math.min(20,n));if(S.dc.ammo!==n){S.dc.ammo=n;S.stats.mech++}},
   // ほかの班から応急班へ応援を出す・もどす
-  lend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div===dv&&!m.dep).slice(0,n);for(const m of L){m.div='dc';m.task=null;m.home=S.SH.shops[0]||m.home}if(L.length){S.stats[role]++;say(S,role,S.SH.divs[dv].n+'から'+L.length+'人、応急班の応援に出します。')}},
+  lend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div===dv&&!m.dep).slice(0,n);for(const m of L){m.div='dc';m.task=null;m.home=S.SH.shops[0]||m.home}if(L.length){S.stats[role]++;if(n>1)say(S,role,S.SH.divs[dv].n+'から'+L.length+'人、応急班の応援に出します。')}},
+  // 応援に出した人を n 人だけもどす（ピクトグラムの［−］）
+  unlend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv).slice(0,n);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length)S.stats[role]++},
   recall(S,dv,role){const L=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.orig===dv);for(const m of L){m.div=dv;m.task=null;m.carry=0;pathTo(S,m,S.SH.divs[dv].home)}if(L.length){S.stats[role]++;say(S,role,'応援の'+L.length+'人を'+S.SH.divs[dv].n+'にもどします。')}},
   voice(S,role,text){say(S,role,text);S.stats[role]++}
 };
