@@ -124,7 +124,7 @@ function wcolDraw(x,y,H,age,al){const im=WCI.col;if(!wciOk(im)||age<0)return fal
 function wsplDraw(k,x,y,H,age,al){const im=WCI.spl;if(!wciOk(im)||age<0)return false;const C=WSPL,up=Math.min(1,age/.3),fall=age>.8?Math.min(1,(age-.8)/1.8):0;if(fall>=1)return true;
   const h=H*(.25+.75*up)*(1-fall*.35),w=H*C.w/C.h*(.8+.2*up+fall*.25);g.globalAlpha=(al===undefined?1:al)*(1-fall);g.drawImage(im,(k%C.n)*C.w,0,C.w,C.h,x-w/2,y-h*.86,w,h);g.globalAlpha=1;return true}
 
-// ----- 砲煙の絵（先生の素材。data/GSMK.js＝発砲の火の玉が黒い煙に変わるまでの連番。絵は砲口が右、煙が左へ出る） -----
+// ----- 射撃炎と砲煙の絵（先生の素材。data/GSMK.js＝黒い背景の艦載砲の射撃炎の動画（真横）から、炎が黒い煙に変わるまでの連番36こま。左右を返して、砲口が右・炎と煙が左へ出る形にしてある） -----
 if(typeof GSMK!=='undefined'){WCI.gun=new Image();WCI.gun.src=GSMK.src}
 // x,y＝砲口、rot＝回す角度（ラジアン。0 で煙が左へ）、w＝絵の幅（px）、age＝発砲からの秒、flip＝左右を返す（煙が右へ）
 function gsmkDraw(x,y,rot,w,age,flip,al){const im=WCI.gun;if(!wciOk(im)||age<0)return false;const C=GSMK,T=C.n/C.fps,i=Math.min(C.n-1,Math.floor(age*C.fps));if(age>T+.9)return true;
@@ -132,7 +132,7 @@ function gsmkDraw(x,y,rot,w,age,flip,al){const im=WCI.gun;if(!wciOk(im)||age<0)r
   g.save();g.translate(x,y);g.rotate(rot);if(flip)g.scale(-1,1);g.globalAlpha=(al===undefined?1:al)*fade;g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,-ww*C.mx,-hh*C.my,ww,hh);g.restore();g.globalAlpha=1;return true}
 // 近くの海：自分の船の主砲の砲煙（撃った所に残り、船は先へ進む）
 function hfxGunSmoke(W,sc,mL){if(!wciOk(WCI.gun))return;const sh=S.ship,hl=S.SH.hullLen||13,kk=DATA.sea.k;
-  for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age<0||age>3.4)continue;
+  for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age<0||age>3.9)continue;
     const h=rad(sh.hdg),off=S.SH.off(id)*mL*.88/hl/sc,back=sh.spd*kk*age,th=rad(sh.hdg+T.brg),bl=mL*.16/sc;
     const p=W(sh.x+Math.sin(h)*(off-back)+Math.sin(th)*bl,sh.y+Math.cos(h)*(off-back)+Math.cos(th)*bl);
     gsmkDraw(p.x,p.y,th+Math.PI/2,mL*(1.0+.25*(T.g?T.g.bar:2)/3),age,false,.95)}}
@@ -213,7 +213,7 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
     g.fillStyle='#6d7a86';g.fillRect(-B*.28,-mL*.12,B*.56,mL*.24);g.restore()}
   try{hfxGunSmoke(W,sc,Math.max(30,E.L*sc))}catch(e){}
   // エフェクト：水柱・爆発・煙・対空砲火・沈むときの渦（game.js の海図用の絵を、この窓の縮尺でかく）
-  try{drawFX(W,2.2);mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  try{hfxAaStream(W);hfxPlanes(W);drawFX(W,2.2);mapColumns(W);mapVortex(W,3)}catch(e){}g.globalAlpha=1;g.globalCompositeOperation='source-over';
   for(const o of L.pops){if(o.k!=='hit')continue;const a=S.t-o.t;if(a<.8){g.fillStyle='rgba(255,150,60,'+(.8-a)+')';g.beginPath();g.arc(cx,cy,30+a*40,0,7);g.fill()}}
   g.restore();
   // わくの線と、窓の外の落下点・魚雷の矢印
@@ -232,3 +232,22 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
   const msg=danger?'このまま進むと当たります。舵を切ってください':S.salvos.some(s=>!s.done)?'落下点からそれています':'';if(msg){g.textAlign='center';g.font='bold 14px '+FONT;g.strokeText(msg,cx,Y+Hd-14);g.fillStyle=danger?'#ff8a80':'#b9f6ca';g.fillText(msg,cx,Y+Hd-14)}
   g.restore()}
 {const _dh=drawHelm;drawHelm=function(){let r;try{r=_dh.apply(this,arguments)}finally{if(HFX.chart){hfxInkOff();if(HFX.clip){HFX.clip=0;g.restore()}}}try{if(S&&S.ship&&S.salvos&&S.torps&&S.fx){hfxTrack();hfxLens()}}catch(e){if(!HFX.err){HFX.err=1;console.error(e)}}return r}}
+
+// ----- 対空砲火の曳光弾の流れ（先生の素材。data/AATR.js＝黒い背景を左から右へ流れる曳光弾の帯の連番48こま、12fps でくり返す） -----
+// 近くの海で、撃っている砲座から、その砲座がねらう1機へ。砲座の所は細く、敵機の所で広がる形に切って「足し算」でかさねる（黒は消える）。見た目だけ
+const AATRC={w0:1.5,/* 砲座の所の幅（px の半分） */w1:6.5,/* 敵機の所の幅 */grow:.35,/* 撃ちはじめに流れがのびる秒 */keep:1.2,/* 最後に撃ってから消えるまでの秒 */al:.9,band:4.5/* 帯の絵をかく高さ（敵機の所の幅の何倍。大きいほど粒があらく見える） */};
+if(typeof AATR!=='undefined'){WCI.aa=new Image();WCI.aa.src=AATR.src}
+const AAS={st:{}};
+function hfxAaStream(W){const im=WCI.aa;if(!wciOk(im)||!S.aaTg||!S.aaOn)return;const sh=S.ship,C=AATR,c=AATRC;
+  for(const id of S.SH.aas){const tg=S.aaTg[id],on=S.aaOn[id]??-99,age=S.t-on;if(tg==null||age>c.keep||age<0){AAS.st[id]=null;continue}const e=S.enemies.find(x=>x.id===tg&&!x.dead);if(!e){AAS.st[id]=null;continue}
+    if(AAS.st[id]==null||AAS.st[id]>S.t)AAS.st[id]=on;
+    const mx=S.SH.off(id)*12,a=W(sh.x+Math.sin(rad(sh.hdg))*mx,sh.y+Math.cos(rad(sh.hdg))*mx),b=W(e.x,e.y),dx=b.x-a.x,dy=b.y-a.y,D=Math.hypot(dx,dy);if(D<8)continue;
+    const L=D*Math.min(1,(S.t-AAS.st[id])/c.grow),seed=(+String(id).replace(/\D/g,'')||0)*7,i=Math.floor(S.t*C.fps+seed)%C.n,w1=c.w0+(c.w1-c.w0)*L/D,fade=age>c.keep-.5?(c.keep-age)/.5:1;
+    g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(dy,dx));g.beginPath();g.moveTo(0,-c.w0);g.lineTo(L,-w1);g.lineTo(L,w1);g.lineTo(0,c.w0);g.closePath();g.clip();
+    g.globalCompositeOperation='lighter';g.globalAlpha=c.al*fade;g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,0,-c.w1*c.band/2,D,c.w1*c.band);g.restore()}
+  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+// 近くの海の敵機（上から見た小さな形と、海の上の影）。撃墜されて落ちる間はかかない。見た目だけ
+function hfxPlanes(W){for(const e of S.enemies){if(e.kind!=='plane'||e.dead)continue;const p=W(e.x,e.y),h=rad(e.hdg||0);
+  g.save();g.translate(p.x+10,p.y+14);g.rotate(h);g.fillStyle='rgba(0,12,24,.35)';hfxPlaneShape(1);g.restore();
+  g.save();g.translate(p.x,p.y);g.rotate(h);g.fillStyle='#d8d2b8';g.strokeStyle='#2b2a26';g.lineWidth=1;hfxPlaneShape(1);g.stroke();g.fillStyle='#c0392b';g.beginPath();g.arc(-6.5,1,1.6,0,7);g.arc(6.5,1,1.6,0,7);g.fill();g.restore()}}
+function hfxPlaneShape(k){g.beginPath();g.moveTo(0,-9*k);g.lineTo(1.4*k,-5*k);g.lineTo(10*k,0);g.lineTo(10*k,2*k);g.lineTo(1.4*k,1.5*k);g.lineTo(1*k,6*k);g.lineTo(4*k,8*k);g.lineTo(4*k,9.5*k);g.lineTo(-4*k,9.5*k);g.lineTo(-4*k,8*k);g.lineTo(-1*k,6*k);g.lineTo(-1.4*k,1.5*k);g.lineTo(-10*k,2*k);g.lineTo(-10*k,0);g.lineTo(-1.4*k,-5*k);g.closePath();g.fill()}
