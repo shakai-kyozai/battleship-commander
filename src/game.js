@@ -14,7 +14,7 @@ const PROPART={"cr": {"x": 1791, "y": 109, "w": 102, "h": 105, "f": ["data:image
 const ROOMFLOOR={"bridge": 0.948, "turret_low": 0.927, "aa": 0.945, "mag": 0.921, "tank": 0.89, "pump": 0.925, "shop": 0.958, "berth": 0.95, "corridor": 0.942, "hoist": 0.968, "torp": 0.93, "sickbay": 0.977, "morgue": 0.944, "cabin": 0.96, "engine": 0.963, "cic": 0.975, "dcc": 0.93};
 const DEVMETA={"boiler_1": {"w": 68, "h": 100, "ax": 34.2}, "boiler_2": {"w": 102, "h": 104, "ax": 51.2}, "turbine_1": {"w": 105, "h": 36, "ax": 53.3}, "turbine_2": {"w": 104, "h": 36, "ax": 52.0}, "pipe": {"w": 49, "h": 102, "ax": 29.7}, "panel": {"w": 55, "h": 39, "ax": 29.8}};
 const DEVMETA2={"br_helm": {"w": 72, "h": 90, "ax": 32.0}, "br_tele": {"w": 47, "h": 79, "ax": 18.7}, "br_chart": {"w": 84, "h": 82, "ax": 36.8}, "tur_hoist": {"w": 77, "h": 100, "ax": 38.5}, "tur_hoist2": {"w": 79, "h": 98, "ax": 38.5}, "tur_train": {"w": 70, "h": 61, "ax": 32.0}, "tur_fcs": {"w": 48, "h": 79, "ax": 20.7}, "aa_rack": {"w": 56, "h": 43, "ax": 25.7}, "aa_lift": {"w": 36, "h": 115, "ax": 13.7}, "mag_shell": {"w": 105, "h": 51, "ax": 51.3}, "mag_powder": {"w": 86, "h": 78, "ax": 38.5}, "mag_flood": {"w": 40, "h": 40, "ax": 17.2}, "tank_body": {"w": 92, "h": 80, "ax": 42.3}, "tank_valve": {"w": 40, "h": 30, "ax": 19.2}, "pump_main": {"w": 71, "h": 74, "ax": 32.0}, "pump_board": {"w": 32, "h": 49, "ax": 18.3}, "dc_rack": {"w": 71, "h": 102, "ax": 32.0}, "dc_hose": {"w": 47, "h": 56, "ax": 20.5}, "berth_bunk": {"w": 85, "h": 73, "ax": 38.5}, "berth_table": {"w": 80, "h": 52, "ax": 38.5}, "hoist_cage": {"w": 33, "h": 92, "ax": 12.5}, "hoist_winch": {"w": 65, "h": 44, "ax": 29.8}, "torp_spare": {"w": 104, "h": 46, "ax": 51.3}, "torp_air": {"w": 42, "h": 61, "ax": 19.5}, "sb_table": {"w": 97, "h": 107, "ax": 44.8}, "sb_cot": {"w": 86, "h": 79, "ax": 38.5}, "sb_cab": {"w": 64, "h": 81, "ax": 32.0}, "mor_rack": {"w": 83, "h": 56, "ax": 38.5}, "mor_str": {"w": 50, "h": 89, "ax": 19.2}, "pump_hyd": {"w": 82, "h": 79, "ax": 39.8}, "vent_fan": {"w": 72, "h": 76, "ax": 30.7}, "vent_duct": {"w": 25, "h": 119, "ax": 9.7}, "gen_board": {"w": 32, "h": 49, "ax": 18.3}, "cab_desk": {"w": 91, "h": 52, "ax": 45.5}, "cab_chair": {"w": 31, "h": 63, "ax": 15.3}};
-const SHIPMETA={"dd": {"w": 297, "h": 84, "ax": 150.0, "ay": 77.7, "len": 300}, "dd3": {"w": 290, "h": 106, "ax": 139.8, "ay": 97.5, "len": 300}, "dd4": {"w": 300, "h": 115, "ax": 150.0, "ay": 108.3, "len": 300}, "cr": {"w": 300, "h": 108, "ax": 150.0, "ay": 101.4, "len": 300}, "cr2": {"w": 294, "h": 80, "ax": 148.5, "ay": 71.3, "len": 300}, "cr4": {"w": 300, "h": 70, "ax": 150.2, "ay": 63.0, "len": 300}, "cr7": {"w": 300, "h": 88, "ax": 150.0, "ay": 81.2, "len": 300}, "bb": {"w": 299, "h": 64, "ax": 150.0, "ay": 58.3, "len": 300}, "bb3": {"w": 293, "h": 69, "ax": 148.0, "ay": 62.4, "len": 300}, "bb4": {"w": 292, "h": 133, "ax": 149.0, "ay": 126.5, "len": 300}, "bb6": {"w": 299, "h": 80, "ax": 150.0, "ay": 72.7, "len": 300}};
+const SHIPMETA={"dd": {"w": 297, "h": 84, "ax": 150.0, "ay": 77.7, "len": 300}, "dd3": {"w": 290, "h": 106, "ax": 139.8, "ay": 97.5, "len": 300}, "dd4": {"w": 300, "h": 115, "ax": 150.0, "ay": 108.3, "len": 300}, "cr": {"w": 300, "h": 108, "ax": 150.0, "ay": 101.4, "len": 300}, "cr2": {"w": 294, "h": 80, "ax": 148.5, "ay": 71.3, "len": 300}, "cr4": {"w": 300, "h": 70, "ax": 150.2, "ay": 63.0, "len": 300}, "cr7": {"w": 300, "h": 88, "ax": 150.0, "ay": 81.2, "len": 300}, "bb": {"w": 299, "h": 64, "ax": 150.0, "ay": 58.3, "len": 300}, "bb3": {"w": 293, "h": 69, "ax": 148.0, "ay": 62.4, "len": 300}, "bb4": {"w": 292, "h": 133, "ax": 149.0, "ay": 126.5, "len": 300}, "bb6": {"w": 299, "h": 80, "ax": 150.0, "ay": 72.7, "len": 300}, "cv": {"w": 299, "h": 48, "ax": 149.8, "ay": 34.3, "len": 300}};
 // ===== 水兵と士官の絵 =====
 // 体のつくり（大きな頭・丸い胴・短い手足、100×120 の座標、腕は肩・脚は腰を軸に回す）はトレイルランナーの登山者と同じ。
 // 衣装はこのゲーム用：水兵の作業服（班の色の作業帽・ネッカチーフ）、機関班のつなぎ、砲員・応急班の鉄かぶと、士官の制服と制帽。
@@ -865,7 +865,7 @@ function drawFunnelSmoke(o){if(!S||!S.SH)return;const D=S.SH.D;if(!S.SH.fm)S.SH.
     smokePlume(o.x+F.x*k,o.y+F.y*k,k*.5,1,Math.min(1,n*1.25),hp<50||!ok,v,F.x)}}
 // 照準の望遠鏡の敵艦（scopeShip の中：船の絵の基準点に動かし、艦首が右の向きにした座標で呼ぶ）
 const EFUN={};
-function enemyFunnels(key){if(EFUN[key])return EFUN[key];let L=[];try{const D=fresh(key),A=analyzeCache(D),sp=hullSpan(D),mid=(sp.L+sp.R+1)/2,len=sp.R+1-sp.L,sea=DES.deck+1-(A.draft||0);
+function enemyFunnels(key){if(key==='cv')return EFUN.cv||(EFUN.cv=[{u:.043,h:.105}]);if(EFUN[key])return EFUN[key];let L=[];try{const D=fresh(key),A=analyzeCache(D),sp=hullSpan(D),mid=(sp.L+sp.R+1)/2,len=sp.R+1-sp.L,sea=DES.deck+1-(A.draft||0);
     L=funnelMouths(D).map(F=>({u:(mid-F.x)/len,h:(sea-F.y)/len}))}catch(e){L=[]}return EFUN[key]=L}
 function scopeShipSmoke(key,Lpx,sr,sp,hz,id){const L=enemyFunnels(key);for(const F of L){const x=F.u*Lpx*sr,y=-F.h*Lpx;smokePlume(x,y,Math.max(3.5,Lpx*.05),-1,.8*(1-hz*.5),false,Math.min(1,sp/30),id+F.u,true)}}
 // ===== 被害を絵で見せる（文字の一覧のかわり）=====
@@ -1091,7 +1091,9 @@ function airColShell(G,m){const a=Math.abs(m),c=a<=G.mh?a/G.mh*G.half:G.half+(a-
 // 航空機：遠くの機ほど強く縮める（3km 先でも図の少し外）
 function airColPlane(G,m){const a=Math.abs(m),c=a<=G.mh?a/G.mh*G.half:G.half*(1+1.6*Math.tanh((a-G.mh)/1200));return G.mid-Math.sign(m)*c}
 // 敵機の横から見た形（右向き。s＝長さ px）
-function planeShape(x,y,s,face,pitch,burn,alpha){g.save();g.translate(x,y);g.rotate(pitch);g.scale(face,1);g.globalAlpha=alpha;
+const PLI={};if(typeof PLANEART!=='undefined')for(const k of ['n','b']){const im=new Image();im.src=PLANEART[k];PLI[k]=im}
+function planeShape(x,y,s,face,pitch,burn,alpha){const im=PLI[burn?'b':'n'];if(im&&im.complete&&im.naturalWidth){const P=PLANEART,w=s*1.05,h=w*P.h/P.w;g.save();g.translate(x,y);g.rotate(pitch);g.scale(face,1);g.globalAlpha=alpha;g.drawImage(im,-w/2,-h*P.cy/P.h,w,h);g.restore();return}
+  g.save();g.translate(x,y);g.rotate(pitch);g.scale(face,1);g.globalAlpha=alpha;
   const L=s,H=s*.16;g.fillStyle=burn?'#2a2622':'#4a5560';g.strokeStyle='rgba(10,14,18,.9)';g.lineWidth=Math.max(1,s*.025);
   g.beginPath();g.moveTo(L*.5,0);g.quadraticCurveTo(L*.45,-H*.9,L*.18,-H);g.lineTo(-L*.36,-H*.55);g.lineTo(-L*.5,-H*.4);g.lineTo(-L*.5,H*.15);g.lineTo(-L*.3,H*.35);g.quadraticCurveTo(L*.3,H*.9,L*.5,0);g.closePath();g.fill();g.stroke();
   g.beginPath();g.moveTo(-L*.36,-H*.5);g.lineTo(-L*.46,-H*1.9);g.lineTo(-L*.5,-H*1.9);g.lineTo(-L*.5,-H*.4);g.closePath();g.fill();g.stroke();// 垂直尾翼
@@ -1643,9 +1645,10 @@ function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
     g.fillStyle=q.own?'#ffffff':'#ff5252';g.beginPath();g.arc(p.x,p.y,q.own?2:3,0,7);g.fill()}
   if(S.torps.some(q=>!q.own)){g.fillStyle='#ff5252';g.font='bold 18px '+FONT;g.textAlign='center';g.fillText('敵の魚雷に注意（赤い輪）',M.cx,CH-18);g.textAlign='left'}
   // 船の形
+  const cvTop=(p,hdg,L,B,col)=>{g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));g.fillStyle=col;g.beginPath();g.moveTo(0,-L/2);g.lineTo(B*.35,-L*.38);g.lineTo(B*.35,L/2);g.lineTo(-B*.35,L/2);g.lineTo(-B*.35,-L*.38);g.closePath();g.fill();g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-B*.62,-L*.36,B*1.24,L*.8);g.fillStyle=col;g.fillRect(-B*.55,-L*.34,B*1.1,L*.76);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(-.6,-L*.3,1.2,L*.68);g.fillStyle='#3a1a14';g.fillRect(B*.5,-L*.06,B*.3,L*.16);g.restore()};
   const hull=(p,hdg,L,B,col)=>{g.save();g.translate(p.x,p.y);g.rotate(rad(hdg));g.fillStyle=col;g.beginPath();g.moveTo(0,-L/2);g.quadraticCurveTo(B/2,-L/4,B/2,L/3);g.lineTo(B/3,L/2);g.lineTo(-B/3,L/2);g.lineTo(-B/2,L/3);g.quadraticCurveTo(-B/2,-L/4,0,-L/2);g.fill();g.restore()};
   for(const e of S.enemies){const p=W2S(e.x,e.y);const des=S.des&&S.des.id===e.id;
-    if(e.kind==='ship'){const cr=e.cls==='cr',bb=e.cls==='bb',L=e.boss?44:bb?36:cr?30:22;mapBow(p,e.hdg,L,DATA.enemy.ships[e.cls].spd);if(!H3)hull(p,e.hdg,L,bb?11:cr?9:6,bb?'#9c3a2a':cr?'#c0533a':'#e07a4f');g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText((e.boss?'旗艦「'+e.boss.n+'」':e.cv?'空母':DATA.enemy.ships[e.cls].n)+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
+    if(e.kind==='ship'){const cr=e.cls==='cr',bb=e.cls==='bb',L=e.boss?44:bb?36:cr?30:22;mapBow(p,e.hdg,L,DATA.enemy.ships[e.cls].spd);if(!H3){if(e.cv)cvTop(p,e.hdg,40,9,'#9c3a2a');else hull(p,e.hdg,L,bb?11:cr?9:6,bb?'#9c3a2a':cr?'#c0533a':'#e07a4f')}g.fillStyle='#fff';g.font='12px '+FONT;g.textAlign='center';g.fillText((e.boss?'旗艦「'+e.boss.n+'」':e.cv?'空母':DATA.enemy.ships[e.cls].n)+' '+Math.max(0,Math.round(e.hp)),p.x,p.y-22)}
     else{g.save();g.translate(p.x,p.y);g.rotate(rad(e.hdg));g.fillStyle='#ffee58';g.fillRect(-7,-1.5,14,3);g.fillRect(-1.5,-6,3,10);g.fillRect(-3.5,3,7,2);g.restore()}
     if(des){g.strokeStyle='#f2c14e';g.lineWidth=2;g.strokeRect(p.x-18,p.y-18,36,36)}}
   // 煙幕（灰色の雲）
@@ -1689,7 +1692,9 @@ function scopeSplash(x,y,a,hit,sk){const SP=FXS.spr;if(!SP)return;
   g.globalAlpha=al*.6;g.drawImage(SP.spray,x-22-a*8,y-8,44+a*16,14);g.globalAlpha=1}
 // ===== 照準の望遠鏡：空と海（pxsea.js の SCOPE_FS）の上に、敵艦の3Dの絵（shipart.js）・航空機・水柱をかく =====
 // 船の長さ（m）と、敵の種類ごとの絵（こちらのひな型と同じ形。敵の番号で決まる）
-const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245},pats:{dd:['dd','dd3','dd4'],cr:['cr','cr2','cr4','cr7'],bb:['bb','bb3','bb4','bb6']}};
+const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['dd','dd3','dd4'],cr:['cr','cr2','cr4','cr7'],bb:['bb','bb3','bb4','bb6'],cv:['cv']}}
+// 絵のキー：敵の空母（艦種は戦艦のまま e.cv）は空母の絵・模型
+const ecls=e=>e&&e.cv?'cv':e&&e.cls;;
 const SHIPI={};if(typeof SHIPART!=='undefined')for(const k in SHIPART)SHIPI[k]=SHIPART[k].map(u=>{const im=new Image();im.src=u;return im});
 // 世界の点 → 望遠鏡の画面の点（x、海面の y、距離 D、中心からの角度 d）
 function scopeProj(V,wx,wy){const sh=S.ship,dx=wx-sh.x,dy=wy-sh.y,D=Math.max(60,Math.hypot(dx,dy)),d=n180(Math.atan2(dx,dy)*180/Math.PI-V.brg);
@@ -1729,18 +1734,18 @@ function mapWrecks(W2S,hull,sc,H3){if(!S.wrecks)return;for(const w of S.wrecks){
   if(f<1){for(let i=0;i<4;i++){const u=((S.t*.25+i/4+w.id*.13)%1);g.fillStyle='rgba(40,40,40,'+(.35*(1-u)*(1-f*.6)).toFixed(2)+')';g.beginPath();g.arc(p.x+u*18,p.y-u*26,4+u*9,0,7);g.fill()}
     g.fillStyle='#ffd0c0';g.font='11px '+FONT;g.textAlign='center';g.fillStyle=w.ally?'#bfe0ff':'#ffd0c0';g.fillText(w.ally?'味方の'+(DATA.ally.n[w.cls]||'艦')+' 沈没':(w.boom?'轟沈':'撃沈')+'（'+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n+'）',p.x,p.y-20);g.textAlign='left'}}}
 // 照準器（2D）：残がいを海面の線で切り、傾けながら沈める
-function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=scopeProj(V,w.x,w.y);if(Math.abs(P.d)>V.half+4)continue;const f=wreckF(w),a=S.t-w.t,Lpx=(SCOPE.len[w.cls]||150)/P.D*180/Math.PI*V.px;
+function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=scopeProj(V,w.x,w.y);if(Math.abs(P.d)>V.half+4)continue;const f=wreckF(w),a=S.t-w.t,Lpx=(SCOPE.len[ecls(w)]||150)/P.D*180/Math.PI*V.px;
   if(f<1){g.save();g.beginPath();g.rect(V.x,V.y,V.w,Math.max(0,P.y+1-V.y));g.clip();g.translate(P.x,P.y+f*Lpx*.3);g.rotate(w.bow*f*(w.boom?.45:.22));g.translate(-P.x,-P.y);
     scopeShip(V,{id:w.id,cls:w.cls,x:w.x,y:w.y,hdg:w.hdg,kind:'ship'});g.restore()}
   // 煙と火
   const sm=Lpx*.06,sy=P.y-Lpx*.08+f*Lpx*.3;if(f<.8&&sy<P.y){const r=sm*(1.4+.3*Math.sin(S.t*9+w.id)),gr=g.createRadialGradient(P.x,sy,0,P.x,sy,r);gr.addColorStop(0,'rgba(255,220,140,.85)');gr.addColorStop(.5,'rgba(255,120,30,.5)');gr.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,sy,r,0,7);g.fill()}
   if(w.boom&&a<2){const r=Lpx*(.2+a*.5),al=Math.max(0,1-a/2);const gr=g.createRadialGradient(P.x,P.y-r*.3,0,P.x,P.y-r*.3,r);gr.addColorStop(0,'rgba(255,245,200,'+al+')');gr.addColorStop(.45,'rgba(255,150,50,'+al*.85+')');gr.addColorStop(1,'rgba(90,30,10,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,P.y-r*.3,r,0,7);g.fill()}}}
-function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=e.cls,pl=SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
+function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=ecls(e),pl=SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
   const Lpx=(SCOPE.len[kind]||150)/P.D*180/Math.PI*V.px;
   // 向き：0＝艦尾がこちら、90＝艦首が右、180＝艦首がこちら（右と左は反転）
-  const rel=n180(e.hdg-(V.brg+P.d)),i=Math.min(8,Math.round(Math.abs(rel)/22.5)),flip=rel<0,hz=scopeHaze(P.D),sp=(DATA.enemy.ships[kind]||{spd:8}).spd,sr=Math.abs(Math.sin(rad(rel)));
+  const rel=n180(e.hdg-(V.brg+P.d)),i=Math.min(8,Math.round(Math.abs(rel)/22.5)),flip=rel<0,hz=scopeHaze(P.D),sp=(DATA.enemy.ships[e.cls]||{spd:8}).spd,sr=Math.abs(Math.sin(rad(rel)));
   g.save();
-  if(V.d3){const k3={dd:'dd3',cr:'cr',bb:'bb'}[kind]||'cr';g.translate(P.x,P.y);if(flip)g.scale(-1,1);if(m)scopeShipSmoke(k3,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
+  if(V.d3){const k3={dd:'dd3',cr:'cr',bb:'bb',cv:'cv'}[kind]||'cr';g.translate(P.x,P.y);if(flip)g.scale(-1,1);if(m)scopeShipSmoke(k3,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
   else if(m&&fr&&fr[i].complete&&fr[i].naturalWidth){const sc=Lpx/m.len;g.filter='saturate('+(1-hz*.7).toFixed(2)+') brightness('+(1+hz*.45).toFixed(2)+') contrast('+(1-hz*.6).toFixed(2)+')';
     g.translate(P.x,P.y);if(flip)g.scale(-1,1);g.drawImage(fr[i],-m.ax*sc,-m.ay*sc,m.w*sc,m.h*sc);g.filter='none';scopeShipSmoke(key,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
   else{const s=Lpx/2;g.fillStyle='#3a4048';g.fillRect(P.x-s*Math.max(.2,sr),P.y-s*.12,2*s*Math.max(.2,sr),s*.12)}
@@ -4983,7 +4988,7 @@ function rgClimb(x,y,h,cost,col,m,tw,down){const a=tw*5.5+(m.id%5),s=Math.sin(a)
 // 上のバーの「3D」で切りかえ（localStorage bsc_3d）。WebGL が使えないときは今までの絵のまま
 // S3D は scopeview.js で作る（on・ready）。模型は ship3d.js の S3DM（駆逐艦・巡洋艦・戦艦の3つ）
 // wl＝模型の喫水線の高さ（模型の単位）。船体の赤い船底塗料の上のふち（2026-12-13 先生「もう少し浮いている」で合わせた）
-const S3DK={fogFar:20000,sky:0xcfdbe3,wl:-2,wlm:{dd:-17.8,cr:-19.4,bb:-18.7}};
+const S3DK={fogFar:20000,sky:0xcfdbe3,wl:-2,wlm:{dd:-17.8,cr:-19.4,bb:-18.7,cv:-15}};
 function s3dInit(){if(S3D.R||S3D.fail)return;try{const T=window.T3;const cvs=document.createElement('canvas');
     const R=new T.WebGLRenderer({canvas:cvs,antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});R.setClearColor(0,0);R.outputColorSpace=T.SRGBColorSpace;R.localClippingEnabled=true;R.setPixelRatio(1);
     const sc=new T.Scene();sc.fog=new T.Fog(S3DK.sky,0,S3DK.fogFar);sc.add(new T.HemisphereLight(0xdfe8f0,0x4a5560,1.7));
@@ -5005,8 +5010,8 @@ function s3dCam(V){const cam=S3D.cam,W=V.w,hzOff=V.hz-V.y,H2=Math.ceil(2*Math.ma
   const f=V.px*180/Math.PI;cam.fov=2*Math.atan(H2/2/f)*180/Math.PI;cam.aspect=W/H2;cam.updateProjectionMatrix();
   cam.position.set(0,SCOPE.eye,0);cam.rotation.set(0,-rad(V.brg),0,'YXZ');cam.updateMatrixWorld();return H2}
 // 敵艦1隻ぶんの模型（使い回す）
-function s3dShip(e){let o=S3D.pool[e.id];if(o)return o;const k=S3D.M[e.cls]?e.cls:'cr',m=S3D.M[k];if(!m)return null;
-  o=new window.T3.Group();const c=m.g.clone();o.add(c);o.userData.s=(SCOPE.len[e.cls]||150)/m.L;o.scale.setScalar(o.userData.s);S3D.sc.add(o);S3D.pool[e.id]=o;return o}
+function s3dShip(e){let o=S3D.pool[e.id];if(o)return o;const ek=ecls(e),k=S3D.M[ek]?ek:'cr',m=S3D.M[k];if(!m)return null;
+  o=new window.T3.Group();const c=m.g.clone();o.add(c);o.userData.s=(SCOPE.len[ek]||150)/m.L;o.scale.setScalar(o.userData.s);S3D.sc.add(o);S3D.pool[e.id]=o;return o}
 // 照準器の図に重ねる3Dの絵をかく。V は drawScopeView の V。かけたら true
 function s3dDraw(V){if(!S3D.on||S3D.fail)return false;if(!S3D.R)s3dInit();s3dModels();if(!S3D.ready||S3D.mfail)return false;
   const T=window.T3,sh=S.ship,{R,sc,cam}=S3D,H2=s3dCam(V);
@@ -5018,7 +5023,7 @@ function s3dDraw(V){if(!S3D.on||S3D.fail)return false;if(!S3D.R)s3dInit();s3dMod
     // 沈みかけ：傷が深いと少し傾く
     const ty=DATA.enemy.ships[e.cls],hf=ty?e.hp/ty.hp:1;o.rotation.z=hf<.3?.06*Math.sin(e.id):0}
   if(S.wrecks)for(const w of S.wrecks){if(wreckF(w)>=1)continue;const dx=w.x-sh.x,dy=w.y-sh.y,d=n180(Math.atan2(dx,dy)*180/Math.PI-V.brg);const o=s3dShip(w);if(!o)continue;live.add(String(w.id));
-    o.visible=Math.abs(d)<V.half+6;if(!o.visible)continue;any=true;wreckClip(o);o.position.set(dx,0,-dy);o.rotation.set(0,-rad(w.hdg),0,'YXZ');wreckPose(o,w,SCOPE.len[w.cls]||150)}
+    o.visible=Math.abs(d)<V.half+6;if(!o.visible)continue;any=true;wreckClip(o);o.position.set(dx,0,-dy);o.rotation.set(0,-rad(w.hdg),0,'YXZ');wreckPose(o,w,SCOPE.len[ecls(w)]||150)}
   for(const id in S3D.pool)if(!live.has(id)){sc.remove(S3D.pool[id]);delete S3D.pool[id]}
   // 爆発・水柱の粒子も同じ場面にかく（fx3d.js）
   const fx=typeof fx3Step==='function'&&fx3Step();V.fxDone=!!FX3;
@@ -5042,7 +5047,7 @@ function h3Draw(sc){if(!S3D.on||S3D.fail){HV.c=1;return false}if(!S3D.R)s3dInit(
     if(!o){o=new T.Group();o.add(S3D.M[k].g.clone());o.userData.k=k;H.sc.add(o);H.pool[id]=o}
     const Lm=SCOPE.len[cls]||150,f=Math.max(1,Lpx/(Lm*sc))*Lm/S3D.M[k].L;o.scale.setScalar(f);o.position.set(x-sh.x,0,-(y-sh.y));o.rotation.set(0,-rad(hdg),tilt||0);o.visible=true;live.add(id)};
   put('me',kindOf(S.SH.D.cls),sh.x,sh.y,sh.hdg,H3K.len[kindOf(S.SH.D.cls)]*1.25,(S.trim||0)*0);
-  for(const en of S.enemies){if(en.dead||en.kind!=='ship')continue;const ty=DATA.enemy.ships[en.cls],hf=ty?en.hp/ty.hp:1;put('e'+en.id,en.cls,en.x,en.y,en.hdg,H3K.len[en.cls]||48,hf<.3?.08:0)}
+  for(const en of S.enemies){if(en.dead||en.kind!=='ship')continue;const ty=DATA.enemy.ships[en.cls],hf=ty?en.hp/ty.hp:1;put('e'+en.id,ecls(en),en.x,en.y,en.hdg,H3K.len[ecls(en)]||H3K.len[en.cls]||48,hf<.3?.08:0)}
   if(S.allies)for(const a of S.allies)if(!a.dead)put('a'+a.id,a.cls,a.x,a.y,a.hdg,H3K.len[a.cls]||48,a.hp<a.hp0*.3?.06:0);
   if(S.wrecks)for(const w of S.wrecks){if(wreckF(w)>=1)continue;put('w'+w.id,w.cls,w.x,w.y,w.hdg,H3K.len[w.cls]||48,0);const ob=H.pool['w'+w.id];wreckClip(ob);ob.rotation.order='YXZ';const k3=S3D.M[w.cls]?w.cls:'cr';wreckPose(ob,w,S3D.M[k3].L*ob.scale.x)}
   for(const id in H.pool)if(!live.has(id)){H.sc.remove(H.pool[id]);delete H.pool[id]}
