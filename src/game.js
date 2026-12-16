@@ -3749,7 +3749,7 @@ function rstBody(){const cat=RST.tab[role]||RST_DEF[role]||'dc',rows=new Map(),a
   return h||'<div class="rr"><b>この役の水兵はいません</b></div>'}
 function rosterHTML(){const cat=RST.tab[role]||RST_DEF[role]||'dc';
   return`<div class="grp rst"><h3>乗員の名簿（名前に重ねると艦内で光ります）</h3><div class="rt">${RST_TABS.map(([k,n])=>`<button data-rt="${k}" class="${k===cat?'on':''}">${n}</button>`).join('')}</div><div class="rb" id="r_rst">${rstBody()}</div><div class="ri" id="r_rsti">${rstInfo()}</div></div>`}
-function rstInfo(){if(HOV.pin===null||!S)return'色の帯＝持ち場の色　うすい赤＝負傷　灰色＝戦死　点線＝ほかの持ち場へ応援中';const m=S.crew.find(q=>q.id===HOV.pin);if(!m)return'';
+function rstInfo(){if(HOV.pin===null||!S)return'色の帯＝持ち場の色　うすい赤＝負傷　赤い×＝戦死　点線＝ほかの持ち場へ応援中';const m=S.crew.find(q=>q.id===HOV.pin);if(!m)return'';
   const P=crewProfile(m),p=crewPos(m),rid=p&&roomAt(S,p.c,p.d),L=crewLines(m);return P.rank+' '+P.name+'　'+L[4][0].replace('いま：','')+(rid?'　［'+S.SH.byId[rid].n+'］':'')}
 // 操作盤を作りなおすとき名簿を足す（整備は応急班のとなり、ほかの役は最後）
 // 整備の操作盤は列に組みなおす：①えらんだ区画＋弾運び・担架係 ②名簿（応急班の人数をふくむ） ③仕事の一覧 ④声・空気と温度

@@ -194,7 +194,8 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 #panel .rst .cw:hover,#panel .rst .cw.pin{background:#ffd54f;color:#1b1206}
 #panel .rst .cw.hurt{background:#4a2a1c;color:#ffc2a8}
 #panel .rst .cw.heavy{background:#5a1d1d;color:#ffb0a8}
-#panel .rst .cw.dead{background:#1a1f25;color:#6c7884;text-decoration:line-through}
+#panel .rst .cw.dead{position:relative;background:#1a1f25;color:#6c7884}
+#panel .rst .cw.dead::after{content:'';position:absolute;inset:-1px -2px;pointer-events:none;background:linear-gradient(to top right,transparent calc(50% - 1.2px),#ff2a2a calc(50% - 1.2px),#ff2a2a calc(50% + 1.2px),transparent calc(50% + 1.2px)),linear-gradient(to top left,transparent calc(50% - 1.2px),#ff2a2a calc(50% - 1.2px),#ff2a2a calc(50% + 1.2px),transparent calc(50% + 1.2px))}
 #panel .rst .cw.lend{border-style:dashed}
 #panel .rst .ri{font-size:12px;color:#ffe9a8;min-height:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 乗員を鍛える（名声ポイント） */

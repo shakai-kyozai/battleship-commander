@@ -301,8 +301,10 @@ function engLever(cx,cy,R){const sh=S.ship,O=DATA.orders,N=O.length,a0=-Math.PI*
   const lg=g.createLinearGradient(cx,cy-R,cx+R*.2,cy);lg.addColorStop(0,'#e3e7e4');lg.addColorStop(1,'#6a7370');g.strokeStyle=lg;g.lineWidth=R*.085;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();g.lineCap='butt';
   g.save();g.translate(ex,ey);g.rotate(la+Math.PI/2);const hg=g.createLinearGradient(-R*.09,0,R*.09,0);hg.addColorStop(0,'#3a2412');hg.addColorStop(.45,'#a8703c');hg.addColorStop(1,'#2a1a0c');g.fillStyle=hg;rrect(-R*.085,-R*.02,R*.17,R*.3,R*.07);g.fill();g.fillStyle=BRASS.md;g.fillRect(-R*.09,R*.27,R*.18,R*.04);g.restore();
   const cg=g.createRadialGradient(cx-4,cy-5,1,cx,cy,R*.13);cg.addColorStop(0,BRASS.hi);cg.addColorStop(1,BRASS.dk);g.fillStyle=cg;g.beginPath();g.arc(cx,cy,R*.12,Math.PI,0);g.closePath();g.fill()}
-// 班の水兵のピクトグラム：白＝持ち場にいる、応急班の色＝応援に出した、灰色＝負傷、濃い赤＝戦死。下の［−］［＋］で応援に出す・もどす
-const CPC={ok:'#f4f4ee',hurt:'#8b908d',dead:'#8e1b1b'};
+// 班の水兵のピクトグラム：白＝持ち場にいる、応急班の色＝応援に出した、灰色＝負傷、暗い色に赤い×＝戦死。下の［−］［＋］で応援に出す・もどす
+const CPC={ok:'#f4f4ee',hurt:'#8b908d',dead:'#3b4146',x:'#ff2a2a'};
+// 戦死の印：赤い×（名簿の札と同じ）
+function cpX(x,y,w,h){g.save();g.strokeStyle=CPC.x;g.lineCap='round';g.lineWidth=Math.max(1.6,Math.min(w,h)*.16);g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h);g.stroke();g.restore()}
 // 班の人：持ち場にいる ok・ほかへ回した lent（行き先の色）・ほかから来た help（もとの色）・負傷 hurt・戦死 dead
 function cpList(types){const SH=S.SH,hs=new Set((S.hurt||[]).map(h=>h.id)),L=[],n={ok:0,lent:0,hurt:0,dead:0,help:0},tc=d=>d==='dc'?DATA.crewCol.dc:(SH.divs[d]||{}).col||'#cccccc';
   for(const m of S.crew){if(m.promoted)continue;const o=m.orig||m.div,mine=types.includes(crewT(S,o)),here=types.includes(crewT(S,m.div));
@@ -319,9 +321,9 @@ function cpIcon(x,y,s,col){g.fillStyle=col;g.beginPath();g.arc(x+s/2,y+s*.3,s*.2
 function crewPic(x,y,w,h,title,types,lendKey){const P=cpList(types),n=P.L.length,N=P.n,lend=!!lendKey,small=w<150,tight=lend&&h<100;
   g.fillStyle='rgba(0,0,0,.3)';rrect(x,y,w,h,6);g.fill();g.font='bold 13px '+FONT;g.textAlign='left';g.fillStyle='#f2c14e';g.fillText(title,x+7,y+16);g.fillStyle='#e8eef4';g.textAlign='right';g.fillText((N.ok+(N.help||0))+'人',x+w-7,y+16);g.textAlign='left';
   // 内わけ（小さな四角と人数）
-  if(!tight){let lx=x+7;const ly=y+30;for(const [c,v,t] of [[CPC.hurt,N.hurt,'負傷'],[CPC.dead,N.dead,'戦死'],['#4dd0e1',N.lent,'ほかへ'],['#b39ddb',N.help,'応援']]){if((t==='ほかへ'||t==='応援')&&!v)continue;g.fillStyle=c;g.fillRect(lx,ly-8,8,8);g.font='bold 10px '+FONT;g.fillStyle=v?'#e8eef4':'#7f8f88';const s2=(small?'':t+' ')+v;g.fillText(s2,lx+11,ly);lx+=15+g.measureText(s2).width+(small?4:8)}}
+  if(!tight){let lx=x+7;const ly=y+30;for(const [c,v,t] of [[CPC.hurt,N.hurt,'負傷'],[CPC.dead,N.dead,'戦死'],['#4dd0e1',N.lent,'ほかへ'],['#b39ddb',N.help,'応援']]){if((t==='ほかへ'||t==='応援')&&!v)continue;g.fillStyle=c;g.fillRect(lx,ly-8,8,8);if(c===CPC.dead)cpX(lx,ly-8,8,8);g.font='bold 10px '+FONT;g.fillStyle=v?'#e8eef4':'#7f8f88';const s2=(small?'':t+' ')+v;g.fillText(s2,lx+11,ly);lx+=15+g.measureText(s2).width+(small?4:8)}}
   const stack=lend&&w-2*(small?26:34)-16<56,gy=y+(tight?22:36),gh=h-(tight?22:36)-(lend?(stack?62:34):6),gw=w-12;let s=18;for(;s>4;s-=.5){if(Math.floor(gw/s)*Math.floor(gh/(s*1.75))>=n)break}const cols=Math.max(1,Math.floor(gw/s));
-  P.L.forEach((p,i)=>cpIcon(x+6+(i%cols)*s+s*.08,gy+Math.floor(i/cols)*s*1.75,s*.84,p.col));
+  P.L.forEach((p,i)=>{const ix=x+6+(i%cols)*s+s*.08,iy=gy+Math.floor(i/cols)*s*1.75,is=s*.84;cpIcon(ix,iy,is,p.col);if(p.st==='dead')cpX(ix+is*.08,iy+is*.15,is*.84,is*1.3)});
   // 下の段：［−］もどす　［行き先 ▸］（おすたびに変わる）　［＋］1人を回す
   if(lend){const yy=y+h-31,bw=stack?Math.floor((w-14)/2):small?26:34,d=xfDest(lendKey);if(!d)return;const mw=w-2*bw-16,nm=xfName(lendKey,d);
     kBtn(x+5,yy,bw,26,'−','crew:'+lendKey+':-1',{fs:16});kBtn(x+w-bw-5,yy,bw,26,'＋','crew:'+lendKey+':1',{fs:16});
