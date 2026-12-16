@@ -408,7 +408,10 @@ function deadOne(D,o,k,big,h){const age=S.t-D.t,R=S.SH.byId[D.rid],x0=o.x+(D.c+b
       const T1=1.6,T2=.45,im=age<T1+T2*.5?caSprite(cost,col,skin,D.id%2,Math.floor(age*8)%2?'k1':'k2'):caChar(cost,col,skin);
       if(age<T1){const sx=x+Math.sin(age*14)*k*.03;caDraw(sx,yf,h,cost,col,skin,D.id%2,Math.floor(age*8)%2?'k1':'k2');g.globalAlpha=Math.min(1,(age*3))*.35;g.fillStyle='#1a0e08';g.beginPath();g.arc(sx,yf-h*.5,h*.3,0,7);g.fill();g.globalAlpha=1}
       else lying(im,x,yf,h,dir,Math.min(1,(age-T1)/T2));
-      const burn=age<T1?1:Math.max(0,1-(age-T1)/5);if(burn>0&&FXS.spr){g.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const fl=.6+.4*Math.sin(age*17+i*2),r=h*(.22+.1*i)*burn*fl,fy=age<T1?yf-h*(.3+.25*i):yf-h*.12-i*h*.08,fx=age<T1?x:x+dir*h*(i-1)*.25;
+      const burn=age<T1?1:Math.max(0,1-(age-T1)/5);
+      if(burn>0&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（立って燃える・倒れて燃える）
+        if(age<T1)firevDraw(x,yf,h*.8,h*1.15*burn,D.id,D.id%2===1,.95);else firevDraw(x,yf,h*1.15,h*.6*burn,D.id,D.id%2===1,.9*burn)}
+      else if(burn>0&&FXS.spr){g.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const fl=.6+.4*Math.sin(age*17+i*2),r=h*(.22+.1*i)*burn*fl,fy=age<T1?yf-h*(.3+.25*i):yf-h*.12-i*h*.08,fx=age<T1?x:x+dir*h*(i-1)*.25;
         g.globalAlpha=.85*burn;g.drawImage(FXS.spr.fire,fx-r,fy-r*1.3,2*r,2.6*r)}g.globalCompositeOperation='source-over';g.globalAlpha=1}
       if(GORE_ON&&age>=T1+T2){const ba=Math.min(.85,(age-T1-T2-6)/12);if(ba>0){const BS=typeof blBoneSprite==='function'&&blBoneSprite('st');if(BS){g.globalAlpha=ba;g.filter='brightness(.75) sepia(.35)';lying(BS,x,yf,h,dir,1);g.filter='none';g.globalAlpha=1}else{const r=dir*Math.PI/2;let [bx,by]=bodyPt(x,yf,h,dir,.12);anat('leg_b',bx,by,h*.3,r,ba);[bx,by]=bodyPt(x,yf,h,dir,.36);anat('pelvis',bx,by,h*.32,r,ba);[bx,by]=bodyPt(x,yf,h,dir,.58);anat('ribs',bx,by,h*.4,r,ba);[bx,by]=bodyPt(x,yf,h,dir,.86);anat('skull',bx,by,h*.32,r,ba)}}}// 焼けて骨が見える
       if(age<14&&FXS.spr){for(let i=0;i<3;i++){const u=((age*.4+i/3)%1),r=h*(.15+u*.4);g.globalAlpha=.4*(1-u)*Math.min(1,(14-age)/4);g.drawImage(FXS.spr.dark,x+dir*h*.2-r+u*k*.2,yf-h*.3-u*k*.8-r,2*r,2*r)}g.globalAlpha=1}}
@@ -798,8 +801,9 @@ function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();cons
   g.restore()}
 // 炎（部屋の各マスの床から）
 function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8)return;
-  // GPU の炎：燃えている部屋をかこむ範囲に炎の層を作る（WebGL がなければ 2D の炎）
-  let gpu=false;{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.SH.rooms){if(!(S.rooms[r.id].fire>0))continue;const q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)}
+  // 先生の炎の動画の絵（firevid.js）があればそれをかく。なければ GPU の炎（WebGL がなければ 2D の炎）
+  const fv=typeof firevOk==='function'&&firevOk();
+  let gpu=false;if(!fv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.SH.rooms){if(!(S.rooms[r.id].fire>0))continue;const q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)}
     if(x1>x0)gpu=fglBegin(x0-2,y0-2,x1-x0+4,y1-y0+4)}
   for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!(R.fire>0))continue;const q=roomRect(r,o),f=Math.min(1,R.fire/100);if(offV(q.x,q.y,q.w,q.h))continue;
     g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
@@ -809,7 +813,11 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
       // 床の照りかえし
       const gl=g.createRadialGradient(cx+k/2,fy,0,cx+k/2,fy,k*(.5+.5*f));gl.addColorStop(0,'rgba(255,120,30,'+(.14+.2*f).toFixed(3)+')');gl.addColorStop(1,'rgba(255,80,10,0)');g.fillStyle=gl;g.fillRect(cx-k*.2,fy-k,k*1.4,k*1.1);
       const n=1+Math.round(f*2);
-      if(gpu){const m=f<.6?2:3;for(let i=0;i<m;i++){const h1=pxh(id,i),h3=pxh(id,i+40),x=cx+k*(.15+.7*(i+.5)/m+(h1-.5)*.1),H=k*(.3+.75*f)*(.75+.5*h3),W=Math.min(k*.95,H*.62);
+      if(fv){// 動画の炎：マスごとに1つ（こまをずらし、左右を返して同じ動きに見せない）。ふつうにかいてから、明るさを足す
+        const H=k*(.3+.75*f)*(.88+.24*pxh(id,5)),W=k*(1.05+.45*f),x=cx+k/2+(pxh(id,6)-.5)*k*.16,fl=(c+d)%2===1;
+        g.globalCompositeOperation='source-over';firevDraw(x,fy+k*.04,W,H,id,fl,f<.25?.6:.95);
+        g.globalCompositeOperation='lighter';firevDraw(x,fy+k*.04,W,H,id,fl,.15+.25*f)}
+      else if(gpu){const m=f<.6?2:3;for(let i=0;i<m;i++){const h1=pxh(id,i),h3=pxh(id,i+40),x=cx+k*(.15+.7*(i+.5)/m+(h1-.5)*.1),H=k*(.3+.75*f)*(.75+.5*h3),W=Math.min(k*.95,H*.62);
           fglFlame(x,fy+k*.03,W,H,.5+.4*f,id*3.1+i*7.7,q,f<.25?.3:0)}}
       else for(let i=0;i<n;i++){const h1=pxh(id,i),h2=pxh(id,i+20),h3=pxh(id,i+40),x=cx+k*(.12+.76*(i+.5)/n+(h1-.5)*.12),
         fl=1+.2*Math.sin(t*(7+h2*4)+h1*9)+.12*Math.sin(t*(13+h3*5)+h2*7),H=k*(.2+.6*f)*(.55+.6*h3)*fl,W=H*(.34+.1*h1),sw=.18*Math.sin(t*(2.5+h2)+h3*6);
@@ -1763,7 +1771,9 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
   if(hf<.6){if(typeof smokePlume==='function'&&Lpx>30){smokePlume(P.x-Lpx*.04,P.y-Lpx*.06,Math.max(2.5,Lpx*.018),flip?1:-1,(hf<.3?.85:.55)*(1-hz*.6),true,.35,e.id*1.7+.5,true)}
     else{const n=hf<.3?6:3;for(let j=0;j<n;j++){const u=(tm*.25+j/n+e.id*.13)%1,r=Lpx*(.03+.09*u);g.fillStyle='rgba(30,30,32,'+(.55*(1-u)*(1-hz*.6)).toFixed(2)+')';g.beginPath();g.arc(P.x+(j%2?-1:1)*Lpx*.05+u*Lpx*.35,P.y-Lpx*(.07+.4*u),r,0,7);g.fill()}}
     if(hf<.3){const fa=(1-hz*.6),bw=Lpx*.5,bh=Lpx*.3;
-      if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
+      if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
+        const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}
+      else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
       else{const f=.6+.4*Math.sin(tm*13+e.id);g.fillStyle='rgba(255,140,40,'+(.75*f).toFixed(2)+')';g.beginPath();g.arc(P.x,P.y-Lpx*.05,Lpx*.035,0,7);g.fill()}}}
   // 発砲の光
   if(e.flash!==undefined&&S.t-e.flash<.5){const u=(S.t-e.flash)/.5;g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,190,90,'+(1-u).toFixed(2)+')';g.beginPath();g.ellipse(P.x+(flip?1:-1)*sr*Lpx*.25+(flip?-1:1)*Lpx*.06,P.y-Lpx*.05,Lpx*(.03+.07*(1-u)),Lpx*(.012+.02*(1-u)),0,0,7);g.fill();g.globalCompositeOperation='source-over';
