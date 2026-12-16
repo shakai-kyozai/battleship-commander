@@ -93,7 +93,7 @@ function hfxChartFx(W,sc){const sh=S.ship;
     g.strokeStyle=th?'rgba(214,40,40,'+bl+')':'#1f7a3c';g.lineWidth=th?3:1.5;g.beginPath();g.arc(p.x,p.y,r,0,7);g.stroke()}
   // 沈めた艦の位置（×の印と艦種。沈みきったあとも残す）
   {const L=(S.graves||[]).concat((S.wrecks||[]).filter(w=>wreckF(w)>=1));g.font='bold 12px '+FONT;g.textAlign='center';
-    for(const w of L){const p=W(w.x,w.y),col=w.ally?'#2f5f9e':'#9b2c1f',n=w.ally?'味方の'+(DATA.ally.n[w.cls]||'艦')+' 沈没':(w.boom?'轟沈 ':'撃沈 ')+(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n;
+    for(const w of L){const p=W(w.x,w.y),col=w.ally?'#2f5f9e':'#9b2c1f',n=w.ally?'味方の'+(DATA.ally.n[w.cls]||'艦')+' 沈没':(w.boom?'轟沈 ':'撃沈 ')+(w.cv?'空母':(DATA.enemy.ships[w.cls]||{n:'敵艦'}).n);
       g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.moveTo(p.x-6,p.y-6);g.lineTo(p.x+6,p.y+6);g.moveTo(p.x+6,p.y-6);g.lineTo(p.x-6,p.y+6);g.stroke();g.lineWidth=1;g.beginPath();g.arc(p.x,p.y,10,0,7);g.stroke();
       const dy=L.some(q=>q!==w&&L.indexOf(q)<L.indexOf(w)&&Math.hypot(W(q.x,q.y).x-p.x,W(q.x,q.y).y-p.y)<40)?-16:25;g.fillStyle=col;g.fillText(n,p.x,p.y+dy)}}
   for(const f of S.fx){const a=S.t-f.t;if(a<0||a>2.5)continue;const p=W(f.x,f.y),u=a/2.5;
