@@ -1066,7 +1066,12 @@ function drawBowWave(o){if(!S||!S.SH||S.sink||S.blow)return;const v=S.ship.spd||
 // ===== 横から見た船の図（艦内の図・整備・機関）の上空：とりついた敵機・撃墜された機・飛んでくる砲弾と爆弾 =====
 // 見た目だけ。sim の S.enemies（航空機）・S.salvos（敵の砲弾）・S.inc（命中する弾）を読んでかく。
 const AIR_INC=3.5,AIR_U0=1.5;
-const AIR={near:3200,dive:900,altHi:8.5,altLo:4.2,size:1.05,fallG:3.2,shellV:0},PLV={};
+const AIR={near:3200,dive:900,altHi:8.5,altLo:4.2,size:1.05,fallG:3.2,shellV:0,clear:.5,mast:1.2,strip:.75},PLV={};
+// 敵機が飛んでよいいちばん下の行（先生の決定：船のいちばん高い所＝煙突の口・艦橋のマストより上の空だけを飛ぶ）。外の部品の絵（ART の ay）のいちばん上から clear マスあける。mast＝絵がない部品の高さ（マス）
+function airCeil(S){if(AIR.cS===S)return AIR.cRow;const D=S.SH.D,cls=D.cls||'cr',A=typeof ART!=='undefined'?ART:{};let top=DES.deck;
+  const art=(t,v,r)=>{let k=artKey(t,cls,v);if(A[k+'_'+cls])k=k+'_'+cls;else if(A[k+'_'+kindOf(cls)])k=k+'_'+kindOf(cls);const m=A[k];top=Math.min(top,m?r-m.ay/64:r-AIR.mast)};
+  try{for(const u of D.units){if(u.t==='bridge'||u.t==='turret'||u.t==='aa'||u.t==='torp')art(u.t,u.v,u.r);else if(u.t==='engine')art('engine',u.v,funnelTop(D,u).t);else top=Math.min(top,u.r)}}catch(e){}
+  AIR.cS=S;AIR.cRoom=D.units.reduce((a,u)=>Math.min(a,u.r),DES.deck);return AIR.cRow=top-AIR.clear}
 // 船の前後方向の距離（m、前が＋）と、図の列（艦首が左）
 function airAlong(S,x,y){const sh=S.ship,h=rad(sh.hdg);return (x-sh.x)*Math.sin(h)+(y-sh.y)*Math.cos(h)}
 function airGeo(S){const hs=hullSpan(S.SH.D);if(!hs)return null;const EL=DATA.torp.shipLen,mpc=DES.classes[S.SH.D.cls||'cr'].long?EL.meLong:EL.me,half=(hs.R-hs.L+1)/2;return{hs,mid:hs.L+half,half,mh:half*mpc}}
@@ -1092,22 +1097,22 @@ AIR.run=1.6;AIR.gone={};
 function planeStreak(x,y,s,vx,a){const L=Math.min(s*3.2,Math.abs(vx)*.12*s);g.save();g.globalAlpha=.35*a;const gr=g.createLinearGradient(x,y,x-Math.sign(vx)*L,y);gr.addColorStop(0,'rgba(230,236,242,.9)');gr.addColorStop(1,'rgba(230,236,242,0)');g.strokeStyle=gr;g.lineWidth=Math.max(1,s*.09);g.beginPath();g.moveTo(x-Math.sign(vx)*s*.3,y);g.lineTo(x-Math.sign(vx)*(s*.3+L),y);g.stroke();g.restore()}
 function drawAir(o,box){if(!S||!S.enemies)return;if(AIR.S!==S){for(const i in PLV)delete PLV[i];AIR.gone={};AIR.S=S}const G=airGeo(S);if(!G)return;const k=o.cs,sr=seaRow(S),t=S.t;
   // 見えている範囲（列・行）。航空機はこの中の空を飛ぶ（ズームしても上空に見える）
-  const c0=(box.x-o.x)/k,c1=(box.x+box.w-o.x)/k,cm=(c0+c1)/2,hw=(c1-c0)/2,rT=(box.y-o.y)/k,sky=Math.max(1.5,sr-rT),yHi=rT+Math.min(2.4,sky*.35),yLo=sr-Math.min(4.2,sky*.5);
+  const c0=(box.x-o.x)/k,c1=(box.x+box.w-o.x)/k,cm=(c0+c1)/2,hw=(c1-c0)/2,rT=(box.y-o.y)/k,sky=Math.max(1.5,sr-rT),aC=airCeil(S),yLo=Math.min(sr-Math.min(4.2,sky*.5),rT+AIR.strip+1<AIR.cRoom?Math.max(aC-.35,rT+AIR.strip):aC-.35),yHi=Math.min(rT+Math.min(2.4,sky*.35),yLo-.8);// 船より上の空だけ。マストが画面の上のはしまでとどく船は、上のはしの strip マスの帯を飛ぶ（いちばん上の部屋 AIR.cRoom が画面に見えているときだけ）。図を大きくして船の上の空が画面の外になるときは、敵機も画面の外を飛ぶ
   const PS=DATA.enemy.planeSpd||110,W=AIR.run,sw=hw+2.5;
   for(const e of S.enemies){if(e.kind!=='plane')continue;let v=PLV[e.id];
     if(!e.dead){const r=relOf(S,e);if(r.dist>AIR.near){delete PLV[e.id];continue}
       const ttr=(r.dist-250)/PS;
       if(ttr<W){// 攻撃：画面のはしからつっこむ
-        const m=airAlong(S,e.x,e.y),side=Math.abs(m)>30?Math.sign(m):(e.id%2?1:-1),XT=G.mid+side*.6,Xs=cm+side*sw,f=Math.max(0,1-ttr/W),X=Xs+(XT-Xs)*f,Y=yHi+(yLo+.4-yHi)*f;
-        v=PLV[e.id]={X,Y,vx:(XT-Xs)/W,vy:(yLo+.4-yHi)/W,t,sc:1,run:1};
+        const m=airAlong(S,e.x,e.y),side=Math.abs(m)>30?Math.sign(m):(e.id%2?1:-1),XT=G.mid+side*.6,Xs=cm+side*sw,f=Math.max(0,1-ttr/W),X=Xs+(XT-Xs)*f,Y=yHi+(yLo-yHi)*f;
+        v=PLV[e.id]={X,Y,vx:(XT-Xs)/W,vy:(yLo-yHi)/W,t,sc:1,run:1};
         planeStreak(o.x+X*k,o.y+Y*k,k*AIR.size,v.vx,1);planeShape(o.x+X*k,o.y+Y*k,k*AIR.size,v.vx>=0?1:-1,Math.atan2(v.vy,Math.abs(v.vx))*(v.vx>=0?1:-1),false,1);continue}
       // ときどき高い所を通りぬける（2回に1回、機ごとにずらす）
       const Pp=6+(e.id%4)*1.5,ph=t+e.id*2.37,n=Math.floor(ph/Pp),u=(ph-n*Pp)/1.15;
       if(u>=1||(n+e.id)%2){delete PLV[e.id];continue}
-      const dir=hsh(e.id,n)<.5?1:-1,X=cm-dir*sw+dir*2*sw*u,Y=yHi-.3+hsh(n,e.id)*Math.min(1.6,sky*.22),sc=.7+.25*hsh(e.id,n+7);
+      const dir=hsh(e.id,n)<.5?1:-1,X=cm-dir*sw+dir*2*sw*u,Y=yHi-.3+hsh(n,e.id)*Math.min(1.6,sky*.22,yLo-yHi+.3),sc=.7+.25*hsh(e.id,n+7);
       v=PLV[e.id]={X,Y,vx:dir*2*sw/1.15,vy:0,t,sc};planeStreak(o.x+X*k,o.y+Y*k,k*AIR.size*sc,v.vx,.8);planeShape(o.x+X*k,o.y+Y*k,k*AIR.size*sc,dir,0,false,1);continue}
     // 撃墜・爆撃のあと。見えていなかった機の撃墜も、空のどこかで火を噴いて落ちる
-    if(!v){if(AIR.gone[e.id]||e.downT===undefined||t-e.downT>.5)continue;const d=hsh(e.id,3)<.5?1:-1;v=PLV[e.id]={X:cm+hw*(hsh(e.id,1)*1.4-.7),Y:yHi+hsh(e.id,2)*Math.min(1.5,sky*.2),vx:d*3,vy:0,t,sc:.85}}
+    if(!v){if(AIR.gone[e.id]||e.downT===undefined||t-e.downT>.5)continue;const d=hsh(e.id,3)<.5?1:-1;v=PLV[e.id]={X:cm+hw*(hsh(e.id,1)*1.4-.7),Y:yHi+hsh(e.id,2)*Math.min(1.5,sky*.2,yLo-yHi),vx:d*3,vy:0,t,sc:.85}}
     AIR.gone[e.id]=1;
     if(v.end===undefined){v.end=t;v.mode=e.downT!==undefined?'down':'away';v.X0=v.X;v.Y0=v.Y;v.vx0=v.vx||(Math.random()<.5?-2:2);v.vy0=v.vy;
         if(v.mode==='away'){v.bomb={t,hit:!!e.bombHit,X:v.X,Y:v.Y};const h=e.bombHit&&S.inc&&S.inc.find(q=>q.bomb&&Math.abs(q.t0-t)<.3);if(h){v.bomb.P=h.P;h.pl=1}else{v.bomb.P={x:v.X+v.vx0*.25,y:sr}}}}
