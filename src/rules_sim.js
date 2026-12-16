@@ -525,11 +525,11 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、沈みきる前に結果へ  // vAt〜vCore＝渦：沈みかけ（vAt 以降）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
-  blow:{dur:11,magR:3,turR:[2,2,1,1],turAt:100,kill:1},  // 誘爆：弾薬庫は船が折れて沈むまでの秒・その場で死ぬ範囲（マス）。砲塔は装甲（なし・薄い・中・厚い）ごとの爆発の半径・誘爆する火の強さ
+  blow:{dur:11,under:6,wait:5,magR:3,turR:[2,2,1,1],turAt:100,kill:1},  // 誘爆：弾薬庫は船が折れて沈むまでの秒（dur のあと under 秒で2つの半分が海面の下まで沈み、そこから wait 秒で結果へ。先生 2026-12-16）・その場で死ぬ範囲（マス）。砲塔は装甲（なし・薄い・中・厚い）ごとの爆発の半径・誘爆する火の強さ
   boom:{lead:.55,angMin:14,angMax:48,hole:.24,keep:9,apP:.6,penDmg:10,penKill:.6},  // apP＝敵弾が徹甲弾の割合（ほかは榴弾）・penDmg＝徹甲弾が通りぬけた部屋の傷・penKill＝通り道の人が死ぬ確率
   // 被弾の絵：弾が見えてから爆発までの秒・弾の落ちる角度（近い 14度〜遠い 48度）・穴の幅（マス）・爆発の記録を残す秒
   spall:{k:[0,.25,.38,.5],R:1.3,cone:.3,n:[0,10,16,24]},  // 装甲板がこわれたときの破片：装甲の厚さごとの死傷の強さ k（近いほど・弾の進む向きほど当たる、R マスで1/e）、飛ぶ破片の数 n（見た目）
@@ -1615,11 +1615,11 @@ function jump(S,m,role){const [a,b]=shipSpan(S),mid=(a+b)/2;const q={id:m.id,x:m
 function pcEscapeBot(S,r){const p=S.pc[r],sw=S.swim&&S.swim.find(z=>z.pc===r&&z.alive);if(sw){sw.push=S.t+.3;return}if(!p.alive)return;if(!p.path.length){if(isExit(S,p.c,p.d))jump(S,p,r);else pathExit(S,p)}}
 // 渦の中心（低く沈む側へ寄る）・半径（マス）・強さ f（0〜1）。沈みかけるまでは null
 function vortexOf(S){const K=DATA.sink,f=sinkF(S);if(!S.sink||f<K.vAt)return null;const vf=(f-K.vAt)/(1-K.vAt),[a,b]=shipSpan(S),mid=(a+b)/2,half=(b-a)/2,t=S.trim||0;
-  return{x:mid-Math.sign(t)*half*.5*Math.min(1,Math.abs(t)/20),r:half*.6+K.vR*vf,f:vf}}
+  return{x:mid-Math.sign(t)*half*.5*Math.min(1,Math.abs(t)/20),r:half*.6+K.vR*vf,f:vf,w:Math.min(1,f/(K.vFull||.5))}}// w＝引きこむ強さ（沈みはじめは弱く、vFull で前と同じ強さ）
 function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/2;
   // 沈む速さは浸水の状況で決まる：船の中の水がふえるほど速く沈む（穴や開いた口が多いと速く、閉鎖した区画が多いとおそい）
   {let w=0,cap=0;for(const r of S.SH.rooms){w+=S.rooms[r.id].water;cap+=100*r.nc}const ff=w/Math.max(1,cap);if(SK.w0===undefined)SK.w0=ff;
-    const q=Math.max(0,Math.min(1,(ff-SK.w0)/Math.max(.05,K.full-SK.w0)));SK.rate=1/K.durMax+(1/K.durMin-1/K.durMax)*Math.pow(q,K.pow);SK.f=Math.min(1,(SK.f||0)+SK.rate*dt);SK.ff=ff}
+    const q=Math.max(0,Math.min(1,(ff-SK.w0)/Math.max(.05,K.full-SK.w0)));SK.rate=1/K.durMax+(1/K.durMin-1/K.durMax)*Math.pow(q,K.pow);SK.f=Math.min(1,(SK.f||0)+(SK.esc!==undefined?Math.max(SK.rate,1/K.esc):SK.rate)*dt);SK.ff=ff}
   const f=sinkF(S);
   // 水は、海面より下になった口（穴・ハッチ・出口）から入り、扉やはしご口を通って広がる（deckInflow・waterFlow）。口のない部屋・閉鎖した部屋には空気が残る。
   // 深く沈んだ部屋には、水圧で少しずつしみこむ（空気の残る部屋も、いずれは水につかる）
@@ -1630,13 +1630,15 @@ function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/
   // 渦：沈んでいく船のまわりに大きな渦ができ、近い人を引きこんで海の底へ沈める（士官は A・D で泳いで逃げられる）
   const V=vortexOf(S);
   for(const q of S.swim){if(!q.alive||S.t-q.t<K.fall)continue;let v=0;if(q.pc){if(S.t<q.push)v=q.dir*K.pcSwim}else v=q.dir*K.swim*(.7+.6*((q.id*.37)%1));
-    if(V){const d=Math.abs(q.x-V.x),core=V.r*K.vCore;if(d<V.r){v-=Math.sign(q.x-V.x||1)*K.vPull*(1-d/V.r)*(.4+V.f);q.spin=(q.spin||0)+dt*(1-d/V.r)*6}
-      if(d<core)q.dn=(q.dn||0)+K.vDown*dt*(1-d/core*.7)*(.5+V.f);else if(q.dn)q.dn=Math.max(0,q.dn-dt*.4)}
+    if(V){const d=Math.abs(q.x-V.x),core=V.r*K.vCore;if(d<V.r){v-=Math.sign(q.x-V.x||1)*K.vPull*(1-d/V.r)*(.4+V.f)*V.w;q.spin=(q.spin||0)+dt*(1-d/V.r)*6}
+      if(d<core)q.dn=(q.dn||0)+K.vDown*dt*(1-d/core*.7)*(.5+V.f)*V.w;else if(q.dn)q.dn=Math.max(0,q.dn-dt*.4)}
     q.x+=v*dt;
     if(q.dn>=1){q.alive=false;q.dt=S.t;q.sucked=1;if(q.pc){const p=S.pc[q.pc];p.hp=0;deadMark(S,{id:p.id,c:Math.floor(q.x),d:0},'drown','off',q.pc);say(S,'sys','あなたの士官は渦に巻きこまれ、海に沈みました。')}}}
   // 先生 2026-12-15「最後の士官（プレイヤー）が画面外に脱出したら、沈没の描画を終えて結果へ」：人が動かす役の士官が全員、遠くへ泳ぎ出たか死んだら終わり
   let early=false;{const H=ROLES.filter(r=>S.hum&&S.hum[r]);if(H.length){let esc=0;early=H.every(r=>{const q=S.swim.find(z=>z.pc===r&&z.alive);if(q){const o=Math.abs(q.x-mid)>(b-a)/2+K.out;if(o)esc++;return o}return !S.pc[r].alive});if(early&&!esc)early=f>=.98}}
-  if(f>=1||early){const safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(early?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
+  // 先生 2026-12-16「船が完全に水面に沈んで5秒くらいしたらリザルト画面」：士官が泳ぎ出たら（early）沈むのを速め、沈みきって（f＝1）から wait 秒で結果へ
+  if(early&&SK.esc===undefined)SK.esc=S.t;if(f>=1&&SK.under===undefined)SK.under=S.t;
+  if(SK.under!==undefined&&S.t-SK.under>=K.wait){const ex=SK.esc!==undefined,safe=q=>q.alive&&Math.abs(q.x-mid)>(b-a)/2+(ex?.5:K.safe);const saved=S.swim.filter(q=>!q.pc&&safe(q)).length,total=S.crew.filter(m=>m.alive||m.out).length;
     for(const m of S.crew)if(m.alive)killCrew(S,m,'drown');const me=S.swim.filter(q=>q.pc&&safe(q)).map(q=>q.pc);
     S.over={win:false,sunk:true,saved,total,pcSaved:me,why:(S.sink.order?'船は沈みました。':'総員退艦の命令が出ないまま、船は沈みました。')+'助かった水兵 '+saved+'人／'+total+'人。'}}}
 // 旗艦の乗り換え：味方の艦 ai に移る。新しい艦（design）で戦いを作りなおし、海の上のもの（敵・味方・時刻・目標・記録）を今の戦いから引きつぐ。もどり値＝新しい S（できないときは null）
@@ -2123,7 +2125,7 @@ function step(S,dt){
   if(S.inc&&S.inc.length){for(const h of S.inc)if(S.t>=h.t){h.done=1;applyHit(S,h)}S.inc=S.inc.filter(h=>!h.done)}
   if(S.over){if(!S.over.g)S.over.g=gradeOf(S);return}S.t+=dt;const sh=S.ship,SH=S.SH;if(typeof dirtStep==='function')dirtStep(S,dt);
   // 弾薬庫の誘爆：船は2つに折れて轟沈する（脱出の時間はない）
-  if(S.blow){const B=S.blow;if(S.t-B.t0>=B.dur){for(const m of S.crew)if(m.alive)killCrew(S,m,'drown',true);if(S.pc)for(const r of ROLES)if(S.pc[r].alive){S.pc[r].alive=false;S.pc[r].hp=0}
+  if(S.blow){const B=S.blow;if(S.t-B.t0>=B.dur+(DATA.blow.under||0)+(DATA.blow.wait||0)){for(const m of S.crew)if(m.alive)killCrew(S,m,'drown',true);if(S.pc)for(const r of ROLES)if(S.pc[r].alive){S.pc[r].alive=false;S.pc[r].hp=0}
       S.over={win:false,blow:true,why:SH.byId[B.id].n+'が誘爆し、船は真っ二つに折れて轟沈しました。'}}return}
   // 操縦台がこわれていると、レバーが機関に伝わるのがおそい
   if(sh.thE===undefined)sh.thE=sh.th;if(sh.thE!==sh.th){sh.thLag=(sh.thLag||0)+dt;const bad=SH.engines.some(id=>S.rooms[id].dev&&S.rooms[id].dev.panel<50)||(S.rooms[SH.bridge]&&S.rooms[SH.bridge].dev&&S.rooms[SH.bridge].dev.br_tele<50);if(!bad||sh.thLag>=DATA.dev.lag){sh.thE=sh.th;sh.thLag=0}}else sh.thLag=0;
