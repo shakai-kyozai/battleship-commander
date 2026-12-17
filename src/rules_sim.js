@@ -1114,7 +1114,7 @@ function shipWear(S){const L=[];for(const r of S.SH.rooms){const R=S.rooms[r.id]
 function wearParse(s){return String(s||'').split('|').filter(Boolean).map(q=>{const a=q.split('~');return{id:a[0],hp:+a[1]||0,water:+a[2]||0,leak:+a[3]||0,fire:+a[4]||0,dev:a[5]?a[5].split('.').map(Number):[]}})}
 function wearStr(L){return L.filter(w=>w.hp<100||w.water>=2||w.leak||w.fire>=1||w.dev.some(v=>v<99)).map(w=>[w.id,w.hp,w.water,w.leak,w.fire,w.dev.join('.')].join('~')).join('|')}
 function wearApply(S,s){for(const w of wearParse(s)){const R=S.rooms[w.id],r=S.SH.byId[w.id];if(!R||!r)continue;R.hp=w.hp;R.fire=w.fire;R.water=Math.min(100*(r.lowN||0),w.water);
-    if(w.leak&&r.lowN){R.leak=true;R.leakK=w.leak/10;R.patch=0;R.hole={c:r.c,d:r.d+r.h-1}}if(R.dev){Object.keys(R.dev).forEach((k,i)=>{if(w.dev[i]!=null&&!isNaN(w.dev[i]))R.dev[k]=w.dev[i]})}}}
+    if(w.leak&&r.lowN){R.leak=true;R.leakK=w.leak/10;R.patch=0;R.hole=holeAt(S,r,r.c)}if(R.dev){Object.keys(R.dev).forEach((k,i)=>{if(w.dev[i]!=null&&!isNaN(w.dev[i]))R.dev[k]=w.dev[i]})}}}
 // 連戦の補給：s＝'弾の割合%~タンク1.タンク2…'（'new'＝作戦のはじめ。弾薬庫はいっぱい、燃料は出港のときのまま）
 // S.mag＝弾薬庫の弾ののこり（null＝数えない。ふつうの戦い）、S.mag0＝いっぱいのときの数。砲塔のすぐ撃てる弾も、弾薬庫の分から出す
 function supplyApply(S,s){const O=DATA.navy.story.op,full=Math.max(1,S.SH.mags.length)*O.shells,a=String(s).split('~');let m=s==='new'?full:Math.floor(full*Math.max(0,Math.min(100,+a[0]||0))/100);S.mag0=full;
@@ -1460,6 +1460,13 @@ const WTC=new WeakMap();// wTilt の覚え（S には入れない。通信で送
 const wAt=(S,r,x)=>{const T=wTilt(S,r);return T.s*x-T.H};
 // 穴から入る水（ベルヌーイのオリフィスの式 Q＝Cd·A·√(2gΔh) を、DATA.flood.leak を「深さ href マスの穴の量」として合わせたもの）。
 // Δh＝穴が海面からどれだけ深いか − 穴の上の艦内の水の深さ（満水なら、はしご口でつながった上の区画の水面まで）− 閉鎖した区画の空気がおし返す分（ボイルの法則。大気圧＝水 10.3m）
+// 船体の穴の場所（先生 2026-12-17「奥の壁に穴を開けると、階段などの上に鉄板・木の杭がかかれておかしい」）：区画の外板のマス（r.sea）のうち、
+// いちばん低い段で c に近いマス。s＝'b' 船底（床のふち）・'l'／'r' 舷側（左右のふち）。外板にふれない区画は床
+function holeAt(S,r,c){const D=S.SH.D,L=r.sea&&r.sea.length?r.sea:null;if(!L)return{c:Math.max(r.c,Math.min(r.c+r.w-1,Math.round(c))),d:r.d+r.h-1,s:'b'};
+  const md=Math.max(...L.map(q=>q[1]));let b=L[0],bs=1e9;for(const q of L){const sc=Math.abs(q[0]-c)+(md-q[1])*3;if(sc<bs){bs=sc;b=q}}
+  const [cc,d]=b;return{c:cc,d,s:!inHull(D,cc,d+1)?'b':!inHull(D,cc-1,d)?'l':'r'}}
+// 穴の口の位置（マスの単位）：船底は床のふち、舷側は左右のふち
+function holeXY(h){return h.s==='l'?[h.c+.04,h.d+.6]:h.s==='r'?[h.c+.96,h.d+.6]:[h.c+.5,h.d+.97]}
 // ===== 穴を3段でふさぐ（先生 2026-12-17）：①木の栓を打ちこむ → ②板と当て物で押さえる → ③鋼板を溶接する（水もれが止まる）=====
 // 段は区画の仕事の進み R.patch（人×秒。DATA.crew.patch で③）で決まる。at＝①②になる割合、k＝段ごとの水の入り方の倍率（オリフィスの式の流れに掛ける）
 // blow＝栓・板が水圧でぬける深さ（マス。穴の海面からの深さ−艦内の水の深さ）、blowP＝その深さをこえたとき1秒にぬける割合
@@ -1470,13 +1477,15 @@ function patchAdd(S,rm,R,w,who){const C=DATA.crew,s0=plugSt(R);R.patch=(R.patch|
   if(R.patch>=C.patch){R.patch=0;if(R.leak){R.leak=false;R.weld={c:R.hole?R.hole.c:rm.c,d:R.hole?R.hole.d:rm.d+rm.h-1,t:S.t}}else{const L=holesOf(S,rm.id);S.holes=S.holes.filter(H=>!L.includes(H))}S.stats.mech++;S.stats.patch=(S.stats.patch||0)+1;say(S,who,rm.n+(R.weld&&R.weld.t===S.t?'の穴に鋼板を溶接して、ふさぎました。水が止まりました。':'の穴をふさぎました。'));return 3}
   const s1=plugSt(R);if(s1>s0)say(S,who,s1===1?rm.n+'の穴に木の栓を打ちこみました。入る水が半分ほどになります。続けて板で押さえます。':rm.n+'の穴を板と当て物で押さえました。入る水が一割ほどになります。最後に鋼板を溶接します。');return s1}
 // 水圧で栓・板がぬける（深い穴ほどぬけやすい。③の溶接はぬけない）
-function plugBlow(S,r,R,dt){const P=DATA.plug,st=plugSt(R);if(!st)return;const h=R.hole,hx=h?h.c+.5:r.c+r.w/2,hy=h?h.d+.92:r.d+r.h-.05,dh=hy-seaAt(S,hx)-Math.max(0,hy-wAt(S,r,hx));
+function plugBlow(S,r,R,dt){const P=DATA.plug,st=plugSt(R);if(!st)return;const h=R.hole,[hx,hy]=h?holeXY(h):[r.c+r.w/2,r.d+r.h-.05],dh=hy-seaAt(S,hx)-Math.max(0,hy-wAt(S,r,hx));
   if(dh>P.blow&&S.rng()<P.blowP*(dh/P.blow)*dt){R.patch=st===2?DATA.crew.patch*P.at[0]:0;say(S,'mech',r.n+'の穴の'+P.n[st]+'が水圧でぬけました！もう一度ふさいでください。')}}
 // ===== 隔壁のつっかい棒（先生 2026-12-17）：となりの区画との水の深さの差（マス）が隔壁をおす =====
 // hold＝ふつうの隔壁がたえる深さの差、hp0＝区画がこわれきったときの強さの割合、shoreK＝つっかい棒を当てたときの倍率
 // rate＝たえる深さをこえたときに「ゆがみ」s（100で破れる）がたまる速さ（こえた割合×rate／秒）、rest＝こえていないときにもどる速さ
 // warn＝この割合（深さの差÷たえる深さ）から「つっかい棒が要る」として応急班を送る。work＝つっかい棒を当てる仕事（人×秒）。dmg＝破れたとき両側の区画の耐久が減る量
-DATA.bh={hold:2.3,hp0:.45,shoreK:2.2,rate:18,rest:6,warn:.75,work:20,dmg:20};
+DATA.bh={hold:2.3,hp0:.45,shoreK:2.2,rate:18,rest:6,warn:.75,work:20,dmg:20,
+  // deb＝破れたときに飛ぶ隔壁の板・水密扉（先生 2026-12-17「勢いよく飛んで、ぶつかった人をけがさせる」）。v＝はじめの速さ（マス／秒）、dec＝落ちる速さの減り方、life＝飛ぶ秒、kill＝ぶつかった水兵が戦死する割合（ほかは負傷）、hurt＝士官のけが（体力100）、max＝ぶつかる水兵の数の上限
+  deb:{v:9,dec:6,life:1.5,kill:.3,hurt:45,max:3}};  // max＝1枚がぶつかる水兵の数（それより多いと板が止まる）
 const BHC=new WeakMap();
 // 区画どうしの縦の境目（隔壁・扉）：{a,b,X,d0,d1,key,door}。a が左、b が右。door＝その境目の扉（閉鎖・閉じた防水扉のときだけ水圧を受ける）
 function bhList(S){const SH=S.SH;let L=BHC.get(SH);if(L)return L;const M={};
@@ -1495,13 +1504,25 @@ function bhStep(S,dt){if(S.sink)return;const H=DATA.bh;S.bh=S.bh||{};
     const L=bhLoad(S,q),hd=bhHold(S,q,B),f=L.dh/hd;if(!B){if(f<H.warn*.8)continue;B=S.bh[q.key]={s:0,sh:0,sd:0,f:0}}B.f=f;B.dry=L.dry;B.wet=L.wet;
     if(f>1){B.s+=H.rate*(f-1)*dt;if(!B.w){B.w=1;say(S,'mech',S.SH.byId[L.wet].n+'の水圧で、'+S.SH.byId[L.dry].n+'との隔壁がたわんでいます！応急班でつっかい棒を当ててください。')}}
     else B.s=Math.max(0,B.s-H.rest*dt);
-    if(B.s>=100){B.br=1;B.s=100;for(const id of [q.a,q.b]){const R=S.rooms[id];R.hp=Math.max(0,R.hp-H.dmg)}say(S,'mech',S.SH.byId[L.wet].n+'と'+S.SH.byId[L.dry].n+'の間の隔壁が水圧で破れました！水が流れこみます。')}}}
+    if(B.s>=100){B.br=1;B.s=100;for(const id of [q.a,q.b]){const R=S.rooms[id];R.hp=Math.max(0,R.hp-H.dmg)}const door=q.door.length>0;say(S,'mech',S.SH.byId[L.wet].n+'と'+S.SH.byId[L.dry].n+'の間の'+(door?'水密扉':'隔壁')+'が水圧で破れました！水が流れこみます。');
+      (S.bhDeb=S.bhDeb||[]).push({X:q.X,d0:q.d0,d1:q.d1,dir:L.dry===q.b?1:-1,t0:S.t,x:q.X,door:door?1:0,dry:L.dry,hit:0,stop:0})}}
+  bhDebStep(S)}
+// 飛ぶ板・扉：乾いた側の区画を、水の勢いで横へ飛ぶ。通り道（同じ段）にいる人にぶつかる
+function bhDebStep(S){if(!S.bhDeb||!S.bhDeb.length)return;const D=DATA.bh.deb;
+  S.bhDeb=S.bhDeb.filter(b=>S.t-b.t0<D.life+1.5);
+  for(const b of S.bhDeb){const a=Math.min(S.t-b.t0,D.life,D.v/D.dec);if(b.stop)continue;let x=b.X+b.dir*(D.v*a-.5*D.dec*a*a);
+    // 区画のかべで止まる
+    const rm=S.SH.byId[b.dry];if(rm){const lo=rm.c+.15,hi=rm.c+rm.w-.15;if(b.dir>0&&x>hi){x=hi;b.stop=1}else if(b.dir<0&&x<lo){x=lo;b.stop=1}}if(S.t-b.t0>=D.life)b.stop=1;
+    const x0=Math.min(b.x,x),x1=Math.max(b.x,x);b.x=x;const nm=b.door?'水密扉':'隔壁の板';
+    for(const m of S.crew){if(b.hit>=D.max){b.stop=1;break}if(!m.alive||m.d<b.d0||m.d>b.d1||m.bhHit===b.t0)continue;const mx=m.c+.5;if(mx<x0-.3||mx>x1+.3)continue;m.bhHit=b.t0;b.hit++;
+      if(S.rng()<D.kill)killCrew(S,m,'blast');else woundCrew(S,m,'blast');if(b.hit===1)say(S,'mech','飛んできた'+nm+'に、水兵がはねとばされました！')}
+    if(S.pc)for(const r of ROLES){const P=S.pc[r];if(!P.alive||P.out||P.d<b.d0||P.d>b.d1||P.bhHit===b.t0)continue;const px=pcFx(P);if(px<x0-.3||px>x1+.3)continue;P.bhHit=b.t0;pcHurt(S,P,D.hurt,'飛んできた'+nm);if(P.alive)say(S,r,'飛んできた'+nm+'にぶつかりました！');}}}
 // つっかい棒が要る隔壁（乾いた側が id の区画）
 function bhNeed(S,id){if(!S.bh)return[];const H=DATA.bh,out=[];for(const q of bhList(S)){const B=S.bh[q.key];if(B&&!B.br&&!B.sd&&B.dry===id&&B.f>=H.warn)out.push(q)}return out}
 // つっかい棒の仕事を w（人×秒）進める
 function shoreAdd(S,id,w,who){const L=bhNeed(S,id);if(!L.length)return false;const q=L.sort((a,b)=>S.bh[b.key].f-S.bh[a.key].f)[0],B=S.bh[q.key];B.sh+=w;
   if(B.sh>=DATA.bh.work){B.sd=1;B.sh=DATA.bh.work;S.stats.mech++;S.stats.shore=(S.stats.shore||0)+1;say(S,who,S.SH.byId[id].n+'の隔壁に、つっかい棒を当てました。隔壁が水圧に強くなります。')}return true}
-function leakQ(S,r,R){const F=DATA.flood,h=R.hole,hx=h?h.c+.5:r.c+r.w/2,hy=h?h.d+.92:r.d+r.h-.05,out=hy-seaAt(S,hx);if(out<=0)return 0;
+function leakQ(S,r,R){const F=DATA.flood,h=R.hole,[hx,hy]=h?holeXY(h):[r.c+r.w/2,r.d+r.h-.05],out=hy-seaAt(S,hx);if(out<=0)return 0;
   let top=wAt(S,r,hx),rr=r;for(let k=0;k<3&&S.rooms[rr.id].water>=100*rr.nc-1e-6;k++){const up=openOps(S).find(o=>o.k==='v'&&o.b===rr.id);if(!up)break;rr=S.SH.byId[up.a];top=Math.min(top,wAt(S,rr,up.c+.5))}
   let dh=out-Math.max(0,hy-top);
   if(S.seal&&S.seal[r.id]){const a=Math.max(.02,1-R.water/(100*r.nc));dh-=10.3/F.cellM*(1/a-1)}// 閉めきった区画：中の空気がおし縮められて、水が入りにくくなる
@@ -2158,7 +2179,7 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
     if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&p.c===c&&p.d===d&&S.rng()<DATA.boom.penKill)pcHurt(S,p,70,'徹甲弾')}}S.booms=S.booms.filter(b=>S.t-b.t<DATA.boom.keep);
   const R=S.rooms[r.id],dm=h.dmg||1,arK=(h.arK===undefined?1-DES.armor.red[r.ar||0]:h.arK),K=arK*dm;const dv=dmgRoom(S,r.id,(30+S.rng()*12)*K,'hit');let what=[];if(h.cal)what.push(h.cal);if(dv)what.push(DEVN[dv]+'が損傷');if(h.stop)what.push('装甲が徹甲弾を止めた');if(h.nopen)what.push('装甲を貫けず');if(pipeHit(S,r.id))what.push('燃料管が裂けた');if(hoseHit(S,[r.id,...pd]))what.push('ホースがちぎれた');for(const q of pd)if(q!==r.id)pipeHit(S,q);
   if(S.rng()<Math.min(.85,.55*Math.sqrt(dm)*(.4+.6*arK))){R.fire=Math.max(R.fire,35);what.push('火災')}
-  if(r.lowN&&S.rng()<Math.min(.9,.55*K)){R.leak=true;R.leakK=1;R.patch=0;R.hole={c:Math.min(r.c+r.w-1,Math.max(r.c,Math.floor(h.P.x))),d:r.d+r.h-1};what.push('浸水')}
+  if(r.lowN&&S.rng()<Math.min(.9,.55*K)){R.leak=true;R.leakK=1;R.patch=0;R.hole=holeAt(S,r,Math.min(r.c+r.w-1,Math.max(r.c,Math.floor(h.P.x))));what.push('浸水')}
   if(r.t==='tank'&&S.rng()<(R.dev&&R.dev.tank_body<50?.9:.45)){const t=S.ship.tanks.find(t=>t.room===r.id);if(t){t.leak=true;t.fix=0;what.push('燃料もれ')}}
   // 外に立つ射撃員：その砲座への直撃（徹甲弾が通りぬけた場合も）か、船体に当たった弾の破片でだけ死傷する。破片は近いほど・甲板に近いほど当たりやすい
   if(S.aap)for(const id in S.aap){const Q=isGunPost(SH,id)?DATA.gunPost:DATA.aaPost,q=SH.byId[id],direct=id===r.id||pd.has(id),dx=Math.abs(q.c+q.w/2-h.P.x),deep=h.P.y>DES.deck+1.2?.3:1;
@@ -2177,7 +2198,7 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
   S.lastHit={t:S.t,room:r.id};say(S,'sys','被弾：'+r.n+(what.length?'（'+what.join('・')+'）':''))}
 // 魚雷が当たった：喫水線より下の区画に大きな穴（となりの区画にも穴）
 function torpHit(S){if(S.calm)return;S.hits++;S.torpTaken=(S.torpTaken||0)+1;const SH=S.SH,low=SH.rooms.filter(r=>r.lowN);if(!low.length)return hitShip(S);const r=low[Math.floor(S.rng()*low.length)];
-  const hole=(q,dmg)=>{const R=S.rooms[q.id];dmgRoom(S,q.id,dmg,'hit');R.leak=true;R.leakK=1.8;R.patch=0;R.hole={c:q.c+Math.floor(S.rng()*q.w),d:q.d+q.h-1};R.water=Math.min(100*q.lowN,R.water+40)};hole(r,55);
+  const hole=(q,dmg)=>{const R=S.rooms[q.id];dmgRoom(S,q.id,dmg,'hit');R.leak=true;R.leakK=1.8;R.patch=0;R.hole=holeAt(S,q,q.c+Math.floor(S.rng()*q.w));R.water=Math.min(100*q.lowN,R.water+40)};hole(r,55);
   const nb=r.nb.map(q=>SH.byId[q]).filter(q=>q.lowN);if(nb.length)hole(nb[Math.floor(S.rng()*nb.length)],25);
   let lost=0;for(const m of S.crew)if(m.alive&&!m.path.length&&roomAt(S,m.c,m.d)===r.id&&S.rng()<.5){killCrew(S,m,(m.id%3)?'blast':'shell');lost++}
   if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&roomAt(S,p.c,p.d)===r.id&&S.rng()<DATA.pc.torpP)pcHurt(S,p,DATA.pc.hit[1],'魚雷')}
