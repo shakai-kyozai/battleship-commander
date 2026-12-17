@@ -47,6 +47,7 @@
  "src/game.js",
  "src/crewmo.js",
  "src/crewspr.js",
+ "src/shellrun.js",
  "lib/fbnet.js",
  "src/net.js",
  "src/stats.js",

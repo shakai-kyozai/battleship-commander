@@ -2613,24 +2613,26 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
   for(const m of S.crew){if(!m.alive||m.path.length||(big&&onPost(m)))continue;const key=m.c+','+m.d;(st[key]=st[key]||[]).push(m)}
   // 水兵の絵（crewart.js、体のつくりはトレイルランナーと同じ）。小さいときは色の棒だけ
   // mv＝歩いている（{lad:はしご, dir:向き}）。歩き4こま・走り・はしごを登る・台車を押す。上下のゆれと、少しの前かがみ
-  const fig=(x,y,m,work,phase,mv)=>{const V=S.SH.divs[m.div],col=V?V.col:DATA.crewCol.dc,FL=mv&&mv.lad?null:fallOf(m,o,!!mv);if(FL)x+=FL.dx;hovCrew(m,x,y,big?k*.4:k*.3,o);PP[m.id]={x,y,lad:!!(mv&&mv.lad),cx:(x-o.x)/k,cy:(y-o.y)/k,hh:big?.18:.09,hp:big?k*.4:k*.14};if(typeof FOL!=='undefined'&&FOL.id===m.id)folMark(x,y,big?k*.4:Math.max(8,k*.14));if(offV(x-k*.5,y-k*.6,k,k*.7))return;if(!big){g.fillStyle=col;if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);g.fillRect(-1,-Math.max(3,k*.14),2,Math.max(3,k*.14));g.restore()}else g.fillRect(x-1,y-Math.max(3,k*.14),2,Math.max(3,k*.14));if(hlOn(m.id)){g.fillStyle='#ffd54f';g.fillRect(x-2,y-Math.max(4,k*.14)-1,4,Math.max(4,k*.14)+1)}return}
+  const fig=(x,y,m,work,phase,mv)=>{const V=S.SH.divs[m.div],col=V?V.col:DATA.crewCol.dc,FL=mv&&mv.lad?null:fallOf(m,o,!!mv);if(FL)x+=FL.dx;hovCrew(m,x,y,big?k*.4:k*.3,o);PP[m.id]={x,y,lad:!!(mv&&mv.lad),cx:(x-o.x)/k,cy:(y-o.y)/k,hh:big?.18:.09,hp:big?k*.4:k*.14};if(typeof SRPOS!=='undefined')SRPOS[m.id]={x,y,lad:!!(mv&&mv.lad),mv:!!mv};if(typeof FOL!=='undefined'&&FOL.id===m.id)folMark(x,y,big?k*.4:Math.max(8,k*.14));if(offV(x-k*.5,y-k*.6,k,k*.7))return;if(!big){g.fillStyle=col;if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);g.fillRect(-1,-Math.max(3,k*.14),2,Math.max(3,k*.14));g.restore()}else g.fillRect(x-1,y-Math.max(3,k*.14),2,Math.max(3,k*.14));if(hlOn(m.id)){g.fillStyle='#ffd54f';g.fillRect(x-2,y-Math.max(4,k*.14)-1,4,Math.max(4,k*.14)+1)}return}
     const h=k*.4,t=m.dep?'wo':m.div==='dc'?'dc':V?V.t:'bridge',tw=S.t*(1+((m.id*.618)%1)*.25);let pose,bob=0,tilt=0;
     if(FL){g.save();g.translate(x,y);g.rotate(FL.rot);caDraw(0,0,h,caCost(t),col,m.id%3,m.id%2,FL.pose);g.restore();return}
     if(mv&&mv.lad&&k>=RIG.k&&typeof rgClimb==='function'&&!m.carry){rgClimb(x,y,h,caCost(t),col,m,tw);return}
-    if(mv&&!mv.lad&&k>=RIG.k&&typeof rgWalk==='function'&&!m.carry&&!CARTL.has(m.id)&&!(m.scare&&m.scare.until>S.t)){rgWalk(x,y,h,caCost(t),col,m,mv.dir||1,m.div==='dc'&&m.task&&(m.task.room||m.task.med),tw);return}
+    if(mv&&!mv.lad&&k>=RIG.k&&typeof rgWalk==='function'&&!m.carry&&!CARTL.has(m.id)&&!(typeof srFol==='function'&&srFol(m))&&!(m.scare&&m.scare.until>S.t)){rgWalk(x,y,h,caCost(t),col,m,mv.dir||1,m.div==='dc'&&m.task&&(m.task.room||m.task.med),tw);return}
     if(mv){const run=m.div==='dc'&&m.task&&(m.task.room||m.task.med)||m.carry==='h';
       if(mv.lad){pose=Math.floor(tw*5+phase)%2?'c1':'c2'}
-      else if(m.carry===1||CARTL.has(m.id)){pose=Math.floor(tw*6+phase)%2?'p1':'p2';tilt=.1*(mv.dir||1)}
+      else if(m.carry===1||CARTL.has(m.id)||(typeof srFol==='function'&&srFol(m))){pose=Math.floor(tw*(m.carry===1&&typeof srSlow==='function'?srSlow():6)+phase)%2?'p1':'p2';tilt=.1*(mv.dir||1)}
       else if(run){pose=Math.floor(tw*10+phase)%2?'r1':'r2';bob=Math.abs(Math.sin((tw*10+phase)*Math.PI/2))*h*.06;tilt=.12*(mv.dir||1)}
       else{const f=Math.floor(tw*8+phase)%4;pose=['w1','wm','w2','wn'][f];bob=f%2?0:h*.035;tilt=.04*(mv.dir||1)}}
     else if(work)pose=Math.floor(S.t*4+phase)%2?'k1':'k2';else{pose='st';bob=Math.max(0,Math.sin(S.t*1.8+m.id))*h*.012}
     if(tilt){g.save();g.translate(x,y);g.rotate(tilt);caDraw(0,-bob,h,caCost(t),col,m.id%3,m.id%2,pose);g.restore()}else caDraw(x,y-bob,h,caCost(t),col,m.id%3,m.id%2,pose);
     if(CARTL.has(m.id)&&!(mv&&mv.lad))drawToolCart(mv?x+(mv.dir||1)*h*.62:x-h*.62,y,h,mv?2:1);
     if(m.carry==='h'||m.carry==='b'){if(m.task&&m.task.pair!=null&&!(mv&&mv.lad))CARRYQ.push({x,y,h,m});else drawCarry(x,y,h,m);return}
+    // 主砲の大きさで変わる砲弾の運び方（shellrun.js）：駆逐艦は抱える・巡洋艦以上は2人で台車
+    if(m.carry===1&&typeof srCarry==='function'&&srCarry(x,y,h,m,mv))return;
     if(m.carry===1){const bx=typeof c3dBoxed==='function'&&c3dBoxed(m);/* 3Dの水兵は砲弾をかかえて運ぶ（先生「Jogging With Box は砲弾の運搬」） */if(bx&&!(mv&&mv.lad)){const d=mv?(mv.dir||1):bx;drawShell(x+d*h*.2,y-h*.5,h,0,typeof shKind==='function'?shKind(m):undefined)}else if(mv&&!mv.lad)drawCart(x+(mv.dir||1)*h*.5,y,h,true,mv);else drawShell(x+h*.18,y-h*.72,h,-.9,typeof shKind==='function'?shKind(m):undefined)}};
   for(const key in st){const [c,d]=key.split(',').map(Number),L=st[key].sort((a,b)=>a.id-b.id),qx=o.x+c*k,qy=o.y+d*k;
     if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[];let si=0,oi=0;
-      for(const m of L){if(m.pk!=null){const pf=pickFig(m,o);if(pf){out.push(pf);continue}}const dcw=m.div==='dc'&&m.task&&m.task.room===rid&&job;let w,x,rep=0;
+      for(const m of L){if(typeof SRHIDE!=='undefined'&&SRHIDE.has(m.id))continue;if(m.pk!=null){const pf=pickFig(m,o);if(pf){out.push(pf);continue}}const dcw=m.div==='dc'&&m.task&&m.task.room===rid&&job;let w,x,rep=0;
         if(dcw){w=dcAct(m,rid);x=.15+((oi++*.29)%0.75)}
         else if(sp&&(m.div!=='dc'?(homeOf(S,m)===rid||!m.task||!m.task.room):(R.t==='shop'||(m.task&&m.task.ammo)))){const s0=sp[si%sp.length];rep=Math.floor(si/sp.length);si++;if(rep>(sp.length<2?1:0))continue;
           w=workAct(m,m.task&&m.task.ammo?'pass':s0.a,rid,o);x=s0.x+(rep?(rep%2?.13:-.13):0)}
@@ -2655,7 +2657,7 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
     W.push({m,x,y,lad:!!nx.lad&&!st,st:!!st,dir:st?(nx.d<m.d?st[2]:-st[2]):Math.sign(nx.c-m.c)||1,d:m.d})}
   {const sp=k*(big?.24:.12),rows={};for(const w of W)if(!w.lad&&!w.st)(rows[w.d+':'+w.dir]=rows[w.d+':'+w.dir]||[]).push(w);
     for(const key in rows){const L=rows[key].sort((a,b)=>(b.x-a.x)*a.dir||(a.m.task&&a.m.task.fol===b.m.id?1:b.m.task&&b.m.task.fol===a.m.id?-1:0));// 進む向きの先頭から
-      let last=null,lm=null;for(const w of L){let tx=w.x;const gp=lm&&w.m.task&&w.m.task.fol===lm.id&&(lm.carry==='h'||lm.carry==='b')?sp*2.8:sp;if(last!==null&&Math.abs(tx-last)<gp)tx=last-w.dir*gp;lm=w.m;const to=tx-w.x;w.m.vo=(w.m.vo||0)+(to-(w.m.vo||0))*.25;w.x+=w.m.vo;last=w.x}}}
+      let last=null,lm=null;for(const w of L){let tx=w.x;const gp=lm&&w.m.task&&w.m.task.fol===lm.id&&(lm.carry==='h'||lm.carry==='b')?sp*2.8:lm&&w.m.task&&w.m.task.fol===lm.id&&lm.carry===1&&typeof srGap==='function'?srGap(sp,w.m):sp;if(last!==null&&Math.abs(tx-last)<gp)tx=last-w.dir*gp;lm=w.m;const to=tx-w.x;w.m.vo=(w.m.vo||0)+(to-(w.m.vo||0))*.25;w.x+=w.m.vo;last=w.x}}}
   for(const w of W){const m=w.m;if(swimAt(S,m.c,m.d)&&!w.lad){if(big)swimFig(o,roomAt(S,m.c,m.d),w.x,m);else swimDot(o,roomAt(S,m.c,m.d),w.x,m);continue}fig(w.x,w.y,m,false,m.id,{lad:w.lad,dir:w.dir})}
   for(const q of CARRYQ){const P=PP[q.m.task.pair];if(!big||!P||P.lad||Math.abs(P.y-q.y)>q.h*.6||Math.abs(P.x-q.x)>k*1.3||Math.abs(P.x-q.x)<q.h*.25){drawCarry(q.x,q.y,q.h,q.m);continue}drawStretcher(q,P)}
   if(mode==='full'){for(const r of S.SH.rooms){const q=roomRect(r,o),n=S.dc.orders[r.id]||0;
