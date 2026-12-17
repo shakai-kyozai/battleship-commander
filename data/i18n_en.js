@@ -4228,5 +4228,15 @@ const I18N_EN={
 "潜水":"Under",
 "おぼれる":"Drowning",
 "息が続きません！ おぼれています。すぐ水面へ":"Out of air! You are drowning. Get to the surface now",
-"水の中です。酸素 {0}。空気のある所へ上がってください":"Underwater. Air {0}. Swim up to where there is air"
+"水の中です。酸素 {0}。空気のある所へ上がってください":"Underwater. Air {0}. Swim up to where there is air",
+"艦名":"Ship name",
+"名前を付ける（{0}字まで）":"Name it (up to {0} chars)",
+"自分で設計した船に名前を付けられます":"You can name the ship you designed",
+"艦名は{0}字までです。":"Ship names can be up to {0} characters.",
+"協力プレイでは、いっしょに遊ぶ人の画面にも出ます。":"In co-op play, other players can see it too.",
+"実在の軍艦の名前や、人の名前（自分・友だち・先生など）は使わないでください。":"Do not use the names of real warships or of people (yourself, friends, teachers, etc.).",
+"名前を消すと、艦の種類の名前（例：駆逐艦 A型）で出ます。Enter で決まります。":"If you delete the name, the ship type (e.g. Destroyer A) is shown. Press Enter to confirm.",
+"艦名「{0}」":"Ship \"{0}\"",
+"「{0}」（{1}）":"\"{0}\" ({1})",
+"左の「艦名」の欄では、船に名前を付けられます（{0}字まで）。":"In the \"Ship name\" box on the left, you can name your ship (up to {0} characters)."
 };
