@@ -2,7 +2,7 @@
 // 1) この内容を貼る 2)「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」（実行するユーザー：自分、アクセス：全員 など）
 // 開く URL のうしろに ?v=js をつけると今の JavaScript 版（コマ数の表示つき）、?v=small で最初の小さな試作。何もつけないと Godot 版の艦内の図。
 const REPO = 'shakai-kyozai/battleship-commander';
-const G = 'https://cdn.jsdelivr.net/gh/' + REPO + '@9df6fd0/godot-test/';
+const G = 'https://cdn.jsdelivr.net/gh/' + REPO + '@e66ae51/godot-test/';
 
 function doGet(e) {
   const v = (e && e.parameter && e.parameter.v) || 'port';
