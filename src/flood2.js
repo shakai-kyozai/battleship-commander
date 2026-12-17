@@ -77,8 +77,12 @@ function fl2Draw(o,box){const k=o.cs;if(!k||k<FL2.minK)return;const SH=S.SH,P=(c
   if(S.bhDeb)for(const b of S.bhDeb){const age=S.t-b.t0,D=DATA.bh.deb;if(age<0)continue;const fade=Math.max(0,Math.min(1,(D.life+1.5-age)/1)),u=Math.min(k,110),hgt=Math.min(b.d1-b.d0+1,1)*.78,my=b.d1+1-hgt/2-.04,[x,y]=P(b.x,my),spin=b.stop?(b.dir*Math.PI/2*.92):b.dir*age*9;
     g.globalAlpha=fade;// しぶき
     if(!b.stop){const [sx,sy]=P(b.x-b.dir*.35,my);g.fillStyle='rgba(220,245,255,.8)';for(let i=0;i<10;i++){const f=(i*.37+age*3)%1;g.beginPath();g.arc(sx-b.dir*f*u*.5,sy+(Math.sin(i*2.1)*.5)*u*.3*f,Math.max(1.5,u*.03*(1-f)),0,7);g.fill()}}
+    // 水密扉は先生の3D（HATCHFLY＝縦の軸で回る連番）を、回りながら飛ばす。止まったら壁に立てかけた横向きのこま
+    const HI=b.door&&fl2Hatch();if(HI){const H=HATCHFLY,fr=b.stop?(b.dir>0?6:18):Math.floor(age*22*(b.dir>0?1:-1)%H.n+H.n)%H.n,D=hgt*k/H.h;
+      g.save();g.translate(x,y);g.rotate((shipRot(o).a||0)+(b.stop?b.dir*.12:spin*.35));g.drawImage(HI,(fr%H.cols)*H.px,Math.floor(fr/H.cols)*H.px,H.px,H.px,-D/2,-D/2,D,D);g.restore();g.globalAlpha=1;continue}
     g.save();g.translate(x,y);g.rotate((shipRot(o).a||0)+spin);const w=u*.08,h=hgt*k;g.fillStyle=b.door?'#5d6b74':'#76828a';g.strokeStyle='#2b3338';g.lineWidth=Math.max(1,u*.012);g.fillRect(-w/2,-h/2,w,h);g.strokeRect(-w/2,-h/2,w,h);
     if(b.door){g.fillStyle='#c9a227';g.beginPath();g.arc(0,0,Math.max(2,w*.45),0,7);g.fill()}g.restore();g.globalAlpha=1}
   if(box&&typeof roleBox==='function'&&box===roleBox()&&typeof pcLocked==='function'&&pcLocked())fl2Edge(o,P,box);
   g.restore();g.textAlign='left'}
+function fl2Hatch(){if(typeof HATCHFLY==='undefined')return null;if(!fl2Hatch.im){fl2Hatch.im=new Image();fl2Hatch.im.src=HATCHFLY.src}return fl2Hatch.im.complete&&fl2Hatch.im.naturalWidth?fl2Hatch.im:null}
 {const _d=drawShip;drawShip=function(box,mode){const o=_d(box,mode);try{if(o&&S&&S.SH&&!S.sink&&typeof plugSt==='function')fl2Draw(o,box)}catch(e){console.error('fl2Draw '+e.message)}return o}}
