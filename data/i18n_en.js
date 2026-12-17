@@ -4266,5 +4266,12 @@ const I18N_EN={
 "新しい版（{0}）を読みこんでいます…　終わると自動で新しい版になります。":"Downloading the new version ({0})… It will switch automatically when done.",
 "新しい版（{0}）にしています…":"Switching to the new version ({0})…",
 "新しい版（{0}）を保存しました。いまの戦い・設計のあと、メニューにもどると新しい版になります。":"New version ({0}) saved. It will switch when you return to the menu after this battle or design.",
-"乗員を鍛える画面のアイコン":"Icons on the Train Crew screen"
+"乗員を鍛える画面のアイコン":"Icons on the Train Crew screen",
+"おまかせ":"Random",
+"海軍の手本の国の実在の艦の名前から、ランダムで1つ付けます（おすたびに変わります）":"Pick a random real ship name from this navy's model country (changes each press)",
+"人の名前（自分・友だち・先生など）は使わないでください。":"Do not use people's names (yourself, friends, teachers, etc.).",
+"困ったときは「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Stuck? Press \"Random\" to get a real ship name from this navy's model country.",
+"艦名「{0}」を付けました":"Named the ship \"{0}\"",
+"気に入らなければ、もう一度「おまかせ」をおすか、欄に書きかえてください。":"If you don't like it, press \"Random\" again or type a new name.",
+"「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Press \"Random\" to get a real ship name from this navy's model country."
 };

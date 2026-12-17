@@ -8,6 +8,7 @@
 // ・目標をえらぶ画面の上の1行は sailNowHTML。
 // ・艦名（2026-12-17 先生「自分で設計した船には名前を付けられるようにする」）：設計の画面の上の札（#dsv）に「艦名」の欄。
 //   DSG.name に入れる（設計といっしょに bsc_design_v3・造船所の f.dsg・Esc の枠に保存される。艦ごとに別の名前）。ひな型の船には名前はない。
+//   「おまかせ」（#dsvRnd）：海軍の手本の国・艦種の実在の艦名（DATA.shipNames）からランダム（先生 2026-12-17）。
 //   長さは SHIPNM.max 字まで（マルチではほかの人にも見えるため）。記号 < > & " ' ` \ と改行は入れない（shipNmClean）。
 //   表示：乗る船・目標の1行・製図板の表題欄・戦闘の上のバー（#shipNmTag）・結果・マルチの部屋（meta.nm）・Esc の枠。名前の入ったラベルは shipLabel・shipQ。
 const DSV={t:0,ok:true,sig:''};
@@ -19,6 +20,10 @@ const shipNm=D=>D&&D.name?shipNmClean(D.name):'';
 function shipLabel(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':c}
 // かぎかっこつき：「名前」（駆逐艦 A型）／「駆逐艦 A型」
 function shipQ(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':'「'+c+'」'}
+// おまかせ：いまの海軍の手本の国（motif）・いまの艦種の実在の艦名（rules_sim.js の DATA.shipNames）から1つ。いまの名前とはちがうもの
+function shipNmRandom(){const T=DATA.shipNames||{};let mo='jp';try{const nv=navyOf(navyKey());if(nv&&nv.motif)mo=nv.motif}catch(e){}
+  const k=kindOf(DSG.cls),L=((T[mo]||T.jp||{})[k]||[]).filter(n=>Array.from(n).length<=SHIPNM.max&&n!==DSG.name);if(!L.length)return '';
+  return L[Math.floor(Math.random()*L.length)]}
 // 名前を決める（入力の欄から）。もどす操作（undoS）の中の同じ艦の設計にも同じ名前を入れ、「1つもどす」で名前が消えないようにする
 function shipNmSet(v,fin){const n=shipNmClean(v);if((DSG.name||'')===n&&!fin)return;if(n)DSG.name=n;else delete DSG.name;
   for(let i=0;i<undoS.length;i++){try{const o=JSON.parse(undoS[i]);if(o.cls===DSG.cls){if(n)o.name=n;else delete o.name;undoS[i]=JSON.stringify(o)}}catch(e){}}
@@ -28,6 +33,7 @@ function shipNmSet(v,fin){const n=shipNmClean(v);if((DSG.name||'')===n&&!fin)ret
 #dsv{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:8px;padding:4px 10px 4px 5px;border:1px solid #2c4560;border-radius:18px;background:rgba(12,24,36,.9);box-shadow:0 2px 6px rgba(0,0,0,.45);font-size:13px;color:#cfe0ee;white-space:nowrap}
 #dsv button{font:inherit;font-size:14px;font-weight:700;padding:4px 14px;border-radius:14px;border:1px solid #7fd49a;background:linear-gradient(180deg,#3f9a5c,#2a6e40);color:#fff;cursor:pointer}
 #dsv button:hover{filter:brightness(1.15)}
+#dsv button#dsvRnd{font-size:13px;padding:4px 10px;border-color:#e0a93b;background:linear-gradient(180deg,#8a6a2a,#5e461a)}
 #dsv .ok{color:#9fe0b0}#dsv .ng{color:#ff9d8c;font-weight:700}#dsv .tu{color:#ffd27a}
 #dsvToast{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:7;display:none;padding:12px 26px;border:2px solid #7fd49a;border-radius:8px;background:rgba(14,40,26,.96);color:#eafff0;font-size:18px;font-weight:700;text-align:center;line-height:1.6;box-shadow:0 6px 22px rgba(0,0,0,.6);pointer-events:none}
 #dsvToast small{display:block;font-size:13px;font-weight:400;color:#cfe8d6}
@@ -49,7 +55,7 @@ function shipNmSet(v,fin){const n=shipNmClean(v);if((DSG.name||'')===n&&!fin)ret
 #title .shnow.ng{border-color:#ff8a80;background:rgba(52,18,14,.85);color:#ffd9d2}
 #title button.go[disabled]{opacity:.4;filter:grayscale(.7);cursor:not-allowed}
 #dsv .nm{display:flex;align-items:center;gap:5px;font-size:13px;color:#ffd27a;font-weight:700}
-#dsv .nm input{font:inherit;font-weight:700;font-size:14px;width:12.5em;padding:3px 8px;border-radius:12px;border:1px solid #4a6680;background:#0b1622;color:#f4e6c8;outline:none}
+#dsv .nm input{font:inherit;font-weight:700;font-size:14px;width:11em;padding:3px 8px;border-radius:12px;border:1px solid #4a6680;background:#0b1622;color:#f4e6c8;outline:none}
 #dsv .nm input:focus{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.25)}
 #dsv .nm input::placeholder{color:#6f8aa3;font-weight:400}
 #dsvNmNote{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:7;display:none;width:560px;padding:8px 14px;border:1px solid #e0a93b;border-radius:8px;background:rgba(40,30,10,.95);color:#ffe9b8;font-size:13px;line-height:1.6;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -76,12 +82,13 @@ function dsvSaveNow(){if(dsvTut())return;DSV.sig='';dSave();
   dsvToast('✓ 設計を保存しました<small>'+shipLabel(DSG)+'・ユニット'+DSG.units.length+'こ'+(DA.ready?'。出撃の画面で「あなたが設計した船」をえらぶと、この船で出ます。':'。まだ出撃できません。右下の「チェック」の赤い✗を直してください。')+'</small>')}
 function dsvShow(on){const el=document.getElementById('dsv');if(el)el.style.display=on?'flex':'none';if(!on){const t=document.getElementById('dsvToast');if(t)t.style.display='none'}else dsvChip()}
 (function(){const app=document.getElementById('app');if(!app)return;
-  app.insertAdjacentHTML('beforeend','<div id="dsv"><label class="nm" title="自分で設計した船に名前を付けられます">艦名<input id="dsvNm" maxlength="'+SHIPNM.max+'" placeholder="名前を付ける（'+SHIPNM.max+'字まで）" autocomplete="off" spellcheck="false"></label><button id="dsvBtn" title="いまの設計を保存します（変えるたびに自動でも保存しています）">保存する</button><span id="dsvSt"></span></div><div id="dsvNmNote"></div><div id="dsvToast"></div>');
+  app.insertAdjacentHTML('beforeend','<div id="dsv"><label class="nm" title="自分で設計した船に名前を付けられます">艦名<input id="dsvNm" maxlength="'+SHIPNM.max+'" placeholder="名前を付ける（'+SHIPNM.max+'字まで）" autocomplete="off" spellcheck="false"></label><button id="dsvRnd" title="海軍の手本の国の実在の艦の名前から、ランダムで1つ付けます（おすたびに変わります）">おまかせ</button><button id="dsvBtn" title="いまの設計を保存します（変えるたびに自動でも保存しています）">保存する</button><span id="dsvSt"></span></div><div id="dsvNmNote"></div><div id="dsvToast"></div>');
   document.getElementById('dsvBtn').onclick=dsvSaveNow;
   const ip=document.getElementById('dsvNm'),nt=document.getElementById('dsvNmNote');
-  nt.innerHTML='<b>艦名は'+SHIPNM.max+'字までです。</b>協力プレイでは、いっしょに遊ぶ人の画面にも出ます。<br>実在の軍艦の名前や、人の名前（自分・友だち・先生など）は使わないでください。<br>名前を消すと、艦の種類の名前（例：駆逐艦 A型）で出ます。Enter で決まります。';
+  nt.innerHTML='<b>艦名は'+SHIPNM.max+'字までです。</b>協力プレイでは、いっしょに遊ぶ人の画面にも出ます。<br>人の名前（自分・友だち・先生など）は使わないでください。<br>困ったときは「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。<br>名前を消すと、艦の種類の名前（例：駆逐艦 A型）で出ます。Enter で決まります。';
+  document.getElementById('dsvRnd').onclick=()=>{const n=shipNmRandom();if(!n)return;ip.value=n;shipNmSet(n,true);dsvToast('艦名「'+n+'」を付けました<small>気に入らなければ、もう一度「おまかせ」をおすか、欄に書きかえてください。</small>')};
   let tm=0;ip.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>shipNmSet(ip.value),400)});
-  ip.addEventListener('focus',()=>{nt.style.display='block'});
+  ip.addEventListener('focus',()=>{nt.style.display='block';const t=document.getElementById('dsvToast');if(t)t.style.display='none'});
   ip.addEventListener('blur',()=>{clearTimeout(tm);nt.style.display='none';shipNmSet(ip.value,true);ip.value=shipNm(DSG)});
   ip.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();ip.blur()}});
   // 設計の画面のキー（Delete でユニットを外す など）は、名前を打っている間は使わない
