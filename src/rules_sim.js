@@ -171,7 +171,7 @@ DES.partType={
   funnel_bb:'early',funnel_bb2:'early',funnel_bb3:'mod',funnel_bb4:'early',funnel_bb5:'recip',funnel_bb6:'mod'};
 // カバー（盾・砲室・円筒の囲い）のある砲・対空砲の形。外の射撃員は中にいるので、絵にかかない（計算はそのまま）
 // 完全におおわれた砲（砲室・円筒）は外の砲員をかかない。盾だけの銃座（aa_dd・aa_dd2・aa_dd3・aa_cr2・aa_cr7・aa_cr9）と開いた砲には人を載せる
-DES.partCover=['aa_cr','aa_bb','aa_bb2','aa_cr3','aa_cr4','aa_cr6','aa_cr8','aa_bb4','aa_bb6','tur_dd','tur_dd7','tur_cr3','tur_cr8'];
+DES.partCover=['aa_cr','aa_bb','aa_bb2','aa_cr3','aa_cr4','aa_cr6','aa_cr7','aa_cr8','aa_bb4','aa_bb6','aa_dd2','aa_dd3','aa_dd7','tur_dd','tur_dd7','tur_cr3','tur_cr8'];
 // 対空砲の種類：ha＝高角砲・両用砲（遠くまで届く）、mg＝機関砲（近くだけ）
 DES.aaMG=['aa_ped','aa_dd','aa_dd2','aa_dd3','aa_dd7','aa_cr2','aa_cr7','aa_cr9'];
 const aaKindOf=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return u&&DES.aaMG.includes(partKey(u.t,D.cls,u.v))?'mg':'ha'};
