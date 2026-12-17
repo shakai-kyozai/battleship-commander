@@ -143,13 +143,13 @@ function netCode(){return String(1000+Math.floor(Math.random()*9000))}
 async function netCreate(D,mid){await netConnect();NET.name=netName();
   for(let i=0;i<20;i++){const c=netCode();const m=await NET.db.get('rooms/'+c+'/meta');if(!m){NET.code=c;break}}
   NET.host=true;NET.on=true;NET.my=null;NET.D=JSON.stringify(D);NET.mid=mid;
-  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1,nm:SAIL||typeof shipNm!=='function'?'':shipNm(D)},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():''}}});
+  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1,nm:SAIL||typeof shipNm!=='function'?'':shipNm(D)},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():'',cb:typeof cbMyStr==='function'?cbMyStr():''}}});
   NET.db.onDisc(netR());netListen();netLobby()}
 async function netJoin(code){await netConnect();NET.name=netName();code=String(code).replace(/\D/g,'');
   const m=await NET.db.get('rooms/'+code+'/meta');if(!m)return '部屋 '+code+' は見つかりません。番号を確かめてください。';
   if(m.st!=='lobby')return '部屋 '+code+' は、もう出航しています。';
   const mem=await NET.db.get('rooms/'+code+'/mem')||{};if(Object.keys(mem).length>=4)return '部屋 '+code+' は満員です（4人まで）。';
-  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
+  NET.code=code;NET.host=false;NET.on=true;NET.my=null;await NET.db.set(netR('mem/'+NET.uid),{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():'',cb:typeof cbMyStr==='function'?cbMyStr():''});NET.db.onDisc(netR('mem/'+NET.uid));netListen();netLobby();return null}
 function netListen(){netUnlisten();
   NET.unsub.push(NET.db.on(netR('meta'),m=>{const was=NET.meta;NET.meta=m;
     if(!m){if(NET.on&&!NET.host){netLeave(true);netToast('部屋を作った人が抜けたので、部屋はなくなりました。')}return}
@@ -168,7 +168,7 @@ function netRolesFix(){NET.roles=netRolesOf();if(!NET.live||!S)return;for(const 
 async function netPick(r){if(!NET.on||NET.live||!ROLES.includes(r))return;const R=netRolesOf(),me=(NET.mem[NET.uid]||{}).r;
   if(R[r]&&R[r]!==NET.uid)return netSwapAsk(r);
   if((NET.sw||{})[NET.uid])await NET.db.remove(netR('sw/'+NET.uid));// 空いている役へ移るときは、出していた交換の依頼を取り消す
-  await NET.db.update(netR('mem/'+NET.uid),{r,sk:typeof skMyStr==='function'?skMyStr():''})}
+  await NET.db.update(netR('mem/'+NET.uid),{r,sk:typeof skMyStr==='function'?skMyStr():'',cb:typeof cbMyStr==='function'?cbMyStr():''})}
 // ---- 役の交換（先生 2026-12-16）：ほかの人の役をおすと、その人に「交換しませんか」の依頼が出る ----
 // 依頼は sw/<たのんだ人>＝{to:相手, r:自分の役, want:相手の役}（1人1つまで。新しく出すと前のは消える）。
 // 答えは ans/<相手>/<たのんだ人>＝true（受ける）／false（断る）。役を入れかえるのは部屋を作った人の画面だけ（netSwapRun）で、

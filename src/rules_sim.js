@@ -701,6 +701,38 @@ function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S
 function skGain(S,hum){const G=DATA.skill.gain,st=S.stats||{},ok=!!(S.over&&S.over.win),b=ok?G.base.win:G.base.lose,bp=S.ship&&S.ship.bp;
   const deed={eng:(bp?bp.good:0)/G.deed.boil+(st.engRun||0)/G.deed.run,mech:((st.fireOut||0)+(st.patch||0))*G.deed.fix,gun:(st.gunHit||0)*G.deed.hit+(S.shipKills||0)*G.deed.kill,helm:(st.dodge||0)*G.deed.dodge},o={};
   for(const r of DATA.skill.roles)o[r]=Math.round(Math.min(G.cap,b+deed[r])*(hum&&hum[r]?G.hum:1));return o}
+// ===== 士官の経歴（先生 2026-12-17）：あなた（司令官の士官）の 出身 o・前の職業 p・軍での経歴 c を1つずつえらぶ =====
+// xp＝戦いのあとにもらう役の経験（DATA.skill）の倍率（eng 機関・mech 整備・gun 戦闘・helm 操艦）。いくつかの項目の倍率は掛け合わせる
+// pts＝はじめにもらう役の経験（海軍ごとに最初の1回だけ。経歴を変えても返さない・もう一度はもらえない）
+// g＝ゲーム全体に効く要素（項目は gN）：fame 名声ポイントの倍率・crewFree 寄港地で無料で補充される乗員（%を足す）・crewCost 名声で補充する乗員の量の倍率（1.4＝同じ名声で1.4倍＝安い）
+//   hands 戦いのあとの修理の手数（足す）・ally 物語の戦いに応援に来る味方の艦（味方の艦がいる戦いだけ。司令官の階級の1隻とは別）・adm 司令官の経験の倍率
+// 保存は localStorage 'bsc_career'（海軍によらない。キャラメイクの姿と同じ）。出撃の名前（mid）の15番め＝'o.p.c'（部屋を作った人の経歴で味方の艦を足す）
+DATA.career={
+  o:[{k:'port',n:'港町の生まれ',d:'子どものころから港の船と海を見て育ちました。潮の流れと風を読むのが得意です。',xp:{helm:1.3},pts:{helm:10}},
+    {k:'ind',n:'工業都市の生まれ',d:'製鉄所と機械工場の町で育ちました。機械の音を聞けば、調子の良し悪しがわかります。',xp:{eng:1.3},pts:{eng:10}},
+    {k:'farm',n:'農村の生まれ',d:'ふるさとの若者たちが、あなたをしたって海軍に志願してきます。',xp:{mech:1.15},g:{crewFree:10}},
+    {k:'noble',n:'名家の生まれ',d:'家の名が国じゅうに知られているので、新聞があなたの戦果を大きく伝えます。',xp:{gun:1.1},g:{fame:1.1}},
+    {k:'isle',n:'島の漁村の生まれ',d:'小さな舟で荒れた海に出てきました。見張りと、波の上で物をねらうのが得意です。',xp:{helm:1.15,gun:1.15},pts:{gun:5,helm:5}}],
+  p:[{k:'mate',n:'商船の航海士',d:'大洋をわたる貨物船で、航海と見張りを学びました。',xp:{helm:1.3},pts:{helm:15}},
+    {k:'wright',n:'造船所の技師',d:'船を造り、直す仕事をしていました。戦いのあとの修理の段取りが上手です。',xp:{mech:1.2,eng:1.1},g:{hands:2}},
+    {k:'fire',n:'消防士',d:'町の火事のたびに、ホースを持って燃える建物に入っていました。',xp:{mech:1.4},pts:{mech:15}},
+    {k:'phys',n:'大学で物理学を学んだ',d:'弾道の計算と、測距儀のしくみにくわしいです。',xp:{gun:1.3},pts:{gun:15}},
+    {k:'mine',n:'炭鉱の技師',d:'ボイラーと石炭、蒸気で動く機械をあつかってきました。',xp:{eng:1.4},pts:{eng:15}},
+    {k:'press',n:'新聞記者',d:'人の集め方と、話の伝え方を知っています。新しい水兵を安く集められます。',g:{crewCost:1.4,fame:1.05}}],
+  c:[{k:'top',n:'海軍兵学校を首席で卒業',d:'すべての科目で一番でした。何を学ぶのも早いです。',xp:{eng:1.1,mech:1.1,gun:1.1,helm:1.1},pts:{eng:5,mech:5,gun:5,helm:5}},
+    {k:'gunnery',n:'砲術学校の教官',d:'砲員に装填と照準を教えていました。',xp:{gun:1.4},pts:{gun:20}},
+    {k:'dd',n:'駆逐隊の艇長',d:'駆逐艦で夜の海を走ってきました。むかしの部下の駆逐艦が、物語の戦いに応援に来ます。',xp:{helm:1.2},g:{ally:'dd'}},
+    {k:'staff',n:'艦隊司令部の参謀',d:'作戦を立て、人事にもくわしいです。司令官の経験が早くたまり、乗員の補充も少し安くなります。',xp:{gun:1.05,helm:1.05},g:{adm:1.3,crewCost:1.2}},
+    {k:'dcs',n:'応急学校の教官',d:'消火と防水の訓練を受けもっていました。',xp:{mech:1.4},pts:{mech:20}},
+    {k:'engs',n:'機関学校を卒業',d:'蒸気タービンとボイラーの専門家です。',xp:{eng:1.4},pts:{eng:20}}],
+  n:{o:'出身',p:'前の職業',c:'軍での経歴'},
+  gN:{fame:'もらう名声ポイント',crewFree:'寄港地で無料の補充',crewCost:'名声1点で補充できる乗員',hands:'戦いのあとの修理の手数',ally:'物語の戦いに応援の味方艦',adm:'司令官の経験'}};
+// 経歴の文 'o.p.c' → えらんだ3つ（ないものは null）
+function cbParse(code){const s=String(code||'').split('.'),C=DATA.career;return['o','p','c'].map((q,i)=>C[q].find(x=>x.k===s[i])||null)}
+// 経歴の効き目をまとめる：{xp:{役:倍率},pts:{役:点},g:{fame,crewFree,crewCost,hands,adm,ally:[艦種]}}
+function cbFx(code){const o={xp:{eng:1,mech:1,gun:1,helm:1},pts:{eng:0,mech:0,gun:0,helm:0},g:{fame:1,crewFree:0,crewCost:1,hands:0,adm:1,ally:[]}};
+  for(const it of cbParse(code)){if(!it)continue;for(const r in it.xp||{})o.xp[r]*=it.xp[r];for(const r in it.pts||{})o.pts[r]+=it.pts[r];
+    for(const q in it.g||{}){const v=it.g[q];if(q==='ally')o.g.ally.push(v);else if(q==='crewFree'||q==='hands')o.g[q]+=v;else o.g[q]*=v}}return o}
 // ===== 海軍（先生 2026-12-14）：プレイヤーは6つの架空の海軍から1つをえらぶ。名声ポイント・鍛えた分・持っている艦は海軍ごとに別に保存する =====
 // k＝キー（保存に使うので変えない）、n＝名前、short＝短い名前、motif＝衣装と名前の手本（de・uk・us・su・jp・fr。画面には出さない）、col・col2＝旗の色、
 // motto＝標語、desc＝国と海軍の説明、style＝戦い方、buff＝長所と短所（倍率。1がふつう。項目は下の fx）、why＝その理由（画面の文）
@@ -1243,6 +1275,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff;const EV=!MS.calm&&_mp[9]&&DATA.navy.story.ev[_mp[9]],CH=MS.calm?null:EV?Object.assign({no:+_mp[4]||0,ev:_mp[9],foe:_mp[3]||navyFoe(NV.k,MS.id)},EV):_mp[4]?navyChapter(NV.k,+_mp[4]):null;
     if(CH&&_mp[7]){const P=DATA.navy.story.port;S.crewK=Math.max(P.crewMin,Math.min(100,+_mp[7]||100))/100;S.dmg0=Math.max(0,Math.min(80,+_mp[8]||0))/100;S.wear0=_mp[10]||'';S.sup0=_mp[11]||'';S.bossSt=Math.max(0,Math.min(3,+_mp[12]||0));S.adm=Math.max(0,Math.min(DATA.admiral.ranks.length-1,+_mp[13]||0));S.dmgK=S.wear0?1:1-P.dmgSpd*S.dmg0}let WV=MS.waves==='base'||!MS.waves?DATA.waves:MS.waves;
     if(CH&&CH.ms===MS.id){S.chap=CH;{const R=DATA.admiral.ranks[S.adm||0];if(R&&R.ally!==1){DK=Object.assign({},DK,{ally:DK.ally*R.ally});S.dk=DK}}{const SL=(DATA.navy.story.slope||[])[Math.ceil((CH.no||1)/DATA.navy.story.part.n)-1];if(SL){DK=Object.assign({},DK,{en:DK.en*SL.en,hp:DK.hp*SL.hp,disp:DK.disp*SL.disp,fire:DK.fire*SL.fire,plane:DK.plane*SL.plane});S.dk=DK;S.slope=SL}}{const T=DATA.navy.story.tide,td=Math.max(-T.max,Math.min(T.max,Math.round(+_mp[5]||0)));S.tide=td;if(td){DK=Object.assign({},DK,{ally:DK.ally*(1+T.ally*td),en:DK.en*(1-T.en*td)});S.dk=DK}}WV=navyWaves(CH.w);MS.waves=WV;const AL=CH.al||[];MS.allies=AL.map(a=>a.split('@')[0]);MS.alNv=AL.map(a=>a.split('@')[1]||null);{const R=DATA.admiral.ranks[S.adm||0];if(R&&R.extra&&AL.length&&!MS.retreat&&!MS.stranded){MS.allies.push(R.extra);MS.alNv.push(null)}}
+      {S.cb=String(_mp[14]||'').slice(0,40);if(AL.length&&!MS.retreat&&!MS.stranded)for(const a of cbFx(S.cb).g.ally)if(DATA.ally.n[a]){MS.allies.push(a);MS.alNv.push(null)}}
       if(CH.time)MS.time=Math.round(CH.time*DK.time);if(CH.dist&&MS.to)MS.to=Object.assign({},MS.to,{dist:Object.fromEntries(Object.entries(MS.to.dist).map(([c,v])=>[c,Math.round(v*CH.dist)]))});if(CH.need)MS.need=CH.need;MS.W=diffWaves(WV,DK)}
     const fk=MS.calm?null:(CH&&S.chap?CH.foe:_mp[3]||navyFoe(NV.k,MS.id)),FN=fk&&DATA.navy.list.find(n=>n.k===fk);
     if(FN){const f=FN.foe||{};S.fnv=FN.k;S.fnvB=f;S.dk=Object.assign({},DK,{hp:DK.hp*(f.hp||1),disp:DK.disp*(f.disp||1),fire:DK.fire*(f.fire||1),plane:DK.plane*(f.plane||1)});
