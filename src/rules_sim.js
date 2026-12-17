@@ -474,7 +474,7 @@ const DATA={
   // to＝回せる行き先の種類（医務室・魚雷・ポンプなどは、その仕事を知る人だけなので回さない）。n＝盤の行き先の名前
   xfer:{k:.6,to:['dc','turret','aa','engine','bridge'],n:{dc:'応急',turret:'砲員',aa:'対空',engine:'機関',bridge:'艦橋'},same:{turret:'ほかの砲塔',aa:'ほかの対空砲',engine:'ほかの機関室'},
     // 役ごとの応援（ピクトグラムの下の［−1 役 ＋1］、先生 2026-12-17）：役 → その役の持ち場の種類・名前
-    role:{mech:['dc'],gun:['turret','aa'],eng:['engine'],helm:['bridge']},rn:{mech:'整備',gun:'戦闘',eng:'機関',helm:'操艦'}},
+    role:{mech:['dc'],gun:['turret','aa','torp'],eng:['engine'],helm:['bridge']},rn:{mech:'整備',gun:'戦闘',eng:'機関',helm:'操艦'}},
   dcg:{def:{fire:.45,flood:.35,rep:.2},priK:1.4,minor:50,n:{fire:'消火班',flood:'防水班',rep:'修理班'}},
   watch:{time:12,dur:30,cut:.5,work:.3,kMin:.4,bot:.5,max:5,send:{fire:6,leak:8,mag:14}},
   // 機関の無理：熱が from をこえると、1秒ごとに p×(熱の超え具合) の確率で機関室の装置が傷む（非常出力中は×2）
@@ -1686,9 +1686,9 @@ const scared=(S,m)=>!!(m.scare&&m.scare.until>S.t);
 const crewT=(S,dv)=>dv==='dc'?'dc':(S.SH.divs[dv]||{}).t;
 // 役ごとの応援：役の持ち場（種類のリスト）・出せる人・行き先・出ている人
 function supDivs(S,ts){const SH=S.SH;return [].concat(...ts.map(t=>t==='dc'?['dc']:Object.keys(SH.divs).filter(k=>k!=='dc'&&SH.divs[k].t===t&&roomOk(S,k))))}
-function supPick(S,fr){const F=DATA.xfer.role[fr];if(!F)return null;const SH=S.SH,here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length,need=d=>d==='dc'?1e3:SH.divs[d].need;
+function supPick(S,fr,excl){const F=DATA.xfer.role[fr];if(!F)return null;const SH=S.SH,here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length,need=d=>d==='dc'?1e3:SH.divs[d].need;
   const ok=m=>m.alive&&!m.dep&&!m.promoted&&!m.carry&&!(m.task&&(m.task.h!=null||m.task.b!=null))&&F.includes(crewT(S,m.orig||m.div)),sc=m=>(m.hose?4:0)+(m.task&&(m.task.med||m.task.ammo)?2:0)+(m.task?1:0);
-  for(const d of supDivs(S,F).sort((a,b)=>here(b)/need(b)-here(a)/need(a))){const L=S.crew.filter(m=>m.div===d&&ok(m)).sort((a,b)=>sc(a)-sc(b));if(L.length)return L[0]}return null}
+  for(const d of supDivs(S,F).filter(d=>d!==excl).sort((a,b)=>here(b)/need(b)-here(a)/need(a))){const L=S.crew.filter(m=>m.div===d&&ok(m)).sort((a,b)=>sc(a)-sc(b));if(L.length)return L[0]}return null}
 function supDst(S,to){const T=DATA.xfer.role[to];if(!T)return null;const SH=S.SH,here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length,need=d=>d==='dc'?1e3:SH.divs[d].need;
   return supDivs(S,T).sort((a,b)=>(need(b)-here(b))-(need(a)-here(a)))[0]||null}
 // 役 fr の人で、いま役 to の持ち場にいる（生きている）人
@@ -1980,10 +1980,16 @@ const act={
     if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
     m.div=m.orig;m.task=null;m.carry=0;if(m.home0!=null)m.home=m.home0;if(m.orig!=="dc")pathTo(S,m,m.home);S.stats[role]=(S.stats[role]||0)+1},
   // 役 fr の班から1人を、役 to の持ち場（いちばん人の足りない所）へ応援に出す（ピクトグラムの下の［＋1］）
-  supOut(S,fr,to,role){const X=DATA.xfer,F=X.role[fr],T=X.role[to];if(!F||!T||fr===to)return;const m=supPick(S,fr),dst=supDst(S,to);if(!m||!dst)return;const SH=S.SH,src=m.div;
+  supOut(S,fr,to,role){const X=DATA.xfer;if(!X.role[fr]||!X.role[to]||fr===to)return;const dst=supDst(S,to);if(dst)act.supAt(S,fr,dst,role)},
+  // 役 fr の班から1人を、持ち場 dst へ出す（応援の札の［＋1］。dst が自分の役の持ち場なら、自分の役のほかの持ち場から回す）
+  supAt(S,fr,dst,role){const X=DATA.xfer,SH=S.SH;if(!X.role[fr]||!(dst==='dc'||SH.divs[dst]))return;const m=supPick(S,fr,dst);if(!m||m.div===dst)return;const src=m.div,to=Object.keys(X.role).find(r=>X.role[r].includes(crewT(S,dst)));
     if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
     if(m.home0==null)m.home0=m.home;m.div=dst;m.task=null;m.carry=0;if(dst==='dc')m.home=SH.shops[0]||m.home;else{m.home=SH.divs[dst].home;pathTo(S,m,SH.divs[dst].home)}
-    S.xfers=(S.xfers||0)+1;S.stats[role]=(S.stats[role]||0)+1;say(S,role,(src==='dc'?'応急班':SH.divs[src].n)+'から1人、'+X.rn[to]+'の'+(dst==='dc'?'応急班':SH.divs[dst].n)+'へ応援に出します。')},
+    S.xfers=(S.xfers||0)+1;S.stats[role]=(S.stats[role]||0)+1;const nm=d=>d==='dc'?'応急班':SH.divs[d].n;say(S,role,nm(src)+'から1人、'+(to&&to!==fr?X.rn[to]+'の':'')+nm(dst)+'へ'+(to===fr?'回します。':'応援に出します。'))},
+  // 持ち場 dst にいる、役 fr のほかの持ち場から来た人を1人もとへ引き上げる（札の［−1］。負傷・戦死した人は対象外）
+  supBackAt(S,fr,dst,role){const F=DATA.xfer.role[fr];if(!F)return;const m=S.crew.filter(m=>m.alive&&!m.dep&&!m.promoted&&m.div===dst&&m.orig!==dst&&F.includes(crewT(S,m.orig))).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];if(!m)return;
+    if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}
+    m.div=m.orig;m.task=null;m.carry=0;if(m.home0!=null)m.home=m.home0;if(m.orig!=='dc')pathTo(S,m,m.home);S.stats[role]=(S.stats[role]||0)+1;say(S,role,(dst==='dc'?'応急班':S.SH.divs[dst].n)+'から1人、もとの持ち場にもどします。')},
   // 役 fr の班から役 to へ応援に出している人を1人もどす（［−1］）。負傷・戦死した人はもどせない
   supBack(S,fr,to,role){const m=supOut0(S,fr,to).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];if(!m)return;
     if(m.hose){m.hose.by=null;(S.orph=S.orph||[]).push(m.hose);m.hose=null}

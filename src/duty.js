@@ -341,12 +341,44 @@ function supRows(x,y,w,fr,o){o=o||{};const rh=o.rh||28,gap=o.gap==null?3:o.gap,L
     g.fillStyle='rgba(0,0,0,.38)';rrect(xx,yy,cw,rh,rh/2);g.fill();g.strokeStyle=n?'#4dd0e1':'rgba(201,214,208,.25)';g.lineWidth=n?2:1;rrect(xx,yy,cw,rh,rh/2);g.stroke();
     const fs=rh<26?12:14;kBtn(xx+1,yy+1,bw,rh-2,'−1','sup:'+fr+':'+to+':-1',{fs});kBtn(xx+cw-bw-1,yy+1,bw,rh-2,'＋1','sup:'+fr+':'+to+':1',{fs});
     if(!n){g.fillStyle='rgba(20,24,24,.62)';rrect(xx+1,yy+1,bw,rh-2,5);g.fill()}if(!can||!dst){g.fillStyle='rgba(20,24,24,.62)';rrect(xx+cw-bw-1,yy+1,bw,rh-2,5);g.fill()}
-    const mx=xx+cw/2,mid=yy+rh/2+5,nm=X.rn[to],mw=cw-2*bw;g.textAlign='center';g.font='bold '+(mw<70?12:13)+'px '+FONT;
-    if(mw>=80){g.fillStyle='#ffe9a8';g.fillText(nm+(mw>=130?'へ応援':''),mx-(mw>=130?16:12),mid);g.fillStyle=n?'#4dd0e1':'#7f8f88';g.fillText(n+'人',mx+(mw>=130?40:22),mid)}
+    mkHit(xx+bw+2,yy,cw-2*bw-4,rh,'supc:'+fr+':'+to);if(SUPC.fr===fr&&SUPC.to===to&&supCardOn()){g.strokeStyle='#ffd27a';g.lineWidth=2;rrect(xx+bw+3,yy+2,cw-2*bw-6,rh-4,5);g.stroke()}
+    const mx=xx+cw/2,mid=yy+rh/2+5,mw=cw-2*bw,nm=X.rn[to]+(mw>=130?'へ応援':'')+' ▸';g.textAlign='center';g.font='bold '+(mw<70?12:13)+'px '+FONT;
+    if(mw>=80){g.fillStyle='#ffe9a8';g.fillText(nm,mx-(mw>=130?16:12),mid);g.fillStyle=n?'#4dd0e1':'#7f8f88';g.fillText(n+'人',mx+(mw>=130?40:22),mid)}
     else{g.fillStyle=n?'#4dd0e1':'#ffe9a8';g.fillText(nm+(n?' '+n:''),mx,mid)}
     g.textAlign='left'});
   return Math.ceil(L.length/cols)*(rh+gap)-gap}
 function supH(fr,o){o=o||{};const rh=o.rh||28,gap=o.gap==null?3:o.gap,k=Math.ceil(supTo(fr).length/Math.max(1,o.cols||1));return k?k*(rh+gap)-gap:0}
+// 応援の札（先生 2026-12-17「それでいきましょう」）：行の役の名前をおすと、その役の持ち場（砲塔・対空砲座・機関室など）が札で開き、持ち場ごとに −1・＋1。
+// 自分の役の中で回すときは、班のピクトグラムをおす（持ち場が2つ以上の役だけ）。札は戦闘を止めない。0.5秒ごとに書きなおす
+const SUPC={fr:null,to:null};
+function supCardOn(){const b=document.getElementById('supCard');return !!b&&b.style.display==='block'}
+// 持ち場ごとの行（スマホの札も使う）。data-s＝panelAct の名前
+function supCardRows(fr,to){const X=DATA.xfer,SH=S.SH,F=X.role[fr],T=X.role[to],same=fr===to,ds=supDivs(S,T),here=d=>S.crew.filter(m=>m.alive&&m.div===d&&!m.dep&&!m.promoted).length;
+  let h='';for(const d of ds){const nm=d==='dc'?'応急班':SH.divs[d].n,need=d==='dc'?0:SH.divs[d].need,mine=S.crew.filter(m=>m.alive&&!m.dep&&!m.promoted&&m.div===d&&m.orig!==d&&F.includes(crewT(S,m.orig))).length,can=!!supPick(S,fr,d);
+    h+='<div class="row"><button data-s="supa:'+fr+':'+d+':-1"'+(mine?'':' disabled')+'>−1</button><span class="nm">'+nm+'<small>'+here(d)+(need?'／'+need:'')+'人'+(mine?'　'+(same?'回した人':'応援')+' <b>'+mine+'人</b>':'')+'</small></span><button data-s="supa:'+fr+':'+d+':1"'+(can?'':' disabled')+'>＋1</button></div>'}
+  return h}
+function supCardHead(fr,to){const X=DATA.xfer;return fr===to?X.rn[fr]+'の班を、'+X.rn[fr]+'のほかの持ち場へ回す':X.rn[fr]+'の班から、'+X.rn[to]+'の持ち場へ応援を出す'}
+function supCard(fr,to){let b=document.getElementById('supCard');
+  if(!b){b=document.createElement('div');b.id='supCard';document.body.appendChild(b);
+    const st=document.createElement('style');st.textContent=`#supCard{position:fixed;z-index:9000;display:none;background:#132131;border:2px solid #4dd0e1;border-radius:10px;padding:8px 12px;font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#e8eef4;box-shadow:0 6px 24px rgba(0,0,0,.6);max-height:70vh;overflow-y:auto}
+#supCard .hd{font-weight:700;color:#f2c14e;font-size:15px;margin:2px 30px 6px 0}#supCard .row{display:flex;align-items:center;gap:8px;margin:4px 0}
+#supCard .nm{flex:1;min-width:150px;font-weight:700;color:#ffe9a8;font-size:14px;display:flex;flex-direction:column;align-items:center}#supCard .nm small{font-size:12px;color:#c9d6d0;font-weight:400}#supCard .nm b{color:#4dd0e1}
+#supCard button{font:inherit;font-weight:700;font-size:16px;min-height:34px;min-width:58px;border-radius:8px;border:2px solid #8a6a2a;background:#3a2e14;color:#ffe9a8;cursor:pointer}#supCard button:disabled{opacity:.35;cursor:default}
+#supCard .x{position:absolute;right:6px;top:4px;min-width:32px;min-height:30px;border-color:#44607c;background:#1d3247;color:#e8eef4;font-size:14px}#supCard .nt{font-size:11px;color:#9fb2aa;margin-top:4px}`;document.head.appendChild(st);
+    b.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-s]');if(t&&!t.disabled){panelAct(t.dataset.s);supCard()}else if(e.target.closest('.x'))supCardClose()})}
+  if(fr){if(SUPC.fr===fr&&SUPC.to===to&&supCardOn())return supCardClose();SUPC.fr=fr;SUPC.to=to;b.style.display='block'}
+  if(!supCardOn())return;if(!S||S.over||scr!=='battle'||auto[role]||role!==SUPC.fr||!CON.on)return supCardClose();
+  b.innerHTML='<button class="x">✕</button><div class="hd">'+supCardHead(SUPC.fr,SUPC.to)+'</div>'+supCardRows(SUPC.fr,SUPC.to)+'<div class="nt">＋1＝1人を出す　−1＝1人を引き上げる（負傷・戦死した人は引き上げられません）</div>';
+  // 下の操作盤のすぐ上・まん中に置く
+  const a=document.getElementById('app').getBoundingClientRect(),k=a.width/CW,w=b.offsetWidth,hgt=b.offsetHeight;b.style.left=Math.max(4,Math.min(innerWidth-w-4,a.left+(CW-300)/2*k-w/2))+'px';b.style.top=Math.max(4,a.top+(CH-CON.bot-22)*k-hgt)+'px'}
+function supCardClose(){const b=document.getElementById('supCard');if(b)b.style.display='none';SUPC.fr=SUPC.to=null}
+setInterval(()=>{if(supCardOn())supCard()},500);
+// 班のピクトグラムをおすと、自分の役の中で回す札（持ち場が2つ以上のとき）
+function supPicHit(x,y,w,h,fr){if(!S||supDivs(S,DATA.xfer.role[fr]).length<2)return;mkHit(x,y,w,h,'supc:'+fr+':'+fr);if(w<150){g.font='bold 12px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('⇄',x+w-5,y+h-4);g.textAlign='left';return}g.font='bold 11px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('おすと回せます',x+w-7,y+h-5);g.textAlign='left'}
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('supc:')){if(!S)return;const q=a.split(':');if(typeof TRAIL!=='undefined'&&TRAIL.on&&typeof tuSup==='function'){tuSup(true,q[2]);return}supCard(q[1],q[2]);return}
+  if(typeof a==='string'&&a.startsWith('supa:')){if(!S||S.over||auto[role])return;if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}
+    const q=a.split(':');if(+q[3]>0)act.supAt(S,q[1],q[2],role);else act.supBackAt(S,q[1],q[2],role);return}
+  return _pa.apply(this,arguments)}}
 {const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('sup:')){if(!S||S.over||auto[role])return;if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}
     const q=a.split(':');if(+q[3]>0)act.supOut(S,q[1],q[2],role);else act.supBack(S,q[1],q[2],role);return}
   return _pa.apply(this,arguments)}}
@@ -362,4 +394,4 @@ function engConsole2(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(
   let x=X+28,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
   [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
   // 機関班
-  x=X+262;{const w=Math.min(720,X+W-x-10),o={rh:30,gap:3,cols:w>=420?3:1},sh=supH('eng',o);crewPic(x,y0+28,w,152-sh-4,'機関班',['engine']);supRows(x,y0+28+152-sh,w,'eng',o)}}
+  x=X+262;{const w=Math.min(720,X+W-x-10),o={rh:30,gap:3,cols:w>=420?3:1},sh=supH('eng',o);crewPic(x,y0+28,w,152-sh-4,'機関班',['engine']);supPicHit(x,y0+28,w,152-sh-4,'eng');supRows(x,y0+28+152-sh,w,'eng',o)}}
