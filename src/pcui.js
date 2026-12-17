@@ -89,6 +89,7 @@ function pcuiDraw(){PCUI.mgBox=null;if(!(performance.now()-(PCUI.pillT||0)<250))
     if(p.hose){const hx=X(p.hose[0]+.5),hy=Y(p.hose[1]+.85),mx=(hx+px)/2,my=Math.max(hy,py)+k*.25;g.strokeStyle='#7a3b22';g.lineWidth=Math.max(2,k*.04);g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,px,py);g.stroke();
       g.strokeStyle='rgba(255,220,180,.35)';g.lineWidth=Math.max(1,k*.012);g.stroke();
       if(p.job&&p.job.k==='spray'){const dir=p.dir||1,t=performance.now()/1000,K=Math.min(k,90);g.strokeStyle='rgba(200,235,255,.85)';for(let i=0;i<5;i++){const a=-.35+i*.12+Math.sin(t*12+i)*.04;g.lineWidth=Math.max(1.5,K*(.03-.004*i));g.beginPath();g.moveTo(px,py-K*.05);g.quadraticCurveTo(px+Math.cos(a)*K*.7*dir,py+Math.sin(a)*K*.5,px+Math.cos(a)*K*1.2*dir,py+K*.3);g.stroke()}}}
+    if(p.phose){const hx=X(p.phose[0]+.5),hy=Y(p.phose[1]+.85),mx=(hx+px)/2,my=Math.max(hy,py)+k*.25;g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,px,py);g.strokeStyle='rgba(20,28,34,.9)';g.lineWidth=Math.min(16,Math.max(3,k*.06));g.stroke();g.strokeStyle='#8fb6cf';g.lineWidth=Math.min(10,Math.max(2,k*.035));g.stroke()}
     if(p.job&&p.job.k!=='spray'){const I=DATA.inter[p.job.k],f=p.job.mg?Math.min(1,p.job.mg.g/100):Math.min(1,p.job.t/Math.max(.01,I.t)),bw=k*.5,bx=px-bw/2,by=Y(p.d)+k*.06;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx,by,bw,5);g.fillStyle='#7fd06a';g.fillRect(bx,by,bw*f,5)}}
   g.restore()}}
 
@@ -117,6 +118,11 @@ function pcuiCarryGoal(p){if(!S||S.sink||!p||!p.alive)return null;const SH=S.SH;
   if(p.hose){const cells=[],ids=[];for(const r of SH.rooms)if(S.rooms[r.id].fire>0){ids.push(r.id);for(const c of r.cells)cells.push(c)}
     if(cells.length)return{cells,ids,label:'火災',at:'スペース：放水する',say:'ホースを持っています：黄色の点線の先の火災へ向かい、火の方を向いてスペースで放水します（ホースは'+DATA.inter.hose.len+'マスまで）'};
     return{cells:[[p.hose[0],p.hose[1]]],ids:[],label:'消火栓',at:'F：ホースをもどす',say:'ホースを持っています：火災はありません。黄色の点線の先の消火栓へもどします'}}
+  if(p.phose){const L=typeof pumpRooms==='function'?pumpRooms(S,true):[],here=roomAt(S,p.c,p.d),cells=[],ids=[];
+    if(L.some(r=>r.id===here))return{cells:[[p.c,p.d]],ids:[here],label:'浸水',at:'水をくんでいます',say:'排水のホースで水をくんでいます。水がなくなったら、ほかの浸水した区画へ運ぶか、ポンプ室のポンプで F でもどします'};
+    for(const r of L.sort((a,b)=>pumpUrg(S,b)-pumpUrg(S,a)).slice(0,3)){ids.push(r.id);for(const c of r.cells)cells.push(c)}
+    if(cells.length)return{cells,ids,label:'浸水',at:'水をくむ',say:'排水のホースを持っています：黄色の点線の先の浸水した区画に立つと、ポンプが水をくみます（ホースは'+DATA.inter.phose.len+'マスまで）'};
+    return{cells:[[p.phose[0],p.phose[1]]],ids:[],label:'ポンプ',at:'F：ホースをもどす',say:'排水のホースを持っています：浸水した区画はありません。黄色の点線の先のポンプへもどします'}}
   return null}
 function pcuiCarryGuide(o){if(typeof role==='undefined'||auto[role]||!S.pc)return;const p=S.pc[role],G=pcuiCarryGoal(p);if(!G||!G.cells.length||p.path.length)return;const SH=S.SH,k=o.cs,t=performance.now()/1000,bl=.55+.45*Math.sin(t*6);
   const dm=SH.dmap('cg:'+G.cells.map(c=>c[0]+','+c[1]).join(';'),G.cells);let c=p.c,d=p.d;if(dm[c+','+d]===undefined)return;const path=[[c,d]];let guard=120;
@@ -154,6 +160,7 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'plug':{if(!rm)return null;const R=S.rooms[rm.id],h=R&&R.hole;if(!h||!R.leak)return room(rm);const [x,y]=holeXY(h);return box(x,y-(h.s==='b'?.12:0),h.s==='b'?.7:.4,h.s==='b'?.4:.7)}
     case 'shore':{if(!rm)return null;const q=bhNeed(S,rm.id)[0];if(!q)return room(rm);const dx=q.a===rm.id?q.X-.25:q.X+.25;return box(dx,(q.d0+q.d1+1)/2,.5,(q.d1-q.d0+1)*.9)}
     case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
+    case 'phose':case 'pdrop':{const q=pumpSrc(S,op.tg);return box(q[0]+.5,q[1]+.6,.8,.8)}
     default:return room(SH.byId[op.tg]||rm)}}
 // F の相手が絵のある装置（消火栓も）なら {dev,q}（game.js の dvhDraw がかいた絵と同じ組）。絵がない相手は null（今までどおり枠でかこむ）
 function pcuiDevOf(p,op){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.SH.byId[id],hy=(c,d)=>(S.SH.hyd||[]).find(h=>h[0]===c&&h[1]===d);
