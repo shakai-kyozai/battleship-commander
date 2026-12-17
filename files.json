@@ -58,6 +58,7 @@
  "src/duty.js",
  "src/guide.js",
  "src/dsave.js",
+ "src/chkfx.js",
  "src/credits.js",
  "src/fitbox.js",
  "src/fleet.js",
