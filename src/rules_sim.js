@@ -491,7 +491,7 @@ const DATA={
   // 煙をはさんで撃つと、敵も味方もばらつき×disp、敵はねらいをやり直す。使うたびに燃料 fuel を使い、cool 秒は使えない
   screen:{time:25,every:1.5,life:80,r:320,disp:3,fuel:6,cool:30,drift:1.2},   // 1番タンクは30、ほかのタンクは100から始まる
   // wet＝水が入った区画の火：水の深さが区画の高さの at をこえると、1秒に rate ずつ弱まってすぐ消える。燃料（もれたタンク・燃料管・水にうく重油 oil 以上）で燃える火は消えない（区画が full まで水でうまったときだけ消える）
-  fire:{grow:2.0,dmg:0.04,spreadAt:60,spread:0.03,fight:14,wet:{at:.04,rate:40,oil:1,full:.95}},
+  fire:{grow:2.0,dmg:0.04,spreadAt:60,spread:0.03,fight:14,wet:{at:.04,rate:40,oil:1,full:.95,leakOil:3,oilBurn:.15}},
   smoke:{make:9,door:.45,hatch:.8,hole:.35,out:.18,fade:.4,slow:.35,pc:2,show:3},  // 煙：火から出る量（1秒）・扉／はしご口／穴を通る速さ・外へぬける速さ・自然に消える量・作業がおそくなる割合（煙100で）・士官のけが（煙50をこえた分）・絵に出す流れ
   // 浸水：水の量は「1マスいっぱい＝100」。穴1つで1秒に leak ずつ入る。水の合計が、喫水線より下のマスの sinkFrac をこえると沈む
   // 通風塔とエアダクト：機関室までつながると eng＝機関の力の増え方（1つの機関室ごと）・air＝つながった区画の外気の入れかえ・vent＝艦内の換気の増え方（通風塔1つごと）
@@ -541,7 +541,9 @@ const DATA={
   strafe:{r:420,p:.22},   // 敵機の機銃掃射：距離 r（m）で1回、外の射撃員1人ずつが死傷する確率 p
   pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9,say:30},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
-  cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:12,steam:5,next:12,lives:3},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
+  cheer:{k:1.3,dur:20,cd:25,st:20},walk:.8,ladder:1,work:3,hitP:.5,hit:[35,60],torpP:.7,burn:.06,drown:25,steam:5,next:12,lives:3,
+    // 息（酸素）：水に潜る（部屋に空気の層がない）と1秒に use ずつ減り、0になると1秒に drown ずつ体力が減っておぼれる。水から顔を出すと1秒に back ずつもどる
+    breath:{max:100,use:4,back:30}},  // lives＝人が動かす役の士官が交代できる回数（使いきると、その役はほかの士官が持ち場に行って兼任する）
   // 持ち場へ自動でもどる（H・「持ち場へもどる」）：道の遠さ＝1マス1、はしご・タラップは +lad。危ない区画に入るマスは足す（火災 fire、腰より深い浸水 flood、濃い煙 smoke、蒸気 steam、酸素が少ない o2）。
   // 閉鎖した区画（S.seal）の扉・はしご口は通らない。stuck 秒マスが変わらなければやめる
   pcHome:{lad:.6,fire:10,flood:5,smoke:3,steam:8,o2:6,stuck:10},
@@ -623,9 +625,9 @@ const DATA={
   convoy:{x:900,y:-300,spd:7,hp:100,dist:2500,pull:.9,disp:3,size:1.3,dmg:{dd:7,cr:12,bomb:14},bombHit:.3},
   // 評価：目標の達成・乗員・船体・目標ごとの項目（合わせて100点）。達成できなかったときは D
   grade:{goal:50,crew:20,hull:15,bonus:15,marks:[[90,'S'],[75,'A'],[60,'B'],[0,'C']]},
-  // 名声ポイント：目標を達成すると base（目標ごと）×評価の倍率＋撃沈1隻ごとの点。失敗でも lose 点。
+  // 名声ポイント：目標を達成すると base（目標ごと）×評価の倍率＋撃沈1隻ごとの点（kill＝艦種ごと。cv＝空母）＋自分の艦の対空砲で落とした敵機 plane 機ごとに1点（切りすて）。失敗でも lose 点。
   // ups＝乗員の強化。per＝1段あたりの効き目（.1＝10%）、cost＝各段の値段、max＝段の数
-  fame:{base:{survive:10,escort:16,breakout:20,destroy:20,fleet:28,intercept:18,rearguard:26,airdef:18,rescue:20},mark:{S:2,A:1.5,B:1.2,C:1,D:0},lose:3,kill:3,
+  fame:{base:{survive:10,escort:16,breakout:20,destroy:20,fleet:28,intercept:18,rearguard:26,airdef:18,rescue:20},mark:{S:2,A:1.5,B:1.2,C:1,D:0},lose:3,kill:{dd:3,cr:8,bb:15,cv:20},plane:10,
     ups:[{k:'dcWork',n:'応急班の訓練',d:'消火・修理・穴ふさぎ・燃料管の修理が速くなります。',per:.1,max:5,cost:[15,25,40,60,85]},
       {k:'walk',n:'体力づくり',d:'全員の歩く・走る・はしごを登る速さが上がります。',per:.06,max:5,cost:[15,25,40,60,85]},
       {k:'gun',n:'砲術の訓練',d:'主砲の砲員が次の弾を装填する速さが上がります。',per:.08,max:5,cost:[20,30,45,65,90]},
@@ -1611,8 +1613,14 @@ function shipSpan(S){const SH=S.SH;if(SH.span)return SH.span;const D=SH.D;let a=
 const sinkF=S=>S.sink?Math.min(1,S.sink.f||0):0;
 // 海面の高さ（段）：沈むほど上がる
 const seaRow=S=>DES.deck+1-(S.SH.draft||0)-sinkLevel(S);
+// 士官が水に潜っているか（泳いでいて、部屋に息をする空気の層がない）
+const pcUnder=(S,p)=>!!(p.alive&&swimAt(S,p.c,p.d)&&roomAir(S,roomAt(S,p.c,p.d))<DATA.crew.air);
+// 沈めた敵艦を艦種ごとに数える（名声の点。空母は cv）
+function killCnt(S,e){const k=e.cv?'cv':e.cls;S.killC=S.killC||{};S.killC[k]=(S.killC[k]||0)+1}
 // 燃料がもれている区画（もれたタンク・こわれた燃料管）
 const fuelLeak=(S,r)=>!!((r.t==='tank'&&S.ship.tanks.some(t=>t.room===r.id&&t.leak&&t.fuel>0))||(S.fpipe&&S.fpipe[r.id]));
+// 燃料がもれている区画に水があると、燃料が水面にうく（R.oil。水といっしょに流れる。上限は水の量×DATA.water.bloodMax）。油の上の火は油を少しずつ燃やす
+function fuelOil(S,r,R,dt){const W=DATA.fire.wet;if(R.water>.5&&fuelLeak(S,r))R.oil=Math.min(R.water*DATA.water.bloodMax,(R.oil||0)+W.leakOil*dt);if(R.oil>0&&R.fire>0)R.oil=Math.max(0,R.oil-W.oilBurn*dt)}
 // 燃料で燃える火か（燃料がもれている・水に重油がういている）
 const fuelFire=(S,r)=>fuelLeak(S,r)||(S.rooms[r.id].oil||0)>=DATA.fire.wet.oil;
 // 水が入った区画の火はすぐ消える（燃料の火は消えない。水でうまったときだけ）
@@ -1675,7 +1683,7 @@ function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/
     for(const m of S.crew)if(m.alive)killCrew(S,m,'drown');const me=S.swim.filter(q=>q.pc&&safe(q)).map(q=>q.pc);
     S.over={win:false,sunk:true,saved,total,pcSaved:me,why:(S.sink.order?'船は沈みました。':'総員退艦の命令が出ないまま、船は沈みました。')+'助かった水兵 '+saved+'人／'+total+'人。'}}}
 // 旗艦の乗り換え：味方の艦 ai に移る。新しい艦（design）で戦いを作りなおし、海の上のもの（敵・味方・時刻・目標・記録）を今の戦いから引きつぐ。もどり値＝新しい S（できないときは null）
-const FLAG_KEEP=['env','t','wave','nextId','enemies','torps','log','hits','kills','shipKills','stats','perMin','allies','allyKills','alOut','alIn','alNv','wrecks','graves','aaKills','shots','apHits','aimMoves','bossEv','bossRes','bossAim','fleetOrd','ms','dk','cv','cvSalvos','goal','up','skN'];
+const FLAG_KEEP=['env','t','wave','nextId','enemies','torps','log','hits','kills','shipKills','killC','stats','perMin','allies','allyKills','alOut','alIn','alNv','wrecks','graves','aaKills','shots','apHits','aimMoves','bossEv','bossRes','bossAim','fleetOrd','ms','dk','cv','cvSalvos','goal','up','skN'];
 function flagCan(S){const F=DATA.flagMove;return !!(S&&S.over&&!S.over.win&&S.over.sunk&&!S.calm&&S.ms&&!S.ms.retreat&&!S.ms.stranded&&(S.xfer||0)<F.max&&(S.allies||[]).some(a=>!a.dead))}
 function flagMove(S,design,ai,seed,mid){const a=(S.allies||[])[ai];if(!a||a.dead)return null;const F=DATA.flagMove,mp=String(mid||'survive').split(':');
   if(mp[7]){mp[7]=100;mp[8]=Math.round((1-a.hp/a.hp0)*F.dmg);mp[10]='';mp[11]=''}
@@ -2247,7 +2255,7 @@ function step(S,dt){
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
     const rs=relOf(S,s);let text='水柱';
     if(best){const re=relOf(S,best);if(bd<DATA.gun.hitR){foeDmg(S,best,DATA.gun.dmg[s.type][best.cls]*(s.dm||1),'gun');text='命中';S.apHits=(S.apHits||0)+1;
-        if(best.hp<=0){best.dead=true;S.kills++;S.shipKills++;say(S,'gun',foeName(best)+'を撃沈。')}}
+        if(best.hp<=0){best.dead=true;S.kills++;S.shipKills++;killCnt(S,best);say(S,'gun',foeName(best)+'を撃沈。')}}
       else{const dr=Math.round((rs.dist-re.dist)/100)*100,db=Math.round(n180(rs.brg-re.brg));
         text=(dr>0?'遠':'近')+Math.abs(dr)+'m '+(db===0?'':(db>0?'右':'左')+Math.abs(db)+'度')}
       S.lastSplash={t:S.t,dr:rs.dist-re.dist,db:n180(rs.brg-re.brg),hit:bd<DATA.gun.hitR}}
@@ -2316,7 +2324,7 @@ function step(S,dt){
   const myL=Math.max(60,SH.hullLen*(DES.classes[SH.D.cls||'cr'].long?EL.meLong:EL.me));
   for(const q of S.torps){if(q.done)continue;const d=TP.spd*DATA.sea.k*dt;q.x+=Math.sin(rad(q.hdg))*d;q.y+=Math.cos(rad(q.hdg))*d;q.run+=d;if(q.run>TP.range){q.done=true;continue}
     if(q.own){for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;if(segDist(q.x,q.y,e.x,e.y,e.hdg,EL[e.cls])<TP.hitW){q.done=true;foeDmg(S,e,TP.dmg[e.cls]*nvK(S,'torp'),'torp');S.torpHits=(S.torpHits||0)+1;
-        S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+foeName(e)+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
+        S.fx.push({t:S.t,k:'hitE',x:e.x,y:e.y,sunk:e.hp<=0});say(S,'gun','魚雷が'+foeName(e)+'に命中。');if(e.hp<=0){e.dead=true;S.kills++;S.shipKills++;killCnt(S,e);say(S,'gun',DATA.enemy.ships[e.cls].n+'を撃沈。')}break}}}
     else if(q.run>150&&segDist(q.x,q.y,sh.x,sh.y,sh.hdg,myL)<TP.hitW){q.done=true;torpHit(S);S.fx.push({t:S.t,k:'hitMe',x:sh.x,y:sh.y,bomb:true})}}
   S.torps=S.torps.filter(q=>!q.done);
   // 沈めた敵艦は消さず、ゆっくり沈む残がい（S.wrecks）に移す（先生 2026-12-14）。大きく打ちぬかれたときや弾薬庫に当たったときは轟沈（大爆発ですぐ沈む）
@@ -2352,7 +2360,7 @@ function step(S,dt){
     else if(p.healT){p.healT=0;p.healSaid=0}}
     if(p.path.length){const nx=p.path[0];const rid=roomAt(S,nx.c,nx.d),R=rid&&S.rooms[rid];p.stepT+=dt/(R&&R.flood>60?2:1);if(nx.door){S.wo=S.wo||{};S.wo[Math.max(p.c,nx.c)+','+nx.d]=S.t+.5}if(p.stepT>=(nx.lad?PC.ladder:PC.walk)+(nx.door?DES.wall.door:0)){const ex=nx.lad?pcClimbX(S,p.c,p.d,nx.d,1):nx.c+.5;p.c=nx.c;p.d=nx.d;p.x=ex;p.xd=p.d;p.vx=0;p.path.shift();p.stepT=0}}
     const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id];if(!R)continue;
-    if(R.fire>0)pcHurt(S,p,R.fire*PC.burn*dt,'火災');if(swimAt(S,p.c,p.d)&&roomAir(S,roomAt(S,p.c,p.d))<DATA.crew.air)pcHurt(S,p,PC.drown*dt,'浸水');if(R.dev&&R.dev.pipe<50)pcHurt(S,p,PC.steam*dt,'蒸気');{const AI=DATA.air,TT=DATA.temp;if(R.temp>TT.burn)pcHurt(S,p,(R.temp-TT.burn)*.04*dt,'火災');if(R.o2<AI.hypo)pcHurt(S,p,(AI.hypo-R.o2)*.6*dt,'酸欠');if(R.co>AI.co)pcHurt(S,p,(R.co-AI.co)/800*dt,'一酸化炭素')}if(R.smoke>50)pcHurt(S,p,DATA.smoke.pc*(R.smoke-50)/50*dt,'煙')}
+    if(R.fire>0)pcHurt(S,p,R.fire*PC.burn*dt,'火災');{const B=PC.breath;if(p.air==null)p.air=B.max;if(pcUnder(S,p)){p.air=Math.max(0,p.air-B.use*dt);if(p.air<=0)pcHurt(S,p,PC.drown*dt,'浸水')}else p.air=Math.min(B.max,p.air+B.back*dt)}if(R.dev&&R.dev.pipe<50)pcHurt(S,p,PC.steam*dt,'蒸気');{const AI=DATA.air,TT=DATA.temp;if(R.temp>TT.burn)pcHurt(S,p,(R.temp-TT.burn)*.04*dt,'火災');if(R.o2<AI.hypo)pcHurt(S,p,(AI.hypo-R.o2)*.6*dt,'酸欠');if(R.co>AI.co)pcHurt(S,p,(R.co-AI.co)/800*dt,'一酸化炭素')}if(R.smoke>50)pcHurt(S,p,DATA.smoke.pc*(R.smoke-50)/50*dt,'煙')}
   // 応急班の割り当て（整備の命令：区画ごとの人数・弾運びの人数）
   S.dcT-=dt;if(!S.sink&&S.dcT<=0){S.dcT=.25;const dc=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep);
     const urg=id=>{const R=S.rooms[id];return R.fire>0?(SH.byId[id].t==='mag'?300:200+R.fire):R.leak||(R.seep||0)>.3?150:holesOf(S,id).length?(SH.byId[id].lowN?120:40):R.hp<100?50:10};
@@ -2416,7 +2424,7 @@ function step(S,dt){
     // 傷ついた区画の外板から：耐久力に応じて（0で最大）、海面より下に沈んだ分だけ
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
-    deckInflow(S,r,dt);
+    deckInflow(S,r,dt);fuelOil(S,r,R,dt);
     if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length))}
   // バラストタンクの注水・排水（弁の操作なので人は行かなくてよい。排水はポンプの力で）
   const BA=DATA.ballast;for(const id in S.bal){const b=S.bal[id],r=SH.byId[id],cap=100*r.nc;if(!b.mode)continue;if(S.rooms[id].hp<=0){b.mode=0;say(S,'mech',r.n+'の弁がこわれ、動かせません。');continue}
@@ -2471,7 +2479,9 @@ function gradeOf(S){const G=DATA.grade,M=S.ms,ok=!!(S.over&&S.over.win),tot=S.cr
 // 名声ポイント（この戦闘で得た点）
 function fameOf(S){const F=DATA.fame,M=S.ms;if(!M||M.calm)return{pts:0,parts:[]};const G=S.over&&S.over.g||gradeOf(S),ok=!!(S.over&&S.over.win),P=[];
   if(ok)P.push(['目標「'+(M.n||M.id)+'」の達成（評価 '+G.mark+'）',Math.round((F.base[M.id]||10)*(F.mark[G.mark]||1))]);else P.push(['出撃した',F.lose]);
-  if(S.shipKills)P.push(['敵艦の撃沈 '+S.shipKills+'隻',S.shipKills*F.kill]);
+  {const C=S.killC||{},K=F.kill;let n=0;for(const k in K)if(C[k]){P.push([(k==='cv'?'空母':DATA.enemy.ships[k]?DATA.enemy.ships[k].n:k)+'の撃沈 '+C[k]+'隻',C[k]*K[k]]);n+=C[k]}
+    if(S.shipKills>n)P.push(['敵艦の撃沈 '+(S.shipKills-n)+'隻',(S.shipKills-n)*(K.dd||3)])}
+  {const a=Math.floor((S.aaKills||0)/F.plane);if(a>0)P.push(['敵機の撃墜 '+S.aaKills+'機（'+F.plane+'機で1点）',a])}
   {const sum=P.reduce((a,p)=>a+p[1],0);if(S.dk&&S.dk.fame!==1&&sum>0)P.push(['難しさ「'+S.dk.n+'」×'+S.dk.fame,Math.round(sum*(S.dk.fame-1))])}
   if(S.xfer){const t=P.reduce((a,p)=>a+p[1],0),c=Math.round(t*DATA.flagMove.fame)-t;if(c)P.push(['旗艦を乗り換えた',c])}return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
 // ----- 自動操作（1人で試すとき、ほかの役をまかせます。試験にも使います） -----
