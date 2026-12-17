@@ -832,10 +832,10 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
 // 外へ出る煙の柱（風で艦尾の方へ流れる）
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
   // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
-  if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room])continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
+  if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room]||roomSunk(S,S.SH.byId[V.room]))continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
       if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,k*(1.6+1.2*f),rn*7+3,rn%2===1,.95)))// とても強い火災は大きな黒煙の柱
       firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
-  for(const V of S.svent){if(V.rate<.2)continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
+  for(const V of S.svent){if(V.rate<.2||(S.sink&&(V.y>seaAt(S,V.x)||(S.SH.byId[V.room]&&roomSunk(S,S.SH.byId[V.room])))))continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
       const x=o.x+V.x*k+V.side*k*.3*Math.min(1,ph*4)+ph*k*(1.2+pxh(id,i+3))+Math.sin(t*.8+i)*k*.08,y=o.y+V.y*k-rise,s=k*(.5+ph*2.6)*Math.min(1.6,.8+V.rate/12);
       g.globalAlpha=Math.min(1,ph*6)*(1-ph)*Math.min(.9,.4+V.rate/10);g.drawImage(i%4?FSPR.puff:FSPR.puffL,x-s/2,y-s/2,s,s)}}
@@ -846,7 +846,7 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
   const fv=typeof firevOk==='function'&&firevOk();
   let gpu=false;if(!fv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.SH.rooms){if(!(S.rooms[r.id].fire>0))continue;const q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)}
     if(x1>x0)gpu=fglBegin(x0-2,y0-2,x1-x0+4,y1-y0+4)}
-  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!(R.fire>0))continue;const q=roomRect(r,o),f=Math.min(1,R.fire/100);if(offV(q.x,q.y,q.w,q.h))continue;
+  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!(R.fire>0)||roomSunk(S,r))continue;const q=roomRect(r,o),f=Math.min(1,R.fire/100);if(offV(q.x,q.y,q.w,q.h))continue;
     g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
     g.fillStyle='rgba(15,6,0,'+(.12+f*.25).toFixed(3)+')';g.fillRect(q.x,q.y,q.w,q.h);// こげて暗くなる
     g.globalCompositeOperation='lighter';
@@ -1083,6 +1083,8 @@ function sideColumns(o){if(!S||!FXS.spr)return;const k=o.cs,y0=seaY(o),hs=hullSp
     g.globalAlpha=Math.max(0,1-fall)*.92;for(let i=0;i<10;i++){const u=i/9,r=Wd*(.55+.45*gh(i,Math.floor(f.t*100)))*(1+u*.4);g.drawImage(FXS.spr.spray,x+(gh(i,9)-.5)*Wd*.6-r,y0-H*u-r,2*r,2*r)}}
     g.globalAlpha=Math.max(0,1-age/3.2)*.6;g.fillStyle='#eef6fb';g.beginPath();g.ellipse(x,y0,Wd*1.4*(1+age*.4),k*.08,0,0,7);g.fill();g.globalAlpha=1}}
 // 主砲の発砲（砲口の光と煙）・対空砲火（砲口の光と空へ向かう曳光弾）
+// 艦の横の図の射撃炎（GSMK）を砲の向きで変える数：fore＝真横に向いた砲の炎の横の縮み、sz＝そのときの大きさ、tilt＝上へ向ける角度（ラジアン）、rise＝持ち上げる高さ（マス）、farUp・farDim＝向こう側を向いた砲の炎をさらに上げる高さ（マス）・うすくする割合
+const SGUNK={fore:.42,sz:.72,tilt:.18,rise:.12,farUp:.25,farDim:.25};
 function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOperation='lighter';
   for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>2.5||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
     const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.55;
@@ -1097,7 +1099,11 @@ function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOper
   // 発砲の煙（うしろへ流れる）
   for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>3.9||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
     if(age>2.5&&!(typeof WCI!=='undefined'&&wciOk(WCI.gun)))continue;const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.7;
-    if(typeof gsmkDraw==='function'&&gsmkDraw(cx-dir*k*1.55+age*k*.35,cy-age*k*.12,0,k*(3.2+.6*(T.g?T.g.bar:2)/3)*Math.max(.5,Math.abs(dir)),age,dir<0,.9))continue;
+    // 砲の旋回に合わせる：艦首・艦尾の向き（dir＝±1）は真横から見た長い炎、真横（舷側）の向き（dir＝0）は砲がこちら・向こうを向くので、炎を横に縮めた短い形（正面から見た形）にして少し上へ。斜めはその間
+    // 真横に近いほど炎のまん中を砲口に合わせる（ずらす分 sh）。向こう側（右舷、sin＞0）を向いた砲は砲塔の陰になるので、少し高く・うすく
+    if(typeof gsmkDraw==='function'&&typeof WCI!=='undefined'&&wciOk(WCI.gun)){const ad=Math.abs(dir),fl=Math.max(SGUNK.fore,ad),sz=SGUNK.sz+(1-SGUNK.sz)*ad,up=(1-ad)*SGUNK.tilt,w=k*(3.2+.6*(T.g?T.g.bar:2)/3)*sz,
+        far=Math.sin(rad(T.brg))>0?1-ad:0,sh=(1-ad)*w*fl*(GSMK.mx-.5)*(dir<0?-1:1);
+      g.save();g.translate(cx-dir*k*1.55+age*k*.35+sh,cy-age*k*.12-(1-ad)*k*SGUNK.rise-far*k*SGUNK.farUp);g.scale(fl,1);gsmkDraw(0,0,dir<0?-up:up,w,age,dir<0,.9*(1-far*SGUNK.farDim));g.restore();continue}
     for(let i=0;i<4;i++){const r=k*(.3+age*.45+i*.12);g.globalAlpha=Math.max(0,.55*(1-age/2.5));g.drawImage(FXS.spr.light,tx-dir*k*.35*i+age*k*.5-r,cy-age*k*.3-i*k*.06-r,2*r,2*r)}}
   g.globalAlpha=1;
   // 自分の船の発砲で画面が少しゆれる
@@ -2241,7 +2247,16 @@ function aaBarrelEl(key){const m=ART[key],im=ARTI[key]&&ARTI[key].ok;if(!m||!im|
       if(sxx>0){const a=Math.atan(sxy/sxx)*180/Math.PI;el=Math.max(AAEL.min,Math.min(AAEL.max,a))*Math.PI/180}}}catch(e){}
   AAEL.c.set(m,el);return el}
 // 対空砲の砲口の画面の位置（o＝{x,y,cs}）。絵がなければ砲座の上
-function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];const A=aaGunArt(D,id);if(!A)return base;
+// 3Dでかいた対空砲（士官を追う近い画面・3Dモード）の砲口：模型の点のうち、砲身の向き（絵の aaMuzzleOff と同じはかり方）にいちばん先の点。向き（度）ごとにとっておく
+const SD3MZ={v:{},c:{}};
+function sd3Muzzle(P){const T=window.T3,src=SD3.M[P.key];if(!T||!src)return null;let V=SD3MZ.v[P.key];
+  if(!V){V=[];src.updateMatrixWorld(true);const p=new T.Vector3();src.traverse(m=>{if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;const a=m.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/4000));for(let j=0;j<a.count;j+=st){p.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);V.push(p.x,p.y,p.z)}});SD3MZ.v[P.key]=V}
+  const bd=Math.round(P.b),ck=P.key+'#'+bd;let q=SD3MZ.c[ck];
+  if(!q){const th=-Math.PI/2-rad(bd),c=Math.cos(th),sn=Math.sin(th),sx=-Math.cos(rad(bd)),sz=Math.abs(Math.sin(rad(bd)));let best=-1e9;q=[0,0];
+    for(let j=0;j<V.length;j+=3){const X=V[j]*c+V[j+2]*sn,Y=V[j+1],sc=sx*X+(.55+.6*sz)*Y;if(sc>best){best=sc;q=[X,Y]}}SD3MZ.c[ck]=q}
+  return q}
+function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;
+  {const P=typeof SD3!=='undefined'&&SD3.aaP&&SD3.aaP[id];if(P&&Math.abs(P.k-k)<.01){const q=sd3Muzzle(P);if(q)return[P.x+(o.x-P.ox)+q[0]*P.s,P.yb+(o.y-P.oy)-q[1]*P.s]}}const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];const A=aaGunArt(D,id);if(!A)return base;
   const q=aaMuzzleOff(A.key,A.f,A.bq);if(!q)return base;const sc=k/64;return[cx+q[0]*sc,o.y+u.r*k+2+q[1]*sc]}
 // 対空砲の砲身が画面の上で向いている角度（曳光弾はこの向きに砲口から出す）。横の向き＝かいている絵の向き、上下＝絵の仰角。絵がなければ真上
 function aaBarrelAng(D,id){return aaBarrelDir(D,id).an}
@@ -2380,8 +2395,20 @@ function drawDoorArt(x,yf,k,wd,key){if(typeof DOORART==='undefined')return false
 function drawLadderArt(x,y,k,ok){if(typeof DOORART==='undefined')return false;const im=doorImg('lad');if(!im)return false;const L=DOORART.lad,top=y-.3*k,bot=y+.97*k,h=bot-top,w=h*L.w/L.h*.8;
   g.save();if(!ok)g.globalAlpha=.45;g.drawImage(im,x-w/2,top,w,h);g.restore();
   g.fillStyle='#14202b';g.fillRect(x-.2*k,y-.03*k,.06*k,.06*k);g.fillRect(x+.14*k,y-.03*k,.06*k,.06*k);return true}
+// 隔壁（先生 12/17：隔壁とわかる見た目）：部屋の枠の柱より太い鋼板の壁。縦のふち・横の補強材・リベット、上下に黄色と黒の帯
+const BHW={w:.26,band:.075};
+function drawBulkhead(x,y,k){const W=k*BHW.w,x0=x-W/2,H=k;g.save();
+  const gr=g.createLinearGradient(x0,0,x0+W,0);gr.addColorStop(0,'#2f3a43');gr.addColorStop(.18,'#6c7b87');gr.addColorStop(.5,'#8a99a5');gr.addColorStop(.82,'#5f6d78');gr.addColorStop(1,'#29333b');
+  g.fillStyle=gr;g.fillRect(x0,y,W,H);
+  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x0,y,Math.max(1,W*.12),H);g.fillRect(x0+W-Math.max(1,W*.12),y,Math.max(1,W*.12),H);
+  if(k>=14){g.fillStyle='rgba(255,255,255,.18)';g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=Math.max(1,k*.006);for(const f of [.33,.66]){const yy=y+H*f;g.fillRect(x0+W*.12,yy-k*.012,W*.76,k*.024);g.beginPath();g.moveTo(x0+W*.12,yy+k*.014);g.lineTo(x0+W*.88,yy+k*.014);g.stroke()}}
+  if(k>=22){const rr=Math.max(.8,k*.011);for(const fx of [.27,.73])for(let i=1;i<9;i++){const ry=y+H*(i/9);g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(x0+W*fx+rr*.35,ry+rr*.35,rr,0,7);g.fill();g.fillStyle='#b8c4cc';g.beginPath();g.arc(x0+W*fx,ry,rr,0,7);g.fill()}}
+  const B=k*BHW.band;for(const by of [y,y+H-B]){g.save();g.beginPath();g.rect(x0,by,W,B);g.clip();g.fillStyle='#e2b318';g.fillRect(x0,by,W,B);g.fillStyle='#1a1a1a';const st=Math.max(3,B*.9);for(let sx=x0-B*2;sx<x0+W+B;sx+=st*2){g.beginPath();g.moveTo(sx,by+B);g.lineTo(sx+st,by+B);g.lineTo(sx+st+B,by);g.lineTo(sx+B,by);g.closePath();g.fill()}g.restore()}
+  if(k>=34){const pw=W*.72,ph=k*.2,px=x-pw/2,py=y+k*.13;g.fillStyle='#8c1d18';g.fillRect(px,py,pw,ph);g.strokeStyle='#e9e2d0';g.lineWidth=Math.max(1,k*.006);g.strokeRect(px+1.5,py+1.5,pw-3,ph-3);
+    const fz=Math.min(pw*.62,ph*.42);g.fillStyle='#f4efe2';g.font='bold '+fz+'px '+FONT;g.textAlign='center';g.textBaseline='middle';const en=typeof LANG!=='undefined'&&LANG==='en';g.fillText(en?'W':'隔',x,py+ph*.28);g.fillText(en?'T':'壁',x,py+ph*.72);g.textBaseline='alphabetic'}
+  g.strokeStyle='#161d22';g.lineWidth=Math.max(1,k*.01);g.strokeRect(x0,y,W,H);g.restore()}
 function drawDoorsWalls(D,o){const k=o.cs,m=occMap(D),nb=walkGraph(D),hs=hatchSet(D);
-  for(const w of D.walls||[]){const x=o.x+w.c*k,y=o.y+w.r*k;g.fillStyle='#14202b';g.fillRect(x-.07*k,y,.14*k,k)}
+  for(const w of D.walls||[]){const x=o.x+w.c*k,y=o.y+w.r*k;if(offV(x-k*.2,y,k*.4,k))continue;drawBulkhead(x,y,k)}
   for(const [key] of Object.entries(m)){const [c,r]=key.split(',').map(Number);
     for(const [C,R,wd] of nb(c,r)){if(R!==r||C<c||m[C+','+R]===m[c+','+r])continue;if(!wd&&D.units[m[c+','+r]].t==='corridor'&&D.units[m[C+','+R]].t==='corridor')continue;
       // 扉：床の高さの、縦長の戸（隔壁なら防水扉の色）
@@ -3198,7 +3225,7 @@ function zoomBtns(by){for(const b of ZB){g.fillStyle='rgba(10,21,32,.82)';g.begi
 function zoomBtnAt(x,y,by){for(const b of ZB)if(x>=b.x&&x<=b.x+(b.k==='all'?58:36)&&y>=by&&y<=by+30)return b.k;return null}
 const DKEY='bsc_design_v3';
 let DSG=dLoad(),DA=analyze(DSG),dmode='build',hold=null,sel=-1,hov=null,undoS=[],drag=null,msgT=0;
-function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return s}}catch(e){}return fresh('cr')}
+function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return hullTrim(s)}}catch(e){}return fresh('cr')}
 // hv：船体の版（模型を差しかえたら rules.js で上げる。古い版の保存は最初の船にもどす）
 function dSave(){try{const C=DES.classes[DSG.cls];DSG.hv=C&&C.hv||0;localStorage.setItem(DKEY,JSON.stringify(DSG))}catch(e){}}
 function push(){undoS.push(JSON.stringify(DSG));if(undoS.length>60)undoS.shift()}
@@ -5342,7 +5369,7 @@ const sd3Key=(k,cls)=>{if(typeof ART!=='undefined'){if(ART[k+'_'+cls])return k+'
 // 断面図の外装をかく。かいたユニットの番号の集まり（と船体・煙突をかいたか）を返す。かけないときは null
 // 近くで見るとき（自分の士官を追うカメラ）は、3Dが切りでも外装を3Dでかく（絵の拡大でぼやけないように）。SD3.auto＝false で止める
 function sd3Want(box){if(typeof QL!=='undefined'&&QL.lite)return !!S3D.on;return S3D.on||(SD3.auto!==false&&typeof pcLocked==='function'&&box===roleBox()&&pcLocked())}
-function sd3Draw(D,o,box,info){if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='battle'||!S)return null;const cls=D.cls||'cr',hk='hullbare_'+cls;if(!SIDE3D[hk])return null;
+function sd3Draw(D,o,box,info){SD3.aaP={};if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='battle'||!S)return null;const cls=D.cls||'cr',hk='hullbare_'+cls;if(!SIDE3D[hk])return null;
   if(!SD3.R)sd3Init();if(!SD3.ready||SD3.fail)return null;
   // 軽さ：まわりに余白をつけて大きめにかき、カメラが少し動いただけなら前の絵をずらして使う（形・向き・こわれ方が変わったときだけかき直す）
   const MX=Math.round(box.w*.3),MY=Math.round(box.h*.3);
@@ -5361,7 +5388,7 @@ function sd3Draw(D,o,box,info){if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='batt
   D.units.forEach((u,i)=>{if(!['turret','aa','bridge','torp'].includes(u.t))return;const I=info(i);if(I.gone){done.add(i);return}
     const key=sd3Key(artKey(u.t,cls,u.v),cls),M=SIDE3DM[key];if(!M)return;const d=dims(u),hcx=analyzeCache(D).hcx;
     const b=u.t==='bridge'?0:u.t==='torp'?(I.tb!==undefined?I.tb:((u.c+.5)<hcx?0:180)):I.brg!==undefined?I.brg:((u.c+d.w/2)<hcx?0:180);
-    const o3=sd3Get('u'+i,key);if(!o3)return;sd3Place(o3,M,o.x+u.c*k+d.w*k/2-bx,o.y+u.r*k+2-by,M.ppu*k/64,b,I.st,M.clipLo,M.clipHi);if(u.t==='aa')o3.position.z=2500;done.add(i)});// 対空砲はいちばん手前
+    const o3=sd3Get('u'+i,key);if(!o3)return;sd3Place(o3,M,o.x+u.c*k+d.w*k/2-bx,o.y+u.r*k+2-by,M.ppu*k/64,b,I.st,M.clipLo,M.clipHi);if(u.t==='aa'){o3.position.z=2500;SD3.aaP['u'+i]={key,b,s:M.ppu*k/64,x:o.x+u.c*k+d.w*k/2+M.cx*M.ppu*k/64,yb:o.y+u.r*k+2,ox:o.x,oy:o.y,k}}done.add(i)});// 対空砲はいちばん手前
   // 前にかいた絵と同じか（船の位置からの置き場所・向き・こわれ方・大きさ）
   const rx=o.x-bx,ry=o.y-by;let sig=W+','+H+','+k.toFixed(4)+','+cls;
   for(const id in SD3.inst){const q=SD3.inst[id];if(!q.visible)continue;const pl=q.userData.pl;sig+='|'+id+':'+q.userData.key+':'+q.userData.st+':'+Math.round(q.userData.yaw.rotation.y*57.3)+':'+(q.position.x-rx).toFixed(1)+':'+(q.position.y+ry).toFixed(1)+':'+(q.userData.mats[0]&&q.userData.mats[0].clippingPlanes.includes(pl[1])?(pl[1].constant+ry).toFixed(1):'')+':'+(q.userData.mats[0]&&q.userData.mats[0].clippingPlanes.includes(pl[0])?(pl[0].constant-ry).toFixed(1):'')}
