@@ -14,7 +14,12 @@ if(HFX.chart){MAP.cx=Math.round(HFX.C.x+HFX.C.w/2);MAP.cy=Math.round(HFX.C.y+HFX
 // 操艦の画面でおした所 (x,y) → 海の点を画面に直す関数（近くの海の窓の中なら窓の縮尺、海図の中なら海図。どちらでもなければ null）
 function hfxPickXY(x,y){if(!HFX.chart)return undefined;const sh=S.ship,inR=(R)=>x>=R.x&&x<=R.x+R.w&&y>=R.y&&y<=R.y+R.h;
   if(inR(HFX))return(px,py)=>({x:HFX.cx+(px-sh.x)*HFX.sc,y:HFX.cy-(py-sh.y)*HFX.sc});
-  if(inR(HFX.C)){const sc=MAPR/HV.range;return(px,py)=>({x:MAP.cx+(px-sh.x)*sc,y:MAP.cy-(py-sh.y)*sc})}return null}
+  // 拡大鏡の中なら、拡大鏡の倍率で
+  if(HMAG.k>=1){const G=hmagGeo();if(Math.hypot(x-G.cx,y-G.cy)<=G.R)return(px,py)=>({x:G.mcx+(px-sh.x)*G.sc,y:G.mcy-(py-sh.y)*G.sc})}
+  if(inR(HFX.C)){const sc=MAPR/HMAG.base;return(px,py)=>({x:MAP.cx+(px-sh.x)*sc,y:MAP.cy-(py-sh.y)*sc})}return null}
+// 操艦の画面でおした所 → 海の点（海図・拡大鏡の中だけ。ほかは null）
+function hfxToSea(x,y){const sh=S.ship;if(HMAG.k>=1){const G=hmagGeo();if(Math.hypot(x-G.cx,y-G.cy)<=G.R)return{x:sh.x+(x-G.mcx)/G.sc,y:sh.y-(y-G.mcy)/G.sc}}
+  const C=HFX.C;if(x<C.x||x>C.x+C.w||y<C.y||y>C.y+C.h)return null;const sc=MAPR/HMAG.base;return{x:sh.x+(x-MAP.cx)/sc,y:sh.y-(y-MAP.cy)/sc}}
 // 今の旋回と速さのまま進んだときの位置（計算は rules_sim.js の leadPos と同じ）
 function hfxPath(T,n){const P=[];for(let i=0;i<=n;i++){const q=leadPos(S,T*i/n,true);q.t=T*i/n;P.push(q)}return P}
 function hfxThreat(s){const fl=s.tLand-S.t;if(fl<0)return false;const p=leadPos(S,fl,true);return shellHits(S,s.x,s.y,p.x,p.y,p.h)}
@@ -107,7 +112,7 @@ function hfxChartFx(W,sc){const sh=S.ship;
     else if(f.k==='hitE'||f.k==='hitMe'){g.strokeStyle='rgba(200,50,30,'+(1-u)+')';g.lineWidth=2.5;const r=5+u*10;g.beginPath();for(let i=0;i<4;i++){const an=i*Math.PI/4+.4;g.moveTo(p.x-Math.cos(an)*r,p.y-Math.sin(an)*r);g.lineTo(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r)}g.stroke()}}
   hfxShells(W);
   g.restore()}
-function hfxChartEnd(){hfxInkOff();const C=HFX.C,sc=MAPR/HV.range;
+function hfxChartEnd(){hfxInkOff();if(HMAG.pass){if(HFX.clip){HFX.clip=0;g.restore()}return}const C=HFX.C,sc=MAPR/HV.range;
   // ものさし（1km）と方位の印
   {const x=C.x+22,y=C.y+C.h-22,L=1000*sc;g.strokeStyle='#2a3d55';g.fillStyle='#2a3d55';g.lineWidth=2;g.beginPath();g.moveTo(x,y-5);g.lineTo(x,y);g.lineTo(x+L,y);g.lineTo(x+L,y-5);g.stroke();g.font='bold 12px '+FONT;g.textAlign='left';g.fillText('1km',x+L+6,y+4)}
   {const x=C.x+C.w-44,y=C.y+52,r=24;g.strokeStyle='#2a3d55';g.lineWidth=1.2;g.beginPath();g.arc(x,y,r,0,7);g.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4,l=i%2?5:9;g.beginPath();g.moveTo(x+Math.sin(a)*r,y-Math.cos(a)*r);g.lineTo(x+Math.sin(a)*(r-l),y-Math.cos(a)*(r-l));g.stroke()}
@@ -237,20 +242,80 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
   g.font='bold 13px '+FONT;g.textAlign='right';const sc2='回避 '+((S.stats&&S.stats.dodge)||0)+'回　被弾 '+(S.hits||0)+'回';g.strokeText(sc2,X+Wd-14,Y+24);g.fillStyle='#fff';g.fillText(sc2,X+Wd-14,Y+24);
   const msg=danger?'このまま進むと当たります。舵を切ってください':S.salvos.some(s=>!s.done)?'落下点からそれています':'';if(msg){g.textAlign='center';g.font='bold 14px '+FONT;g.strokeText(msg,cx,Y+Hd-14);g.fillStyle=danger?'#ff8a80':'#b9f6ca';g.fillText(msg,cx,Y+Hd-14)}
   g.restore()}
-{const _dh=drawHelm;drawHelm=function(){let r;try{r=_dh.apply(this,arguments)}finally{if(HFX.chart){hfxInkOff();if(HFX.clip){HFX.clip=0;g.restore()}}}try{if(S&&S.ship&&S.salvos&&S.torps&&S.fx){hfxTrack();hfxLens()}}catch(e){if(!HFX.err){HFX.err=1;console.error(e)}}return r}}
+// ----- 海図の拡大鏡（先生 2026-12-17「つまみはやめて海図の中に＋と−。＋で虫眼鏡みたいな拡大鏡で広げる。標準は9km」「拡大鏡は機械式に画面の左から引っ張ってきて拡大する」） -----
+// 海図はいつも9km（HMAG.base）でかく。HV.range（＋・−でえらぶ 9・6・3km）が9kmより小さいと、腕のついた丸い拡大鏡が画面の左から出てきて、
+// 船のまわりを HMAG.base÷HV.range 倍に大きく見せる。レンズの中は、その倍率で海図をもう一度かいた絵（レンズの下の所を拡大する本物の虫眼鏡の形）。見た目だけ
+const HMAG={base:9000,steps:[9000,6000,3000],R:150,/* レンズの半径（px） */k:0,/* 出ている度合い 0〜1 */z:1,/* いまの倍率 */slide:1.6,/* 出し入れの速さ（1秒に） */zs:5,/* 倍率の変わる速さ */last:0,cv:null,pass:0};
+function hmagZoomTo(d){const Z=HMAG.steps,i=Math.max(0,Z.indexOf(HV.range)),j=Math.max(0,Math.min(Z.length-1,i+d));return Z[j]}
+// レンズのまん中（画面）と、レンズの中の海図の中心（自艦の画面の位置）
+function hmagGeo(){const C=HFX.C,R=HMAG.R,e=1-Math.pow(1-HMAG.k,3),x0=-R-30,x1=MAP.cx,cx=x0+(x1-x0)*e,cy=MAP.cy,z=HMAG.z;
+  return{cx,cy,R,mcx:cx-(cx-MAP.cx)*z,mcy:cy-(cy-MAP.cy)*z,sc:MAPR/HMAG.base*z}}
+// 拡大鏡の中の海図を、べつのキャンバスにかく（drawHelm の海図の部分をもう一度。操作盤はかかない）
+function hmagRender(dh){const G=hmagGeo(),R=G.R,n=2*R+4;if(!HMAG.cv){HMAG.cv=document.createElement('canvas')}if(HMAG.cv.width!==n){HMAG.cv.width=n;HMAG.cv.height=n}
+  const x=HMAG.cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,n,n);x.translate(-(G.cx-R-2),-(G.cy-R-2));
+  const g0=g,C0=HFX.C,mx=MAP.cx,my=MAP.cy,rg=HV.range,con=typeof CON!=='undefined'&&CON.on,cb=CBTN.slice(),cr=CBTN.role;
+  g=x;HFX.C={x:G.cx-R-2,y:G.cy-R-2,w:n,h:n};MAP.cx=G.mcx;MAP.cy=G.mcy;HV.range=HMAG.base/HMAG.z;if(con)CON.on=false;HMAG.pass=1;
+  try{dh()}finally{hfxInkOff();if(HFX.clip){HFX.clip=0;g.restore()}g=g0;HFX.C=C0;MAP.cx=mx;MAP.cy=my;HV.range=rg;if(con)CON.on=true;HMAG.pass=0;CBTN.length=0;cb.forEach(b=>CBTN.push(b));CBTN.role=cr}
+  return G}
+// 拡大鏡の絵：画面の左のはしの金具から、のびる腕（太い筒と細い棒）・真ちゅうのふち・ガラスの光
+function hmagDraw(dh){const now=performance.now(),dt=Math.min(.1,(now-(HMAG.last||now))/1000);HMAG.last=now;
+  const want=HV.range<HMAG.base?1:0;HMAG.k=want?Math.min(1,HMAG.k+dt*HMAG.slide):Math.max(0,HMAG.k-dt*HMAG.slide);
+  const zt=HMAG.base/Math.max(1000,HV.range);if(want){if(HMAG.k<=dt*HMAG.slide*1.01)HMAG.z=Math.max(HMAG.z,1);HMAG.z+=(zt-HMAG.z)*Math.min(1,dt*HMAG.zs);if(Math.abs(HMAG.z-zt)<.01)HMAG.z=zt}
+  if(HMAG.k<=0){HMAG.z=1;return}
+  const G=hmagRender(dh),R=G.R,cx=G.cx,cy=G.cy;
+  // 腕（画面の左はし→レンズ）
+  {const ax=cx-R-6,y=cy;g.save();g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,y-7+5,Math.max(0,ax),16);
+    const tube=Math.max(0,Math.min(ax,90+ (ax-90)*.45));const gr=g.createLinearGradient(0,y-9,0,y+9);gr.addColorStop(0,'#e9cf86');gr.addColorStop(.45,'#b88a35');gr.addColorStop(1,'#5e4316');
+    g.fillStyle=gr;g.fillRect(0,y-9,tube,18);g.strokeStyle='#3d2a0c';g.lineWidth=1;g.strokeRect(.5,y-8.5,tube,17);
+    const gr2=g.createLinearGradient(0,y-5,0,y+5);gr2.addColorStop(0,'#f6e4ad');gr2.addColorStop(.5,'#c79a45');gr2.addColorStop(1,'#6a4d1c');g.fillStyle=gr2;if(ax>tube){g.fillRect(tube,y-5,ax-tube,10);g.strokeRect(tube,y-4.5,ax-tube,9)}
+    g.fillStyle='#4a3510';for(let i=0;i<3;i++){g.beginPath();g.arc(12+i*((tube-24)/2),y,2,0,7);g.fill()}
+    // 画面の左はしの金具
+    g.fillStyle='#7a5a22';g.fillRect(0,y-22,12,44);g.strokeStyle='#3d2a0c';g.strokeRect(.5,y-21.5,11,43);g.fillStyle='#d9bb6a';[y-15,y+15].forEach(q=>{g.beginPath();g.arc(6,q,2.5,0,7);g.fill()});
+    // レンズのふちの継ぎ手
+    g.fillStyle='#8c6a28';g.beginPath();g.arc(ax+2,y,9,0,7);g.fill();g.strokeStyle='#3d2a0c';g.stroke();g.fillStyle='#e9cf86';g.beginPath();g.arc(ax+2,y,3,0,7);g.fill();g.restore()}
+  // レンズの中
+  g.save();g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(cx+5,cy+7,R+9,0,7);g.fill();
+  g.beginPath();g.arc(cx,cy,R,0,7);g.clip();g.drawImage(HMAG.cv,cx-R-2,cy-R-2);
+  // ガラス：ふちを少しくもらせ、上に光
+  {const v=g.createRadialGradient(cx,cy,R*.72,cx,cy,R);v.addColorStop(0,'rgba(40,60,80,0)');v.addColorStop(1,'rgba(40,60,80,.24)');g.fillStyle=v;g.fillRect(cx-R,cy-R,2*R,2*R);
+   const h=g.createLinearGradient(cx-R,cy-R,cx+R*.2,cy+R*.2);h.addColorStop(0,'rgba(255,255,255,.16)');h.addColorStop(.35,'rgba(255,255,255,.04)');h.addColorStop(.5,'rgba(255,255,255,0)');g.fillStyle=h;g.beginPath();g.ellipse(cx-R*.25,cy-R*.3,R*.7,R*.45,-.6,0,7);g.fill()}
+  g.restore();
+  // 真ちゅうのふち（ぎざぎざの目盛り）
+  {g.save();const gr=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R);gr.addColorStop(0,'#f3dc97');gr.addColorStop(.5,'#b07f2c');gr.addColorStop(1,'#5a3f12');g.strokeStyle=gr;g.lineWidth=12;g.beginPath();g.arc(cx,cy,R+6,0,7);g.stroke();
+    g.strokeStyle='#3d2a0c';g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R+12,0,7);g.stroke();
+    g.strokeStyle='rgba(60,40,10,.55)';g.lineWidth=1;for(let i=0;i<72;i++){const a=i*Math.PI/36;g.beginPath();g.moveTo(cx+Math.cos(a)*(R+2),cy+Math.sin(a)*(R+2));g.lineTo(cx+Math.cos(a)*(R+(i%6?6:10)),cy+Math.sin(a)*(R+(i%6?6:10)));g.stroke()}
+    // 倍率の札
+    const t=(HV.range/1000)+'km（×'+(HMAG.base/HV.range).toFixed(1).replace('.0','')+'）';g.font='bold 12px '+FONT;const w=g.measureText(t).width+14,lx=cx-w/2,ly=cy+R+4;
+    g.fillStyle='#2a1d08';g.fillRect(lx,ly,w,18);g.strokeStyle='#d9bb6a';g.strokeRect(lx+.5,ly+.5,w-1,17);g.fillStyle='#ffd27a';g.textAlign='center';g.fillText(t,cx,ly+13);g.textAlign='left';g.restore()}}
+// 海図の中の ＋ と − のボタン（右下）
+function hmagButtons(){if(!(typeof CON!=='undefined'&&CON.on&&role==='helm'))return;const C=HFX.C,s=30,x=C.x+C.w-2*s-24,y=C.y+C.h-s-16;
+  g.save();g.font='bold 12px '+FONT;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(239,230,207,.9)';const t='広さ '+(HV.range/1000)+'km';g.strokeText(t,x+s+2,y-6);g.fillStyle='#2a3d55';g.fillText(t,x+s+2,y-6);g.restore();
+  const p=hmagZoomTo(1),m=hmagZoomTo(-1);
+  g.globalAlpha=p===HV.range?.45:1;mkPlate(x+s+4,y,s,s,'＋','zoom:'+p,{fs:20});g.globalAlpha=m===HV.range?.45:1;mkPlate(x,y,s,s,'－','zoom:'+m,{fs:20});g.globalAlpha=1}
+{const _dh=drawHelm,base=function(){return _dh.apply(this,arguments)};drawHelm=function(){let r;const rg=HV.range;if(HFX.chart)HV.range=HMAG.base;
+  try{r=_dh.apply(this,arguments)}finally{HV.range=rg;if(HFX.chart){hfxInkOff();if(HFX.clip){HFX.clip=0;g.restore()}}}
+  try{if(S&&S.ship&&S.salvos&&S.torps&&S.fx){hfxTrack();hfxLens()}}catch(e){if(!HFX.err){HFX.err=1;console.error(e)}}
+  if(HFX.chart){try{hmagDraw(base)}catch(e){if(!HMAG.err){HMAG.err=1;console.error(e)}}try{hmagButtons()}catch(e){if(!HMAG.err2){HMAG.err2=1;console.error(e)}}}return r}}
 
 // ----- 対空砲火の曳光弾の流れ（先生の素材。data/AATR.js＝黒い背景を左から右へ流れる曳光弾の帯の連番48こま、12fps でくり返す） -----
 // 近くの海で、撃っている砲座から、その砲座がねらう1機へ。砲座の所は細く、敵機の所で広がる形に切って「足し算」でかさねる（黒は消える）。見た目だけ
 const AATRC={w0:1.5,/* 砲座の所の幅（px の半分） */w1:6.5,/* 敵機の所の幅 */grow:.35,/* 撃ちはじめに流れがのびる秒 */keep:1.2,/* 最後に撃ってから消えるまでの秒 */al:.9,band:4.5/* 帯の絵をかく高さ（敵機の所の幅の何倍。大きいほど粒があらく見える） */};
 if(typeof AATR!=='undefined'){WCI.aa=new Image();WCI.aa.src=AATR.src}
 const AAS={st:{}};
-function hfxAaStream(W){const im=WCI.aa;if(!wciOk(im)||!S.aaTg||!S.aaOn)return;const sh=S.ship,C=AATR,c=AATRC;
-  for(const id of S.SH.aas){const tg=S.aaTg[id],on=S.aaOn[id]??-99,age=S.t-on;if(tg==null||age>c.keep||age<0){AAS.st[id]=null;continue}const e=S.enemies.find(x=>x.id===tg&&!x.dead);if(!e){AAS.st[id]=null;continue}
-    if(AAS.st[id]==null||AAS.st[id]>S.t)AAS.st[id]=on;
-    const mx=S.SH.off(id)*12,a=W(sh.x+Math.sin(rad(sh.hdg))*mx,sh.y+Math.cos(rad(sh.hdg))*mx),b=W(e.x,e.y),dx=b.x-a.x,dy=b.y-a.y,D=Math.hypot(dx,dy);if(D<8)continue;
-    const L=D*Math.min(1,(S.t-AAS.st[id])/c.grow),seed=(+String(id).replace(/\D/g,'')||0)*7,i=Math.floor(S.t*C.fps+seed)%C.n,w1=c.w0+(c.w1-c.w0)*L/D,fade=age>c.keep-.5?(c.keep-age)/.5:1;
+function hfxAaStream(W){const im=WCI.aa;if(!wciOk(im)||!S.aaTg)return;const sh=S.ship,C=AATR,c=AATRC,AO=S.aaOn||{};
+  // 先生 2026-12-17「近くの海の視界に航空機が入ったら、曳光弾を浴びせて」：窓の中の敵機には、使える（こわれていない・人がいる）対空砲座のすべてから流す。見た目だけ
+  const inV=e=>{const p=W(e.x,e.y);return p.x>=HFX.x&&p.x<=HFX.x+HFX.w&&p.y>=HFX.y&&p.y<=HFX.y+HFX.h};
+  const V=S.enemies.filter(e=>e.kind==='plane'&&!e.dead&&inV(e)).sort((a,b)=>Math.hypot(a.x-sh.x,a.y-sh.y)-Math.hypot(b.x-sh.x,b.y-sh.y));
+  S.SH.aas.forEach((id,gi)=>{const tg=S.aaTg[id],on=AO[id]??-99;let e=null,age=S.t-on;
+    let ok=false;try{ok=V.length&&roomOk(S,id)&&aaReady(S,id)>0}catch(_){}
+    if(ok){e=V.find(x=>x.id===tg)||V[gi%V.length];age=0}
+    else{if(tg==null||age>c.keep||age<0){AAS.st[id]=null;return}e=S.enemies.find(x=>x.id===tg&&!x.dead);if(!e){AAS.st[id]=null;return}}
+    if(ok){AAS.vt=AAS.vt||{};AAS.vtg=AAS.vtg||{};if(AAS.vt[id]===undefined||AAS.vt[id]>S.t||AAS.vtg[id]!==e.id)AAS.vt[id]=S.t;AAS.vtg[id]=e.id}
+    else{if(AAS.vt)delete AAS.vt[id];if(AAS.st[id]==null||AAS.st[id]>S.t)AAS.st[id]=on}
+    const mx=S.SH.off(id)*12,a=W(sh.x+Math.sin(rad(sh.hdg))*mx,sh.y+Math.cos(rad(sh.hdg))*mx),b=W(e.x,e.y),dx=b.x-a.x,dy=b.y-a.y,D=Math.hypot(dx,dy);if(D<8)return;
+    const t0=ok?AAS.vt[id]:AAS.st[id],L=D*Math.min(1,(S.t-t0)/c.grow),seed=(+String(id).replace(/\D/g,'')||0)*7+gi*5,i=Math.floor(S.t*C.fps+seed)%C.n,w1=c.w0+(c.w1-c.w0)*L/D,fade=age>c.keep-.5?(c.keep-age)/.5:1;
     g.save();g.translate(a.x,a.y);g.rotate(Math.atan2(dy,dx));g.beginPath();g.moveTo(0,-c.w0);g.lineTo(L,-w1);g.lineTo(L,w1);g.lineTo(0,c.w0);g.closePath();g.clip();
-    g.globalCompositeOperation='lighter';g.globalAlpha=c.al*fade;g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,0,-c.w1*c.band/2,D,c.w1*c.band);g.restore()}
+    g.globalCompositeOperation='lighter';g.globalAlpha=c.al*fade;g.drawImage(im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,0,-c.w1*c.band/2,D,c.w1*c.band);g.restore()});
   g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 // 近くの海の敵機（上から見た小さな形と、海の上の影）。撃墜されて落ちる間はかかない。見た目だけ
 function hfxPlanes(W){for(const e of S.enemies){if(e.kind!=='plane'||e.dead)continue;const p=W(e.x,e.y),h=rad(e.hdg||0);

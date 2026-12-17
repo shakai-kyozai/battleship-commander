@@ -1679,7 +1679,7 @@ function mapColumns(W2S){for(const f of S.fx){if(f.k!=='splash')continue;const a
 function mapVortex(W2S,sc){const V=S&&vortexOf(S);if(!V)return;const p=W2S(S.ship.x,S.ship.y),t=S.t,R=Math.max(14,V.r*5*(sc||1));
   g.save();g.translate(p[0]!==undefined?p[0]:p.x,p[1]!==undefined?p[1]:p.y);const gr=g.createRadialGradient(0,0,2,0,0,R);gr.addColorStop(0,'rgba(2,14,26,.9)');gr.addColorStop(.6,'rgba(20,60,95,.45)');gr.addColorStop(1,'rgba(40,90,130,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill();
   g.strokeStyle='rgba(225,242,255,.7)';g.lineCap='round';for(let j=0;j<4;j++){g.lineWidth=1.5;g.beginPath();for(let i=0;i<=40;i++){const u=i/40,r=R*(1-u)*.95,a=j*Math.PI/2+u*5+t*2*(1+u);const x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore()}
-const MAP={cx:683,cy:250};const HV={range:6000,trail:[],lastT:-1,tracers:[],trT:0};
+const MAP={cx:683,cy:250};const HV={range:9000,trail:[],lastT:-1,tracers:[],trT:0};
 function hash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
 function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   const W2S=(x,y)=>({x:M.cx+(x-sh.x)*sc,y:M.cy-(y-sh.y)*sc});
@@ -3939,7 +3939,7 @@ function tutSteps(r,S){const SH=S.SH,sh=S.ship,R=id=>S.rooms[id],N=id=>SH.byId[i
     {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙・空気がほかへ広がりません（中では作業できません）。閉鎖はどの役でもできます（操艦・戦闘は M で艦内の図に出たとき）。',setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true},ok:()=>!!(S.seal&&S.seal[B2])},
     {t:'弾薬庫の火災に注水する',h:N(MG)+'が燃えています。火が100になると誘爆して船が沈みます（練習では起きません）。赤い「注水する」をおします。弾薬庫の弾は使えなくなります。',setup:()=>{R(MG).fire=35},ok:()=>!!R(MG).wetMag}]}
 function startTut(r){SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');TUT={role:r,i:0,steps:tutSteps(r,S),key:''};
-  for(const k of ROLES)auto[k]=k!==r;if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}role=r;HV.range=6000;buildTabs();buildPanel();const s=TUT.steps[0];if(s.setup)s.setup();
+  for(const k of ROLES)auto[k]=k!==r;if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}role=r;HV.range=9000;buildTabs();buildPanel();const s=TUT.steps[0];if(s.setup)s.setup();
   say(S,'sys','練習：'+ROLE_N[r]+'。右下の指示のとおりに操作します。')}
 function reset(){if(TUT){startTut(TUT.role);return}startBattle(lastDesign)}
 function tutTick(){const el=$('tut');if(!TUT||scr!=='battle'||!S){window.TUTHIL=[];if(el.style.display!=='none')el.style.display='none';document.querySelectorAll('.tutHi').forEach(b=>b.classList.remove('tutHi'));return}

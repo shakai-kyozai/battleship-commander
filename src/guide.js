@@ -101,8 +101,8 @@ const GD_LESSONS=[
   {t:'舵を「中央」にもどす',h:'<kbd>←</kbd> か「中央」で舵をもどします。舵を切ったままだと、船は回りつづけます。',keys:['←'],tg:['act:rud:0','act:rudd:-0.25'],ok:()=>sh.rudder===0},
   {t:'速力の指示を「全速」にする',h:'<kbd>↑</kbd> を押すか、レバーの「全速」をおします。',keys:['↑'],tg:'acts:ord:',ok:()=>sh.order===4},
   {see:1,t:'指示と、じっさいの出力',h:'レバーは機関への「指示」です。機関の役がレバーを合わせると、船が速くなります。<br>黄色い印が、機関がいま出している出力です。速いほど、敵弾をかわしやすくなります。',tg:'acts:ord:'},
-  {t:'海図の広さを「3km」にする',h:'つまみの「3km」をおします。左下の海図で近くが大きく見えます。遠くの敵艦は海図の外に出ます。右の「近くの海」の広さは変わりません。',tg:'acts:zoom:',ok:()=>HV.range===3000},
-  {t:'海図の広さを「9km」にもどす',h:'つまみの「9km」をおします。遠くの敵艦が見えます。',tg:'acts:zoom:',setup:()=>tutEnemy(S,50,6500),ok:()=>HV.range===9000},
+  {t:'海図を「3km」に拡大する',h:'海図の右下の「＋」を2回おします。左から拡大鏡が出てきて、船のまわりの3kmを大きく見せます。拡大鏡の外の海図は9kmのままです。右の「近くの海」の広さは変わりません。',tg:'acts:zoom:',ok:()=>HV.range===3000},
+  {t:'拡大鏡をしまう',h:'「－」を2回おします。拡大鏡が左へもどり、海図の全体（9km）が見えます。',tg:'acts:zoom:',setup:()=>tutEnemy(S,50,6500),ok:()=>HV.range===9000},
   {see:1,t:'飛んでくる砲弾と、落下点',h:'敵が撃つと、左下の海図で、赤い砲弾が弧をえがいて飛んできます（味方の砲弾は紺色です）。海の上の影が、砲弾の真下です。<br>右の「近くの海」には、落下点に細長い形と、落ちるまでの秒数が出ます。赤は「このまま進むと当たる」、緑は「それる」です。',tg:()=>[gdLens(),gdChart()]},
   {t:'舵を切って、敵弾をかわす',h:()=>'練習用の敵弾が1発、飛んできます（当たっても被害は出ません）。<br><kbd>←</kbd> か <kbd>→</kbd> で舵をいっぱいに切り、落下点の形が赤から緑に変わるのを見てください。'+(TUT.miss?'<br><b>いまのは当たりました。もう1発来ます。早めに舵を切ります。</b>':TUT.sv&&!TUT.th?'<br><b>緑になりました。そのまま着弾を待ちます。</b>':''),keys:['←','→'],tg:['act:rud:1','act:rud:-1',gdLens],
     setup:()=>{TUT.dg=0;TUT.miss=0;gdSalvo()},keep:()=>{const v=S.salvos.find(s=>s.gd);if(v){TUT.th=hfxThreat(v);return}if(!TUT.sv)return;TUT.sv=0;if(TUT.th){TUT.miss=1;gdSalvo()}else TUT.dg=1},ok:()=>TUT.dg===1},
@@ -294,7 +294,7 @@ function gdSampleOff(){if(!GD.bak)return;const b=GD.bak;GD.bak=null;try{localSto
 function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;GD.from=t.style.display==='none'&&scr==='design'?'design':'menu';gdPick(false);gdSampleOff();
   if(L.scr==='battle'){if(!GD.bak0)GD.bak0={auto:{...auto},role,range:HV.range};t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
     for(const k of ROLES){auto[k]=k!==r;shipView[k]=false}if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}
-    role=r;HV.range=6000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
+    role=r;HV.range=9000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
   else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();if(L.sample)gdSampleOn(L.sample);else if(dmode!=='build')setMode('build');TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   else{if(scr==='battle')toDesign();MENU_GRP=null;showMenu();TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   gdGo(0)}
