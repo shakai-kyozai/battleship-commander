@@ -2627,7 +2627,7 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
     if(tilt){g.save();g.translate(x,y);g.rotate(tilt);caDraw(0,-bob,h,caCost(t),col,m.id%3,m.id%2,pose);g.restore()}else caDraw(x,y-bob,h,caCost(t),col,m.id%3,m.id%2,pose);
     if(CARTL.has(m.id)&&!(mv&&mv.lad))drawToolCart(mv?x+(mv.dir||1)*h*.62:x-h*.62,y,h,mv?2:1);
     if(m.carry==='h'||m.carry==='b'){if(m.task&&m.task.pair!=null&&!(mv&&mv.lad))CARRYQ.push({x,y,h,m});else drawCarry(x,y,h,m);return}
-    if(m.carry===1){if(mv&&!mv.lad)drawCart(x+(mv.dir||1)*h*.5,y,h,true,mv);else drawShell(x+h*.18,y-h*.72,h,-.9,typeof shKind==='function'?shKind(m):undefined)}};
+    if(m.carry===1){const bx=typeof c3dBoxed==='function'&&c3dBoxed(m);/* 3Dの水兵は砲弾をかかえて運ぶ（先生「Jogging With Box は砲弾の運搬」） */if(bx&&!(mv&&mv.lad)){const d=mv?(mv.dir||1):bx;drawShell(x+d*h*.2,y-h*.5,h,0,typeof shKind==='function'?shKind(m):undefined)}else if(mv&&!mv.lad)drawCart(x+(mv.dir||1)*h*.5,y,h,true,mv);else drawShell(x+h*.18,y-h*.72,h,-.9,typeof shKind==='function'?shKind(m):undefined)}};
   for(const key in st){const [c,d]=key.split(',').map(Number),L=st[key].sort((a,b)=>a.id-b.id),qx=o.x+c*k,qy=o.y+d*k;
     if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[];let si=0,oi=0;
       for(const m of L){if(m.pk!=null){const pf=pickFig(m,o);if(pf){out.push(pf);continue}}const dcw=m.div==='dc'&&m.task&&m.task.room===rid&&job;let w,x,rep=0;
