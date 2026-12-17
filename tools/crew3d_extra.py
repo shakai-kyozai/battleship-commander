@@ -1,13 +1,13 @@
 # 3Dの水兵の追加の絵（data/CREW3DX.js）を作る（先生 2026-12-17）
 #   python3 tools/crew3d_extra.py <Face のフォルダ> L=<軽傷の模型.glb> M=<中傷> H=<重傷> B=<やけど>
 # ①負傷の色の絵：先生の負傷の模型（もとの水兵と同じ形・同じ UV で、色の絵だけがちがう）から色の絵を取り出し、512px の WebP に
-# ②顔の絵：先生の表情の絵（表情ごとに 2列×5段＝10人の顔）から、目・まゆ・口などの顔の部品だけを残し（肌の色から遠い所）、
+# ②顔の絵：先生の表情の絵（表情ごとに 2列×5段＝10人の顔。Swimming-Drowning は Animation のフォルダにあるので Face へ写してから）から、目・まゆ・口などの顔の部品だけを残し（肌の色から遠い所）、
 #   まわりをだ円にぼかして、表情（段）×10人（列）の1枚にならべる。crew3d.js が頭の骨に付けた顔の板に、人と表情で切りかえて貼る
 # 元の模型・絵はリポジトリに入れない
 import sys,os,io,json,struct,base64,numpy as np
 from PIL import Image
-EXP=['normal','focus','Speaking','Shouting','Surprised','Taking a breather','Terrified-Cowering']
-KEY=['normal','focus','speak','shout','surprise','breath','fear']
+EXP=['normal','focus','Speaking','Shouting','Surprised','Taking a breather','Terrified-Cowering','Swimming-Drowning']
+KEY=['normal','focus','speak','shout','surprise','breath','fear','swim']
 FW,FH,N=80,56,10
 def glb_base(f):
     b=open(f,'rb').read();l=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+l]);b0=20+l+8
