@@ -908,6 +908,12 @@ function drawFunnelSmoke(o){if(!S||!S.SH)return;const D=S.SH.D;if(!S.SH.fm)S.SH.
 const EFUN={};
 function enemyFunnels(key){if(key==='cv')return EFUN.cv||(EFUN.cv=[{u:.043,h:.105}]);if(EFUN[key])return EFUN[key];let L=[];try{const D=fresh(key),A=analyzeCache(D),sp=hullSpan(D),mid=(sp.L+sp.R+1)/2,len=sp.R+1-sp.L,sea=DES.deck+1-(A.draft||0);
     L=funnelMouths(D).map(F=>({u:(mid-F.x)/len,h:(sea-F.y)/len}))}catch(e){L=[]}return EFUN[key]=L}
+// 敵艦の主砲の位置（照準器の射撃炎の所）：ひな型の主砲塔のまん中・砲塔の上の高さを、船の長さに対する割合で（u＞0＝艦首の方、h＝水面からの高さ）
+const EGUN={};
+function enemyGuns(key){if(key==='cv')return[];if(EGUN[key])return EGUN[key];let L=[];try{const D=fresh(key),A=analyzeCache(D),sp=hullSpan(D),mid=(sp.L+sp.R+1)/2,len=sp.R+1-sp.L,sea=DES.deck+1-(A.draft||0);
+    L=D.units.filter(u=>u.t==='turret').map(u=>({u:(mid-(u.c+1))/len,h:(sea-(u.r+EGUNK.y))/len}))}catch(e){L=[]}return EGUN[key]=L}
+// 射撃炎の数：w＝絵の幅（船の長さに対する割合、艦種ごと）、y＝砲身の高さ（ユニットの上のふちからのマス）、fore＝炎の長さの最小（敵の砲はこちらを向くので、横から見た炎を縮めてかく）
+const EGUNK={y:.15,w:{dd:.15,cr:.18,bb:.21},fore:.7,min:14};
 function scopeShipSmoke(key,Lpx,sr,sp,hz,id){const L=enemyFunnels(key);for(const F of L){const x=F.u*Lpx*sr,y=-F.h*Lpx;smokePlume(x,y,Math.max(3.5,Lpx*.05),-1,.8*(1-hz*.5),false,Math.min(1,sp/30),id+F.u,true)}}
 // ===== 被害を絵で見せる（文字の一覧のかわり）=====
 // 部屋：上のふちに強さのゲージ（緑→黄→赤）、名前の下に状態のしるし（火・水・穴・油・弾種の交換・患者・遺体・バラスト）と量のゲージ
@@ -1819,8 +1825,16 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
         const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}
       else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
       else{const f=.6+.4*Math.sin(tm*13+e.id);g.fillStyle='rgba(255,140,40,'+(.75*f).toFixed(2)+')';g.beginPath();g.arc(P.x,P.y-Lpx*.05,Lpx*.035,0,7);g.fill()}}}
-  // 発砲の光
-  if(e.flash!==undefined&&S.t-e.flash<.5){const u=(S.t-e.flash)/.5;g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,190,90,'+(1-u).toFixed(2)+')';g.beginPath();g.ellipse(P.x+(flip?1:-1)*sr*Lpx*.25+(flip?-1:1)*Lpx*.06,P.y-Lpx*.05,Lpx*(.03+.07*(1-u)),Lpx*(.012+.02*(1-u)),0,0,7);g.fill();g.globalCompositeOperation='source-over';
+  // 発砲の光：先生の射撃炎の動画（GSMK）を、ひな型の主砲塔の所から出す。砲はこちら（ねらう所）を向くので、炎はねらう向きの横の分だけのばし、少し上へ向ける
+  const gA=e.flash!==undefined?S.t-e.flash:99,gK=V.d3?({dd:'dd3',cr:'cr',bb:'bb',cv:'cv'}[kind]||'cr'):key;
+  if(gA<4&&Lpx>EGUNK.min&&typeof gsmkDraw==='function'&&typeof WCI!=='undefined'&&wciOk(WCI.gun)&&enemyGuns(gK).length){
+    const sv=S.salvos.concat(S.alIn||[]).find(q=>q.tFire===e.flash&&q.x0!==undefined&&Math.hypot(q.x0-e.x,q.y0-e.y)<800),sh=S.ship,lx=(sv?(sv.ax!==undefined?sv.ax:sv.x):sh.x)-e.x,ly=(sv?(sv.ay!==undefined?sv.ay:sv.y):sh.y)-e.y,
+      // ねらう向きと、こちらから敵を見る向きの差（横の分）。0 のときは艦首の側へ少しだけ
+      lat=Math.sin(Math.atan2(lx,ly)-Math.atan2(sh.x-e.x,sh.y-e.y)),side=Math.abs(lat)>.05?(lat>0?-1:1):(flip?-1:1),fl=Math.max(EGUNK.fore,Math.abs(lat)),
+      W=Lpx*(EGUNK.w[kind]||.24),al=.95*(1-hz*.55);
+    for(const G of enemyGuns(gK)){const gx=P.x+(flip?-1:1)*G.u*Lpx*Math.max(.12,sr),gy=P.y-G.h*Lpx;
+      g.save();g.translate(gx,gy);g.scale(fl,1);gsmkDraw(0,0,side<0?.14:-.14,W,gA,side>0,al);g.restore()}}
+  else if(e.flash!==undefined&&S.t-e.flash<.5){const u=(S.t-e.flash)/.5;g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,190,90,'+(1-u).toFixed(2)+')';g.beginPath();g.ellipse(P.x+(flip?1:-1)*sr*Lpx*.25+(flip?-1:1)*Lpx*.06,P.y-Lpx*.05,Lpx*(.03+.07*(1-u)),Lpx*(.012+.02*(1-u)),0,0,7);g.fill();g.globalCompositeOperation='source-over';
     g.fillStyle='rgba(180,170,160,'+(.5*(1-u)).toFixed(2)+')';g.beginPath();g.arc(P.x+(flip?1:-1)*sr*Lpx*.3,P.y-Lpx*(.08+u*.1),Lpx*(.06+u*.1),0,7);g.fill()}
   g.restore();return P}
 // 航空機：横から見た形（機首の向きで長さが変わる）。編隊はまとめて近づく
@@ -5478,7 +5492,7 @@ function vfxFrame(dt){const V=window.VFX;if(!V||!V.ready||!S||scr!=='battle'){if
     // 照準器：味方の弾が敵艦に命中した所に、光と火の粉と輪
     for(const s of S.splashes){if(VXS.seen.has(s))continue;VXS.seen.add(s);if(!s.hit||S.t-s.t>.4)continue;const p=scopeProj(sc,s.x,s.y);if(Math.abs(p.d)>sc.half+2)continue;V.boom(p.x,p.y-6*Math.min(4,SCZ),Math.max(.3,Math.min(1.4,3200/p.D))*Math.min(4,SCZ)*.8,true)}
     // 敵艦の発砲の光
-    for(const e of S.enemies){if(e.kind!=='ship'||e.dead||e.flash===undefined||e.flash===e._vxf)continue;e._vxf=e.flash;if(S.t-e.flash>.2)continue;const p=scopeProj(sc,e.x,e.y);if(Math.abs(p.d)>sc.half+2)continue;V.muzzle(p.x,p.y-8,1,Math.max(.25,Math.min(1,3000/p.D))*Math.min(4,SCZ)*.6)}}
+    for(const e of S.enemies){if(e.kind!=='ship'||e.dead||e.flash===undefined||e.flash===e._vxf)continue;if(typeof WCI!=='undefined'&&wciOk(WCI.gun)){e._vxf=e.flash;continue}e._vxf=e.flash;if(S.t-e.flash>.2)continue;const p=scopeProj(sc,e.x,e.y);if(Math.abs(p.d)>sc.half+2)continue;V.muzzle(p.x,p.y-8,1,Math.max(.25,Math.min(1,3000/p.D))*Math.min(4,SCZ)*.6)}}
   else V.view(null);
   V.update(d);VXS.o=VXS.box=VXS.scope=null}
 // 効果音のデータ（総力戦1914 の効果音を流用。mp3 を base64 にしたもの）
