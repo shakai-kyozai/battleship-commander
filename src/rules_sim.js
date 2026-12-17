@@ -540,7 +540,7 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{fireOut:.3,dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{fireOut:.3,dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:10,seepAt:.3,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
@@ -2761,6 +2761,13 @@ function allyStep(S,dt){if(!S.allies||!S.allies.length)return;const A=DATA.ally,
 //  on＝送る／送らない、url＝GAS のウェブアプリの外から開いたときの送り先（GAS の入口から開くなら空のままでよい）、practice＝練習の海も送る、mock＝試験用のまねの通信も送る
 DATA.rec={on:true,url:'',practice:false,mock:false};
 {const _stJ=step;step=function(S,dt){_stJ(S,dt);if(!S.over)pcJobStep(S,dt)}}
+// 大きな船（巡洋艦・戦艦）のひな型には、はじめから隔壁を入れる（先生 12/17「大型船には入れてください」）。
+// 機関室と弾薬庫の前後の境目に、最上甲板より下の全部の段で立てる（ひな型に隔壁が書いてあればそのまま）
+function tplWalls(C){const D={hull:C.hull,units:C.start},m=occMap(D),X=new Set();
+  for(const u of C.start){if(!DES.tplWallT.includes(u.t))continue;const cs=cellsOf(u).map(q=>q[0]);X.add(Math.min(...cs));X.add(Math.max(...cs)+1)}
+  const out=[];for(const c of [...X].sort((a,b)=>a-b))for(let r=DES.deck;r<C.hull.length;r++){if(!inHull(D,c-1,r)||!inHull(D,c,r))continue;const a=m[(c-1)+','+r],b=m[c+','+r];if(a!==undefined&&a===b)continue;out.push({c,r})}return out}
+DES.tplWallT=['engine','mag'];
+for(const k in DES.classes){const C=DES.classes[k];if((C.kind||k.replace(/\d+$/,''))==='dd'||(C.walls&&C.walls.length)||!C.start)continue;C.walls=tplWalls(C)}
 //SIM-END
 
 // ===== 巡洋艦B型・戦艦B型を先生の新しい模型に入れかえ（2026-12-14）。hv＝外形の版（ちがう保存は最初の船にもどす） =====
@@ -2793,3 +2800,6 @@ DATA.shipNames={
       cr:['アルジェリー','デュケーヌ','トゥールヴィル','シュフラン','コルベール','フォッシュ','デュプレクス','ラ・ガリソニエール','ジャン・ド・ヴィエンヌ','マルセイエーズ','グロワール','モンカルム','ジョルジュ・レイグ','エミール・ベルタン','ジャンヌ・ダルク'],
       bb:['リシュリュー','ジャン・バール','ダンケルク','ストラスブール','ブルターニュ','プロヴァンス','ロレーヌ','クールベ','パリ']}
 };
+
+// 上の cr2・bb2 の書きかえ（walls:[]）のあとにも、大きな船のひな型の隔壁を入れなおす
+for(const k in DES.classes){const C=DES.classes[k];if((C.kind||k.replace(/\d+$/,""))==="dd"||(C.walls&&C.walls.length)||!C.start)continue;C.walls=tplWalls(C)}
