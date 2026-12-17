@@ -1280,7 +1280,8 @@ function pxBoom(b,o,a){const k=o.cs,X=o.x+b.x*k,Y=o.y+b.y*k,id=b.seed*13+7,big=b
   if(a<.7){const s=pxSpr('glow','flare');s.position.set(X,Y-k*.1);pxSz(s,k*3*big,undefined,128);s.alpha=.35*(1-a/.7);s.tint=0xff8a30}
   if(a<.32){const s=pxSpr('glow','ring');s.position.set(X,Y);pxSz(s,k*(.3+a*6)*big,k*(.3+a*6)*big*.75,128);s.alpha=.7*(1-a/.32);s.tint=0xffe8c8}
   // 火の玉：先生の爆発の動画（boomv.js）。読めないときは、色のついた煙の玉を重ね、明るい芯だけ光らせる
-  const vid=typeof bvPx==='function'&&bvPx(b,X,Y,k,big,a,id);
+  // さく裂：先生の「艦内の区画で砲弾がさく裂する」動画（hitv.js、床の上から）。読めないときは前の爆発の動画（boomv.js）
+  const vid=(typeof hvPx==='function'&&hvPx(b,X,fl,k,big,a))||(typeof bvPx==='function'&&bvPx(b,X,Y,k,big,a,id));
   if(!vid)for(let i=0;i<18;i++){const r1=pxh(id,i),r2=pxh(id,i+50),r3=pxh(id,i+90),life=.55+r3*.6;if(a>life)continue;const th=r1*6.283,e=1-Math.pow(1-Math.min(1,a/.35),3);
     const d=k*(.08+.5*r2)*e*big,s=pxSpr('glow','puff');s.blendMode=i<5?'add':'normal';s.position.set(X+Math.cos(th)*d+b.vx*k*.15*e,Y+Math.sin(th)*d*.7-k*.3*a);
     pxSz(s,k*(.3+.35*r3)*(1+a*1.5)*big,undefined,96);s.rotation=r1*6+a*(r2-.5)*3;const f=a/life;
@@ -1313,6 +1314,7 @@ function pxRender(){if(!PXF.ok||!S)return;const o=PXF.o,box=PXF.box;PXF.o=null;
 // WebGL が使えないとき：2D で簡単に
 function pxFallback(o){if((PXF.ok&&!qLite())||!FXS.spr)return;const k=o.cs;g.save();g.globalCompositeOperation='lighter';
   if(S.booms)for(const b of S.booms){const a=S.t-b.t;if(a<0||a>6)continue;const X=o.x+b.x*k,Y=o.y+b.y*k;
+    if(!b.pen&&typeof hvDraw==='function'){const R=S.SH.byId[b.room],fl=R?o.y+(Math.floor(b.y)+1)*k-3:Y+k*.4;if(hvDraw(X,fl,k*HVCFG.w*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,b.seed*7+3))continue}
     if(!b.pen&&typeof bvDraw==='function'&&bvOk()){g.globalCompositeOperation='source-over';bvDraw(X,Y-k*.15,k*BVCFG.ship*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,1,(b.seed||0)%2);g.globalCompositeOperation='lighter';continue}
     if(a>1.2)continue;const r=k*(.5+a*1.2);g.globalAlpha=1-a/1.2;g.drawImage(FXS.spr.fire,X-r,Y-r,2*r,2*r)}
   if(S.inc)for(const h of S.inc){const f=Math.max(0,Math.min(1,(S.t-h.t0)/(h.t-h.t0))),a=h.ang*Math.PI/180,dx=Math.cos(a)*h.vx,dy=Math.sin(a),X=o.x+(h.P.x-dx*AIR_INC*(1-f))*k,Y=o.y+(h.P.y-dy*AIR_INC*(1-f))*k;
