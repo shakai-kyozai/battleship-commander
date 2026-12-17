@@ -2300,6 +2300,29 @@ const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[[
   berth:[['berth_bunk',54],['berth_table',128],['berth_bunk',202]],hoist:[['hoist_cage',64],['hoist_winch',64,0,-1]],torp:[['torp_spare',54],['torp_air',107]],
   sickbay:[['sb_table',52],['sb_cab',112],['sb_cot',168],['sb_cot',222]],morgue:[['mor_rack',58],['mor_str',108]],mess:[['berth_table',64]],cabin:[['cab_desk',54],['cab_chair',104]],
   nv_wald:[['nvw_rf',64]],nv_albe:[['nva_radio',106]],nv_vest:[['nvv_lathe',40],['nvv_weld',90]],nv_volg:[['nvs_pa',100],['nvs_desk',52]],nv_hino:[['nvh_feed',100],['nvh_spare',52]],nv_lute:[['nvl_pump',36],['nvl_blower',94]],vent:[['vent_fan',50],['vent_duct',106]]};
+// 弾薬ラックの1発（弾の底の丸：薬莢の真ちゅうと雷管）と、からの受け台
+function rackCell(cx,cy,R,on,ammo){g.fillStyle='#0c1116';g.beginPath();g.arc(cx,cy,R*1.12,0,7);g.fill();g.strokeStyle='#5d6a76';g.lineWidth=Math.max(1,R*.16);g.beginPath();g.arc(cx,cy,R*1.12,Math.PI*.15,Math.PI*.85);g.stroke();if(!on)return;
+  const sg=g.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);sg.addColorStop(0,'#ffe6a0');sg.addColorStop(.55,'#d4a440');sg.addColorStop(1,'#7a5818');g.fillStyle=sg;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+  g.strokeStyle='rgba(60,40,8,.9)';g.lineWidth=Math.max(.8,R*.12);g.beginPath();g.arc(cx,cy,R*.78,0,7);g.stroke();
+  g.fillStyle=ammo==='AP'?'#8b97a3':'#c0503a';g.beginPath();g.arc(cx,cy,R*.24,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(cx-R*.07,cy-R*.07,R*.08,0,7);g.fill()}
+// 棚（枠・仕切り・リベット）をかき、cols×rows のます目に n 発（下の段の左からつまる）。数の札 label をつける
+function rackDraw(x,y,W,H,cols,rows,cap,n,ammo,label,lc){const fr=Math.max(1.5,Math.min(W,H)*.03);g.fillStyle='rgba(10,14,18,.55)';g.fillRect(x+fr,y+fr,W,H);
+  const gr=g.createLinearGradient(x,0,x+W,0);gr.addColorStop(0,'#3d4a56');gr.addColorStop(.5,'#56636f');gr.addColorStop(1,'#33404b');g.fillStyle=gr;g.fillRect(x,y,W,H);g.fillStyle='#1b232b';g.fillRect(x+fr*1.6,y+fr*1.6,W-fr*3.2,H-fr*3.2);
+  const cw=(W-fr*3.2)/cols,ch=(H-fr*3.2)/rows,R=Math.min(cw,ch)*.38;
+  for(let i=0;i<cap;i++){const cc=i%cols,rr=rows-1-Math.floor(i/cols);rackCell(x+fr*1.6+cw*(cc+.5),y+fr*1.6+ch*(rr+.5),R,i<n,ammo)}
+  g.fillStyle='#6b7884';for(let j=1;j<rows;j++)g.fillRect(x+fr,y+fr*1.6+ch*j-fr*.4,W-fr*2,fr*.8);
+  g.fillStyle='#8996a2';for(const [px,py] of [[x+fr*.8,y+fr*.8],[x+W-fr*.8,y+fr*.8],[x+fr*.8,y+H-fr*.8],[x+W-fr*.8,y+H-fr*.8]]){g.beginPath();g.arc(px,py,fr*.45,0,7);g.fill()}
+  if(label&&H>=40){const fs=Math.round(Math.max(9,Math.min(15,H*.12)));g.font='bold '+fs+'px '+FONT;g.textAlign='left';const tw=g.measureText(label).width+fs*.8;return{fs,tw,draw:(tx,ty)=>{g.fillStyle='rgba(8,12,16,.78)';g.beginPath();g.roundRect(tx,ty-fs*.95,tw,fs*1.3,fs*.3);g.fill();g.fillStyle=lc;g.fillText(label,tx+fs*.4,ty)}}}return null}
+// 弾薬庫の大きな弾薬ラック（先生の注文。前の砲弾・装薬の3Dの絵のかわり）：弾薬庫の弾 S.magN[id]（いっぱい S.magCap）を1発ずつかく。補給艇から積むと増える
+// 場所は区画のマス（c・d・w・h）で返す（F の相手の枠にも使う）。横長の区画は左から 18〜200（1マス＝128）、縦長の区画はいっぱい
+function magRackRect(r){if(r.h>r.w)return{c:r.c+.08,d:r.d+.14,w:r.w-.16,h:r.h-.28};const rh=r.h,u=r.w/Math.max(1,Math.round(r.w/rh))/128,half=r.w<rh*1.3,fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.mag)||.92;
+  const x0=half?8:18,x1=half?118:200;return{c:r.c+x0*u,d:r.d+fl*rh-.74*rh,w:(x1-x0)*u,h:.7*rh}}
+function magRack(q,k,r,lit){if(!S||!S.magN||!(r.id in S.magN))return;const R=magRackRect(r),x=q.x+(R.c-r.c)*k,y=q.y+(R.d-r.d)*k,W=R.w*k,H=R.h*k;if(W<12||H<10)return;
+  const cap=Math.max(1,S.magCap|0),n=Math.max(0,Math.min(cap,S.magN[r.id]|0)),ok=typeof magOk!=='function'||magOk(S,r.id);
+  let cols=Math.max(1,Math.round(Math.sqrt(cap*W/H))),rows=Math.ceil(cap/cols);while(cols*(rows-1)>=cap)rows--;
+  g.save();if(!lit)g.globalAlpha=.55;const wet=S.rooms[r.id]&&S.rooms[r.id].wetMag;
+  const lb=rackDraw(x,y,W,H,cols,rows,cap,ok?n:0,'HE',!ok?(wet?'注水したので使えません':'使えません'):n<=0?'弾なし':n+' / '+cap+'発',!ok||n<=0?'#ff8a7a':n<=cap*.25?'#ffd27a':'#dfe8f0');
+  if(lb&&k>=34)lb.draw(x+W-lb.tw,y-lb.fs*.35);g.restore()}
 // 砲塔の弾薬ラック（先生の注文）：上の段（砲室）の床に置く 2列×3段の棚。すぐ撃てる弾（S.tur[id].stock、DATA.ammo.max＝6発）を1発ずつ弾の底の丸でかき、撃つと減り、揚弾機・弾運びで足すと増える。
 // 砲塔がこわれた（gone）ときは棚ごとかかない。部屋が使えない（roomOk でない：火災・浸水・大破）ときは弾をかかず「使えません」の札（撃てないのに弾が見えて「なぜ撃てない」とならないように）
 const TRACK={w:.36,h:.66,x:.06};
@@ -2335,9 +2358,9 @@ const DEVALIAS={nvh_spare:'torp_spare',nvs_desk:'cab_desk',nvl_pump:'pump_main'}
 function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==='undefined')return;if(t==='mag'&&h>w)return;const tm=performance.now()/1000;
   const rows=t==='turret'?2:1,rh=h/rows,sx=w/(Math.round(w/rh)*128),fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR[DEVFL[t]||t])||.93;
   const half=w<rh*1.3&&!t.startsWith('nv_')&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
-  for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=DEVALIAS[q]||q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
+  for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=DEVALIAS[q]||q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;const rk=t==='mag'&&(q==='mag_shell'||q==='mag_powder')&&typeof S!=='undefined'&&S&&S.magN;
     const s2=rh/128,dw=m.w*s2,dh=m.h*s2,cx=x+px*sx;let by=y+(row||0)*rh+fl*rh-(up>0?up*s2:0);if(up===-1)by=y+(row||0)*rh+rh*.17+dh;
-    {const di=hdPick('d',a+'_'+st,im,dw);g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(dev&&hp<100)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
+    if(!rk){const di=hdPick('d',a+'_'+st,im,dw);g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(dev&&hp<100&&!rk)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
     if(!dev||hp>=50)continue;
     // こわれた装置：煙（0なら黒い煙と火花）
     const n=hp<=0?4:2;for(let i=0;i<n;i++){const u=(tm*.55+i/n+px*.013)%1;g.fillStyle=hp<=0?'rgba(30,30,34,'+(.5*(1-u))+')':'rgba(70,72,78,'+(.35*(1-u))+')';g.beginPath();g.arc(cx+(i-(n-1)/2)*8*s2+Math.sin(tm+i)*3*s2,by-dh-u*26*s2,(4+u*10)*s2,0,7);g.fill()}
@@ -2495,6 +2518,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
       if(r.part){const wo=S.wo||{},op=Math.max(wo[r.c+','+r.d]||0,wo[(r.c+1)+','+r.d]||0)>S.t?1:0;r._op=(r._op||0)+(op-(r._op||0))*.2;drawPartCell(q.x,q.y,q.w,q.h,u,r._op,dk)}
       else{const SH=S.SH;SH.dnb=SH.dnb||{};const nb=SH.dnb[r.id]||(SH.dnb[r.id]=ductNb(D,u)),on=!!(S.vl&&S.vl.rooms[r.id]),tt=performance.now()/1000;CORC=r.c;(T==='duct'?drawDuctCell:drawVtowerCell)(q.x,q.y,q.w,q.h,nb,on,tt,dk)}}
     if(T==='turret')turRack(q,k,r,lit);
+    if(T==='mag')magRack(q,k,r,lit);
     if(T==='ballast'){drawBallast(q,k,r);}if(T==='sickbay')(art?drawSickbayArt:drawSickbay)(q,k,r);if(T==='morgue')(art?drawMorgueArt:drawMorgue)(q,k,r);
     if(T==='hoist'&&!art){g.strokeStyle='#8a7346';g.lineWidth=Math.max(1,k*.04);g.strokeRect(q.x+q.w*.28,q.y+2,q.w*.44,q.h-4);g.beginPath();g.moveTo(q.x+q.w/2,q.y+2);g.lineTo(q.x+q.w/2,q.y+q.h-2);g.stroke();g.fillStyle='#8a7346';g.fillRect(q.x+q.w*.38,q.y+q.h*.55,q.w*.24,q.h*.12)}
   }
@@ -3208,7 +3232,7 @@ function panelAct(a){if(a&&a.startsWith('zoom:')){HV.range=+a.slice(5);return}if
     else{const e=S.des&&S.enemies.find(e=>e.id===S.des.id&&e.kind==='ship');const b=e?torpLead(S,e):null;if(b===null)say(S,'gun',e?'目標が遠すぎて魚雷が届きません。':'操艦からの敵艦の指示がありません。');else act.torpFire(S,b)}}
   if(q[0]==='lend'){const ds=q[1]==='sel'?(S.sel?[S.sel]:[]):divsOf(S,q[1]==='engine'?'engine':q[1]);const d=ds.sort((x,y)=>S.crew.filter(m=>m.alive&&m.div===y).length-S.crew.filter(m=>m.alive&&m.div===x).length)[0];if(d)act.lend(S,d,5,role)}
   if(q[0]==='recall'){const ds=q[1]==='gun'?divsOf(S,'turret').concat(divsOf(S,'aa')):divsOf(S,q[1]);for(const d of ds)act.recall(S,d,role)}
-  if(q[0]==='dco'&&selRoom)act.dcOrder(S,selRoom,(S.dc.orders[selRoom]||0)+ +q[1]);if(q[0]==='dco0'&&selRoom)act.dcOrder(S,selRoom,0);if(q[0]==='dca')act.dcAmmo(S,S.dc.ammo+ +q[1]);if(q[0]==='dcm')act.dcMed(S,S.dc.med+ +q[1]);if(q[0]==='sayammo'&&S.sel)act.voice(S,'gun','整備、'+turN(S,S.sel)+'に弾を運んでください。');
+  if(q[0]==='dco'&&selRoom)act.dcOrder(S,selRoom,(S.dc.orders[selRoom]||0)+ +q[1]);if(q[0]==='dco0'&&selRoom)act.dcOrder(S,selRoom,0);if(q[0]==='dca')act.dcAmmo(S,S.dc.ammo+ +q[1]);if(q[0]==='dcm')act.dcMed(S,S.dc.med+ +q[1]);if(q[0]==='magsup')act.magSup(S);if(q[0]==='sayammo'&&S.sel)act.voice(S,'gun','整備、'+turN(S,S.sel)+'に弾を運んでください。');
   if(q[0]==='sh'){let gn=sh.shares.gun,pu=sh.shares.pump;if(q[1]==='gun')gn+=.05*q[2];else pu+=.05*q[2];gn=Math.max(.05,Math.min(.6,gn));pu=Math.max(.05,Math.min(.6,pu));if(1-gn-pu>=.2)act.shares(S,+(1-gn-pu).toFixed(2),+gn.toFixed(2),+pu.toFixed(2))}}
 // ===== 船の設計の画面 =====
 let CELL=56,X0=Math.round((CW-DES.frame.cols*CELL)/2)+40,Y0=96;
@@ -3734,7 +3758,7 @@ function drawMech(){if(typeof pcCamera==='function')pcCamera(MECH_BOX);g.fillSty
   g.font='bold 14px '+FONT;g.fillStyle=fp>DATA.sinkX.settleAt/NR?'#ff8a7a':'#e8eef4';g.fillText(Math.round(fp*100)+'%',X+246,y+48);
   g.font='11px '+FONT;g.fillStyle='#9fb2aa';g.fillText('100%で沈没が避けられない　'+DATA.trim.max+'度の傾きで沈没',X,y+66);
   const dc=S.crew.filter(m=>m.alive&&m.div==='dc').length,all=S.crew.filter(m=>m.alive).length;
-  g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('水兵',X,y+88);g.font='bold 13px '+FONT;g.fillStyle='#e8eef4';g.fillText(all+'人',X+36,y+88);g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('死傷 '+S.lost+'　応急班 '+dc+'人',X+86,y+88);
+  g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('水兵',X,y+88);g.font='bold 13px '+FONT;g.fillStyle='#e8eef4';g.fillText(all+'人',X+36,y+88);g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('死傷 '+S.lost+'　応急班 '+dc+'人'+(S.magN&&S.SH.mags.length?'　弾薬庫 '+magSum(S)+'発':''),X+86,y+88);
   g.fillText('弾',X,y+110);let bx=X+36;for(const k of S.SH.turrets){const T=S.tur[k];g.fillStyle='#c9d6d0';g.font='11px '+FONT;const n=turN(S,k).replace('砲塔','');g.fillText(n,bx,y+110);bx+=g.measureText(n).width+4;
     for(let i=0;i<DATA.ammo.max;i++){const on=!T.gone&&i<T.stock;g.fillStyle=T.gone?'#3a2420':on?BRASS.lt:'#18201e';g.beginPath();g.arc(bx+i*7+3,y+106,2.8,0,7);g.fill();if(on){g.fillStyle=BRASS.hi;g.beginPath();g.arc(bx+i*7+2.4,y+105.4,1,0,7);g.fill()}}bx+=DATA.ammo.max*7+10;if(bx>x+w-40)break}
   if(st){g.font='bold 12px '+FONT;g.fillStyle=Math.floor(S.t*2)%2?'#ff8a7a':'#ffd27a';g.fillText('船が沈みこんでいます。排水・穴ふさぎ・バラストで立て直してください',X,y+132)}

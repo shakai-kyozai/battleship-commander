@@ -22,7 +22,7 @@ function cbFxLines(fx){const L=[],G=DATA.career.gN,xp=Object.entries(fx.xp||{}).
   if(xp.length)L.push('役の経験　'+xp.map(([r,v])=>CB_RN[r]+' ×'+(Math.round(v*100)/100)).join('・'));
   if(pt.length)L.push('はじめの経験　'+pt.map(([r,v])=>CB_RN[r]+' ＋'+v).join('・'));
   const g=fx.g||{};for(const q in g){const v=g[q];if(q==='ally'){const a=Array.isArray(v)?v:[v];if(a.length)L.push(G.ally+'　'+a.map(s=>DATA.ally.n[s]||s).join('・')+' 1隻');continue}
-    if(q==='crewFree'||q==='hands'){if(v)L.push(G[q]+'　＋'+v+(q==='crewFree'?'%':''));continue}if(Math.abs(v-1)>.001)L.push(G[q]+'　×'+(Math.round(v*100)/100))}
+    if(q==='crewFree'||q==='hands'||q==='sup'){if(v)L.push(G[q]+'　＋'+v+(q==='crewFree'?'%':q==='sup'?'回':''));continue}if(Math.abs(v-1)>.001)L.push(G[q]+'　×'+(Math.round(v*100)/100))}
   return L}
 const cbItemFx=it=>cbFxLines({xp:it.xp||{},pts:it.pts||{},g:it.g||{}});
 // 自動の名前（えらんだ海軍らしい名前。いつも同じ）
