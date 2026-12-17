@@ -177,13 +177,13 @@ DES.partType={
 // 完全におおわれた砲（砲室・円筒）は外の砲員をかかない。盾だけの銃座（aa_dd・aa_dd2・aa_dd3・aa_cr2・aa_cr7・aa_cr8・aa_cr9）と開いた砲には人を載せる
 DES.partCover=['aa_cr','aa_bb','aa_cr3','aa_cr4','aa_cr6','aa_bb4','aa_bb6','aa_dd3','aa_dd7','aa_cr10','tur_dd','tur_dd7','tur_dd8','tur_cr3','tur_cr8'];
 // 対空砲の種類：ha＝高角砲・両用砲（遠くまで届く）、mg＝機関砲（近くだけ）
-DES.aaMG=['aa_ped','aa_dd','aa_dd8','aa_dd2','aa_dd3','aa_dd7','aa_cr2','aa_cr7','aa_cr9'];
+DES.aaMG=['aa_ped','aa_tri','aa_dd','aa_dd8','aa_dd2','aa_dd3','aa_dd7','aa_cr2','aa_cr7','aa_cr9'];
 const aaKindOf=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return u&&DES.aaMG.includes(partKey(u.t,D.cls,u.v))?'mg':'ha'};
 const unitCovered=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return !!u&&DES.partCover.includes(partKey(u.t,D.cls,u.v))};
 DES.typeDef={turret:{dd:'qf',cr:'tw',bb:'tw'},engine:{dd:'ddt',cr:'early',bb:'early'}};
 // 形の一覧（ひな型の順に <頭>_<ひな型>、<頭>_<ひな型>_2…）。絵（ART）がなくても DES.partType で同じ順になる
 // どの船にも付けられる追加の形（ひな型の形のあとに並ぶ）。n＝設計の画面の名前
-DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
+DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'},{k:'aa_tri',n:'三連装の機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
 const _hasPart=k=>DES.partType[k]!==undefined||!!_PX[k]||(typeof ART!=='undefined'&&!!ART[k]);
 function partKeys(p,kind){const L=[];for(const c of DES.tpls[kind]||[kind]){if(_hasPart(p+'_'+c))L.push({k:p+'_'+c,c,i:1});for(let i=2;i<9;i++)if(_hasPart(p+'_'+c+'_'+i))L.push({k:p+'_'+c+'_'+i,c,i})}for(const e of DES.partExtra[p]||[])L.push({k:e.k,c:null,i:1,x:e.n});return L}
 const _PKM={};function partKey(t,cls,v){const k=t+'|'+cls+'|'+(v||0);if(k in _PKM)return _PKM[k];const r=partKey0(t,cls,v);if(typeof ART!=='undefined')_PKM[k]=r;return r}
@@ -1100,7 +1100,9 @@ const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===D
 // 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
 function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
   if(!SH._nvR)SH._nvR=SH.rooms.filter(r=>DES.units[r.t]&&DES.units[r.t].nvb&&navyAllows(DES.units[r.t],S.nv)).map(r=>({id:r.id,b:DES.units[r.t].nvb}));
-  for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=m}return v}
+  for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=1+(m-1)*nvDevF(S,r.id)}return v}
+// 海軍のユニットの装置：働く装置（絵だけでないもの）のうち、こわれていない（50以上）割合。全部こわれると効き目なし
+function nvDevF(S,id){const R=S.rooms&&S.rooms[id];if(!R||!R.dev)return 1;const L=Object.keys(R.dev).filter(q=>DEVEFF[q]!=='絵だけ');return L.length?L.filter(q=>R.dev[q]>=50).length/L.length:1}
 // 敵の海軍の倍率（S.fnvB＝敵の海軍の foe。ないときは d）
 function fnK(S,k,d){const B=S&&S.fnvB;return B&&B[k]!==undefined?B[k]:(d===undefined?1:d)}
 // 物語の章：その海軍でそのミッションに当たる章（なければ null）
@@ -1822,8 +1824,10 @@ const floodTotal0=S=>{let w=0;for(const id in S.rooms)w+=S.rooms[id].water;if(S.
 // 機関室の装置
 const DEVS=['boiler','turbine','pipe','panel'];
 // 部屋の型 → 装置（先生の3D）。区画の強さ＝装置の平均。居住区の装置は絵だけ（遊びには関係しない）
-const DEVSET={vent:['vent_fan','vent_duct'],engine:DEVS,bridge:['br_helm','br_tele','br_chart'],turret:['tur_hoist','tur_train','tur_fcs'],aa:['aa_rack','aa_lift'],mag:['mag_shell','mag_powder','mag_flood'],tank:['tank_body','tank_valve'],pump:['pump_main','pump_board'],shop:['dc_rack','dc_hose'],berth:['berth_bunk','berth_table'],hoist:['hoist_cage','hoist_winch'],torp:['torp_spare','torp_air'],sickbay:['sb_table','sb_cot','sb_cab'],morgue:['mor_rack','mor_str'],gen:['gen_main','gen_board']};
-const DEVN={vent_fan:'送風機',vent_duct:'通風ダクト',fline:'燃料管',boiler:'ボイラー',turbine:'タービン',pipe:'蒸気管',panel:'操縦台',br_helm:'舵輪',br_tele:'速力通信機',br_chart:'海図台',tur_hoist:'揚弾筒',tur_train:'旋回機',tur_fcs:'射撃盤',aa_rack:'弾の棚',aa_lift:'小さな揚弾機',mag_shell:'砲弾の棚',mag_powder:'装薬の棚',mag_flood:'注水弁',tank_body:'重油タンク',tank_valve:'移送ポンプ',pump_main:'排水ポンプ',pump_board:'配電盤',dc_rack:'応急資材の棚',dc_hose:'消火ホース',berth_bunk:'寝台',berth_table:'食卓',hoist_cage:'揚弾機のかご',hoist_winch:'巻き上げ機',torp_spare:'予備の魚雷',torp_air:'気蓄器',sb_table:'手術台',sb_cot:'寝台',sb_cab:'薬品棚',mor_rack:'棚',mor_str:'担架',gen_main:'発電機',gen_board:'主配電盤'};
+const DEVSET={vent:['vent_fan','vent_duct'],engine:DEVS,bridge:['br_helm','br_tele','br_chart'],turret:['tur_hoist','tur_train','tur_fcs'],aa:['aa_rack','aa_lift'],mag:['mag_shell','mag_powder','mag_flood'],tank:['tank_body','tank_valve'],pump:['pump_main','pump_board'],shop:['dc_rack','dc_hose'],berth:['berth_bunk','berth_table'],hoist:['hoist_cage','hoist_winch'],torp:['torp_spare','torp_air'],sickbay:['sb_table','sb_cot','sb_cab'],morgue:['mor_rack','mor_str'],gen:['gen_main','gen_board'],
+  // 海軍のユニット（先生の3D。机・予備の魚雷・給水ポンプはほかの部屋の絵を流用）
+  nv_wald:['nvw_rf'],nv_albe:['nva_radio'],nv_vest:['nvv_lathe','nvv_weld'],nv_volg:['nvs_pa','nvs_desk'],nv_hino:['nvh_feed','nvh_spare'],nv_lute:['nvl_blower','nvl_pump']};
+const DEVN={vent_fan:'送風機',vent_duct:'通風ダクト',fline:'燃料管',boiler:'ボイラー',turbine:'タービン',pipe:'蒸気管',panel:'操縦台',br_helm:'舵輪',br_tele:'速力通信機',br_chart:'海図台',tur_hoist:'揚弾筒',tur_train:'旋回機',tur_fcs:'射撃盤',aa_rack:'弾の棚',aa_lift:'小さな揚弾機',mag_shell:'砲弾の棚',mag_powder:'装薬の棚',mag_flood:'注水弁',tank_body:'重油タンク',tank_valve:'移送ポンプ',pump_main:'排水ポンプ',pump_board:'配電盤',dc_rack:'応急資材の棚',dc_hose:'消火ホース',berth_bunk:'寝台',berth_table:'食卓',hoist_cage:'揚弾機のかご',hoist_winch:'巻き上げ機',torp_spare:'予備の魚雷',torp_air:'気蓄器',sb_table:'手術台',sb_cot:'寝台',sb_cab:'薬品棚',mor_rack:'棚',mor_str:'担架',gen_main:'発電機',gen_board:'主配電盤',nvw_rf:'大型測距儀',nva_radio:'無線電信機',nvv_lathe:'旋盤',nvv_weld:'溶接機',nvs_pa:'艦内放送の装置',nvs_desk:'机',nvh_feed:'送りこみ機',nvh_spare:'予備の魚雷',nvl_blower:'強制通風の送風機',nvl_pump:'給水ポンプ'};
 // こわれたときに起きること（画面の説明）
 // 直すと何が動き出すか
 const DEVFIX={vent_fan:'艦内に外の空気が送られます',vent_duct:'空気がよく回ります',fline:'機関室に燃料が届きます',boiler:'機関の力がもどります',turbine:'機関の力がもどります',pipe:'蒸気もれが止まります',panel:'レバーがすぐ機関に伝わります',br_helm:'舵がすばやく切れます',br_tele:'速力の命令がすぐ伝わります',br_chart:'海図の敵の印が消えにくくなります',tur_hoist:'砲塔に弾が補充されます',tur_train:'砲塔が速く回ります',tur_fcs:'砲弾がまとまって飛びます',aa_rack:'対空砲火の力がもどります',aa_lift:'対空砲火の力がもどります',mag_shell:'弾が速く上がります',mag_powder:'弾薬庫の火が広がりにくくなります',mag_flood:'弾薬庫に注水できます',tank_body:'燃料がもれにくくなります',tank_valve:'速力がもどります',pump_main:'くみ出しがもどります',pump_board:'ポンプの力がもどります',dc_rack:'穴ふさぎ・修理が速くなります',dc_hose:'消火が速くなります',berth_bunk:'（絵だけ）',berth_table:'（絵だけ）',hoist_cage:'弾が上がります',hoist_winch:'弾が速く上がります',torp_spare:'魚雷の装填が速くなります',torp_air:'魚雷の装填が速くなります',sb_table:'重い傷の手当てが速くなります',sb_cot:'寝かせられる人数がもどります',sb_cab:'軽い傷の手当てが速くなります',mor_rack:'（絵だけ）',mor_str:'担架で運ぶのが速くなります',gen_main:'艦内に電気がもどります',gen_board:'艦内に電気がもどります'};
@@ -1838,7 +1842,7 @@ const CHEERL={engine:['ボイラーの火を絶やすな！','もっと蒸気を
 const CHEERA=['おう！','はいっ！','まかせてください！','やってやります！'];
 const DEVREP={vent_fan:'送風機の羽根が止まりました',vent_duct:'ダクトが裂けて、空気がもれています',fline:'燃料管が裂けて、重油がもれています',boiler:'ボイラーの火が消えかかっています',turbine:'タービンの羽根がこすれています',pipe:'蒸気管が裂けています',panel:'操縦台のレバーが固まっています',br_helm:'舵輪の鎖が外れています',br_tele:'速力通信機のワイヤーが切れています',br_chart:'海図台の灯りが消えました',tur_hoist:'揚弾筒が止まっています',tur_train:'旋回の歯車がかみ合いません',tur_fcs:'射撃盤の目盛りが狂っています',aa_rack:'弾の棚がくずれています',aa_lift:'揚弾機の鎖が切れています',mag_shell:'砲弾の棚がゆがんでいます',mag_powder:'装薬の缶がこわれています',mag_flood:'注水弁が固着しています',tank_body:'タンクに割れ目があります',tank_valve:'移送ポンプが止まりました',pump_main:'排水ポンプが止まりました',pump_board:'配電盤がショートしています',dc_rack:'資材の棚がこわれました',dc_hose:'ホースが裂けています',hoist_cage:'揚弾機のかごが外れています',hoist_winch:'巻き上げ機が止まりました',torp_spare:'予備の魚雷の台が外れています',torp_air:'気蓄器の管がもれています',sb_table:'無影灯が消えました',sb_cot:'寝台がこわれました',sb_cab:'薬品棚がたおれました',mor_str:'担架がこわれました',gen_main:'発電機が止まりました',gen_board:'主配電盤が焼けています',leak:'燃料タンクのつぎ目からもれています'};
 // 機関の役が直す装置（ほかは整備の役）
-const ENGDEV=['boiler','turbine','pipe','panel','tank_body','tank_valve','gen_main','gen_board','leak','fline'];
+const ENGDEV=['boiler','turbine','pipe','panel','tank_body','tank_valve','gen_main','gen_board','leak','fline','nvl_blower','nvl_pump'];
 const DIRS=['↑','→','↓','←'];
 // 報告を作る・古い報告を消す。報告は S.rep（役ごとに先頭が「いま答える報告」）
 function repStep(S,dt){const SH=S.SH,K=DATA.cmd;S.rep=S.rep||[];S.repW=S.repW||{};
@@ -1858,7 +1862,8 @@ function elecOf(S){const G=S.SH.gens;if(G&&G.length)return G.some(id=>roomOk(S,i
 const elK=(S,k)=>S.elec===0?DATA.elec[k]:1;
 function repPending(S,rid,q){return !!(S.rep&&S.rep.some(r=>r.rid===rid&&r.q===q))}
 function repOf(S,role){return(S.rep||[]).filter(r=>r.role===role)}
-const DEVEFF={vent_fan:'換気が止まる',vent_duct:'換気が弱まる',fline:'機関に燃料が届かない',boiler:'力が落ちる',turbine:'力が落ちる',pipe:'蒸気もれ・水兵がけが',panel:'レバーがおくれる',br_helm:'舵の利きがおそい',br_tele:'速力の命令がおくれる',br_chart:'海図の敵の印が消えやすい',tur_hoist:'装填の弾が補充されない',tur_train:'砲塔の旋回がおそい',tur_fcs:'砲弾がばらつく',aa_rack:'対空の力が落ちる',aa_lift:'対空の力が落ちる',mag_shell:'弾の上がりがおそい',mag_powder:'火災が早く広がる（誘爆しやすい）',mag_flood:'弾薬庫の消火がおそい',tank_body:'燃料がもれやすい',tank_valve:'速力が少し落ちる',pump_main:'くみ出しが半分',pump_board:'くみ出しが落ちる',dc_rack:'穴ふさぎ・修理がおそい',dc_hose:'消火がおそい',berth_bunk:'絵だけ',berth_table:'絵だけ',hoist_cage:'弾が上がりにくい（0で止まる）',hoist_winch:'弾の上がりがおそい',torp_spare:'魚雷の装填がおそい',torp_air:'魚雷の装填がおそい',sb_table:'重い傷の手当てがおそい',sb_cot:'寝かせられる人数が減る',sb_cab:'軽い傷の手当てがおそい',mor_rack:'絵だけ',mor_str:'担架で運ぶのがおそい',gen_main:'艦内が停電する',gen_board:'艦内が停電する'};
+const DEVEFF={vent_fan:'換気が止まる',vent_duct:'換気が弱まる',fline:'機関に燃料が届かない',boiler:'力が落ちる',turbine:'力が落ちる',pipe:'蒸気もれ・水兵がけが',panel:'レバーがおくれる',br_helm:'舵の利きがおそい',br_tele:'速力の命令がおくれる',br_chart:'海図の敵の印が消えやすい',tur_hoist:'装填の弾が補充されない',tur_train:'砲塔の旋回がおそい',tur_fcs:'砲弾がばらつく',aa_rack:'対空の力が落ちる',aa_lift:'対空の力が落ちる',mag_shell:'弾の上がりがおそい',mag_powder:'火災が早く広がる（誘爆しやすい）',mag_flood:'弾薬庫の消火がおそい',tank_body:'燃料がもれやすい',tank_valve:'速力が少し落ちる',pump_main:'くみ出しが半分',pump_board:'くみ出しが落ちる',dc_rack:'穴ふさぎ・修理がおそい',dc_hose:'消火がおそい',berth_bunk:'絵だけ',berth_table:'絵だけ',hoist_cage:'弾が上がりにくい（0で止まる）',hoist_winch:'弾の上がりがおそい',torp_spare:'魚雷の装填がおそい',torp_air:'魚雷の装填がおそい',sb_table:'重い傷の手当てがおそい',sb_cot:'寝かせられる人数が減る',sb_cab:'軽い傷の手当てがおそい',mor_rack:'絵だけ',mor_str:'担架で運ぶのがおそい',gen_main:'艦内が停電する',gen_board:'艦内が停電する',
+  nvw_rf:'主砲のちらばりを小さくする効き目がなくなる',nva_radio:'味方の艦の砲を強くする効き目がなくなる',nvv_lathe:'応急班を速める効き目が半分になる',nvv_weld:'応急班を速める効き目が半分になる',nvs_pa:'水兵をひるませない効き目がなくなる',nvs_desk:'絵だけ',nvh_feed:'次発装填を速める効き目が半分になる',nvh_spare:'次発装填を速める効き目が半分になる',nvl_blower:'速力を上げる効き目が半分になる',nvl_pump:'速力を上げる効き目が半分になる'};
 const devAvg=R=>{const k=Object.keys(R.dev);return k.reduce((a,q)=>a+R.dev[q],0)/k.length};
 // 装置の力：50以上は1、50未満・0 は DATA.dev.k の値（部屋や装置がなければ1）
 function devK(S,id,q){const R=id&&S.rooms[id];if(!R||!R.dev||R.dev[q]===undefined)return 1;const v=R.dev[q],K=DATA.dev.k[q]||[1,1];return v>=50?1:v>0?K[0]:K[1]}

@@ -17,6 +17,8 @@ const PROPART={"cr": {"x": 1791, "y": 109, "w": 102, "h": 105, "f": ["data:image
 const ROOMFLOOR={"bridge": 0.948, "turret_low": 0.927, "aa": 0.945, "mag": 0.921, "tank": 0.89, "pump": 0.925, "shop": 0.958, "berth": 0.95, "corridor": 0.942, "hoist": 0.968, "torp": 0.93, "sickbay": 0.977, "morgue": 0.944, "cabin": 0.96, "engine": 0.963, "cic": 0.975, "dcc": 0.93};
 const DEVMETA={"boiler_1": {"w": 68, "h": 100, "ax": 34.2}, "boiler_2": {"w": 102, "h": 104, "ax": 51.2}, "turbine_1": {"w": 105, "h": 36, "ax": 53.3}, "turbine_2": {"w": 104, "h": 36, "ax": 52.0}, "pipe": {"w": 49, "h": 102, "ax": 29.7}, "panel": {"w": 55, "h": 39, "ax": 29.8}};
 const DEVMETA2={"br_helm": {"w": 72, "h": 90, "ax": 32.0}, "br_tele": {"w": 47, "h": 79, "ax": 18.7}, "br_chart": {"w": 84, "h": 82, "ax": 36.8}, "tur_hoist": {"w": 77, "h": 100, "ax": 38.5}, "tur_hoist2": {"w": 79, "h": 98, "ax": 38.5}, "tur_train": {"w": 70, "h": 61, "ax": 32.0}, "tur_fcs": {"w": 48, "h": 79, "ax": 20.7}, "aa_rack": {"w": 56, "h": 43, "ax": 25.7}, "aa_lift": {"w": 36, "h": 115, "ax": 13.7}, "mag_shell": {"w": 105, "h": 51, "ax": 51.3}, "mag_powder": {"w": 86, "h": 78, "ax": 38.5}, "mag_flood": {"w": 40, "h": 40, "ax": 17.2}, "tank_body": {"w": 92, "h": 80, "ax": 42.3}, "tank_valve": {"w": 40, "h": 30, "ax": 19.2}, "pump_main": {"w": 71, "h": 74, "ax": 32.0}, "pump_board": {"w": 32, "h": 49, "ax": 18.3}, "dc_rack": {"w": 71, "h": 102, "ax": 32.0}, "dc_hose": {"w": 47, "h": 56, "ax": 20.5}, "berth_bunk": {"w": 85, "h": 73, "ax": 38.5}, "berth_table": {"w": 80, "h": 52, "ax": 38.5}, "hoist_cage": {"w": 33, "h": 92, "ax": 12.5}, "hoist_winch": {"w": 65, "h": 44, "ax": 29.8}, "torp_spare": {"w": 104, "h": 46, "ax": 51.3}, "torp_air": {"w": 42, "h": 61, "ax": 19.5}, "sb_table": {"w": 97, "h": 107, "ax": 44.8}, "sb_cot": {"w": 86, "h": 79, "ax": 38.5}, "sb_cab": {"w": 64, "h": 81, "ax": 32.0}, "mor_rack": {"w": 83, "h": 56, "ax": 38.5}, "mor_str": {"w": 50, "h": 89, "ax": 19.2}, "pump_hyd": {"w": 82, "h": 79, "ax": 39.8}, "vent_fan": {"w": 72, "h": 76, "ax": 30.7}, "vent_duct": {"w": 25, "h": 119, "ax": 9.7}, "gen_board": {"w": 32, "h": 49, "ax": 18.3}, "cab_desk": {"w": 91, "h": 52, "ax": 45.5}, "cab_chair": {"w": 31, "h": 63, "ax": 15.3}};
+// 海軍のユニットの絵（data/NVART.js）：背景・床の高さ・装置の大きさを足す
+if(typeof NVART!=='undefined'){Object.assign(ROOMART,NVART.room);Object.assign(ROOMFLOOR,NVART.floor);Object.assign(DEVMETA2,NVART.meta)}
 const SHIPMETA={"dd": {"w": 297, "h": 84, "ax": 150.0, "ay": 77.7, "len": 300}, "dd3": {"w": 290, "h": 106, "ax": 139.8, "ay": 97.5, "len": 300}, "dd4": {"w": 300, "h": 115, "ax": 150.0, "ay": 108.3, "len": 300}, "cr": {"w": 300, "h": 108, "ax": 150.0, "ay": 101.4, "len": 300}, "cr2": {"w": 294, "h": 80, "ax": 148.5, "ay": 71.3, "len": 300}, "cr4": {"w": 300, "h": 70, "ax": 150.2, "ay": 63.0, "len": 300}, "cr7": {"w": 300, "h": 88, "ax": 150.0, "ay": 81.2, "len": 300}, "bb": {"w": 299, "h": 64, "ax": 150.0, "ay": 58.3, "len": 300}, "bb3": {"w": 293, "h": 69, "ax": 148.0, "ay": 62.4, "len": 300}, "bb4": {"w": 292, "h": 133, "ax": 149.0, "ay": 126.5, "len": 300}, "bb6": {"w": 299, "h": 80, "ax": 150.0, "ay": 72.7, "len": 300}, "cv": {"w": 299, "h": 48, "ax": 149.8, "ay": 34.3, "len": 300}};
 // ===== 水兵と士官の絵 =====
 // 体のつくり（大きな頭・丸い胴・短い手足、100×120 の座標、腕は肩・脚は腰を軸に回す）はトレイルランナーの登山者と同じ。
@@ -228,18 +230,25 @@ function workProp(x,y,h,w){if(!w.prop)return;const s=h/120,X=px=>x+(px-50)*s,Y=p
 
 // 対空砲座の外の射撃要員（ポンポン砲の周り）と、単装砲の外の射撃員（砲のうしろ：照準手・装填手・給弾手）。交代の水兵は中から上がってくる
 const GPA=['lay','load','pass'],GPS={};
+// 座席のある機関砲（先生 2026-12-17）：照準手・旋回手（持ち場の2・3番め）は砲の左右の座席に座って操作する。
+// 座席の位置は絵の元の3Dからはかった値（マス）：b＝砲身のうしろへ、l＝左右へ、h＝甲板からの座面の高さ。絵のキー（ART の形）ごと
+const AASEAT={aa_tri:{b:.145,l:.38,h:.16,who:[1,2],ld:.6}};  // ld＝座席のある砲で、ほかの持ち場（装填手）が立つ所（砲の中心から左右へ）
+// その砲座の座席（なければ null）。i＝持ち場の番号。x＝ユニットの左はしからのマス、far＝砲の向こう側の座席
+function aaSeat(id,i){if(typeof aaGunArt!=='function')return null;const A=aaGunArt(S.SH.D,id);if(!A)return null;const s=AASEAT[A.key];if(!s)return null;const j=s.who.indexOf(i);
+  const b=A.bq*Math.PI/180,u=A.u;if(j<0)return{x:u.c+.5+(i<1?-1:1)*s.ld,stand:1};const sd=j?1:-1;return{x:u.c+.5+s.b*Math.cos(b)+sd*s.l*Math.sin(b),h:s.h,far:sd*Math.cos(b)<0}}
 function drawAAPosts(o){const k=o.cs;if(k<40||!S.SH.aas)return;const h=k*.4,t=S.t,busy=S.aaFire!==undefined&&t-S.aaFire<1.5;
   for(const id of postIds(S)){if(!S.aap||!S.aap[id])aaPosts(S,id);if(unitCovered(S.SH.D,id))continue;const R=S.SH.byId[id],gp=isGunPost(S.SH,id),deck=o.y+R.d*k-1,floor=o.y+(R.d+1)*k-3,V=S.SH.divs[id],col=V?V.col:'#ffa726',climb=gp?DATA.gunPost.climb:DATA.aaPost.climb;
     S.aap[id].forEach((p,i)=>{if(p.m===null)return;const m=S.crew.find(q=>q.id===p.m);if(!m||!m.alive)return;const ph=(m.id*.731)%1;
       // 単装砲は砲が回ると反対側へ歩いて回りこむ
-      let want=R.c+postX(S,id,i),key=id+':'+i,cur=GPS[key];if(cur===undefined||Math.abs(cur-want)>3)cur=want;const mv=want-cur,walk=Math.abs(mv)>.03;if(walk)cur+=Math.sign(mv)*Math.min(Math.abs(mv),.025);GPS[key]=cur;
+      const seat=gp?null:aaSeat(id,i);let want=seat?seat.x:R.c+postX(S,id,i),key=id+':'+i,cur=GPS[key];if(cur===undefined||Math.abs(cur-want)>3)cur=want;const mv=want-cur,walk=Math.abs(mv)>.03;if(walk)cur+=Math.sign(mv)*Math.min(Math.abs(mv),.025);GPS[key]=cur;
       let x=o.x+cur*k,y=deck,w;
       if(t<p.up){const f=1-(p.up-t)/climb,lad=o.x+(R.c+.12)*k;if(f<.6){x=lad;y=floor+(deck-floor)*(f/.6);w={pose:Math.floor(t*5)%2?'k1':'k2'}}else{x=lad+(x-lad)*((f-.6)/.4);w={pose:Math.floor(t*6)%2?'w1':'w2'}}}
       else if(walk)w={pose:Math.floor(t*6+ph*5)%2?'w1':'w2'};
       else if(gp){w=workAct(m,GPA[i],id,o);if(w.dx)x+=w.dx*k*.6;const T=S.tur[id],fa=T&&T.fT!==undefined?t-T.fT:9;if(fa>=0&&fa<.25&&w.pose!=='wh1'&&w.pose!=='wh2')w={pose:'k1'}}// 発砲の瞬間は身をかがめる
       else if(busy)w=i===1||i===2?{pose:((t/.3)+ph)%1<.5?'wh1':'wh2',prop:'wheel',spin:5}:(((t/1.2)+ph)%1<.5?{pose:'up',prop:'clipUp'}:{pose:'hold',prop:'clip'});
       else w=i===1?{pose:'bino',prop:'bino'}:{pose:'st'};
-      g.save();if(gp&&o.x+(R.c+R.w/2)*k<x){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}// 砲の方を向く
+      const sit=seat&&!seat.stand&&t>=p.up&&!walk;if(sit){y=deck-seat.h*k+h*.158-(seat.far?k*.03:0);if(!busy)w=i===1?{pose:'bino',prop:'bino'}:{pose:'wh1',prop:'wheel',spin:0}}// 座席に座る：腰（絵の 98/120）を座面に
+      g.save();if(sit){g.beginPath();g.rect(x-h,y-h*1.2,h*2,h*1.2-h*.13);g.clip()}// 座っている人は、腰から下（座席の前に出た脚）をかかないif(gp&&o.x+(R.c+R.w/2)*k<x){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}// 砲の方を向く
       workProp(x,y,h,w);CADIRT=m.dirt||null;caDraw(x,y,h,caCost(gp?'turret':'aa'),col,m.id%3,m.id%2,w.pose);CADIRT=null;g.restore()})}}
 const onPost=m=>{if(!S.aap)return false;const P=S.aap[m.div];return !!P&&P.some(p=>p.m===m.id)};
 // ===== 艦内の水：水面（ゆれる）・扉やはしご口を流れる水・穴からふき出す水・流される人 =====
@@ -2205,7 +2214,9 @@ function aaBarrelDir(D,id){const A=aaGunArt(D,id);if(!A||!ART[A.key])return{an:-
 // 部屋の絵（Midjourney）。なければ今までの色のかき方
 const ROOMI={};if(typeof ROOMART!=='undefined')for(const k in ROOMART){const im=new Image();im.src=ROOMART[k];ROOMI[k]=im}
 let RFX=false;const rOk=k=>ROOMI[k]&&ROOMI[k].complete&&ROOMI[k].naturalWidth;
-function roomArtParts(t,w,h,cls){if(t==='cic'||t==='dcc')return[[typeof ROOMI!=='undefined'&&ROOMI[t]?t:'pump',0,0,w,h]];if(t==='bridge')return[['bridge',0,0,w,h]];if(t==='gen')return[['pump',0,0,w,h]];if(t==='vent')return[['pump',0,0,w,h]];if(t==='mess')return[['berth',0,0,w,h]];if(t==='cabin')return[[typeof ROOMI!=='undefined'&&ROOMI.cabin?'cabin':'pump',0,0,w,h]];if(t==='aa'||t==='tank'||t==='pump'||t==='engine'||t==='shop'||t==='berth'||t==='corridor'||t==='hoist'||t==='torp'||t==='sickbay'||t==='morgue')return[[t,0,0,w,h]];
+// 海軍のユニットの背景：大型測距儀室は先生の BS-N1B、ほかは似た部屋の絵を流用（艦隊司令部＝戦闘指揮所・工作室＝応急班の詰所・政治委員室＝艦長室・次発装填装置＝魚雷の下の部屋・高圧補機室＝ポンプ室）
+const NVBG={nv_wald:'nv_wald',nv_albe:'cic',nv_vest:'shop',nv_volg:'cabin',nv_hino:'torp',nv_lute:'pump'};
+function roomArtParts(t,w,h,cls){if(NVBG[t])return[[typeof ROOMI!=='undefined'&&ROOMI[NVBG[t]]?NVBG[t]:'pump',0,0,w,h]];if(t==='cic'||t==='dcc')return[[typeof ROOMI!=='undefined'&&ROOMI[t]?t:'pump',0,0,w,h]];if(t==='bridge')return[['bridge',0,0,w,h]];if(t==='gen')return[['pump',0,0,w,h]];if(t==='vent')return[['pump',0,0,w,h]];if(t==='mess')return[['berth',0,0,w,h]];if(t==='cabin')return[[typeof ROOMI!=='undefined'&&ROOMI.cabin?'cabin':'pump',0,0,w,h]];if(t==='aa'||t==='tank'||t==='pump'||t==='engine'||t==='shop'||t==='berth'||t==='corridor'||t==='hoist'||t==='torp'||t==='sickbay'||t==='morgue')return[[t,0,0,w,h]];
   if(t==='mag')return[[h>w?'mag_v':'mag',0,0,w,h]];if(t==='turret')return[[cls&&rOk('turret_low_'+kindOf(cls))?'turret_low_'+kindOf(cls):'turret_low',0,0,w,h/2],['turret_top',0,h/2,w,h/2]];return null}/* 砲塔：上の段＝タレットリングの見える砲室（turret_low の絵）、下の段＝機械の並ぶ給弾室（turret_top の絵）。先生の決定で上下を入れかえた（名前は前のまま） */
 // 機関室の装置の絵（3Dから書き出し）。位置は部屋を256×256としたときの、床に置く点（x＝左右の中央、y＝床）
 const DEVI={};if(typeof DEVART!=='undefined')for(const k in DEVART){const im=new Image();im.src=DEVART[k];DEVI[k]=im}
@@ -2233,7 +2244,8 @@ const DEVI2={};if(typeof DEVART2!=='undefined')for(const k in DEVART2){const im=
 const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[['tur_train',64],['tur_hoist',128],['tur_fcs',196]],aa:[['aa_rack',34],['aa_lift',100]],
   mag:[['mag_shell',80],['mag_powder',178],['mag_flood',226]],tank:[['tank_body',54],['tank_valve',106]],pump:[['pump_main',42],['pump_board',97,0,14]],gen:[['gen_main',42],['gen_board',97,0,14]],shop:[['dc_rack',40],['dc_hose',99,0,6]],
   berth:[['berth_bunk',54],['berth_table',128],['berth_bunk',202]],hoist:[['hoist_cage',64],['hoist_winch',64,0,-1]],torp:[['torp_spare',54],['torp_air',107]],
-  sickbay:[['sb_table',52],['sb_cab',112],['sb_cot',168],['sb_cot',222]],morgue:[['mor_rack',58],['mor_str',108]],mess:[['berth_table',64]],cabin:[['cab_desk',54],['cab_chair',104]],vent:[['vent_fan',50],['vent_duct',106]]};
+  sickbay:[['sb_table',52],['sb_cab',112],['sb_cot',168],['sb_cot',222]],morgue:[['mor_rack',58],['mor_str',108]],mess:[['berth_table',64]],cabin:[['cab_desk',54],['cab_chair',104]],
+  nv_wald:[['nvw_rf',64]],nv_albe:[['nva_radio',106]],nv_vest:[['nvv_lathe',40],['nvv_weld',90]],nv_volg:[['nvs_pa',100],['nvs_desk',52]],nv_hino:[['nvh_feed',100],['nvh_spare',52]],nv_lute:[['nvl_pump',36],['nvl_blower',94]],vent:[['vent_fan',50],['vent_duct',106]]};
 // 砲塔の弾薬ラック（先生の注文）：上の段（砲室）の床に置く 2列×3段の棚。すぐ撃てる弾（S.tur[id].stock、DATA.ammo.max＝6発）を1発ずつ弾の底の丸でかき、撃つと減り、揚弾機・弾運びで足すと増える。
 // 砲塔がこわれた（gone）ときは棚ごとかかない。部屋が使えない（roomOk でない：火災・浸水・大破）ときは弾をかかず「使えません」の札（撃てないのに弾が見えて「なぜ撃てない」とならないように）
 const TRACK={w:.36,h:.66,x:.06};
@@ -2261,11 +2273,13 @@ function turRack(q,k,r,lit){if(!S||!S.tur)return;const T=S.tur[r.id];if(!T||T.go
     const t=!ok?'使えません':st<=0?'弾なし':st+' / '+mx+'発';g.fillStyle='rgba(8,12,16,.78)';const tw=g.measureText(t).width+fs*.8;const tx=tx0+fs*.4;g.beginPath();g.roundRect(tx0,ty-fs*.95,tw,fs*1.3,fs*.3);g.fill();
     g.fillStyle=!ok?'#ff8a7a':st<=0?'#ff8a7a':st<=DATA.ammo.low?'#ffd27a':'#dfe8f0';g.fillText(t,tx,ty);g.textAlign='left'}
   g.restore()}
-const DEVFL={turret:'turret_low',gen:'pump',mess:'berth',vent:'pump'};
+const DEVFL={turret:'turret_low',gen:'pump',mess:'berth',vent:'pump',nv_albe:'cic',nv_vest:'shop',nv_volg:'cabin',nv_hino:'torp',nv_lute:'pump'};
+// 別の部屋の装置の絵をそのまま使う装置（海軍のユニット）
+const DEVALIAS={nvh_spare:'torp_spare',nvs_desk:'cab_desk',nvl_pump:'pump_main'};
 function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==='undefined')return;if(t==='mag'&&h>w)return;const tm=performance.now()/1000;
   const rows=t==='turret'?2:1,rh=h/rows,sx=w/(Math.round(w/rh)*128),fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR[DEVFL[t]||t])||.93;
-  const half=w<rh*1.3&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
-  for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
+  const half=w<rh*1.3&&!t.startsWith('nv_')&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
+  for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=DEVALIAS[q]||q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
     const s2=rh/128,dw=m.w*s2,dh=m.h*s2,cx=x+px*sx;let by=y+(row||0)*rh+fl*rh-(up>0?up*s2:0);if(up===-1)by=y+(row||0)*rh+rh*.17+dh;
     {const di=hdPick('d',a+'_'+st,im,dw);g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(dev&&hp<100)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
     if(!dev||hp>=50)continue;
