@@ -1083,6 +1083,8 @@ function sideColumns(o){if(!S||!FXS.spr)return;const k=o.cs,y0=seaY(o),hs=hullSp
     g.globalAlpha=Math.max(0,1-fall)*.92;for(let i=0;i<10;i++){const u=i/9,r=Wd*(.55+.45*gh(i,Math.floor(f.t*100)))*(1+u*.4);g.drawImage(FXS.spr.spray,x+(gh(i,9)-.5)*Wd*.6-r,y0-H*u-r,2*r,2*r)}}
     g.globalAlpha=Math.max(0,1-age/3.2)*.6;g.fillStyle='#eef6fb';g.beginPath();g.ellipse(x,y0,Wd*1.4*(1+age*.4),k*.08,0,0,7);g.fill();g.globalAlpha=1}}
 // 主砲の発砲（砲口の光と煙）・対空砲火（砲口の光と空へ向かう曳光弾）
+// 艦の横の図の射撃炎（GSMK）を砲の向きで変える数：fore＝真横に向いた砲の炎の横の縮み、sz＝そのときの大きさ、tilt＝上へ向ける角度（ラジアン）、rise＝持ち上げる高さ（マス）、farUp・farDim＝向こう側を向いた砲の炎をさらに上げる高さ（マス）・うすくする割合
+const SGUNK={fore:.42,sz:.72,tilt:.18,rise:.12,farUp:.25,farDim:.25};
 function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOperation='lighter';
   for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>2.5||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
     const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.55;
@@ -1097,7 +1099,11 @@ function sideGuns(D,o){if(!S||!FXS.spr)return;const k=o.cs;g.globalCompositeOper
   // 発砲の煙（うしろへ流れる）
   for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined)continue;const age=S.t-T.fT;if(age>3.9||age<0)continue;const u=D.units[+id.slice(1)];if(!u)continue;
     if(age>2.5&&!(typeof WCI!=='undefined'&&wciOk(WCI.gun)))continue;const cx=o.x+(u.c+1)*k,cy=o.y+u.r*k-.33*k,dir=Math.cos(rad(T.brg)),tx=cx-dir*k*1.7;
-    if(typeof gsmkDraw==='function'&&gsmkDraw(cx-dir*k*1.55+age*k*.35,cy-age*k*.12,0,k*(3.2+.6*(T.g?T.g.bar:2)/3)*Math.max(.5,Math.abs(dir)),age,dir<0,.9))continue;
+    // 砲の旋回に合わせる：艦首・艦尾の向き（dir＝±1）は真横から見た長い炎、真横（舷側）の向き（dir＝0）は砲がこちら・向こうを向くので、炎を横に縮めた短い形（正面から見た形）にして少し上へ。斜めはその間
+    // 真横に近いほど炎のまん中を砲口に合わせる（ずらす分 sh）。向こう側（右舷、sin＞0）を向いた砲は砲塔の陰になるので、少し高く・うすく
+    if(typeof gsmkDraw==='function'&&typeof WCI!=='undefined'&&wciOk(WCI.gun)){const ad=Math.abs(dir),fl=Math.max(SGUNK.fore,ad),sz=SGUNK.sz+(1-SGUNK.sz)*ad,up=(1-ad)*SGUNK.tilt,w=k*(3.2+.6*(T.g?T.g.bar:2)/3)*sz,
+        far=Math.sin(rad(T.brg))>0?1-ad:0,sh=(1-ad)*w*fl*(GSMK.mx-.5)*(dir<0?-1:1);
+      g.save();g.translate(cx-dir*k*1.55+age*k*.35+sh,cy-age*k*.12-(1-ad)*k*SGUNK.rise-far*k*SGUNK.farUp);g.scale(fl,1);gsmkDraw(0,0,dir<0?-up:up,w,age,dir<0,.9*(1-far*SGUNK.farDim));g.restore();continue}
     for(let i=0;i<4;i++){const r=k*(.3+age*.45+i*.12);g.globalAlpha=Math.max(0,.55*(1-age/2.5));g.drawImage(FXS.spr.light,tx-dir*k*.35*i+age*k*.5-r,cy-age*k*.3-i*k*.06-r,2*r,2*r)}}
   g.globalAlpha=1;
   // 自分の船の発砲で画面が少しゆれる
