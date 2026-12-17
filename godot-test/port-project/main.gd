@@ -35,6 +35,9 @@ var hud: Node2D
 var dragging := false
 var drag_from := Vector2.ZERO
 var smoke_fx: Array = []
+var bench_wait := 0
+var bench_txt := ""
+var bench_txt2 := ""
 
 const TOP := 44.0   # 上の帯の高さ（今のゲームの図はその下から）
 
@@ -177,7 +180,48 @@ func hit_room(i: int, at: Vector2) -> void:
 		if s["cell"] == Vector2i(int((at.x - OX) / CS), int((at.y - OY) / CS)) and randf() < 0.3:
 			s["ph"] += 2.0
 
+func start_bench() -> void:
+	bench_txt = "計算の速さを測っています…（数秒〜数十秒、画面が止まります）"
+	bench_txt2 = ""
+	bench_wait = 3
+
+func _run_bench() -> void:
+	var B: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bench.json"))
+	var P = load("res://simport.gd").new()
+	var N := 600
+	P.run(B, 60)
+	var r: Dictionary = P.run(B, N)
+	var gd_us: float = r["per"] * 1000.0
+	var js_us := -1.0
+	if OS.has_feature("web"):
+		var js = JavaScriptBridge.eval("window.jsBenchRun ? window.jsBenchRun(%d) : ''" % N, true)
+		if typeof(js) == TYPE_STRING and js != "":
+			js_us = float(JSON.parse_string(js)["per"]) * 1000.0
+	# 3600回のときの JS の結果とくらべるのは重いので、同じ回数どうしの JS の結果を使う
+	var same := ""
+	if OS.has_feature("web"):
+		var chk = JavaScriptBridge.eval("window.jsBenchCheck ? window.jsBenchCheck(%s) : ''" % JSON.stringify(_pick(r["rooms"])), true)
+		if typeof(chk) == TYPE_STRING and chk != "":
+			same = "計算の結果のちがい（最大）：" + chk
+	if js_us > 0:
+		bench_txt = "浸水＋空気の計算1回：JavaScript %.0f マイクロ秒／GDScript %.0f マイクロ秒（GDScript は %.1f 倍）" % [js_us, gd_us, gd_us / js_us]
+	else:
+		bench_txt = "浸水＋空気の計算1回：GDScript %.0f マイクロ秒" % gd_us
+	bench_txt2 = "今のゲームはこの計算を1秒に60回します＝1秒あたり JavaScript %.0f ミリ秒／GDScript %.0f ミリ秒。%s" % [js_us * 60.0 / 1000.0, gd_us * 60.0 / 1000.0, same]
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.benchRes={gd:%.2f,js:%.2f};" % [gd_us, js_us], true)
+
+func _pick(rooms: Dictionary) -> Dictionary:
+	var o := {}
+	for k in rooms:
+		o[k] = {"water": rooms[k]["water"], "temp": rooms[k]["temp"], "o2": rooms[k]["o2"]}
+	return o
+
 func _process(dt: float) -> void:
+	if bench_wait > 0:
+		bench_wait -= 1
+		if bench_wait == 0:
+			_run_bench()
 	var t0 := Time.get_ticks_usec()
 	dt = min(dt, 0.1)
 	t += dt
@@ -533,6 +577,7 @@ class HudLayer extends Node2D:
 		{"r": Rect2(1050, 6, 44, 32), "id": "in", "txt": "＋"},
 		{"r": Rect2(1100, 6, 44, 32), "id": "out", "txt": "－"},
 		{"r": Rect2(1150, 6, 70, 32), "id": "all", "txt": "全体"},
+		{"r": Rect2(1228, 6, 132, 32), "id": "bench", "txt": "計算の速さくらべ"},
 	]
 
 	func click(p: Vector2) -> bool:
@@ -543,6 +588,7 @@ class HudLayer extends Node2D:
 					"in": main.zoom_at(1.4, Vector2(683, 300))
 					"out": main.zoom_at(1.0 / 1.4, Vector2(683, 300))
 					"all": main.zoom_all()
+					"bench": main.start_bench()
 				return true
 		return p.y > 574.0 or p.y < 44.0
 
@@ -558,7 +604,7 @@ class HudLayer extends Node2D:
 			var txt: String = b.get("txt", "")
 			if b["id"] == "auto":
 				txt = "自動の被弾：" + ("入" if main.auto_hit else "切")
-			draw_string(f, r.position + Vector2(10, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+			draw_string(f, r.position + Vector2(8, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if b["id"] == "bench" else 15, Color.WHITE)
 		# 下の操作盤の場所（今のゲームと同じ高さ）
 		draw_rect(Rect2(0, 574, 1366, 194), Color(0.13, 0.16, 0.15))
 		draw_rect(Rect2(8, 582, 1350, 178), Color(0.19, 0.22, 0.2), false, 2)
@@ -571,4 +617,8 @@ class HudLayer extends Node2D:
 		draw_string(f, Vector2(24, 630), "コマ数 %d／秒　　計算 %.2f ミリ秒／コマ　　ズーム %.1f 倍" % [fps, main.proc_ms, main.cam.zoom.x], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.93, 0.55))
 		draw_string(f, Vector2(24, 664), "火災 %d 区画　　浸水 %d 区画　　部屋 %d　　水兵 %d 人（応急班は水色の服）" % [nf, nw, main.rooms.size(), main.sailors.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.85, 0.92, 1))
 		draw_string(f, Vector2(24, 700), "部屋をクリックすると被弾します。ホイールでズーム、ドラッグで動かします。", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.8, 0.85, 0.85))
-		draw_string(f, Vector2(24, 730), "部屋・船体・水兵・炎・さく裂の絵は、今のゲームの絵をそのまま使っています。", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.8, 0.85, 0.85))
+		if main.bench_txt != "":
+			draw_string(f, Vector2(24, 728), main.bench_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 1, 0.75))
+			draw_string(f, Vector2(24, 752), main.bench_txt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 1, 0.75))
+		else:
+			draw_string(f, Vector2(24, 730), "部屋・船体・水兵・炎・さく裂の絵は、今のゲームの絵をそのまま使っています。右上の「計算の速さくらべ」で、今のゲームの浸水と空気の計算を JavaScript と GDScript で同じだけ回してくらべます。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.85, 0.85))

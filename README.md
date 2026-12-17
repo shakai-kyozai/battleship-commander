@@ -16,3 +16,10 @@
 - `godot-test/tools/capture_ship.js` … 今のゲームを playwright で動かし、艦内の図の絵・部屋・水兵を書き出す。`prep_assets.py` で Godot 用にまとめる
 - `godot-test/fps.js` … 今の JavaScript 版にコマ数と1コマの処理時間を出す（GAS の入口で ?v=js のときに足す。ゲームの中身は変えない）
 - GAS の入口（`godot-test/gas/Code.gs`）：何もつけない＝Godot 版、`?v=js`＝今の JavaScript 版、`?v=small`＝最初の小さな試作
+
+## 計算の速さくらべ（2026-12-17）
+- 今のゲームの `src/rules_sim.js` の浸水（waterFlow）と空気・温度（airStep）の計算を、中を変えずに GDScript に移した（`port-project/simport.gd`）。同じはじめの状態から回して、結果が JavaScript と同じになる（ちがいは 1e-14 ほど）
+- Godot 版の右上の「計算の速さくらべ」で、同じブラウザの中で JavaScript と GDScript を600回ずつ回してくらべる
+- `tools/snap.js` … 今のゲームを playwright で動かし、被害のある場面のはじめの状態（`bench.json`）を書き出す。`tools/make_bench.js <リポジトリ> <出力>` … rules_sim.js から計算を取り出して `bench_js.js` を作る
+- `tools/index_template.html` … `port/index.html` のもと（`bench_js.js` と `bench.json` を読む）。書き出しのあと `pack.sh` → これを `index.html` として、`bench_js.js`・`bench.json` といっしょに port/ に置く
+- `port-project/bench_test.gd` … Godot をウェブでなくパソコンで動かしてくらべる（`godot --headless -s bench_test.gd`）

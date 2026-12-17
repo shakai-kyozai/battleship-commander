@@ -66,6 +66,19 @@ function tick() {
 }
 </script>
 <script src="godot.js"></script>
+<script src="bench_js.js"></script>
+<script>
+// 計算の速さくらべ（Godot の画面のボタンから呼ぶ）：今のゲームの浸水・空気の計算（rules_sim.js からそのまま取り出したもの）
+(function(){
+  let B=null, last=null;
+  fetch(BASE+'bench.json').then(r=>r.json()).then(j=>{B=j});
+  window.jsBenchRun=function(n){ if(!B||!window.jsBench) return '';
+    jsBench(B,60); const r=jsBench(B,n); last=r.rooms; return JSON.stringify({ms:r.ms,per:r.per}); };
+  window.jsBenchCheck=function(gd){ if(!last) return ''; let mx=0;
+    for(const k in gd) for(const f of ['water','temp','o2']){ const d=Math.abs((+gd[k][f])-(+last[k][f])); if(d>mx) mx=d; }
+    return mx.toExponential(1); };
+})();
+</script>
 <script>
 (async function () {
   try {
