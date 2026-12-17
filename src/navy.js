@@ -52,6 +52,7 @@ const bossStage=(C,c)=>BOSS()&&BOSS().list[c.foe]&&c.no%PN()===0&&!C.bs[c.foe]?M
 // 司令官の階級（海軍ごとの名声と同じ所に f.adm＝経験）。admRank()＝{i 階級の番号,r 階級,xp,next 次の階級まで}
 const admRank=()=>{const R=DATA.admiral.ranks,xp=fameLoad().adm||0;let i=0;for(let q=0;q<R.length;q++)if(xp>=R[q].xp)i=q;return{i,r:R[i],xp,next:R[i+1]?R[i+1].xp-xp:0}};
 const admText=()=>{const a=admRank();return'司令官：'+a.r.n+(a.r.ally>1?'（味方の艦の強さ ＋'+Math.round((a.r.ally-1)*100)+'%'+(a.r.extra?'・味方に'+DATA.ally.n[a.r.extra]+'1隻':'')+'）':'')+(a.next?'　次の階級まで 経験'+a.next:'')};
+window.admRank=admRank;window.admText=admText;   // 乗員を鍛える（skill.js）の画面でも使う
 const campParts=c=>{const n=PN(),o=[];for(let p=0;(p+1)*n<=c.res.length;p++){const w=c.res.slice(p*n,p*n+n).filter(r=>r==='W').length;o.push(Object.assign({w},DATA.navy.story.part.judge.find(j=>w>=j.min)))}return o};
 const campTide=c=>{const T=DATA.navy.story.tide;return Math.max(-T.max,Math.min(T.max,campParts(c).reduce((a,v)=>a+v.td,0)))};
 const campFree=c=>{const P=campParts(c);return Math.max(30,Math.min(100,PT().free+(P.length?P[P.length-1].free:0)))};

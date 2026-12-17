@@ -1900,7 +1900,7 @@ function drawScopeView(X,Y,W,H,T){updZoomBtns();const sh=S.ship,px=W/SCOPE.fov*S
   // 味方の砲弾の水柱（遠いほど小さい）
   // 粒子でかけるとき（fx3d.js）は、2Dの絵はかかない
   const fx=typeof s3dFx==='function'&&s3dFx(V);
-  for(const s of S.splashes){const p=scopeProj(V,s.x,s.y);if(Math.abs(p.d)>V.half+2)continue;if(!fx||(s.hit&&typeof bvOk==='function'&&bvOk())){const k=Math.max(.35,Math.min(1.6,3200/p.D))*Math.min(4,SCZ);g.save();g.translate(p.x,p.y);g.scale(k,k);scopeSplash(0,0,S.t-s.t,s.hit,Math.floor(gh(Math.floor(s.t*1000),3)*10));g.restore()}
+  for(const s of S.splashes){const p=scopeProj(V,s.x,s.y);if(Math.abs(p.d)>V.half+2)continue;if(!fx||(s.hit&&typeof bvOk==='function'&&bvOk())){const k=Math.max(.35,Math.min(1.6,3200/p.D))*(s.hit?SCZ:Math.min(4,SCZ));g.save();g.translate(p.x,p.y);g.scale(k,k);scopeSplash(0,0,S.t-s.t,s.hit,Math.floor(gh(Math.floor(s.t*1000),3)*10));g.restore()}
     g.fillStyle='#fff59d';g.font='bold 16px '+FONT;g.textAlign='center';g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=3;g.fillText(s.text,p.x,p.y+24);g.shadowBlur=0}
   g.restore();
   // レンズ：目盛り（1度ごと）・十字・まわりの暗さ
@@ -5238,7 +5238,8 @@ const FX3MISS=[
 function fx3Spawn(F,s){const T=F.T,sh=S.ship,D=Math.max(200,Math.hypot(s.x-sh.x,s.y-sh.y)),h=scopeHaze(D),cal=FX3K.cal[kindOf(S.SH.D.cls)]||.8;
   const grp=new T.Group();grp.position.set(s.x,0,-s.y);grp.scale.setScalar(cal*Math.max(FX3K.min,D/FX3K.far)*(s.hit&&s.am==='ap'?.8:1));F.root.add(grp);
   // 水柱：動画の絵があれば、それ（2本のどちらか）と根元のしぶき・霧。なければ粒子の水柱
-  const list=s.hit?FX3HIT:F.M.col1?[Object.assign({},FX3COL,{m:Math.random()<.5?'col1':'col2'}),...FX3MISS.slice(1)]:FX3MISS;
+  // 命中：先生の爆発の動画（boomv.js、2Dで重ねる）が読めるときは、粒子の閃光・火の玉・黒煙（仮の絵のオレンジの玉）は出さず、火花と破片だけ
+  const list=s.hit?(typeof bvOk==='function'&&bvOk()?FX3HIT.filter(o=>o.m==='spark'||o.m==='dark'):FX3HIT):F.M.col1?[Object.assign({},FX3COL,{m:Math.random()<.5?'col1':'col2'}),...FX3MISS.slice(1)]:FX3MISS;
   const L=[];for(const o of list)L.push(fx3Sys(F,grp,o,h));F.list.push({grp,L,t:S.t})}
 function fx3Drop(F,e){for(const ps of e.L){try{F.N.deleteSystem(ps)}catch(x){}}F.root.remove(e.grp)}
 function fx3Clear(F){for(const e of F.list)fx3Drop(F,e);F.list=[]}

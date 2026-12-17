@@ -642,13 +642,16 @@ const DATA={
 // ポイントは役ごとの経験（1戦ごとに、勝ち負けの分 base と、その役の働き deed で4つの役に入る。1戦で1つの役は cap まで。人が担当した役は、それを hum 倍）
 // 技を取ると、その役の経験を cost 点使う。need＝先に取っておく技。fx＝効き目（倍率。1がふつう。下の fxN の項目）
 // 効き目は nvK（海軍の長所・短所と同じ口）に掛けるので、項目は DATA.navy.fx の項目（gun・aa・disp・flood・fire・speed・torpLoad・gunDmg・ally）と、ここの新しい項目を使える
-// 保存は名声と同じ所（海軍ごと）の f.sk＝{pts:{役:点},tot:{役:点},own:[技のキー]}。協力プレイでは、その役を担当した人の技を使う（自動の役は部屋を作った人の技）
+// 保存は名声と同じ所（海軍ごと）の f.sk＝{pts:{役:点},tot:{役:点},lv:{技のキー:Lv}}（前の own:[キー] は Lv1 として読む）。協力プレイでは、その役を担当した人の技を使う（自動の役は部屋を作った人の技）
 DATA.skill={
   roles:['eng','mech','gun','helm'],
   gain:{base:{win:3,lose:1},hum:2,cap:8,
     // 働き：eng＝ボイラーの良い蒸気の秒÷boil＋原速より速く走った秒÷run、mech＝消した火・ふさいだ穴×fix、gun＝主砲の命中×hit＋撃沈×kill、helm＝かわした敵弾×dodge
     deed:{boil:25,run:60,fix:.5,hit:.25,kill:1,dodge:.5}},
-  cost:[6,12,20],  // 段ごとの値段（1段・2段・3段）
+  cost:[6,12,20],  // 段ごとの値段（1段・2段・3段）＝その技の Lv1 の値段
+  // やりこみ（先生 2026-12-17「すぐにカンストする」）：技ごとに Lv1〜max。Lv が上がるごとに値段は cost×lvK、効き目は fx の (Lv÷max) ずつ（max で表の fx）。
+  // 下の段の技を開くには、need の技が needLv 以上。1つの役を全部そろえると 56×6.5＝364点（人が担当して1戦10〜16点で、約25〜35戦）
+  max:3,lvK:[1,2,3.5],needLv:2,
   fxN:{boilUp:{n:'良い蒸気がたまる速さ'},boilDrift:{n:'ボイラーの圧力のゆらぎ',low:true},boilAuto:{n:'水兵にまかせたときの良い蒸気',add:true},heat:{n:'機関の熱がたまる速さ',low:true},speed:{n:'速力'},
     fireOut:{n:'消火の速さ'},plug:{n:'穴ふさぎの速さ'},pump:{n:'排水の速さ'},flood:{n:'破れた外板から水が入る速さ',low:true},fire:{n:'火災が強まる速さ',low:true},
     gun:{n:'主砲の装填の速さ'},aa:{n:'対空砲火の力'},disp:{n:'主砲の弾のちらばり',low:true},torpLoad:{n:'魚雷の次発装填の速さ'},gunDmg:{n:'主砲の威力'},
@@ -677,7 +680,9 @@ DATA.skill={
 // 技のキー → 技（役 r をつける）
 function skNode(k){for(const r in DATA.skill.tree){const n=DATA.skill.tree[r].find(n=>n.k===k);if(n)return Object.assign({r},n)}return null}
 // その戦いで取っている技の効き目の倍率（S.skN＝技のキーの配列。画面の側で newGame のあとに入れる）
-function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S.skN){const F={n:S.skN};for(const key of S.skN){const n=skNode(key);if(n)for(const q in n.fx)F[q]=(F[q]||1)*n.fx[q]}S._skF=F}return S._skF[k]||1}
+// S.skN の1つ＝'技のキー:Lv'（Lv がないときは max＝表の fx のまま）。Lv の効き目＝1＋(fx−1)×Lv÷max
+function skLvFx(v,L){const M=DATA.skill.max||1;return 1+(v-1)*Math.min(M,L)/M}
+function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S.skN){const F={n:S.skN};for(const key of S.skN){const[q0,l]=String(key).split(':'),n=skNode(q0),L=l?+l:(DATA.skill.max||1);if(n&&L>0)for(const q in n.fx)F[q]=(F[q]||1)*skLvFx(n.fx[q],L)}S._skF=F}return S._skF[k]||1}
 // 1戦でもらう役ごとの経験（hum＝人が担当した役 {役:true}）
 function skGain(S,hum){const G=DATA.skill.gain,st=S.stats||{},ok=!!(S.over&&S.over.win),b=ok?G.base.win:G.base.lose,bp=S.ship&&S.ship.bp;
   const deed={eng:(bp?bp.good:0)/G.deed.boil+(st.engRun||0)/G.deed.run,mech:((st.fireOut||0)+(st.patch||0))*G.deed.fix,gun:(st.gunHit||0)*G.deed.hit+(S.shipKills||0)*G.deed.kill,helm:(st.dodge||0)*G.deed.dodge},o={};

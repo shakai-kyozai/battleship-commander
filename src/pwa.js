@@ -45,12 +45,16 @@ function pwaPost(m){const c=navigator.serviceWorker&&navigator.serviceWorker.con
     if(d.t==='ready'&&PWA.msg.startsWith('電波'))PWA.msg='保存しました。電波がなくても遊べます。';
     if(d.t==='fail')PWA.msg='保存できませんでした。電波のよい所で開きなおしてください。';
     if(d.t==='offline')PWA.msg='いまは電波がありません。保存した版で遊べます。';
-    if(d.t==='updated'){PWA.ready=true;PWA.ver=d.v;pwaNote('新しい版を保存しました。開きなおすと新しい版になります。',true)}
+    if(d.t==='saving'&&PWA.ver)pwaNote('新しい版（'+d.v+'）を読みこんでいます…　終わると自動で新しい版になります。',false);
+    if(d.t==='updated'){PWA.ready=true;PWA.ver=d.v;PWA.upd=d.v;pwaAutoReload()}
     if(d.t==='bgmProg'){PWA.bgm=d.done;PWA.msg='音楽を保存しています… '+d.done+'/'+d.all;if(d.done>=d.all)PWA.msg='音楽も保存しました（'+d.all+'曲）。'}
     if(d.t==='status'){PWA.ready=d.ok;PWA.ver=d.v;PWA.bgm=d.bgm}
     if(d.t==='ready'||d.t==='updated'||d.t==='status')pwaFonts();
     pwaDraw()});
   addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>{pwaPost({t:'check'});pwaPost({t:'status'})}).catch(()=>{PWA.ok=false})});
+  // ホーム画面のアプリは閉じずに裏へ回すことが多いので、前へもどったときと10分ごとにも新しい版を見る（先生 2026-12-17「依頼した更新が入っていない」）
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pwaPost({t:'check'})});
+  setInterval(()=>pwaPost({t:'check'}),10*60*1000);
 })();
 
 // ページが読んだ字（Google Fonts）を service worker に保存させる（電波がなくても同じ字で出すため）
@@ -66,6 +70,11 @@ async function pwaGlyphs(){if(PWA.glyph||!PWA.ready||!document.fonts||!navigator
     const txt=[...set].join('');
     for(const fam of ['BIZ UDPGothic','BIZ UDPMincho'])for(const w of [400,700])await document.fonts.load(w+' 16px "'+fam+'"',txt).catch(()=>{});
     try{localStorage.setItem('bsc_pwa_glyph',PWA.ver||'')}catch(e){}}catch(e){PWA.glyph=0}}
+// 新しい版を保存し終えたら、メニュー（タイトル）の画面なら すぐ読みなおす。戦いや設計の途中なら札で知らせ、メニューにもどったときに読みなおす
+function pwaIdle(){const t=document.getElementById('title');return !!(t&&getComputedStyle(t).display!=='none')||typeof scr==='undefined'}
+function pwaAutoReload(){if(!PWA.upd)return;if(pwaIdle()){pwaNote('新しい版（'+PWA.upd+'）にしています…',false);setTimeout(()=>location.reload(),600);return}
+  pwaNote('新しい版（'+PWA.upd+'）を保存しました。いまの戦い・設計のあと、メニューにもどると新しい版になります。',true);
+  if(!PWA.wait)PWA.wait=setInterval(()=>{if(pwaIdle()){clearInterval(PWA.wait);location.reload()}},2000)}
 function pwaNote(text,reload){let n=document.getElementById('pwaNote');if(!n){n=document.createElement('div');n.id='pwaNote';document.body.appendChild(n)}
   n.innerHTML='<span></span>'+(reload?'<button>開きなおす</button>':'')+'<button class="x">とじる</button>';n.firstChild.textContent=text;n.style.display='flex';
   if(reload)n.querySelector('button').onclick=()=>location.reload();n.querySelector('.x').onclick=()=>{n.style.display='none'}}
