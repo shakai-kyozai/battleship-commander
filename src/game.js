@@ -244,22 +244,32 @@ const onPost=m=>{if(!S.aap)return false;const P=S.aap[m.div];return !!P&&P.some(
 // ===== 艦内の水：水面（ゆれる）・扉やはしご口を流れる水・穴からふき出す水・流される人 =====
 // 水の色：血がまざるほど赤く（rd 0〜1）
 const wMix=(A,B,f,a)=>'rgba('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+','+a+')';
-function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))return;
-  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k;if(sy>=q.y+q.h-1)continue;
-    const top=Math.max(q.y,sy),gr=g.createLinearGradient(0,top,0,q.y+q.h);const rd=GORE_ON&&R.bl&&R.water>0?Math.min(1,R.bl/R.water/.18):0;gr.addColorStop(0,wMix([170,215,228],[165,28,24],rd,.09+.3*rd));gr.addColorStop(1,wMix([70,125,150],[95,12,14],rd,.24+.3*rd));g.fillStyle=gr;// 水はほぼ透明（うすい色だけ）。中の人や装置がそのまま見える
+// 船が傾いたときの艦内の水面：海と同じ向き（画面の上で水平）にする。WTILT＝船の絵の座標で見た水面の傾き（ラジアン、drawShip が決める）
+let WTILT=0;
+function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))return;const sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));
+  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k,cx=q.x+q.w/2,bot=q.y+q.h;
+    // 傾いた水面（水の量は同じ：部屋のまん中の高さは今までと同じ）
+    const yL=x=>sy+sl*(x-cx),yMin=Math.min(yL(q.x),yL(q.x+q.w));if(yMin>=bot-1)continue;
+    const top=Math.max(q.y,yMin),gr=g.createLinearGradient(0,top,0,bot);const rd=GORE_ON&&R.bl&&R.water>0?Math.min(1,R.bl/R.water/.18):0;gr.addColorStop(0,wMix([170,215,228],[165,28,24],rd,.09+.3*rd));gr.addColorStop(1,wMix([70,125,150],[95,12,14],rd,.24+.3*rd));g.fillStyle=gr;// 水はほぼ透明（うすい色だけ）。中の人や装置がそのまま見える
     // 水面のゆれ（流れこむ所ほど大きい）
     const ag=typeof wsAgit==='function'?wsAgit(r,R):0;// 波立ち 0〜1（流れこむ水・水かさの動き。wfx.js）
-    const amp=Math.min(k*.1,Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0))+ag*k*.025),wv=i=>Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4+Math.sin(i*1.6-t*6.1+r.c*2)*amp*.35*ag;g.beginPath();g.moveTo(q.x,q.y+q.h);
-    for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));g.lineTo(x,y)}g.lineTo(q.x+q.w,q.y+q.h);g.closePath();g.fill();
+    const amp=Math.min(k*.1,Math.min(k*.06,1.5+R.water*.002+(R.leak?k*.03:0))+ag*k*.025),wv=i=>Math.sin(i*.9+t*3.1+r.c)*amp+Math.sin(i*2.3-t*4.7)*amp*.4+Math.sin(i*1.6-t*6.1+r.c*2)*amp*.35*ag;
+    const xi=i=>q.x+q.w*i/16,ys=i=>Math.min(bot,Math.max(q.y,yL(xi(i))+wv(i))),yR=i=>Math.min(bot,yL(xi(i))+wv(i));// ys＝部屋の中におさめた水面、yR＝天井をこえる所もそのまま
+    const air=i=>yL(xi(i))>q.y+.5;// そこに空気が残っている（水面が見える）
+    g.beginPath();g.moveTo(q.x,bot);for(let i=0;i<=16;i++)g.lineTo(xi(i),ys(i));g.lineTo(q.x+q.w,bot);g.closePath();g.fill();
     // 水面にうく重油：黒い膜（にじんだ虹色のふち）
-    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i));i?g.lineTo(x,y):g.moveTo(x,y)}
-      for(let i=16;i>=0;i--){const x=q.x+q.w*i/16,y=Math.max(q.y,top+wv(i))+th;g.lineTo(x,y)}g.closePath();g.fill();
+    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){i?g.lineTo(xi(i),ys(i)):g.moveTo(xi(i),ys(i))}
+      for(let i=16;i>=0;i--)g.lineTo(xi(i),Math.min(bot,ys(i)+th));g.closePath();g.fill();
       g.strokeStyle='rgba(140,120,170,.35)';g.lineWidth=1;g.stroke()}
-    if(sy>q.y){// 水面：すぐ下の明るい帯と、白い線
-      {const bh=Math.min(q.y+q.h-top,k*.16);if(bh>1){const bg=g.createLinearGradient(0,top,0,top+bh);bg.addColorStop(0,'rgba(215,240,250,.34)');bg.addColorStop(1,'rgba(215,240,250,0)');g.fillStyle=bg;g.fillRect(q.x,top,q.w,bh)}}
-      if(k>=40&&!offV(q.x,q.y,q.w,q.h)){g.strokeStyle='rgba(235,248,255,.5)';g.lineWidth=1;const hh=q.y+q.h-top;for(let i=0;i<3;i++){const u=((t*.35+i*.37+r.c*.13)%1),bx=q.x+q.w*((i*.31+r.c*.17+.2)%1),by=q.y+q.h-u*hh;if(by>top+3){g.beginPath();g.arc(bx+Math.sin(t*2+i)*2,by,1.2+i*.5,0,7);g.stroke()}}}
-      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();for(let i=0;i<=16;i++){const x=q.x+q.w*i/16,y=top+wv(i);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
-      if(typeof wsSurf==='function')wsSurf(r,R,q,top,x=>top+wv((x-q.x)/q.w*16),ag,o,t)}}// 水面の泡・白波（wfx.js）
+    let anyAir=false;for(let i=0;i<=16;i++)if(air(i)){anyAir=true;break}
+    if(anyAir){// 水面：すぐ下の明るい帯と、白い線（天井より上になる所はかかない）
+      g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
+      {const bh=k*.16,bg=g.createLinearGradient(0,top,0,top+bh+Math.abs(sl)*q.w);bg.addColorStop(0,'rgba(215,240,250,.34)');bg.addColorStop(Math.min(1,bh/(bh+Math.abs(sl)*q.w)),'rgba(215,240,250,0)');
+        g.fillStyle=bg;g.beginPath();for(let i=0;i<=16;i++){i?g.lineTo(xi(i),ys(i)):g.moveTo(xi(i),ys(i))}for(let i=16;i>=0;i--)g.lineTo(xi(i),Math.min(bot,ys(i)+bh));g.closePath();g.fill()}
+      if(k>=40&&!offV(q.x,q.y,q.w,q.h)){g.strokeStyle='rgba(235,248,255,.5)';g.lineWidth=1;for(let i=0;i<3;i++){const u=((t*.35+i*.37+r.c*.13)%1),bx=q.x+q.w*((i*.31+r.c*.17+.2)%1),st=Math.max(q.y,yL(bx)),hh=bot-st,by=bot-u*hh;if(by>st+3){g.beginPath();g.arc(bx+Math.sin(t*2+i)*2,by,1.2+i*.5,0,7);g.stroke()}}}
+      g.strokeStyle='rgba(238,250,255,.92)';g.lineWidth=Math.max(1.5,Math.min(5,k*.03));g.beginPath();let pen=false;for(let i=0;i<=16;i++){if(!air(i)){pen=false;continue}const y=yR(i);pen?g.lineTo(xi(i),y):g.moveTo(xi(i),y);pen=true}g.stroke();
+      g.restore();
+      if(typeof wsSurf==='function')wsSurf(r,R,q,top,x=>yL(x)+wv((x-q.x)/q.w*16),ag,o,t)}}// 水面の泡・白波（wfx.js）
   if(!S.wflow||k<20)return;
   for(const f of S.wflow){const w=Math.min(1,f.rate/40);
     if(typeof wfxFlow==='function'&&wfxFlow(f,o,t))continue;// 激しい流れの絵（wfx.js）
@@ -2351,7 +2361,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   else if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(seaGL()){g.clearRect(box.x,box.y,box.w,box.h);PXB.o=o;PXB.box=box}else sideSea(o,box);sideColumns(o);drawShellsIn(o,true,box)}
   // 前後の傾き：船の絵全体を、真ん中の喫水線を軸に回す（海は水平のまま）
   const side=box===MECH_BOX||box===ENG_BOX||box===IN_BOX,RT=side?shipRot(o):null;if(side&&typeof VXS!=='undefined'){VXS.o=o;VXS.box=box}g.save();if(side){const [sx2,sy2]=blowShake(o.cs);g.translate(sx2,sy2)}if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(RT.a);g.translate(-RT.px,-RT.py)}
-  setVB(box,RT,k*.9);if(side&&seaGL())PXB.hid=seaHid(D,o,box,RT);
+  WTILT=side&&!S.blow?((VT&&VT.a)||0)-((RT&&RT.a)||0):0;setVB(box,RT,k*.9);if(side&&seaGL())PXB.hid=seaHid(D,o,box,RT);
   const INF=i=>{const id='u'+i,R=S.rooms[id],u=D.units[i];let brg,tb;if(S.tur[id])brg=S.tur[id].brg;else if(u.t==='aa')brg=S.aab&&S.aab[id]!==undefined?S.aab[id]:undefined;if(S.tp[id]&&S.tp[id].tb!==undefined)tb=S.tp[id].tb;return{brg,tb,st:R?hpSt(R.hp):'ok',gone:!!(S.tur[id]&&S.tur[id].gone)}};
   // 3Dモード：船体と甲板の上の部品を3Dでかく（かいた物は下の絵ではかかない）
   // 煙突の煙は船体・煙突より先に（うしろに）かく
