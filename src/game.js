@@ -1315,7 +1315,7 @@ function pxRender(){if(!PXF.ok||!S)return;const o=PXF.o,box=PXF.box;PXF.o=null;
 function pxFallback(o){if((PXF.ok&&!qLite())||!FXS.spr)return;const k=o.cs;g.save();g.globalCompositeOperation='lighter';
   if(S.booms)for(const b of S.booms){const a=S.t-b.t;if(a<0||a>6)continue;const X=o.x+b.x*k,Y=o.y+b.y*k;
     if(!b.pen&&typeof hvDraw==='function'){const R=S.SH.byId[b.room],fl=R?o.y+(Math.floor(b.y)+1)*k-3:Y+k*.4;if(hvDraw(X,fl,k*HVCFG.w*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,b.seed*7+3))continue}
-    if(!b.pen&&typeof bvDraw==='function'&&bvOk()){g.globalCompositeOperation='source-over';bvDraw(X,Y-k*.15,k*BVCFG.ship*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,1,(b.seed||0)%2);g.globalCompositeOperation='lighter';continue}
+    if(!b.pen&&typeof bvDraw==='function'&&BVCFG.inShip&&bvOk()){g.globalCompositeOperation='source-over';bvDraw(X,Y-k*.15,k*BVCFG.ship*(b.mega?(b.mega>1?4.5:3.2):b.bomb?1.35:1),a,1,(b.seed||0)%2);g.globalCompositeOperation='lighter';continue}
     if(a>1.2)continue;const r=k*(.5+a*1.2);g.globalAlpha=1-a/1.2;g.drawImage(FXS.spr.fire,X-r,Y-r,2*r,2*r)}
   if(S.inc)for(const h of S.inc){const f=Math.max(0,Math.min(1,(S.t-h.t0)/(h.t-h.t0))),a=h.ang*Math.PI/180,dx=Math.cos(a)*h.vx,dy=Math.sin(a),X=o.x+(h.P.x-dx*AIR_INC*(1-f))*k,Y=o.y+(h.P.y-dy*AIR_INC*(1-f))*k;
   }
@@ -5532,7 +5532,7 @@ function vfxFrame(dt){const V=window.VFX;if(!V||!V.ready||!S||scr!=='battle'){if
   const d=paused?0:dt,o=VXS.o,box=VXS.box,sc=VXS.scope;
   if(o&&box){V.view(box);const k=o.cs,RT=shipRot(o),rot=(x,y)=>{if(!RT||!RT.a)return[x,y];const c=Math.cos(RT.a),s=Math.sin(RT.a),dx=x-RT.px,dy=y-RT.py;return[RT.px+dx*c-dy*s,RT.py+dx*s+dy*c]};
     // 被弾の爆発
-    if(S.booms)for(const b of S.booms){if(VXS.seen.has(b)||S.t<b.t)continue;VXS.seen.add(b);if(S.t-b.t>.4)continue;const[x,y]=rot(o.x+b.x*k,o.y+b.y*k),kk=k/40*(b.mega?(b.mega>1?3:2.2):b.bomb?1.3:1);V.boom(x,y,b.pen?kk*.55:kk,!!b.pen||(typeof bvOk==='function'&&bvOk()))}/* 先生の爆発の動画があるときは、火の玉・煙は動画にまかせて光と火花だけ */
+    if(S.booms)for(const b of S.booms){if(VXS.seen.has(b)||S.t<b.t)continue;VXS.seen.add(b);if(S.t-b.t>.4)continue;const[x,y]=rot(o.x+b.x*k,o.y+b.y*k),kk=k/40*(b.mega?(b.mega>1?3:2.2):b.bomb?1.3:1);V.boom(x,y,b.pen?kk*.55:kk,!!b.pen||(typeof bvOk==='function'&&BVCFG.inShip&&bvOk()))}/* 先生の爆発の動画があるときは、火の玉・煙は動画にまかせて光と火花だけ */
     // 主砲の発砲
     const D=S.SH.D;for(const id of S.SH.turrets){const T=S.tur[id];if(!T||T.fT===undefined||T.fT===VXS.fT[id])continue;const first=VXS.fT[id]===undefined;VXS.fT[id]=T.fT;if(first||S.t-T.fT>.2)continue;const u=D.units[+id.slice(1)];if(!u)continue;
       const dir=Math.cos(rad(T.brg)),cx=o.x+(u.c+1)*k-dir*k*1.55,cy=o.y+u.r*k-.33*k,[x,y]=rot(cx,cy);if(!(typeof WCI!=='undefined'&&wciOk(WCI.gun)))V.muzzle(x,y,-Math.sign(dir)||1,k/40*(.8+.4*(T.g?T.g.bar:2)/3))}

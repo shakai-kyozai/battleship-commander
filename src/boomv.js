@@ -2,7 +2,7 @@
 // 黒い背景は明るさでぬいてある（暗い煙も少し残る）。こまの時刻は BOOMV.ts（はじめの1秒は細かく、あとは粗く）。
 // かく所：艦内の図の被弾（game.js の pxBoom＝PixiJS の層 'vid'、PixiJS がないときは pxFallback）と、照準器で敵艦に命中した所（scopeSplash）。
 // 見た目だけで、計算は変えていない。数は BVCFG。
-const BVCFG={speed:1.4,/* 動画を何倍の速さで流すか */ship:3.4,/* 艦内の図：絵の幅＝マスの大きさ×これ×大きさ（誘爆・爆弾で大きい） */scope:96,/* 照準器：絵の幅（遠さで縮む前） */fade:.25/* 終わりの何割で消えていくか */};
+const BVCFG={inShip:false,/* 艦内の図の着弾にもこの動画を使うか（先生 2026-12-17：絵が荒いので切った。照準器の命中は使う） */speed:1.4,/* 動画を何倍の速さで流すか */ship:3.4,/* 艦内の図：絵の幅＝マスの大きさ×これ×大きさ（誘爆・爆弾で大きい） */scope:96,/* 照準器：絵の幅（遠さで縮む前） */fade:.25/* 終わりの何割で消えていくか */};
 const BV={im:null,tex:null};
 if(typeof BOOMV!=='undefined'){BV.im=new Image();BV.im.src=BOOMV.src}
 function bvOk(){const im=BV.im;return !!im&&im.complete&&im.naturalWidth>0}
@@ -18,5 +18,5 @@ function bvPxReady(){if(BV.tex)return true;if(!bvOk()||typeof PXF==='undefined'|
   try{const C=BOOMV,P=PX_LIB;BV.tex=[];for(let i=0;i<C.n;i++){const c=document.createElement('canvas');c.width=C.w;c.height=C.h;c.getContext('2d').drawImage(BV.im,(i%C.cols)*C.w,Math.floor(i/C.cols)*C.h,C.w,C.h,0,0,C.w,C.h);PXF.T['bv'+i]=P.Texture.from(c)}
     const L=new P.Container();PXF.clip.addChildAt(L,PXF.clip.getChildIndex(PXF.L.glow));PXF.L.vid=L;return true}catch(e){console.warn('爆発の絵',e);BV.tex=null;BV.im=null;return false}}
 // pxBoom から呼ぶ：1つの被弾（年齢 a 秒）の動画のこま。かいたら true（そのときは前の火の玉をかかない）
-function bvPx(b,X,Y,k,big,a,id){if(!bvPxReady())return false;const F=bvAt(a*BVCFG.speed);if(!F)return a>0;
+function bvPx(b,X,Y,k,big,a,id){if(!BVCFG.inShip||!bvPxReady())return false;const F=bvAt(a*BVCFG.speed);if(!F)return a>0;
   const s=pxSpr('vid','bv'+F.i),w=k*BVCFG.ship*big,fl=pxh(id,777)<.5?-1:1;s.position.set(X,Y-k*.15);s.scale.set(fl*w/BOOMV.w,w/BOOMV.w);s.rotation=(pxh(id,778)-.5)*.5;s.alpha=F.al;return true}
