@@ -89,7 +89,7 @@ function sn2Battle(W,dt){const sh=S.ship,SH=S.SH,dist=(x,y)=>Math.hypot(x-sh.x,y
   {const B=SND2CFG.barrage;let nb=0,dn=1e9;for(const e of [...(S.allies||[]),...S.enemies]){if(e.dead||(e.kind&&e.kind!=='ship')||e.flash===undefined||S.t-e.flash>B.win)continue;nb++;dn=Math.min(dn,dist(e.x,e.y))}
     if(nb&&S.t-SN2.brT>B.every*(.8+Math.random()*.4)){SN2.brT=S.t;Snd.cue('barrage',Math.min(1,.45+.15*nb)*Math.max(.35,Math.min(1,B.near/dn)))}}
   // 負傷者・海に飛びこむ水兵・沈没・船体のきしみ
-  {const G=SND2CFG.groan,H=S.hurt||[],nh=H.length;
+  {const G=SND2CFG.groan,H=(S.over||(S.sink&&S.sink.under!==undefined))?[]:(S.hurt||[]),nh=H.length;/* 先生 2026-12-17：沈んだあとは負傷者の声を出さない */
     if(nh>SN2.hurt&&S.t-SN2.grT>G.gap){SN2.grT=S.t;const s0=S;setTimeout(()=>{if(SN2.S===s0&&!s0.over)Snd.cue('groan',G.first)},G.delay*1000)}
     else if(nh&&S.t-SN2.grT>G.every*(.7+Math.random()*.6)){SN2.grT=S.t;const w=H.some(h=>h.bay==null)?G.wait:G.bay;Snd.cue('groan',Math.min(G.max,G.again*w*(1+G.per*(nh-1))))}
     SN2.hurt=nh}
