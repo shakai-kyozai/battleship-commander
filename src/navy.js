@@ -32,7 +32,9 @@ let NVCH=null;
 const _sb=startBattle;startBattle=function(D,mid){const m=String(mid||lastMission||'survive').split(':');m[1]=m[1]||'normal';if(!m[2]||!DATA.navy.list.some(n=>n.k===m[2])){m.length=2;m[2]=navyKey()}_sb(D,m.join(':'))};
 // 章（no）か、続きの戦闘（ev）の中身。続きの戦闘の敵は、直前の章と同じ海軍
 const chOf=(no,ev)=>{const k=navyKey(),c=navyChapter(k,no)||navyChapter(k,1),E=ev&&DATA.navy.story.ev[ev];return E?Object.assign({no:c.no,ev,foe:c.foe,xy:c.xy},E):c};
-const chMid=(c,slot)=>{const k=navyKey(),C=campGet(slot),now=c.ev||c.no===C.step;return[c.ms,DIFF,k,c.foe,c.no,campTide(C),slot,now?C.crew:100,now?C.dmg:0,c.ev||'',now&&C.sea?C.wear:'',now&&!c.ev&&opOf(c.no)?(C.sea&&C.sup&&c.no>opOf(c.no).first?C.sup:'new'):'',now&&!c.ev?bossStage(C,c):0,admRank().i].join(':')};
+const chMid=(c,slot)=>{const k=navyKey(),C=campGet(slot),now=c.ev||c.no===C.step;return[c.ms,DIFF,k,c.foe,c.no,campTide(C),slot,now?C.crew:100,now?C.dmg:0,c.ev||'',now&&C.sea?C.wear:'',now&&!c.ev&&opOf(c.no)?(C.sea&&C.sup&&c.no>opOf(c.no).first?C.sup:'new'):'',now&&!c.ev?bossStage(C,c):0,admRank().i,typeof cbMyStr==='function'?cbMyStr():''].join(':')};
+// 士官の経歴（career.js）のゲーム全体に効く要素。まだ読んでいないときは効き目なし
+const cbG=()=>(typeof cbMineFx==='function'?cbMineFx():cbFx('')).g;
 const _smi=showMissions;showMissions=function(cb){if(NVCH){const c=chOf(NVCH.no,NVCH.ev),s=NVCH.slot;NVCH=null;if(c){cb(chMid(c,s));return}}_smi(cb)};
 // 物語の進み具合（海軍ごと。名声ポイントと同じ所に保存）：f.camp.solo／f.camp.coop＝
 //  {step:次の章の番号, res:['W','L',…]（章ごとの勝ち負け）, mk:[評価], crew:乗員%, dmg:損傷%, sea:戦いのあと海の上にいる, last:直前の章の勝ち負け, ev:これから起こる続きの戦闘}
@@ -55,7 +57,7 @@ const admText=()=>{const a=admRank();return'司令官：'+a.r.n+(a.r.ally>1?'（
 window.admRank=admRank;window.admText=admText;   // 乗員を鍛える（skill.js）の画面でも使う
 const campParts=c=>{const n=PN(),o=[];for(let p=0;(p+1)*n<=c.res.length;p++){const w=c.res.slice(p*n,p*n+n).filter(r=>r==='W').length;o.push(Object.assign({w},DATA.navy.story.part.judge.find(j=>w>=j.min)))}return o};
 const campTide=c=>{const T=DATA.navy.story.tide;return Math.max(-T.max,Math.min(T.max,campParts(c).reduce((a,v)=>a+v.td,0)))};
-const campFree=c=>{const P=campParts(c);return Math.max(30,Math.min(100,PT().free+(P.length?P[P.length-1].free:0)))};
+const campFree=c=>{const P=campParts(c);return Math.max(30,Math.min(100,PT().free+(P.length?P[P.length-1].free:0)+cbG().crewFree))};
 const tideN=td=>DATA.navy.story.tide.n[td+DATA.navy.story.tide.max];
 const tideFx=td=>{const T=DATA.navy.story.tide;return td?'味方の艦の強さ '+(td>0?'＋':'−')+Math.abs(Math.round(T.ally*td*100))+'%・敵艦の数 '+(td>0?'−':'＋')+Math.abs(Math.round(T.en*td*100))+'%':'味方も敵も、もとの強さです'};
 const campEnd=(k,c)=>{const E=DATA.navy.story.end,w=campWins(c),i=w>=E.win?0:w>=E.draw?1:2;return{i,n:E.n[i],txt:(E.txt[k]||[])[i]||''}};
@@ -68,7 +70,7 @@ const shipState=C=>'乗員 '+C.crew+'%・損傷 '+C.dmg+'%';
 const wearPct=(s,nr)=>{const L=wearParse(s);return Math.min(80,Math.round(100*L.reduce((a,w)=>a+Math.max(1-w.hp/100,Math.min(1,w.water/100),w.fire?.3:0,w.leak?.3:0),0)/(nr||40)))};
 function battleWear(C,win){const P=PT(),tot=S.crew.length||1,alive=S.crew.filter(m=>m.alive).length;C.crew=Math.max(P.crewMin,Math.round(C.crew*alive/tot));
   C.wear=shipWear(S);C.nr=S.SH.rooms.length;C.dmg=wearPct(C.wear,C.nr);C.ship=JSON.stringify(typeof lastDesign!=='undefined'&&lastDesign||S.SH.D||{});
-  C.hands=C.wear?Math.max(2,Math.round((win?P.hands[0]:P.hands[1])*((S.nvB||{}).dcWork||1)*(.5+.5*C.crew/100))):0}
+  C.hands=C.wear?Math.max(2,Math.round((win?P.hands[0]:P.hands[1])*((S.nvB||{}).dcWork||1)*(.5+.5*C.crew/100))+cbG().hands):0}
 
 // ----- 画面 -----
 const css=`#navy{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.985),rgba(4,9,14,.995) 75%)}
@@ -179,12 +181,12 @@ window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.stor
   const draw=()=>{if(netHost())SLOT='coop';const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
     const c=C.ev?chOf(sel,C.ev):L[sel-1],M=DATA.missions[c.ms]||{n:c.ms,sub:''},F=navyGet(c.foe),act=ST.acts[((C.ev?L[sel-1]:c).act||1)-1],DK=DATA.diff.find(x=>x.k===DIFF)||DATA.diff[1],r=C.ev?'':C.res[sel-1],cur=!!C.ev||(sel===C.step&&!over);
     const tm=c.time||M.time,oth=[...new Set((c.al||[]).map(a=>a.split('@')[1]).filter(Boolean))],end=over?campEnd(k,C):null,bSt=!r&&!C.ev?bossStage(C,c):0,bN=c.no%PN()===0&&BOSS().list[c.foe]?BOSS().list[c.foe].n:'',atSea=C.sea&&!C.ev&&!over,O=!over&&!C.ev&&opOf(C.step),inOp=!!(O&&C.sea&&C.step>O.first),oSel=opOf(sel);
-    const free=campFree(C),need=Math.ceil((100-C.crew)/P0.cost),pay=Math.min(need,f.pts||0),pRisk=C.last==='L'?P0.pLost:(C.dmg>=P0.hurtDmg||C.crew<=P0.hurtCrew)?P0.pHurt:0;
+    const free=campFree(C),cc=Math.max(1,Math.round(P0.cost*cbG().crewCost)),need=Math.ceil((100-C.crew)/cc),pay=Math.min(need,f.pts||0),pRisk=C.last==='L'?P0.pLost:(C.dmg>=P0.hurtDmg||C.crew<=P0.hurtCrew)?P0.pHurt:0;
     el.innerHTML=`<h2>物語を進める</h2><div class="sub0">${esc(n.n)}　${sideLine(k)}　<span class="sl"><button data-sl="solo" class="${SLOT==='solo'?'on':''}">1人で進める</button><button data-sl="coop" class="${SLOT==='coop'?'on':''}">協力プレイで進める</button></span></div>
      <div class="nvw"><div><div class="tdb"><b>戦況：${tideN(td)}</b><span class="tg0">${[-3,-2,-1,0,1,2,3].map(v=>`<i class="${v===td?'on':''}${v<0?' m':v>0?' p':''}"></i>`).join('')}</span><span>${tideFx(td)}</span><span class="fp">名声ポイント ${f.pts||0}点</span></div><div class="tdb"><span class="sl">${[1,2,3].map(q=>`<button data-vp="${q}" class="${q===vp?'on':''}"${q>curP?' disabled':''}>第${q}部</button>`).join('')}</span><b style="font-size:13.5px">${esc(PL.n)}</b><span>${pr.length}/${PN()}戦　${pw}勝${pr.length-pw}敗${PJ[vp-1]?'　判定：'+PJ[vp-1].n:''}</span><span class="fp" style="color:var(--sub)">寄港地での無料の補充 ${free}%まで</span></div><div class="tdb" style="font-size:12.5px;color:#bfe0ff">${esc(admText())}</div>${mapSvg(k,L,C,C.ev?0:sel,LL)}
       <div class="tdb" style="margin:6px 0 0;flex-wrap:wrap;row-gap:4px"><b style="font-size:13px">${C.ev?'追われています':inOp?'連戦の途中（'+(O.i-1)+'/'+O.n+' 終了）':C.sea&&!over?'海の上':'寄港中'}</b><span style="color:${C.crew<100||C.dmg||inOp?'#ffd27a':'var(--sub)'}">${shipState(C)}${inOp&&supText(C.sup)?'・'+supText(C.sup):''}</span>
        ${C.sea&&!over&&C.wear&&C.hands>0?`<button class="bk sm" id="syFix" style="border-color:#ffd27a;color:#ffd27a">艦内を確認する（修理の手数 ${C.hands}）</button>`:''}${inOp?`<button class="bk sm" id="syQuit" style="border-color:#ff8a7a;color:#ff8a7a">${quit?'本当に引き返す（のこりの'+(O.last-C.step+1)+'戦は敗北になります）':'引き返す（作戦をやめて寄港する）'}</button><span>連戦の途中なので、寄港できません。</span>`:atSea?`<button class="bk sm" id="syPort">寄港する（修理・補充）</button><span>${pRisk?'途中で敵にあうおそれ：'+(pRisk>=.6?'大きい':'ある'):'安全に寄港できます'}</span>`:''}
-       ${!C.sea&&C.crew<100?`<button class="bk sm" id="syCrew"${pay?'':' disabled'}>乗員を補充する（名声 ${pay||need}点で ＋${Math.min(100-C.crew,(pay||need)*P0.cost)}%）</button>`:''}
+       ${!C.sea&&C.crew<100?`<button class="bk sm" id="syCrew"${pay?'':' disabled'}>乗員を補充する（名声 ${pay||need}点で ＋${Math.min(100-C.crew,(pay||need)*cc)}%）</button>`:''}
        <span style="flex-basis:100%">${note?`<b style="color:#ffd27a;font-size:12.5px">${esc(note)}</b>　`:''}海図のしるしをおすと、戦いをえらべます。${SLOT==='coop'?'協力プレイの進み具合は、部屋を作る人の画面に保存されます。':''}</span></div></div>
      <div class="nd sy" style="width:520px">${end?`<div class="h4" style="margin-top:0">結末「${end.n}」（${campWins(C)}勝${C.res.length-campWins(C)}敗　部の判定：${PJ.map(x=>x.n).join('・')}）</div><p style="font-size:14px;color:#fff">${esc(end.txt)}</p>`:`<div class="h4" style="margin-top:0">第${vp}部　${esc(PL.n)}</div><p>${esc(PL.txt)}</p>`}
       <div class="h4"${C.ev?' style="color:#ff8a7a"':''}>${C.ev?'続きの戦闘　':'第'+partOf(sel)+'部 '+((sel-1)%PN()+1)+'　'}${esc(c.t)}（${esc(c.pl)}）${r?'　'+(r==='W'?'勝利':'敗北')+(C.mk[sel-1]?'・評価 '+C.mk[sel-1]:''):''}</div><p style="font-size:14px;color:#fff">${esc(r?(r==='W'?c.win:c.lose):c.txt)}</p>${oSel&&!r&&!C.ev?`<p style="color:#ffb37a"><b>連戦 ${oSel.i}/${oSel.n}</b>　${oSel.i===1?'この戦いから'+oSel.n+'戦は、寄港せずに続けて戦います。損傷・乗員・弾薬庫の弾・燃料を持ちこします。艦が沈むと、作戦は失敗です。'+(cur&&C.sea?'出撃の前に寄港して、艦をととのえておくと安心です。':''):'寄港できません。前の戦いの損傷・乗員・弾・燃料のままで戦います。'}</p>`:''}${bSt?`<p style="color:#ff8a7a"><b>敵の旗艦「${esc(bN)}」</b>　${c.no>=L.length?'この戦いは決戦です。旗艦は退きません。沈めるまで戦います。':bSt>1?'前に戦った旗艦が、ふたたびあらわれます（'+bSt+'回め。前より強くなっています）。':'この戦いに、敵の旗艦があらわれます。耐久をへらすと退かせることができます。'}戦闘の役は、主砲・測距儀・機関のどこをねらうかをえらべます。</p>`:bN&&!r&&!C.ev&&C.bs[c.foe]?`<p style="color:#8fd0a0">敵の旗艦「${esc(bN)}」は、もう沈めました。この戦いにはあらわれません。</p>`:''}
@@ -210,7 +212,7 @@ window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.stor
     if($('syPort'))$('syPort').onclick=()=>{const ev=Math.random()<pRisk?(C.last==='L'?'pursuit':'ambush'):'';if(ev){C.ev=ev;note='寄港地へ向かう途中で、敵に見つかりました。「'+ST.ev[ev].t+'」に出撃します。'}else{arrive(C);note='寄港しました。艦を修理し、'+(C.crew<100?'新しい水兵が配属されて乗員は'+C.crew+'%になりました。':'乗員もそろっています。')}campPut(SLOT,C);sel=0;vp=0;draw()};
     // 引き返す：連戦をやめて寄港する。のこりの戦いは敗北になる（艦と乗員は助かる）
     if($('syQuit'))$('syQuit').onclick=()=>{if(!quit){quit=true;draw();return}quit=false;for(let q=C.step;q<=O.last;q++){C.res[q-1]='L';C.mk[q-1]='−'}C.step=O.last+1;C.last='L';arrive(C);campPut(SLOT,C);note='作戦をやめて寄港しました。のこりの戦いは敗北になります。艦を修理し、乗員は'+C.crew+'%になりました。';sel=0;vp=0;draw()};
-    if($('syCrew'))$('syCrew').onclick=()=>{if(!pay)return;C.crew=Math.min(100,C.crew+pay*P0.cost);campPut(SLOT,C,pay);note='名声ポイント'+pay+'点で、乗員を'+C.crew+'%まで補充しました。';draw()};
+    if($('syCrew'))$('syCrew').onclick=()=>{if(!pay)return;C.crew=Math.min(100,C.crew+pay*cc);campPut(SLOT,C,pay);note='名声ポイント'+pay+'点で、乗員を'+C.crew+'%まで補充しました。';draw()};
     $('syGo').onclick=()=>{close();
       // 協力プレイの部屋にいるとき：部屋にもどらずに、えらんだ戦いへ全員で出航する（艦と役はそのまま）
       if(netHost()&&NET.D){NET.mid=chMid(c,'coop');Promise.resolve(NET.db.update(netR('meta'),{mid:NET.mid})).then(()=>netStart()).catch(e=>{console.error(e);if(typeof netLobby==='function')netLobby()});return}
@@ -309,7 +311,7 @@ const _so=showOver;showOver=function(){_so();const b=document.querySelector('#ov
         if(!E&&S.bossSt&&S.fnv){C.bm[S.fnv]=(C.bm[S.fnv]||0)+1;if(S.bossRes==='sunk')C.bs[S.fnv]=1}
         campPut(slot,C);
         if(!E&&S.bossSt&&S.bossRes){const b=BOSS().fame[S.bossRes]||0,n=(BOSS().list[S.fnv]||{}).n||'';if(b){const f=fameLoad();f.pts=(f.pts||0)+b;f.total=(f.total||0)+b;fameSave(f)}S.over.chNote=(S.over.chNote||'')+'敵の旗艦「'+n+'」を'+(S.bossRes==='sunk'?'撃沈しました':'退かせました')+'。'+(b?'名声ポイント ＋'+b+'点。':'')}
-        {const G=DATA.admiral.gain,a0=admRank(),g=(E?0:win?G.win:G.lose)+(!E&&S.bossSt&&S.bossRes?G[S.bossRes]||0:0);if(g){const f=fameLoad();f.adm=(f.adm||0)+g;fameSave(f);const a1=admRank();S.over.chNote=(S.over.chNote||'')+'司令官の経験 ＋'+g+'。'+(a1.i>a0.i?a1.r.n+'に昇進しました。':'')}}
+        {const G=DATA.admiral.gain,a0=admRank(),g0=(E?0:win?G.win:G.lose)+(!E&&S.bossSt&&S.bossRes?G[S.bossRes]||0:0),g=Math.round(g0*cbG().adm);if(g){const f=fameLoad();f.adm=(f.adm||0)+g;fameSave(f);const a1=admRank();S.over.chNote=(S.over.chNote||'')+'司令官の経験 ＋'+g+'。'+(a1.i>a0.i?a1.r.n+'に昇進しました。':'')}}
         if(O&&c.no===O.last){const w=C.res.slice(O.first-1,O.last).filter(r=>r==='W').length,b=(OP().fame||[])[w]||0;if(b){const f=fameLoad();f.pts=(f.pts||0)+b;f.total=(f.total||0)+b;fameSave(f)}S.over.chNote=(S.over.chNote||'')+'連戦を最後まで戦いました（'+O.n+'戦中'+w+'勝）。'+(b?'名声ポイント ＋'+b+'点。':'')}
         else if(O&&!sunk)S.over.chNote=(S.over.chNote||'')+'連戦の途中です（'+O.i+'/'+O.n+'）。寄港できません。のこり：'+supText(C.sup)+'。';S.over.chRec=true;const td=campTide(C),en=!E&&C.step>L.length?campEnd(k,C):null,pe=!E&&(C.step-1)%PN()===0?campParts(C)[partOf(C.step-1)-1]:null;S.over.chInfo={td:tideN(td),fx:tideFx(td),ship:shipState(C),sea:C.sea,fix:C.sea&&C.hands>0&&!!C.wear,part:pe&&{no:partOf(C.step-1),n:pe.n,w:pe.w,free:campFree(C)},end:en&&{n:en.n,txt:en.txt}}}}}
     const bx=document.querySelector('#overIn .fame')||document.querySelector('#overIn .res');
