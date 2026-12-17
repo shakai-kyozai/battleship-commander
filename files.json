@@ -45,6 +45,7 @@
  "data/MOCAP.js",
  "src/game.js",
  "src/crewmo.js",
+ "src/crewspr.js",
  "lib/fbnet.js",
  "src/net.js",
  "src/stats.js",
