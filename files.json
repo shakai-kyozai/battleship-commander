@@ -58,6 +58,7 @@
  "src/navy_look.js",
  "src/navy.js",
  "src/skill.js",
+ "src/career.js",
  "src/board.js",
  "src/pcui.js",
  "src/pchome.js",

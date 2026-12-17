@@ -342,10 +342,10 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
       <div class="row2">${row('はだの色','skin',T.names.skin.map((v,i)=>[v,String(i+1),T.colors.skin[v]]),av.skin||0)}
       ${row('まつげ','lash',[[0,'なし'],[1,'まつげ']],av.lash||0)}${row('そばかす','frk',[[0,'なし'],[1,'そばかす']],av.frk||0)}</div>
      </div></div>
-     <div class="bt"><button id="nlNo">やめる</button>${mine?'<button id="nlDel">姿を消して、もとの士官にもどす</button>':''}<button class="ok" id="nlOk">この姿にする</button></div>`;
+     <div class="bt"><button id="nlNo">やめる</button>${mine?'<button id="nlDel">姿を消して、もとの士官にもどす</button>':''}${typeof showCareer==='function'?'<button id="nlCb">この姿にして、経歴をえらぶ</button>':''}<button class="ok" id="nlOk">この姿にする</button></div>`;
     el.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;
       if(k==='hcx'){if(v[0]==='x'){av.hx=Number(v.slice(1))}else{delete av.hx;av.hc=Number(v.slice(1))}}else{av[k]=Number(v);if(k==='face')delete av.mf}draw()});
-    $('nlNo').onclick=close;$('nlOk').onclick=()=>{nlSaveMine(av);close()};const d=$('nlDel');if(d)d.onclick=()=>{nlSaveMine(null);close()};
+    $('nlNo').onclick=close;if($('nlCb'))$('nlCb').onclick=()=>{nlSaveMine(av);NLA.onload=null;NLK.pv=null;NLK.force=null;el.style.display='none';showCareer(()=>nlEditor(back))};$('nlOk').onclick=()=>{nlSaveMine(av);close()};const d=$('nlDel');if(d)d.onclick=()=>{nlSaveMine(null);close()};
     preview();thumbs()};
   NLA.onload=()=>{preview();thumbs()};draw();el.style.display='flex'}
 // メニューに「キャラメイク」を足す（顔の絵つき）

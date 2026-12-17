@@ -149,7 +149,7 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'treatPc':{const q=S.pc[op.tg];if(!q)return null;const a=pcPos(q);return box(a[0],a[1]-.26,.34,.54)}
     case 'pick':{const D=(S.dead||[]).find(q=>q.id+':'+q.t===op.tg);return D?box(D.c+.5,D.d+.88,.5,.26):null}
     case 'fix':{if(!rm)return null;const a=phyDevX(rm,op.tg);return box(a[0],Math.min(a[1],rm.d+rm.h-.36),.42,.62)}
-    case 'shell':{if(!rm)return null;if(rm.h>rm.w)return room(rm);const L=typeof DEVLAY!=='undefined'&&DEVLAY[rm.t],a=L&&L[0]?phyDevX(rm,L[0][0]):[rm.c+rm.w/2,rm.d+rm.h-.4];return box(a[0],rm.d+rm.h-.34,.6,.6)}
+    case 'shell':{if(!rm)return null;if(typeof magRackRect==='function'&&S.magN){const R=magRackRect(rm);return box(R.c+R.w/2,R.d+R.h/2,R.w+.1,R.h+.1)}if(rm.h>rm.w)return room(rm);const L=typeof DEVLAY!=='undefined'&&DEVLAY[rm.t],a=L&&L[0]?phyDevX(rm,L[0][0]):[rm.c+rm.w/2,rm.d+rm.h-.4];return box(a[0],rm.d+rm.h-.34,.6,.6)}
     case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
     case 'plug':{if(!rm)return null;const R=S.rooms[rm.id],h=R&&R.hole;if(!h||!R.leak)return room(rm);const [x,y]=holeXY(h);return box(x,y-(h.s==='b'?.12:0),h.s==='b'?.7:.4,h.s==='b'?.4:.7)}
     case 'shore':{if(!rm)return null;const q=bhNeed(S,rm.id)[0];if(!q)return room(rm);const dx=q.a===rm.id?q.X-.25:q.X+.25;return box(dx,(q.d0+q.d1+1)/2,.5,(q.d1-q.d0+1)*.9)}
@@ -158,10 +158,10 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
 // F の相手が絵のある装置（消火栓も）なら {dev,q}（game.js の dvhDraw がかいた絵と同じ組）。絵がない相手は null（今までどおり枠でかこむ）
 function pcuiDevOf(p,op){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.SH.byId[id],hy=(c,d)=>(S.SH.hyd||[]).find(h=>h[0]===c&&h[1]===d);
   switch(op.k){case 'fix':return R&&R.dev?{dev:R.dev,q:op.tg}:null;
-    case 'shell':return R&&R.dev?{dev:R.dev,q:'mag_shell'}:null;
+    case 'shell':return R&&R.dev&&!S.magN?{dev:R.dev,q:'mag_shell'}:null;
     case 'magflood':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'mag_flood'}:null}
     case 'give':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'tur_hoist'}:null}
-    case 'put':return R&&R.dev&&rm?(rm.t==='mag'?{dev:R.dev,q:'mag_shell'}:rm.t==='turret'?{dev:R.dev,q:'tur_hoist'}:null):null;
+    case 'put':return R&&R.dev&&rm?(rm.t==='mag'?(S.magN?null:{dev:R.dev,q:'mag_shell'}):rm.t==='turret'?{dev:R.dev,q:'tur_hoist'}:null):null;
     case 'med':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'sb_cab'}:null}
     case 'food':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'berth_table'}:null}
     case 'hose':{const a=String(op.tg).split(',').map(Number),h=hy(a[0],a[1]);return h?{dev:h,q:'hyd'}:null}
