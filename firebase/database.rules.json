@@ -5,6 +5,11 @@
         ".read": "auth != null",
         ".write": "auth != null && ((!data.exists() && newData.child('meta/host').val() === auth.uid) || data.child('meta/host').val() === auth.uid)",
         ".validate": "$code.matches(/^[0-9]{4}$/)",
+        "meta": {
+          "nm": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          }
+        },
         "mem": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('meta').exists()",

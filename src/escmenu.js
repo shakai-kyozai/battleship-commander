@@ -28,7 +28,7 @@ function escClsName(c){if(typeof clsName==='function')try{return clsName(c)}catc
 function escDraw(){const E=escEl(),w=escWhere(),net=escNet();let h='';
   if(ESCM.page==='save'){h=`<div class="eh">設計の保存</div><div class="es">いまの設計は、何もしなくても自動で保存されています。<br>別の設計をとっておきたいときは、枠に保存してください（この端末に保存されます）。</div>`;
     for(let i=1;i<=ESC_SLOTS;i++){const s=escSlot(i),dt=s?new Date(s.t):null;
-      h+=`<div class="slot"><div class="sn"><b>枠${i}</b> ${s?escClsName(s.d.cls)+'<br><small>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+dt.getHours()+'時'+String(dt.getMinutes()).padStart(2,'0')+'分・ユニット'+s.d.units.length+'こ</small>':'<small>空き</small>'}</div>
+      h+=`<div class="slot"><div class="sn"><b>枠${i}</b> ${s?(typeof shipNm==='function'&&shipNm(s.d)?'「'+shipNm(s.d)+'」 ':'')+escClsName(s.d.cls)+'<br><small>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+dt.getHours()+'時'+String(dt.getMinutes()).padStart(2,'0')+'分・ユニット'+s.d.units.length+'こ</small>':'<small>空き</small>'}</div>
         <button data-sv="${i}">保存</button><button data-ld="${i}" ${s?'':'disabled'}>読みこむ</button></div>`}
     h+=`<button class="eo" data-a="back">もどる</button>`}
   else{const where={title:'メニューの画面',design:'船の設計',battle:net?'戦闘（マルチプレイ）':'戦闘'}[w]||'';

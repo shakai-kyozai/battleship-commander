@@ -27,9 +27,9 @@ function bdMake(W,H){const c=document.createElement('canvas');c.width=W;c.height
   tape(M+6,M+6,-.75);tape(W-M-6,M+6,.75);tape(M+6,H-M-6,.75);tape(W-M-6,H-M-6,-.75);
   BOARD.c=c}
 // 表題欄（右上。左上は性能の札、右下は拡大のボタン）：図面らしさを出す。字は BIZ UDP明朝
-function bdTitle(){const M=BOARD.M,w=300,h=58,x=CW-M-24-w,y=M+22;g.save();g.fillStyle='rgba(245,241,228,.92)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(30,50,70,.75)';g.lineWidth=1.2;g.strokeRect(x+.5,y+.5,w,h);
+function bdTitle(){const M=BOARD.M,nm=typeof shipNm==='function'?shipNm(DSG):'',w=nm?Math.max(300,Math.min(470,60+(Array.from(nm).length+7)*15)):300,h=58,x=CW-M-24-w,y=M+22;g.save();g.fillStyle='rgba(245,241,228,.92)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(30,50,70,.75)';g.lineWidth=1.2;g.strokeRect(x+.5,y+.5,w,h);
   g.beginPath();g.moveTo(x+.5,y+26.5);g.lineTo(x+w,y+26.5);g.moveTo(x+170.5,y+26.5);g.lineTo(x+170.5,y+h);g.stroke();
-  const mf="'BIZ UDPMincho','BIZ UDP明朝',serif",cn=typeof clsName==='function'?clsName(DSG.cls):'';g.fillStyle='rgba(25,40,60,.9)';g.font='bold 15px '+mf;g.fillText((cn||'')+'　船体断面図',x+10,y+19);
+  const mf="'BIZ UDPMincho','BIZ UDP明朝',serif",cn=typeof clsName==='function'?clsName(DSG.cls):'';g.fillStyle='rgba(25,40,60,.9)';g.font='bold 15px '+mf;g.fillText(typeof shipNm==='function'&&shipNm(DSG)?'「'+shipNm(DSG)+'」　'+cn:(cn||'')+'　船体断面図',x+10,y+19);
   g.font='12px '+mf;g.fillText('縮尺　1マス＝1区画',x+10,y+46);g.fillText('ユニット '+DSG.units.length+'こ',x+180,y+46);g.restore()}
 function dsgBoard(){const k=CW+'x'+CH;if(BOARD.key!==k||!BOARD.c){BOARD.key=k;bdMake(CW,CH)}g.drawImage(BOARD.c,0,0);bdTitle()}
 // 海（喫水線より下）：うすい青と、青い鉛筆の斜線。喫水線は青いペン

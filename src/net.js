@@ -143,7 +143,7 @@ function netCode(){return String(1000+Math.floor(Math.random()*9000))}
 async function netCreate(D,mid){await netConnect();NET.name=netName();
   for(let i=0;i<20;i++){const c=netCode();const m=await NET.db.get('rooms/'+c+'/meta');if(!m){NET.code=c;break}}
   NET.host=true;NET.on=true;NET.my=null;NET.D=JSON.stringify(D);NET.mid=mid;
-  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():''}}});
+  await NET.db.set(netR(),{meta:{host:NET.uid,st:'lobby',ts:Date.now(),mid,cls:D.cls,mine:SAIL?0:1,nm:SAIL||typeof shipNm!=='function'?'':shipNm(D)},mem:{[NET.uid]:{n:NET.name,r:'',av:typeof nlMyAvStr==='function'?nlMyAvStr():'',sk:typeof skMyStr==='function'?skMyStr():''}}});
   NET.db.onDisc(netR());netListen();netLobby()}
 async function netJoin(code){await netConnect();NET.name=netName();code=String(code).replace(/\D/g,'');
   const m=await NET.db.get('rooms/'+code+'/meta');if(!m)return '部屋 '+code+' は見つかりません。番号を確かめてください。';
@@ -274,7 +274,7 @@ function netLobbyDraw(){const t=$('title');if(!NET.on||NET.live||!t||t.style.dis
   const myQ=(NET.sw||{})[NET.uid];
   t.innerHTML=NET_HEAD()+`<div class="sub2" style="max-width:900px">
    <div class="h3">部屋の番号</div><div style="font-size:44px;letter-spacing:10px;color:#f2c14e;font-weight:bold" id="netCode">${NET.code}</div>
-   <div style="color:#c9d6e2;font-size:14px;margin:4px 0 10px">船：${m.cls?clsName(m.cls):'—'}${m.mine?'（設計した船）':''}　目標：${ms?ms.n+(_dk?'［'+_dk.n+'］':'')+'（'+ms.sub+'）':'—'}　${NET.host?'あなたが部屋を作りました。':''}</div>
+   <div style="color:#c9d6e2;font-size:14px;margin:4px 0 10px">船：${m.cls?(m.nm&&typeof shipNmClean==='function'&&shipNmClean(m.nm)?'「'+esc(shipNmClean(m.nm))+'」（'+clsName(m.cls)+'）':clsName(m.cls)):'—'}${m.mine?'（設計した船）':''}　目標：${ms?ms.n+(_dk?'［'+_dk.n+'］':'')+'（'+ms.sub+'）':'—'}　${NET.host?'あなたが部屋を作りました。':''}</div>
    <div class="h3">役をえらぶ（だれもいない役はコンピューターが動かします。ほかの人の役をおすと、交換をたのめます）</div>
    <div class="opt">${ROLES.map((r,i)=>{const u=R[r],who=u?esc((mem[u]||{}).n)+(u===NET.uid?'（あなた）':''):'自動',ask=myQ&&myQ.want===r&&myQ.to===u,can=u&&u!==NET.uid&&me&&R[me]===NET.uid;
      const sub=ask?'交換をたのんでいます（おすと取り消し）':can?'おすと交換をたのめます':'';

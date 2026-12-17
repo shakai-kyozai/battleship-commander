@@ -6,7 +6,24 @@
 // ・出撃の画面の「乗る船」（シングル・マルチ）：sailShipsHTML が「あなたが設計した船」（小さな図つき）と「ひな型の船」を分けて出し、
 //   下に「出撃する船：〜」を1行で出す。設計した船がまだ出撃できないときは、だまってひな型の船にせず、出撃のボタンをおせなくする（sailCan）。
 // ・目標をえらぶ画面の上の1行は sailNowHTML。
+// ・艦名（2026-12-17 先生「自分で設計した船には名前を付けられるようにする」）：設計の画面の上の札（#dsv）に「艦名」の欄。
+//   DSG.name に入れる（設計といっしょに bsc_design_v3・造船所の f.dsg・Esc の枠に保存される。艦ごとに別の名前）。ひな型の船には名前はない。
+//   長さは SHIPNM.max 字まで（マルチではほかの人にも見えるため）。記号 < > & " ' ` \ と改行は入れない（shipNmClean）。
+//   表示：乗る船・目標の1行・製図板の表題欄・戦闘の上のバー（#shipNmTag）・結果・マルチの部屋（meta.nm）・Esc の枠。名前の入ったラベルは shipLabel・shipQ。
 const DSV={t:0,ok:true,sig:''};
+// ----- 艦名 -----
+const SHIPNM={max:12};
+function shipNmClean(v){const t=String(v==null?'':v).replace(/[\u0000-\u001f\u007f-\u009f<>&"'`\\]/g,'').replace(/\s+/g,' ').trim();return Array.from(t).slice(0,SHIPNM.max).join('').trim()}
+const shipNm=D=>D&&D.name?shipNmClean(D.name):'';
+// 「名前」（駆逐艦 A型）／ 駆逐艦 A型
+function shipLabel(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':c}
+// かぎかっこつき：「名前」（駆逐艦 A型）／「駆逐艦 A型」
+function shipQ(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':'「'+c+'」'}
+// 名前を決める（入力の欄から）。もどす操作（undoS）の中の同じ艦の設計にも同じ名前を入れ、「1つもどす」で名前が消えないようにする
+function shipNmSet(v,fin){const n=shipNmClean(v);if((DSG.name||'')===n&&!fin)return;if(n)DSG.name=n;else delete DSG.name;
+  for(let i=0;i<undoS.length;i++){try{const o=JSON.parse(undoS[i]);if(o.cls===DSG.cls){if(n)o.name=n;else delete o.name;undoS[i]=JSON.stringify(o)}}catch(e){}}
+  dSave();if(fin&&typeof yardStash==='function')yardStash();if(DSV.ok&&!dsvTut()){DSV.t=Date.now();try{localStorage.setItem('bsc_design_t',String(DSV.t))}catch(e){}}
+  dsvChip();if(typeof drawMid==='function'&&scr==='design')try{drawMid()}catch(e){}}
 (function(){const st=document.createElement('style');st.textContent=`
 #dsv{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:8px;padding:4px 10px 4px 5px;border:1px solid #2c4560;border-radius:18px;background:rgba(12,24,36,.9);box-shadow:0 2px 6px rgba(0,0,0,.45);font-size:13px;color:#cfe0ee;white-space:nowrap}
 #dsv button{font:inherit;font-size:14px;font-weight:700;padding:4px 14px;border-radius:14px;border:1px solid #7fd49a;background:linear-gradient(180deg,#3f9a5c,#2a6e40);color:#fff;cursor:pointer}
@@ -31,6 +48,15 @@ const DSV={t:0,ok:true,sig:''};
 #title .shnow.warn{border-color:#e0a93b;background:rgba(60,44,14,.85);color:#ffe9b8}
 #title .shnow.ng{border-color:#ff8a80;background:rgba(52,18,14,.85);color:#ffd9d2}
 #title button.go[disabled]{opacity:.4;filter:grayscale(.7);cursor:not-allowed}
+#dsv .nm{display:flex;align-items:center;gap:5px;font-size:13px;color:#ffd27a;font-weight:700}
+#dsv .nm input{font:inherit;font-weight:700;font-size:14px;width:12.5em;padding:3px 8px;border-radius:12px;border:1px solid #4a6680;background:#0b1622;color:#f4e6c8;outline:none}
+#dsv .nm input:focus{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.25)}
+#dsv .nm input::placeholder{color:#6f8aa3;font-weight:400}
+#dsvNmNote{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:7;display:none;width:560px;padding:8px 14px;border:1px solid #e0a93b;border-radius:8px;background:rgba(40,30,10,.95);color:#ffe9b8;font-size:13px;line-height:1.6;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#dsvNmNote b{color:#fff}
+#shipNmTag{display:none;align-items:center;margin-left:8px;padding:3px 12px;border-radius:14px;border:1px solid rgba(255,210,122,.5);background:rgba(7,15,25,.82);color:#ffd27a;font-size:13px;font-weight:700;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#title .op.shb b.nm{color:#ffd27a}
+body.tui #shipNmTag{max-width:150px;font-size:12px;padding:2px 8px}
 #mission .sub0 b.mn{color:#9fe0b0}#mission .sub0 b.tp{color:#ffd27a}`;document.head.appendChild(st)})();
 const dsvTime=t=>{if(!t)return '';const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+'時'+String(d.getMinutes()).padStart(2,'0')+'分'};
 const dsvTut=()=>typeof GD!=='undefined'&&!!GD.bak;   // 練習用の船を出している間（自分の設計は guide.js がとってある）
@@ -41,19 +67,36 @@ const dsvTut=()=>typeof GD!=='undefined'&&!!GD.bak;   // 練習用の船を出�
     dsvChip()}})();
 function dsvChip(){const el=document.getElementById('dsv');if(!el)return;const s=document.getElementById('dsvSt');if(!s)return;
   const h=dsvTut()?'<span class="tu">練習用の船です（あなたの設計はとってあります）</span>':!DSV.ok?'<span class="ng">！ この画面では保存できません（ページを閉じると設計が消えます）</span>':'<span class="ok">✓ 自動で保存しています'+(DSV.t?'（'+dsvTime(DSV.t)+'）':'')+'</span>';
-  if(s._h!==h){s.innerHTML=h;s._h=h}const b=document.getElementById('dsvBtn');if(b)b.style.display=dsvTut()?'none':''}
+  if(s._h!==h){s.innerHTML=h;s._h=h}const b=document.getElementById('dsvBtn');if(b)b.style.display=dsvTut()?'none':'';
+  const ip=document.getElementById('dsvNm');if(ip){const n=shipNm(DSG);if(document.activeElement!==ip&&ip.value!==n)ip.value=n;ip.disabled=dsvTut()}}
 function dsvToast(html,ng){const t=document.getElementById('dsvToast');if(!t)return;t.innerHTML=html;t.className=ng?'ng':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>{t.style.display='none'},ng?5000:2800)}
 function dsvSaveNow(){if(dsvTut())return;DSV.sig='';dSave();
   if(!DSV.ok){dsvToast('保存できませんでした<small>この画面では保存が使えません。ページを閉じると設計が消えます。<br>このまま「この船で出撃」をおせば、いまの設計で出撃できます。</small>',true);return}
   if(typeof yardStash==='function')yardStash();
-  dsvToast('✓ 設計を保存しました<small>'+clsName(DSG.cls)+'・ユニット'+DSG.units.length+'こ'+(DA.ready?'。出撃の画面で「あなたが設計した船」をえらぶと、この船で出ます。':'。まだ出撃できません。右下の「チェック」の赤い✗を直してください。')+'</small>')}
+  dsvToast('✓ 設計を保存しました<small>'+shipLabel(DSG)+'・ユニット'+DSG.units.length+'こ'+(DA.ready?'。出撃の画面で「あなたが設計した船」をえらぶと、この船で出ます。':'。まだ出撃できません。右下の「チェック」の赤い✗を直してください。')+'</small>')}
 function dsvShow(on){const el=document.getElementById('dsv');if(el)el.style.display=on?'flex':'none';if(!on){const t=document.getElementById('dsvToast');if(t)t.style.display='none'}else dsvChip()}
 (function(){const app=document.getElementById('app');if(!app)return;
-  app.insertAdjacentHTML('beforeend','<div id="dsv"><button id="dsvBtn" title="いまの設計を保存します（変えるたびに自動でも保存しています）">保存する</button><span id="dsvSt"></span></div><div id="dsvToast"></div>');
+  app.insertAdjacentHTML('beforeend','<div id="dsv"><label class="nm" title="自分で設計した船に名前を付けられます">艦名<input id="dsvNm" maxlength="'+SHIPNM.max+'" placeholder="名前を付ける（'+SHIPNM.max+'字まで）" autocomplete="off" spellcheck="false"></label><button id="dsvBtn" title="いまの設計を保存します（変えるたびに自動でも保存しています）">保存する</button><span id="dsvSt"></span></div><div id="dsvNmNote"></div><div id="dsvToast"></div>');
   document.getElementById('dsvBtn').onclick=dsvSaveNow;
+  const ip=document.getElementById('dsvNm'),nt=document.getElementById('dsvNmNote');
+  nt.innerHTML='<b>艦名は'+SHIPNM.max+'字までです。</b>協力プレイでは、いっしょに遊ぶ人の画面にも出ます。<br>実在の軍艦の名前や、人の名前（自分・友だち・先生など）は使わないでください。<br>名前を消すと、艦の種類の名前（例：駆逐艦 A型）で出ます。Enter で決まります。';
+  let tm=0;ip.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>shipNmSet(ip.value),400)});
+  ip.addEventListener('focus',()=>{nt.style.display='block'});
+  ip.addEventListener('blur',()=>{clearTimeout(tm);nt.style.display='none';shipNmSet(ip.value,true);ip.value=shipNm(DSG)});
+  ip.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();ip.blur()}});
+  // 設計の画面のキー（Delete でユニットを外す など）は、名前を打っている間は使わない
+  const _dk=designKey;designKey=function(e){const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;return _dk.apply(this,arguments)};
+  // 「最初の船にもどす」でも名前は残す
+  const rs=document.getElementById('dreset');if(rs&&rs.onclick){const _rs=rs.onclick;rs.onclick=function(){const n=DSG.name;const r=_rs.apply(this,arguments);if(n&&!DSG.name){DSG.name=n;dSave();dsvChip();try{drawMid()}catch(e){}}return r}}
   const _td=toDesign;toDesign=function(){const r=_td.apply(this,arguments);dsvShow(true);return r};
-  const _gb=goBattle;goBattle=function(){dsvShow(false);return _gb.apply(this,arguments)};
+  const _gb=goBattle;goBattle=function(){dsvShow(false);const r=_gb.apply(this,arguments);shipNmTag();return r};
   DSV.sig=dsgSig(DSG);dSave();dsvShow(scr==='design')})();
+
+// 戦闘の上のバーの艦名の札（名前を付けた船のときだけ）
+function shipNmTag(){const bt=document.getElementById('btop');if(!bt)return;let el=document.getElementById('shipNmTag');
+  if(!el){el=document.createElement('span');el.id='shipNmTag';bt.insertBefore(el,bt.firstChild)}
+  const D=typeof S!=='undefined'&&S&&S.SH&&S.SH.D,n=D?shipNm(D):'';el.textContent=n?'艦名「'+n+'」':'';el.title=D?shipLabel(D):'';el.style.display=n?'inline-flex':'none'}
+(function(){const _bt=buildTabs;buildTabs=function(){const r=_bt.apply(this,arguments);try{shipNmTag()}catch(e){}return r}})();   // 出撃・旗艦の乗り換え（flag.js）のどちらも buildTabs を通る
 
 // ----- 出撃の画面：乗る船 -----
 // 設計の小さな図（船体の絵の上に、置いたユニットを色のマスでかく）
@@ -74,12 +117,12 @@ function dsgThumb(cv,D){const C=DES.classes[D.cls];if(!C)return;const x=cv.getCo
 // このえらび方で出撃できるか（設計した船は、チェックがそろっているときだけ）
 const sailCan=pick=>pick!=='mine'||!!DA.ready;
 function sailShipsHTML(ships,pick){const N=yardMax(),st=ships.filter(s=>s[0]!=='mine'),ok=!!DA.ready;
-  const now=pick==='mine'?(ok?`<div class="shnow">✓ 出撃する船：あなたが設計した「${clsName(DSG.cls)}」（ユニット${DSG.units.length}こ）</div>`
+  const now=pick==='mine'?(ok?`<div class="shnow">✓ 出撃する船：あなたが設計した${shipQ(DSG)}（ユニット${DSG.units.length}こ）</div>`
       :`<div class="shnow ng">✗ あなたが設計した船は、まだ出撃できません。「設計の画面で直す」をおすか、ひな型の船をえらんでください。</div>`)
     :`<div class="shnow warn">！ 出撃する船：ひな型の「${clsName(pick)}」（最初の配置）。あなたが設計した船ではありません。</div>`;
   return `<div class="h3">乗る船</div><div class="shs">
     <div class="shc"><div class="cap">あなたが設計した船</div>
-      <button class="op shb${pick==='mine'?' on':''}" data-sh="mine"><canvas width="616" height="184" data-th="mine"></canvas><b>${clsName(DSG.cls)}</b>
+      <button class="op shb${pick==='mine'?' on':''}" data-sh="mine"><canvas width="616" height="184" data-th="mine"></canvas>${shipNm(DSG)?`<b class="nm">「${shipNm(DSG)}」</b>`:''}<b>${clsName(DSG.cls)}</b>
         <small>ユニット${DSG.units.length}こ・強化 ${yardLv(DSG.cls)}/${N}${DSV.ok&&DSV.t?'・保存 '+dsvTime(DSV.t):''}</small>${ok?'':'<small class="ng">まだ出撃できません（設計の画面の「チェック」に赤い✗があります）</small>'}</button>
       <button class="back" id="mnEdit">設計の画面で直す</button></div>
     ${st.length?`<div class="shc st"><div class="cap">ひな型の船　<small>最初の配置のまま出撃します。あなたの設計は使いません。</small></div>
@@ -88,4 +131,4 @@ function sailShipsHTML(ships,pick){const N=yardMax(),st=ships.filter(s=>s[0]!=='
 function sailShipsBind(t){const cv=t.querySelector('canvas[data-th="mine"]');if(cv)dsgThumb(cv,DSG);
   const e=t.querySelector('#mnEdit');if(e)e.onclick=()=>{t.style.display='none';toDesign()}}
 // 目標をえらぶ画面の上の1行
-function sailNowHTML(){return SAIL?`<b class="tp">ひな型の「${clsName(SAIL.cls)}」（最初の配置）</b>で出撃します。`:`<b class="mn">あなたが設計した「${clsName(DSG.cls)}」（ユニット${DSG.units.length}こ）</b>で出撃します。`}
+function sailNowHTML(){return SAIL?`<b class="tp">ひな型の「${clsName(SAIL.cls)}」（最初の配置）</b>で出撃します。`:`<b class="mn">あなたが設計した${shipQ(DSG)}（ユニット${DSG.units.length}こ）</b>で出撃します。`}
