@@ -304,3 +304,14 @@ document.addEventListener('keydown',e=>{if(!NET.live||scr!=='battle')return;cons
   if($('netBack'))$('netBack').onclick=()=>netBackToLobby();if($('netQuit'))$('netQuit').onclick=()=>netLeave()}}
 // 部屋を作った人が抜けたとき：ほかの人の画面は止まる（meta が消える → netLeave）
 addEventListener('pagehide',()=>{if(NET.on&&NET.db&&NET.code&&!NET.mock){try{NET.host?NET.db.remove(netR()):NET.db.remove(netR('mem/'+NET.uid))}catch(e){}}});
+// マルチ：ほかの人が動かす士官の頭の上に、その人の名前を小さな役の色の札で出す（自分の士官には出さない）
+function netNameTags(o){if(!NET.live||!S||!S.pc||!NET.roles)return;const k=o.cs,h=Math.max(10,k*.4),s=h/1.45,fs=Math.round(Math.max(9,Math.min(12,h*.3)));
+  g.save();g.font='bold '+fs+'px '+FONT;g.textAlign='center';g.textBaseline='middle';
+  for(const r of ROLES){const u=NET.roles[r];if(!u||u===NET.uid)continue;const p=S.pc[r];if(!p||!p.alive)continue;
+    const n=String(((NET.mem||{})[u]||{}).n||'').slice(0,8);if(!n)continue;
+    let [x,y]=pcXY(o,p);if(swimAt(S,p.c,p.d)&&roomAt(S,p.c,p.d)){const rr=S.SH.byId[roomAt(S,p.c,p.d)];y=Math.max(o.y+rr.d*k+h*.55,o.y+wSurf(S,rr)*k)+h*.5}
+    if(p._fx)x+=p._fx*k;const ty=y-h*1.05-s*.55-(p.hp<100?4:0)-fs*.75,w=g.measureText(n).width+fs*.8,hh=fs+4;
+    g.globalAlpha=.88;g.fillStyle=PCCOL[r];g.beginPath();g.roundRect(x-w/2,ty-hh/2,w,hh,hh/2);g.fill();
+    g.globalAlpha=1;g.lineWidth=1;g.strokeStyle='rgba(0,0,0,.55)';g.stroke();g.fillStyle='#10161c';g.fillText(n,x,ty+.5)}
+  g.restore()}
+{const dof0=drawOfficers;drawOfficers=function(o){const v=dof0.apply(this,arguments);try{netNameTags(o)}catch(e){}return v}}
