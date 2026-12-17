@@ -1,6 +1,6 @@
 // Godot 試作の入口（バトルシップコマンダーとは別の、新しい Apps Script のプロジェクトに貼る）
 // 1) この内容を貼る 2)「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」（実行するユーザー：自分、アクセス：全員 など）
-const BASE = 'https://cdn.jsdelivr.net/gh/shakai-kyozai/battleship-commander@__SHA__/godot-test/site/';
+const BASE = 'https://cdn.jsdelivr.net/gh/shakai-kyozai/battleship-commander@c9f351f/godot-test/site/';
 
 function doGet() {
   let html = UrlFetchApp.fetch(BASE + 'index.html').getContentText('UTF-8');
