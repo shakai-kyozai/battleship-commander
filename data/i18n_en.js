@@ -4985,7 +4985,12 @@ const I18N_EN={
 "ほかに、倒れたまま運ばれるのを待つ人 {0}人・担架で運ばれている人 {1}人":"Also: {0} down waiting to be carried · {1} on stretchers",
 "{0}で手当てを受けている水兵":"Sailors being treated in {0}",
 "▲ 開く":"▲ Open",
-"開く":"Open"
+"開く":"Open",
+"水兵の{0}D（試し）":"{0}D sailors (test)",
+"{0}Dの水兵の動き（試し）":"{0}D sailor animations (test)",
+"機関室の水兵を{0}Dの模型でかきます。重い端末では切ってください":"Draws the engine-room sailors with a {0}D model. Turn it off on slow devices.",
+"模型の水兵 {0}人・模型をかく時間 {1}ms・画面 {2}こま/秒":"3D sailors {0} · model drawing {1} ms · screen {2} fps",
+"軽い画質：模型の水兵 {0}人・模型をかく時間 {1}ms・画面 {2}こま/秒":"Light quality: 3D sailors {0} · model drawing {1} ms · screen {2} fps"
 };
 // 数だけが入るキー（{0} を数としてさがす。名前などの文が {0} に入りこまないように）
 const I18N_NUM=["ほか{0}","準備{0}","水{0}%","ユニット{0}こ","撃沈{0}隻","左{0}度/秒","右{0}度/秒","強化{0}","乗員{0}","負傷{0}","戦死{0}","のこり{0}","浸水{0}%","次の階級まで あと{0}","{0}人送る","ほかに {0}人"];
