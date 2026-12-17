@@ -27,11 +27,23 @@ var stat_t := 0.0
 var fps_hist := []
 var proc_ms := 0.0
 var btns := []
+var soft: GradientTexture2D
 
 func _ready() -> void:
 	font = load("res://font.ttf")
 	ThemeDB.fallback_font = font
 	randomize()
+	# 火・煙・火花の丸くぼやけた粒（絵のファイルを使わずに作る）
+	soft = GradientTexture2D.new()
+	soft.width = 32
+	soft.height = 32
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1, 1, 1, 1))
+	sg.set_color(1, Color(1, 1, 1, 0))
+	soft.gradient = sg
 	for i in COLS * DECKS:
 		var r := {"water": 0.0, "fire": 0.0, "hole": 0.0, "patch": 0.0}
 		var f := _make_fire(i)
@@ -79,8 +91,9 @@ func _make_fire(i: int) -> CPUParticles2D:
 	p.gravity = Vector2(0, -160)
 	p.initial_velocity_min = 30
 	p.initial_velocity_max = 90
-	p.scale_amount_min = 6
-	p.scale_amount_max = 14
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.3
+	p.texture = soft
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 0.95, 0.5, 1))
 	g.add_point(0.35, Color(1, 0.45, 0.08, 0.9))
@@ -111,8 +124,9 @@ func _make_smoke(i: int) -> CPUParticles2D:
 	p.gravity = Vector2(0, -8)
 	p.initial_velocity_min = 8
 	p.initial_velocity_max = 30
-	p.scale_amount_min = 14
-	p.scale_amount_max = 26
+	p.scale_amount_min = 1.2
+	p.scale_amount_max = 2.2
+	p.texture = soft
 	var g := Gradient.new()
 	g.set_color(0, Color(0.15, 0.13, 0.12, 0.0))
 	g.add_point(0.2, Color(0.12, 0.11, 0.1, 0.55))
@@ -133,8 +147,9 @@ func _burst(pos: Vector2) -> void:
 	p.gravity = Vector2(0, 400)
 	p.initial_velocity_min = 120
 	p.initial_velocity_max = 420
-	p.scale_amount_min = 2
-	p.scale_amount_max = 6
+	p.scale_amount_min = 0.15
+	p.scale_amount_max = 0.35
+	p.texture = soft
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 0.8, 1))
 	g.set_color(1, Color(1, 0.3, 0.0, 0))
