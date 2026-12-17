@@ -34,18 +34,23 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   faceOn:false,             // 先生の顔の絵（data/CREW3DX.js）を貼る（人形の模型は目が形なので使わない）。表情は動きと状態で切りかえる（c3dEx）
   blink:4.1,                // まばたき（秒ごと）
   // 仕事（2Dの動きの名前）→ 3Dの動き。'動き' か {c:動き, a:はじめ, b:おわり, once}
-  map:{valve:['push2','button','push'],stoke:['button','sumo','push1'],shovel:['sumo','button'],gauge:['point','pointF','point1'],oil:['kneel','kneelPt'],wrench:['button','push1'],
-    helm:['wbIdle'],load:['push1','sumo'],aaload:['sumo'],aapoint:['pointF'],chart:['button','lookA'],look:['lookA'],phone:['talk1','secret'],pump:['push2','sumo'],
+  map:{valve:['push2','button','push'],stoke:['button','push1'],shovel:['push1','button'],gauge:['point','pointF','point1'],oil:['kneel','kneelPt'],wrench:['button','push1'],
+    helm:['wbIdle'],load:['push1','sumo'],aaload:['push2'],aapoint:['pointF'],chart:['button','lookA'],look:['lookA'],phone:['talk1','secret'],pump:['push2','sumo'],
     tend:['kneel'],kit:['kneelPt'],torp:['push','push1'],pass:['wbDump'],
     hose:['wbIdle'],ext:['pointF'],hammer:['button'],plank:['plant'],shore:['push'],torch:['kneelPt'],crowbar:['sumo'],clamp:['button'],driver:['button'],
     mo_walk:['walk'],mo_wipe:['wipe'],mo_stretch:['stretch'],mo_lookA:['lookA'],mo_talk:['talk','talk1','talk2','secret'],mo_crouch:['kneel','kneelPt'],mo_drink:['idle'],
     _work:['button','push2']},
   // 仕事のほかの場面
   st:{walk:['walk'],run:['run1','run'],climb:['climb','climb','climbW'],climbIn:[{c:'climbIn',a:.1,once:1}],climbTop:[{c:'climbTop',a:.9,once:1}],stairs:['stairs'],swim:['swim'],tread:['tread'],swimEdge:[{c:'swimEdge',a:.4,once:1}],
-    cart:['wbWalk','wbWalk1'],cartIdle:['wbIdle'],carry:['box'],flee:['hurtRun'],cower:['hurtIdle'],
-    fall:[{c:'hitFall',once:1}],swept:[{c:'hitCar',a:2.6,once:1}],tilt:[{c:'hitLeg',once:1}],hurt:[{c:'hitFall',once:1}],lay:['lay'],dead:[{c:'dying',once:1},{c:'dying1',once:1}],
+    cart:['wbWalk','wbWalk1'],cartIdle:['wbIdle'],stretcher:['wbWalk','wbWalk1'],stretcherIdle:['wbIdle'],carry:['box'],carryIdle:[{c:'box',a:0,b:.12}],flee:['run1'],cower:['kneel'],
+    pcHurtRun:['hurtRun'],pcHurtIdle:['hurtIdle'],
+    fall:[{c:'hitFall',once:1}],swept:[{c:'hitCar',a:2.6,once:1}],tilt:[{c:'hitFall',once:1}],hurt:[{c:'hitLeg',b:1.6,once:1}],hit:[{c:'hitCar',a:2.5,once:1}],lay:['lay'],
+    dead:[{c:'dying',once:1},{c:'dying1',once:1},{c:'hitCar',a:2.5,once:1}],
     idle:['idle','idle','lookA','stretch'],talk:['talk1','talk','talk2','secret'],yell:['yell'],stop:[{c:'stop',a:1.1,once:1}]},
-  hurtT:2.9,                // 負傷してから倒れる動きの秒（そのあとは横になる動き）
+  // 先生 2026-12-17：Hit By Car＝水密扉などにぶつかった・戦死、Hit To The Legs＝負傷（起き上がる所は入れない）、Injured Run・Injured Idle＝士官（プレイヤー）の負傷、
+  //   Jogging With Box＝砲弾・荷物を運ぶ、Sumo High Pull＝重いものを引っぱる仕事、Wheelbarrow＝担架
+  pcHurt:50,                // 士官の体力がこれより少ないと、負傷した歩き・立ち姿（Injured Run・Injured Idle）
+  hitWin:.6,                // 飛んできた扉・板に当たった（m.bhHit）のと、負傷・戦死の時刻のずれがこの秒以内なら Hit By Car
   ms:0,n:0,q:[]};
 const C3S=new WeakMap();
 function c3dWant(){if(/[?&]crew3d=0/.test(location.search))return false;if(/[?&]crew3d/.test(location.search))return true;try{return localStorage.getItem('bsc_crew3d')==='1'}catch(e){return false}}
@@ -91,6 +96,15 @@ function c3dSetup(T,R,sc,cv,root){
       faceM=new T.Mesh(gm,new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
       faceM.position.set(cx,y-(.5-F.ey)*Hp,z+Hm*F.z);faceM.visible=false;faceM.renderOrder=2;root.add(faceM);root.updateMatrixWorld(true);bones.Head.attach(faceM)}}catch(e){console.warn('crew3d face',e)}
   const piv=new T.Group();root.position.set(-wp.x,0,-wp.z);piv.add(root);sc.add(piv);
+  // 床の下にもぐらないように（Hit By Car・Hit To The Legs などは、取り出した腰の高さが低く、体が床の下に入る）：骨ごとに、その骨に付いた頂点のはしの点をとっておき、
+  //   かくたびに体のいちばん下が床（立った形のいちばん下）より下なら持ち上げる（c3dGround）
+  try{piv.updateMatrixWorld(true);const G=mesh.geometry,P=G.attributes.position,SI=G.attributes.skinIndex,SW=G.attributes.skinWeight,SB=mesh.skeleton.bones,v=new T.Vector3(),inv=new T.Matrix4(),pts=SB.map(()=>[]);
+    for(let i=0;i<P.count;i++){let bi=-1,bw=0;for(let j=0;j<4;j++){const w=SW.getComponent(i,j);if(w>bw){bw=w;bi=SI.getComponent(i,j)}}if(bi<0)continue;v.fromBufferAttribute(P,i).applyMatrix4(mesh.matrixWorld);pts[bi].push(v.clone())}
+    const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1],[-1,1,1],[-1,1,-1],[-1,-1,1],[-1,-1,-1]];
+    const GP=[];let fl=1e9;SB.forEach((bn,bi)=>{const L=pts[bi];if(!L.length)return;inv.copy(bn.matrixWorld).invert();const loc=L.map(q=>q.clone().applyMatrix4(inv)),keep=new Set();
+      for(const d of D){let best=null,bs=-1e9;for(const q of loc){const s=q.x*d[0]+q.y*d[1]+q.z*d[2];if(s>bs){bs=s;best=q}}keep.add(best)}
+      GP.push([bn,[...keep]]);for(const q of L)fl=Math.min(fl,q.y)});
+    C3D.gp=GP;C3D.floor=fl;C3D.gv=new T.Vector3()}catch(e){console.warn('crew3d ground',e)}
   const V=Hm/C3D.fill,bot=box.min.y-V*(1-C3D.foot),cam=new T.OrthographicCamera(-V/2,V/2,bot+V,bot,.1,40);cam.position.set(0,0,10);cam.lookAt(0,0,0);
   // 動きの表をほどく（x・y・z は Int16、w は計算）
   const clips={};for(const k in CREW3D.clips){const c=CREW3D.clips[k];const dq=new Int16Array(Uint8Array.from(atob(c.q),x=>x.charCodeAt(0)).buffer),dy=new Int16Array(Uint8Array.from(atob(c.y),x=>x.charCodeAt(0)).buffer);clips[k]={n:c.n,d:c.d,cut:!!c.cut,q:dq,y:dy}}
@@ -187,6 +201,15 @@ function c3dFig(key,x,y,h,col,spec,t,f){if(!spec||!C3D.clips[spec.c])return fals
   if(st.qn!==C3D.n){st.qn=C3D.n;C3D.q.push({st,spec,key:spec.k,t,f,col,inj:c3dInj(key),ex:c3dEx(key,spec)})}if(!st.drawn)return false;
   const c=C3D.cell,sx=(cell%C3D.cols)*c,sy=Math.floor(cell/C3D.cols)*c,k=h*C3D.size/(c*C3D.fill);
   g.drawImage(C3D.c2,sx,sy,c,c,x-c*k/2,y-c*C3D.foot*k,c*k,c*k);return true}
+// 体のいちばん下が床より下なら持ち上げる（泳ぐ・はしごの動きはそのまま）
+function c3dGround(spec){const P=C3D.piv;P.position.y=0;if(!C3D.gp||C3D.noGround[spec.c])return;P.updateMatrixWorld(true);const v=C3D.gv;let mn=1e9;
+  for(const [bn,L] of C3D.gp){const M=bn.matrixWorld;for(const q of L){v.copy(q).applyMatrix4(M);if(v.y<mn)mn=v.y}}if(mn<C3D.floor-1e-3)P.position.y=C3D.floor-mn}
+C3D.noGround={swim:1,tread:1,swimEdge:1,climb:1,climbW:1,climbIn:1,climbTop:1};
+// 飛んできた水密扉・隔壁の板に当たって負傷・戦死した人か（rules_sim.js の bhDebStep が m.bhHit に時刻を入れる）
+function c3dHitBy(id,t){const m=S.crew&&S.crew.find(q=>q.id===id);return !!(m&&m.bhHit!=null&&Math.abs(t-m.bhHit)<C3D.hitWin)}
+// 3Dで箱を持つ形でかいている、砲弾を運ぶ水兵か（game.js が台車のかわりに、かかえた砲弾をかく）
+//   答えは向き（-1・1）か 0
+function c3dBoxed(m){const st=C3S.get(m);return st&&st.box!=null&&C3D.n-st.box<=2&&st.drawn&&C3D.n-st.seen<=2?(st.dir||1):0}
 // 人ごとの時刻（同じ動きでもずれる）
 function c3dT(m){const id=m&&m.id!=null?m.id:0;return S.t*(1+((id*.618)%1)*.12)+((id*.731)%1)*7.3}
 // 話している（ふきだし）か：'yell'＝さけぶ、'talk'＝話す、null
@@ -194,7 +217,7 @@ function c3dSays(m){const B=S.bub;if(!B)return null;for(const b of B){if(b.who!=
   const L=typeof PANICL!=='undefined'?PANICL:{};return (L.brave||[]).includes(b.text)||(L.flee||[]).includes(b.text)||(L.fall||[]).includes(b.text)||/！$/.test(b.text||'')?'yell':'talk'}return null}
 // 歩いている人の動き：運ぶ・台車・逃げる・はしご・階段・走る・歩く
 function c3dMove(m,run){const sc=m.scare&&m.scare.until>S.t?m.scare:null,nx=m.path&&m.path[0];
-  if(sc&&sc.k==='flee')return C3D.st.flee;if(m.carry==='h'||m.carry==='b')return C3D.st.carry;if(m.carry===1||(typeof CARTL!=='undefined'&&CARTL.has(m.id)))return C3D.st.cart;
+  if(sc&&sc.k==='flee')return C3D.st.flee;if(m.carry==='h'||m.carry==='b')return C3D.st.stretcher;if(m.carry===1){C3S.get(m)&&(C3S.get(m).box=C3D.n);return C3D.st.carry}if(typeof CARTL!=='undefined'&&CARTL.has(m.id))return C3D.st.cart;
   if(nx&&nx.lad&&typeof stairSame==='function'&&stairSame(m.c,m.d,nx.d))return nx.d<m.d?C3D.st.stairs:C3D.st.walk;
   return run?C3D.st.run:C3D.st.walk}
 function c3dDir(m,st){const nx=m.path&&m.path[0];const d=nx?Math.sign(nx.c-m.c):0;if(d)st.dir=d;return st.dir||1}
@@ -232,12 +255,14 @@ function c3dPcOn(o){return C3D.pc&&c3dReady(o||C3D.o)}
   let spec,t=c3dT(key),f=dir;
   if(P.trip){if(st.trT==null)st.trT=S.t;spec=C3D.st.tilt[0];t=S.t-st.trT}else st.trT=null;
   if(!spec&&P.air)spec={c:'climbIn',a:.6,b:1.2,k:'air'};
-  if(!spec&&p.carry==='shell')spec=walk?C3D.st.carry[0]:C3D.st.cartIdle[0];
+  if(!spec&&p.carry==='shell')spec=walk?C3D.st.carry[0]:C3D.st.carryIdle[0];
+  const hurt=p.hp!=null&&p.hp<C3D.pcHurt;
   if(!spec&&p.hose){spec=p.mv&&p.mv.spr?c3dSpec('pointF'):walk?C3D.st.walk[0]:C3D.st.cartIdle[0]}
+  if(!spec&&walk&&hurt){spec=C3D.st.pcHurtRun[0];t*=Math.max(.5,Math.min(1.4,sp/.7))}
   if(!spec&&walk&&run){spec=C3D.st.run[0];t*=Math.max(.6,Math.min(1.6,sp/.9))}
   if(!spec&&walk){spec=C3D.st.walk[0];t*=Math.max(.5,Math.min(1.6,sp/.5))}
   if(!spec&&p.working){spec=c3dPick(C3D.map._work,key);f=0}
-  if(!spec){const say=c3dSays({id:p.id});spec=say?c3dPick(C3D.st[say],key):c3dPick(C3D.st.idle,key);f=0}
+  if(!spec){const say=c3dSays({id:p.id});spec=say?c3dPick(C3D.st[say],key):hurt?C3D.st.pcHurtIdle[0]:c3dPick(C3D.st.idle,key);f=0}
   if(walk)st.mvT=S.t;
   key.p=p;g.save();g.translate(x,y);g.rotate(ang);const ok=c3dFig(key,0,0,h,PCCOL[r],spec,t,f);g.restore();if(ok)return true;
   C3D.inner=true;try{return _pm.apply(this,arguments)}finally{C3D.inner=false}}}
@@ -251,11 +276,12 @@ function c3dPcOn(o){return C3D.pc&&c3dReady(o||C3D.o)}
 function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i);key.p=p;const st=c3dSt(key),nx=p.path&&p.path[0],vx=p.vx||0;
   const dir=nx?Math.sign(nx.c-p.c)||st.dir||1:Math.abs(vx)>.02?Math.sign(vx):st.dir||1;st.dir=dir;let spec=null,t=c3dT(key),f=dir;
   if(pose==='c1'||pose==='c2'){spec=c3dPick(C3D.st.climb,key);f=2}
+  else if(/^[rw]/.test(pose)&&p.hp!=null&&p.hp<C3D.pcHurt&&p.carry!=='shell')spec=C3D.st.pcHurtRun[0];
   else if(/^r/.test(pose))spec=C3D.st.run[0];
   else if(/^w/.test(pose))spec=p.carry==='shell'?C3D.st.carry[0]:C3D.st.walk[0];
   else if(pose==='k1'||pose==='k2'){spec=c3dPick(C3D.map._work,key);f=0}
   else if(pose==='up')spec={c:'climbIn',a:.6,b:1.2,k:'air'};
-  else{spec=p.carry==='shell'||p.hose?C3D.st.cartIdle[0]:c3dPick(C3D.st.idle,key);f=0}
+  else{spec=p.carry==='shell'?C3D.st.carryIdle[0]:p.hose?C3D.st.cartIdle[0]:p.hp!=null&&p.hp<C3D.pcHurt?C3D.st.pcHurtIdle[0]:c3dPick(C3D.st.idle,key);f=0}
   return [key,spec,t,f]}
 // ===== そのほかの2Dの体（caDraw を包む。CAM＝今かいている水兵）：遠めの歩き・はしご・台車・運ぶ・立っている・おびえる・転ぶ =====
 {const _cd=caDraw;caDraw=function(x,y,h,cost,col,skin,face,pose){const m=typeof CAM!=='undefined'?CAM:null;
@@ -269,6 +295,8 @@ function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i);key.p=p
   if(!spec&&sc&&sc.k==='cower'){spec=c3dPick(C3D.st.cower,m)}
   if(!spec&&(pose==='c1'||pose==='c2')){const L=c3dLad(m);spec=L[0];t=L[1];f=2}
   if(!spec&&moving){f=c3dDir(m,st);st.mvT=S.t;spec=c3dPick(c3dMove(m,/^r/.test(pose)||m.div==='dc'&&m.task&&(m.task.room||m.task.med)),m)}
+  if(!spec&&(m.carry==='h'||m.carry==='b'))spec=c3dPick(C3D.st.stretcherIdle,m);
+  if(!spec&&m.carry===1){spec=C3D.st.carryIdle[0];st.box=C3D.n;f=st.dir||1}
   if(!spec&&(pose==='p1'||pose==='p2'))spec=c3dPick(C3D.st.cartIdle,m);
   if(!spec&&(pose==='k1'||pose==='k2'))spec=c3dPick(C3D.map._work,m);
   if(!spec){const say=c3dSays(m),rid=roomAt(S,m.c,m.d),R=rid&&S.rooms[rid];
@@ -280,9 +308,9 @@ function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i);key.p=p
 {const _dh=drawHurt;drawHurt=function(o){if(!c3dReady(o)||!S.hurt||!S.hurt.length)return _dh.apply(this,arguments);const k=o.cs,h=k*.4,mine=[];
   for(const H of S.hurt){if(H.bay||H.by!==null||!c3dIn(H.c,H.d))continue;const x=o.x+(H.c+.2+.6*gh(H.id,5))*k,yf=o.y+(H.d+1)*k-3,dir=gh(H.id,6)<.5?-1:1,age=S.t-H.t;
     if(offV(x-h,yf-h,h*2,h*1.2))continue;
-    const sp=age<C3D.hurtT?C3D.st.hurt[0]:c3dPick(C3D.st.lay,H);
-    if(age>=C3D.hurtT){g.fillStyle=GORE_ON?GORE.blood:'rgba(0,0,0,.22)';g.beginPath();g.ellipse(x-dir*h*.35,yf-1,h*(H.sev==='H'?.5:.3),h*.07,0,0,7);g.fill()}
-    if(c3dFig(H,x,yf,h,H.col||DATA.crewCol.dc,sp,age<C3D.hurtT?age:c3dT(H),-dir)){mine.push(H);if(age>=C3D.hurtT)medCross(x,yf-h*.95+Math.sin(S.t*3+H.id)*k*.03,k*(H.sev==='H'?.08:.06))}}
+    const hs=c3dHitBy(H.id,H.t)?C3D.st.hit[0]:C3D.st.hurt[0],hT=c3dLen(hs),sp=age<hT?hs:c3dPick(C3D.st.lay,H);
+    if(age>=hT){g.fillStyle=GORE_ON?GORE.blood:'rgba(0,0,0,.22)';g.beginPath();g.ellipse(x-dir*h*.35,yf-1,h*(H.sev==='H'?.5:.3),h*.07,0,0,7);g.fill()}
+    if(c3dFig(H,x,yf,h,H.col||DATA.crewCol.dc,sp,age<hT?age:c3dT(H),-dir)){mine.push(H);if(age>=hT)medCross(x,yf-h*.95+Math.sin(S.t*3+H.id)*k*.03,k*(H.sev==='H'?.08:.06))}}
   for(const H of mine)H.by=-7;try{return _dh.apply(this,arguments)}finally{for(const H of mine)if(H.by===-7)H.by=null}}}
 // ===== 泳ぐ（swimPose を包む。先生 2026-12-17「泳ぐアニメーションを3種類」）：艦内の水の中の水兵・士官と、海に出た人。
 //   動いている＝泳ぐ（Swimming）、止まっている＝立ち泳ぎ（Treading Water）、水のない所へ上がる一歩＝泳いで上がる（Swimming To Edge）。
@@ -305,8 +333,8 @@ function c3dSwimKey(id,cost){const m=C3D.swM;
   g.save();g.beginPath();g.rect(x-h*1.6,sy,h*3.2,h*1.4);g.clip();g.globalAlpha=.4;c3dFig(key,x,yf,h,col,spec,tt,f);g.restore();g.globalAlpha=1}}
 // ===== 戦死する（deadC を包む）：はじめの数秒だけ倒れる動き、そのあとは今までの絵（血など） =====
 {const _dd=deadC;deadC=function(D,o,k,big,h){const age=S.t-D.t;
-  if(big&&c3dReady(o)&&!D.role&&!D.out&&!(GORE_ON&&D.cause==='shell')&&D.cause!=='drown'&&c3dIn(D.c,D.d)){const sp=c3dPick(C3D.st.dead,D),C=C3D.clips[sp.c];
-    if(C&&age<C.d+.2){const x=o.x+(D.c+bodyDX(D))*k+k*(.15+.7*gh(D.id,1)),yf=o.y+(D.d+1)*k-3,dir=gh(D.id,2)<.5?-1:1;if(c3dFig(D,x,yf,h,D.col||'#888',sp,age,-dir))return}}
+  if(big&&c3dReady(o)&&!D.role&&!D.out&&!(GORE_ON&&D.cause==='shell')&&D.cause!=='drown'&&c3dIn(D.c,D.d)){const sp=c3dHitBy(D.id,D.t)?C3D.st.hit[0]:c3dPick(C3D.st.dead,D),C=C3D.clips[sp.c];
+    if(C&&age<c3dLen(sp)+.2){const x=o.x+(D.c+bodyDX(D))*k+k*(.15+.7*gh(D.id,1)),yf=o.y+(D.d+1)*k-3,dir=gh(D.id,2)<.5?-1:1;if(c3dFig(D,x,yf,h,D.col||'#888',sp,age,-dir))return}}
   return _dd.apply(this,arguments)}}
 // 動きのつなぎ（先生 2026-12-17「動作と動作を滑らかにつなぐことはできない？」）：この人の今の動きの時刻（te）を決め、切りかえを覚える
 //   動きが変わったら：前の動きは流したまま（st.fs の st.ft 秒から st.fr の速さ）重ね、次のくり返す動きは今の姿勢にいちばん近い所から始める（歩き↔走り↔階段は足の運びがそろう）。
@@ -340,7 +368,7 @@ function c3dFlush(){const L=C3D.q;if(!L.length||!C3D.ok)return;const t0=performa
     C3D.H.position.copy(C3D.lp).addScaledVector(C3D.up,P[nb*4]);
     const dt=Math.max(0,Math.min(.1,S.t-(st.lt==null?S.t:st.lt)));st.lt=S.t;
     const want=it.f===-1?-Math.PI/2+C3D.side:it.f===1?Math.PI/2-C3D.side:it.f===2?Math.PI:0;/* 模型は +Z（こちら）が前 */if(st.yaw==null)st.yaw=want;else{let d=want-st.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));st.yaw+=d*Math.min(1,(dt||1/60)*(it.f===2||st.lf===2?C3D.turnLad:C3D.turn))}st.lf=it.f;
-    C3D.piv.rotation.y=st.yaw;
+    C3D.piv.rotation.y=st.yaw;c3dGround(it.spec);
     if(C3D.mat){const tx=(it.inj&&C3D.injT&&C3D.injT[it.inj])||C3D.tex0;if(tx&&C3D.mat.map!==tx)C3D.mat.map=tx}
     if(C3D.fa&&C3D.faceM){const F=C3D.faceM,e=it.ex;F.visible=e>=0;if(e>=0){const A=C3D.fa;F.material.map.offset.set((e&15)/A.n,1-((e>>4)+1)/A.exp.length)}}
     if(C3D.role){const cc=it.col||'#ff00ff';let C=C3D.colC[cc];if(!C){C=C3D.colC[cc]=new C3D.T.Color();try{C.setStyle(cc)}catch(e){C.setRGB(1,0,1)}}C3D.uRole.value.copy(C)}
