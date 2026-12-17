@@ -3198,7 +3198,7 @@ function zoomBtns(by){for(const b of ZB){g.fillStyle='rgba(10,21,32,.82)';g.begi
 function zoomBtnAt(x,y,by){for(const b of ZB)if(x>=b.x&&x<=b.x+(b.k==='all'?58:36)&&y>=by&&y<=by+30)return b.k;return null}
 const DKEY='bsc_design_v3';
 let DSG=dLoad(),DA=analyze(DSG),dmode='build',hold=null,sel=-1,hov=null,undoS=[],drag=null,msgT=0;
-function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return s}}catch(e){}return fresh('cr')}
+function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return hullTrim(s)}}catch(e){}return fresh('cr')}
 // hv：船体の版（模型を差しかえたら rules.js で上げる。古い版の保存は最初の船にもどす）
 function dSave(){try{const C=DES.classes[DSG.cls];DSG.hv=C&&C.hv||0;localStorage.setItem(DKEY,JSON.stringify(DSG))}catch(e){}}
 function push(){undoS.push(JSON.stringify(DSG));if(undoS.length>60)undoS.shift()}
