@@ -169,12 +169,12 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
 // 計算は rules_sim.js の dcGroupStep・dcgNeed、数は DATA.dcg。操作：grp:班:±1・pri:区画・dcauto（弾運びと担架係を准士官にまかせる）。
 const GRP={C:{fire:'#e0603a',flood:'#3f8fd0',rep:'#d9a13a'},D:{fire:'#5a2416',flood:'#173a5a',rep:'#59400f'},N:{fire:'消火',flood:'防水',rep:'修理'},W:{fire:'火災',flood:'浸水・穴',rep:'故障・損傷'},seen:{},go:{}};
 const grpOn=()=>!!S&&typeof dcgOn==='function'&&dcgOn(S)&&!!S.dc.grp;
-{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&grpOn()&&/^(grp:|pri:|dcauto$|dca:|dcm:)/.test(a)){if(!S||S.over||auto[role])return;
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&grpOn()&&/^(grp:|pri:|dcauto$|dca:|dcm:|dcp:)/.test(a)){if(!S||S.over||auto[role])return;
     if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}const q=a.split(':');
     if(q[0]==='grp'){if(+q[2]>0&&dcgFree(S)<=0)GRP.noFree=performance.now();act.dcGroup(S,q[1],+q[2]);return}
     if(q[0]==='pri'){const id=a.slice(4),W=S.watch;if(W&&W.L.some(x=>String(x.id)===id&&!x.ack))act.watchGo(S,id);else act.dcPri(S,id);return}
     if(q[0]==='dcauto'){act.dcManual(S,!S.dc.manAM);return}
-    act.dcManual(S,true)}
+    act.dcManual(S,true);if(q[0]==='dcp'){act.dcPump(S,(S.dc.pump||0)+ +q[1]);return}}
   return _pa.apply(this,arguments)}}
 // 丸いメニューは、バラストタンクだけに残す。ほかの区画は、盤の前ではえらぶだけ、歩いているときはそこへ歩く
 {const _ro=rmOpen;rmOpen=function(id,x,y){if(grpOn()&&S.SH.byId[id]&&S.SH.byId[id].t!=='ballast'){selRoom=id;if(S.pc&&!atStation(S,'mech')&&!auto.mech)pcGo(S,'mech',id);return}return _ro(id,x,y)}}
@@ -209,8 +209,8 @@ function grpMarks(){const o=PLAN.o;if(!o||S.sink||S.blow)return;const A=S.dc.asg
     if(T.want>T.n)kText(cx+10,y+124,'あと'+(T.want-T.n)+'人 足りません',bl?'#ff8a7a':'#ffd27a',11,true);else if(T.rooms)kText(cx+10,y+124,'足りています','#9fe0b0',11,true);else kText(cx+10,y+124,'手があけば、ほかを手伝う','#9fb2aa',10)});
   // --- 予備・弾運び・担架係 ---
   x=X+14+3*158+6;y=y0+38;kHead(x,y,'予備');mkRead(x+44,y-16,58,free+'人',free?'#9fe0b0':'#c9d6d0');if(now-(GRP.noFree||-1e9)<2500){kText(x+106,y-7,'予備がいません',bl?'#ff8a7a':'#ffd27a',10,true);kText(x+106,y+5,'ほかの班を −',bl?'#ff8a7a':'#ffd27a',10,true)}else if(free){kText(x+106,y-7,'＋で班に',bl?'#9fe0b0':'#ffd27a',10,true);kText(x+106,y+5,'入れます',bl?'#9fe0b0':'#ffd27a',10,true)}else{kText(x+106,y-7,'−で予備に',"#9fb2aa",10);kText(x+106,y+5,'もどります',"#9fb2aa",10)}
-  [['弾運び','dca',S.dc.ammo],['担架係','dcm',S.dc.med]].forEach(([n,a,v],i)=>{const yy=y+16+i*34;kText(x,yy+19,n,'#f2c14e',12,true);kBtn(x+46,yy,32,28,'−',a+':-2',{fs:16});mkRead(x+82,yy+3,40,v+'人');kBtn(x+126,yy,32,28,'＋',a+':2',{fs:16})});
-  kBtn(x,y+86,158,26,S.dc.manAM?'准士官にまかせる':'准士官が人数を決めています','dcauto',{fs:11,on:!S.dc.manAM});
+  [['弾運び','dca',S.dc.ammo,2],['担架係','dcm',S.dc.med,2],['排水係','dcp',S.dc.pump||0,1]].forEach(([n,a,v,st],i)=>{const yy=y+12+i*29;kText(x,yy+17,n,a==='dcp'?'#8fd0ff':'#f2c14e',12,true);kBtn(x+46,yy,32,26,'−',a+':-'+st,{fs:16});mkRead(x+82,yy+2,40,v+'人');kBtn(x+126,yy,32,26,'＋',a+':'+st,{fs:16})});
+  kBtn(x,y+100,158,24,S.dc.manAM?'准士官にまかせる':'准士官が人数を決めています','dcauto',{fs:11,on:!S.dc.manAM});
   // --- 出動している区画 ---
   x=X+14+3*158+178;kHead(x,y,'出動している区画');const RW=Math.min(250,X+W-x-200);kText(x+RW-72,y,'おすと★優先',"#9fb2aa",11);
   const L=S.SH.rooms.filter(r=>A[r.id]).map(r=>({r,a:A[r.id],w:dcWorkers(S,r.id)})).sort((p,q)=>(q.a.k||0)-(p.a.k||0)||q.a.u-p.a.u);

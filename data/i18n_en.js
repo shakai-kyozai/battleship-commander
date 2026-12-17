@@ -4336,5 +4336,13 @@ const I18N_EN={
 "排水口が海面の下：水を捨てられません":"Outlet under water: can't pump out",
 "排水中 毎分約{0}トン":"Pumping out about {0} t/min",
 "排水ポンプ（くむ水なし）":"Drain pump (no water to pump)",
+"排水係":"Pump hands",
+"排水係がポンプからホースを取り、{0}へ運びます。":"Pump hands take a hose from the pump and carry it to {0}.",
+"{0}で排水のホースがちぎれました。排水係がポンプ室へもどって、新しいホースを運びます。":"A drain hose was torn in {0}. The pump hands will go back to the pump room for a new hose.",
+"排水のホースで水をくむ（{0}）":"Pumping water with a drain hose ({0})",
+"排水のホースをポンプ室へもどす":"Taking the drain hose back to the pump room",
+"ポンプ室へ排水のホースを取りに行く":"Going to the pump room for a drain hose",
+"排水係（待機）":"Pump hand (standing by)",
+"排水ポンプ：排水係がホースを運ぶのを待っています":"Drain pump: waiting for pump hands to bring a hose",
 "速力を上げる効き目が半分になる":"Speed bonus is halved"
 };

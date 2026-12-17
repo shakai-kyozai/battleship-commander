@@ -103,7 +103,7 @@ function fl2Drain(o,P,k,fs,pill,ln){if(!S.pumpOut)return;const SH=S.SH,u=Math.mi
       g.save();g.lineCap='round';for(let j=0;j<3;j++){g.strokeStyle=j?'rgba(225,245,255,'+(.55-j*.15)+')':'rgba(120,190,230,.75)';g.lineWidth=Math.max(1.5,u*(.05-j*.013))*(.7+.5*I);g.beginPath();
         for(let i=0;i<=12;i++){const f=i/12,x=ox+dir*f*L,y=oy-hgt*4*f*(1-f)+f*f*u*.25+Math.sin(t*9+f*6+j)*u*.008;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
       g.fillStyle='rgba(215,240,255,.85)';for(let i=0;i<10;i++){const f=(t*1.3+i/10)%1,x=ox+dir*(.55+f*.6)*L,y=oy+f*f*u*.6+Math.sin(i*3.1)*u*.05;g.globalAlpha=(1-f)*.85;g.beginPath();g.arc(x,y,Math.max(1,u*.018*(1-f*.5)),0,7);g.fill()}g.restore()}
-    if(fl2Show(ox,oy,Q.x,Q.y,u*.6)||fl2Show(pts[0][0],pts[0][1],X0,r.d+.5,u*.5)){const tx=Q.sub?'排水口が海面の下：水を捨てられません':on?'排水中 毎分約'+Math.max(1,Math.round(Q.q*60*FL2.ton()))+'トン':'排水ポンプ（くむ水なし）';
+    if(fl2Show(ox,oy,Q.x,Q.y,u*.6)||fl2Show(pts[0][0],pts[0][1],X0,r.d+.5,u*.5)){const tx=Q.sub?'排水口が海面の下：水を捨てられません':on?'排水中 毎分約'+Math.max(1,Math.round(Q.q*60*FL2.ton()))+'トン':typeof pumpRooms==='function'&&pumpRooms(S).length?'排水ポンプ：排水係がホースを運ぶのを待っています':'排水ポンプ（くむ水なし）';
       pill(ox,oy-u*.2,tx,Q.sub?'rgba(140,20,20,.9)':'rgba(20,40,60,.88)',Q.sub?'#ffe0e0':'#bfe8ff')}}}
 function fl2Hatch(){if(typeof HATCHFLY==='undefined')return null;if(!fl2Hatch.im){fl2Hatch.im=new Image();fl2Hatch.im.src=HATCHFLY.src}return fl2Hatch.im.complete&&fl2Hatch.im.naturalWidth?fl2Hatch.im:null}
 {const _d=drawShip;drawShip=function(box,mode){const o=_d(box,mode);try{if(o&&S&&S.SH&&!S.sink&&typeof plugSt==='function')fl2Draw(o,box)}catch(e){console.error('fl2Draw '+e.message)}return o}}
