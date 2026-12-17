@@ -176,8 +176,45 @@ function c3dLad(m){const st=c3dSt(m),nx=m.path&&m.path[0];st.mvT=S.t;const fresh
 {const _rc=rgClimb;rgClimb=function(x,y,h,cost,col,m,tw,down){
   if(c3dMine(m)){const [sp,t]=c3dLad(m);if(c3dFig(m,x,y,h,col,sp,t,2))return}
   C3D.inner=true;try{return _rc.apply(this,arguments)}finally{C3D.inner=false}}}
+// ===== 士官（プレイヤーの分身・自動の役の士官。先生 2026-12-17「プレイヤーキャラクターに当てはめて動作確認」） =====
+// pcMoDraw（crewmo.js：物理で動く士官の体）と、はしごの rgClimb を包む。模型は水兵と同じ（士官の制服の模型はまだない）。印の色は役の色（PCCOL）。C3D.pc＝false で今までの体
+C3D.pc=true;C3D.pcKeys=[];
+function c3dPcKey(i){return C3D.pcKeys[i]||(C3D.pcKeys[i]={id:900+i})}
+function c3dPcOn(o){return C3D.pc&&c3dReady(o||C3D.o)}
+{const _pm=pcMoDraw;pcMoDraw=function(x,y,ang,h,p,r,i,walk,run,tw){
+  if(!p||h<14||!c3dPcOn())return _pm.apply(this,arguments);
+  const key=c3dPcKey(i),st=c3dSt(key),P=p.ph||{},sp=Math.abs(p.vx||0),dir=sp>.02?(p.vx<0?-1:1):(st.dir||p.dir||1);st.dir=dir;
+  let spec,t=c3dT(key),f=dir;
+  if(P.trip){if(st.trT==null)st.trT=S.t;spec=C3D.st.tilt[0];t=S.t-st.trT}else st.trT=null;
+  if(!spec&&P.air)spec={c:'climbIn',a:.6,b:1.2,k:'air'};
+  if(!spec&&p.carry==='shell')spec=walk?C3D.st.carry[0]:C3D.st.cartIdle[0];
+  if(!spec&&p.hose){spec=p.mv&&p.mv.spr?c3dSpec('pointF'):walk?C3D.st.walk[0]:C3D.st.cartIdle[0]}
+  if(!spec&&walk&&run){spec=C3D.st.run[0];t*=Math.max(.6,Math.min(1.6,sp/.9))}
+  if(!spec&&walk){spec=C3D.st.walk[0];t*=Math.max(.5,Math.min(1.6,sp/.5))}
+  if(!spec&&p.working){spec=c3dPick(C3D.map._work,key);f=0}
+  if(!spec){const say=c3dSays({id:p.id});spec=say?c3dPick(C3D.st[say],key):c3dPick(C3D.st.idle,key);f=0}
+  if(walk)st.mvT=S.t;
+  g.save();g.translate(x,y);g.rotate(ang);const ok=c3dFig(key,0,0,h,PCCOL[r],spec,t,f);g.restore();if(ok)return true;
+  C3D.inner=true;try{return _pm.apply(this,arguments)}finally{C3D.inner=false}}}
+{const _rc=rgClimb;rgClimb=function(x,y,h,cost,col,m,tw,down){
+  if(m&&!Array.isArray(m.path)&&cost===CA_OFF&&m.id!=null&&m.id<9&&c3dPcOn()){const key=c3dPcKey(m.id);if(c3dFig(key,x,y,h,col,c3dPick(C3D.st.climb,key),c3dT(key),2))return}
+  return _rc.apply(this,arguments)}}
+// 士官は、近くの図（RIG.k）より遠いときも、はしごを rgClimb でかく（3Dのときだけ）
+{const _ob=drawOfficerBodies;drawOfficerBodies=function(o){if(!c3dPcOn(o))return _ob.apply(this,arguments);const k0=RIG.k;RIG.k=Math.min(k0,C3D.min);try{return _ob.apply(this,arguments)}finally{RIG.k=k0;C3D.pcCur=null}}}
+// 物理で動かない士官は caDraw でかかれるので、いまかいている士官を覚えておく（pcXY は士官ごとに最初に呼ばれる）
+{const _xy=pcXY;pcXY=function(o,p){if(S&&S.pc)for(let i=0;i<ROLES.length;i++)if(S.pc[ROLES[i]]===p){C3D.pcCur={p,i,r:ROLES[i]};break}return _xy.apply(this,arguments)}}
+function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i),st=c3dSt(key),nx=p.path&&p.path[0],vx=p.vx||0;
+  const dir=nx?Math.sign(nx.c-p.c)||st.dir||1:Math.abs(vx)>.02?Math.sign(vx):st.dir||1;st.dir=dir;let spec=null,t=c3dT(key),f=dir;
+  if(pose==='c1'||pose==='c2'){spec=c3dPick(C3D.st.climb,key);f=2}
+  else if(/^r/.test(pose))spec=C3D.st.run[0];
+  else if(/^w/.test(pose))spec=p.carry==='shell'?C3D.st.carry[0]:C3D.st.walk[0];
+  else if(pose==='k1'||pose==='k2'){spec=c3dPick(C3D.map._work,key);f=0}
+  else if(pose==='up')spec={c:'climbIn',a:.6,b:1.2,k:'air'};
+  else{spec=p.carry==='shell'||p.hose?C3D.st.cartIdle[0]:c3dPick(C3D.st.idle,key);f=0}
+  return [key,spec,t,f]}
 // ===== そのほかの2Dの体（caDraw を包む。CAM＝今かいている水兵）：遠めの歩き・はしご・台車・運ぶ・立っている・おびえる・転ぶ =====
 {const _cd=caDraw;caDraw=function(x,y,h,cost,col,skin,face,pose){const m=typeof CAM!=='undefined'?CAM:null;
+  if(!m&&cost===CA_OFF&&C3D.pcCur&&!C3D.inner&&c3dPcOn()){const [key,spec,t,f]=c3dPcPose(pose,h,col);if(c3dFig(key,x,y,h,col,spec,t,f))return;C3D.inner=true;try{return _cd.apply(this,arguments)}finally{C3D.inner=false}}
   if(!c3dMine(m))return _cd.apply(this,arguments);
   const st=c3dSt(m),sc=m.scare&&m.scare.until>S.t?m.scare:null,moving=m.path.length>0;let spec=null,t=c3dT(m),f=0,un=0;
   const FL=typeof fallOf==='function'&&C3D.o?fallOf(m,C3D.o,moving):null,sw=typeof sweptPose==='function'?sweptPose(m):null;
