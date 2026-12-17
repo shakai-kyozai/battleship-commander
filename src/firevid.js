@@ -58,3 +58,11 @@ function firefarOk(k){const F=FFAR[k];return !!(F&&F.ok&&F.im.naturalWidth>0)}
 function firefarDraw(k,x,y,w,seed,flip,al){if(!firefarOk(k)||w<2)return false;const C=FIREFAR[k],h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
   const i=((Math.floor(t*C.fps+seed*6.7)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h,im=FFAR[k].im;
   g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.globalAlpha*=(al===undefined?1:al);g.drawImage(im,sx,sy,C.w,C.h,-w/2,-h*.97,w,h);g.restore();return true}
+// 先生の轟沈の動画2本の連番（data/SINKBOOM.js）。a＝水面の火の玉→きのこ雲→黒い煙と白い輪、e＝動画2の奥の爆発（光と火のすそ。lighter で重ねる）、w＝動画2の手前の水面の波動（白い泡の輪）
+// 1回だけ流す。x＝爆発の根もと（水平線）のまん中、y＝水平線、w＝絵の幅（px）、age＝爆発からの秒。終わったら false
+const SBV={};
+if(typeof SINKBOOM!=='undefined')for(const k in SINKBOOM){const im=new Image();SBV[k]={im,ok:false};im.onload=()=>{SBV[k].ok=true};im.src=SINKBOOM[k].src}
+function sinkboomOk(k){const F=SBV[k];return !!(F&&F.ok&&F.im.naturalWidth>0)}
+function sinkboomDraw(k,x,y,w,age,al,add){if(!sinkboomOk(k)||w<2||age<0)return false;const C=SINKBOOM[k],h=w*C.h/C.w,i=Math.floor(age*C.fps);if(i>=C.n)return false;
+  const sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h,fo=Math.min(1,(C.n-age*C.fps)/(C.n*.25));
+  g.save();if(add)g.globalCompositeOperation='lighter';g.globalAlpha*=(al===undefined?1:al)*fo;g.drawImage(SBV[k].im,sx,sy,C.w,C.h,x-w/2,y-h*C.hy,w,h);g.restore();return true}

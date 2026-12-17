@@ -34,6 +34,7 @@
  "data/FIRESMK.js",
  "data/FIREBIG.js",
  "data/FIREFAR.js",
+ "data/SINKBOOM.js",
  "data/PLFIRE.js",
  "lib/avatar.js",
  "src/game.js",
