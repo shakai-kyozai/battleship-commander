@@ -2202,7 +2202,7 @@ function hullImg(key,x,yD,yB,bow){const m=typeof HULLART!=='undefined'&&HULLART[
 const PRI={};
 function drawHullEnds(D,o,hatch,D3){const sp=hullSpan(D);if(!sp)return null;const k=o.cs,xL=o.x+sp.L*k,xR=o.x+(sp.R+1)*k,yD=o.y+DES.deck*k,yB=o.y+(sp.bot+1)*k,cls=D.cls||'cr';
   const HF=typeof HULLFULL!=='undefined'&&HULLFULL[cls];if(HF){if(!HFI[cls]){HFI[cls]=new Image();HFI[cls].src=HF.img}const im=HFI[cls];const sc=k/HF.cell,x0=o.x+HF.c0*k,w=HF.fw*sc;
-    if(D3);else if(im.complete&&im.naturalWidth)g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc);else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
+    if(D3);else if(im.complete&&im.naturalWidth){const cut=HF.cut||0;if(cut)g.drawImage(im,0,cut*im.naturalHeight/HF.fh,im.naturalWidth,im.naturalHeight*(1-cut/HF.fh),x0,yD-(HF.deckPx-cut)*sc,w,(HF.fh-cut)*sc);else g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc)}else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
     // スクリュー（12コマ）
     const PA=typeof PROPART!=='undefined'&&PROPART[cls];if(PA){if(!PRI[cls])PRI[cls]=PA.f.map(u=>{const q=new Image();q.src=u;return q});const fi=Math.floor(((S&&S.ship&&scr!=='design'?S.ship.propA||0:0)%360)/30)%12,pm=PRI[cls][fi];
       if(pm&&pm.complete&&pm.naturalWidth)g.drawImage(pm,x0+PA.x*sc,yD-HF.deckPx*sc+PA.y*sc,PA.w*sc,PA.h*sc)}
