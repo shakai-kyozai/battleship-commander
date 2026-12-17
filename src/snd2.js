@@ -32,7 +32,7 @@ Object.assign(SNDCFG.cue,{
   zoom:{file:'se35',vol:1},                  // SE-35 照準器のズーム
   horn:{file:'se38',vol:.45},                // SE-38 出撃の汽笛
   pipe:{file:'se40',vol:.3},                 // SE-40 号令の前の笛（艦隊への命令）
-  groan:{file:['se41_1','se41_2','se41_3'],vol:.2},   // SE-41 負傷者のうめき（控えめ）
+  groan:{file:['se41_1','se41_2','se41_3'],vol:1,rate:[.9,1.1]},   // SE-41 負傷者のうめき（先生 2026-12-17「聞こえないので大きめに」。大きさは SND2CFG.groan で変える）
   click:{file:'se42',vol:.8},                // SE-42 ボタン
   ok:{file:'se43',vol:.45},                  // SE-43 決定（出撃・購入など）
   back:{file:'se44',vol:1},                  // SE-44 もどる
@@ -58,6 +58,9 @@ const SND2CFG={
   incomingT:2.4,   // 着弾の何秒前に鳴らすか（SE-3 の長さに合わせる）
   diveR:900,       // 敵機がこの距離に入ったら急降下の音
   creak:{sink:7,heavy:18}, // 船体のきしみ：沈みはじめてから何秒ごと・浸水が半分をこえたら何秒ごと
+  // SE-41 負傷者のうめき（先生 2026-12-17「聞こえないので大きめに」）。first＝けがをした直後（被弾の爆発の音にうもれないよう delay 秒おくらせる）、
+  // again＝負傷者がいる間 every 秒（の 0.7〜1.3 倍）ごとにくり返す大きさ（倒れて待つ人がいると wait 倍、医務室だけなら bay 倍、人数1人ごとに per 増え、max まで）
+  groan:{first:.9,delay:1,gap:3,again:.6,every:9,wait:1,bay:.6,per:.1,max:1},
   barrage:{win:3,every:6,near:3000}  // SE-51：この秒の間に撃った味方艦・敵艦がいれば、every 秒ごとに鳴らす。near（m）より遠いと小さく
 };
 const SN2={S:null,L:{},keys:new Set(),dive:new Set(),pt:0};
@@ -65,7 +68,7 @@ function sn2Seen(k){if(SN2.keys.has(k))return true;SN2.keys.add(k);if(SN2.keys.s
 function sn2Loop(k,f){const C=SND2CFG.loops[k],tv=C.vol*Math.max(0,Math.min(1,f||0));let h=SN2.L[k];
   if(tv<=.003){if(h&&!h.dead)h.stop(.6);SN2.L[k]=null;return}
   if(!h||h.dead){SN2.L[k]=Snd.loop(C.file,tv,.6);return}h.set(tv,.4)}
-function sn2Reset(){SN2.S=S;SN2.keys=new Set();SN2.dive=new Set();SN2.sink=!!S.sink;SN2.hurt=(S.hurt||[]).length;SN2.swim=(S.swim||[]).length;
+function sn2Reset(){SN2.S=S;SN2.keys=new Set();SN2.dive=new Set();SN2.sink=!!S.sink;SN2.hurt=(S.hurt||[]).length;SN2.grT=-99;SN2.swim=(S.swim||[]).length;
   SN2.fire={};for(const r of S.SH.rooms)SN2.fire[r.id]=(S.rooms[r.id]&&S.rooms[r.id].fire>0);SN2.tur={};for(const id of S.SH.turrets){const T=S.tur[id];if(T)SN2.tur[id]={r:T.reload,s:T.stock}}
   SN2.ord=S.ship.order;SN2.th=S.ship.th;SN2.ft=typeof floodTotal==='function'?floodTotal(S):0;SN2.fr=0;SN2.crT=S.t;SN2.brT=-99;SN2.pp=null;SN2.carry=null;SN2.lad=0;
   for(const l of S.log||[])sn2Seen('l'+l.t+l.text);for(const f of S.fx||[])sn2Seen('f'+f.t+f.k+f.x);for(const s of S.salvos||[])sn2Seen('s'+s.tFire+s.x0);
@@ -86,7 +89,10 @@ function sn2Battle(W,dt){const sh=S.ship,SH=S.SH,dist=(x,y)=>Math.hypot(x-sh.x,y
   {const B=SND2CFG.barrage;let nb=0,dn=1e9;for(const e of [...(S.allies||[]),...S.enemies]){if(e.dead||(e.kind&&e.kind!=='ship')||e.flash===undefined||S.t-e.flash>B.win)continue;nb++;dn=Math.min(dn,dist(e.x,e.y))}
     if(nb&&S.t-SN2.brT>B.every*(.8+Math.random()*.4)){SN2.brT=S.t;Snd.cue('barrage',Math.min(1,.45+.15*nb)*Math.max(.35,Math.min(1,B.near/dn)))}}
   // 負傷者・海に飛びこむ水兵・沈没・船体のきしみ
-  const nh=(S.hurt||[]).length;if(nh>SN2.hurt)Snd.cueEvery('groan',6);SN2.hurt=nh;
+  {const G=SND2CFG.groan,H=S.hurt||[],nh=H.length;
+    if(nh>SN2.hurt&&S.t-SN2.grT>G.gap){SN2.grT=S.t;const s0=S;setTimeout(()=>{if(SN2.S===s0&&!s0.over)Snd.cue('groan',G.first)},G.delay*1000)}
+    else if(nh&&S.t-SN2.grT>G.every*(.7+Math.random()*.6)){SN2.grT=S.t;const w=H.some(h=>h.bay==null)?G.wait:G.bay;Snd.cue('groan',Math.min(G.max,G.again*w*(1+G.per*(nh-1))))}
+    SN2.hurt=nh}
   const ns=(S.swim||[]).length;if(ns>SN2.swim)Snd.cueEvery('jump',.4);SN2.swim=ns;
   if(S.sink&&!SN2.sink){SN2.sink=true;Snd.cue('sinkBig');SN2.crT=S.t}
   const NR=(DATA.sinkX&&DATA.sinkX.noReturn)||1,ft=typeof floodTotal==='function'?floodTotal(S):0,heavy=ft/NR>.5,cg=S.sink?SND2CFG.creak.sink:heavy?SND2CFG.creak.heavy:0;
