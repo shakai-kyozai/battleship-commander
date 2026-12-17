@@ -2578,7 +2578,7 @@ function drawOfficerBodies(o){if(!S.pc)return;const k=o.cs,h=Math.max(10,k*.4);
     const sw=sweptPose(p);if(sw){g.save();g.translate(x+sw.dx*k,y);g.rotate(sw.rot);caDraw(0,0,h,CA_OFF,PCCOL[r],i%3,1,'w1');g.restore();continue}
     const tw=S.t;let pose='st',bob=0,tilt=0;
     // 物理で動く士官（pcphys.js）：胴の傾きで体ごと傾け、とび上がり・転んだ姿をかく
-    if(p.ph&&!lad){const P=p.ph,ang=Math.max(-1.52,Math.min(1.52,P.ang||0)),dy=(P.dy||0)*k,ps=P.trip?(P.trip.ph==='up'?'k1':'st'):P.air?'up':walk&&run?(Math.floor(tw*10)%2?'r1':'r2'):walk?['w1','wm','w2','wn'][Math.floor(tw*8)%4]:p.working?(Math.floor(tw*4)%2?'k1':'k2'):'st';
+    if(p.ph&&!lad){const P=p.ph,ang=Math.max(-1.52,Math.min(1.52,P.ang||0)),dy=(P.dy||0)*k;if(typeof pcMoDraw==='function'&&pcMoDraw(x,y+dy,ang,h,p,r,i,walk,run,tw))continue;const ps=P.trip?(P.trip.ph==='up'?'k1':'st'):P.air?'up':walk&&run?(Math.floor(tw*10)%2?'r1':'r2'):walk?['w1','wm','w2','wn'][Math.floor(tw*8)%4]:p.working?(Math.floor(tw*4)%2?'k1':'k2'):'st';
       g.save();g.translate(x,y+dy);g.rotate(ang);caDraw(0,0,h,CA_OFF,PCCOL[r],i%3,1,ps);g.restore();continue}
     if(lad&&k>=RIG.k&&typeof rgClimb==='function'){rgClimb(x,y,h,CA_OFF,PCCOL[r],{id:i},tw);continue}
     if(lad)pose=Math.floor(tw*5)%2?'c1':'c2';
