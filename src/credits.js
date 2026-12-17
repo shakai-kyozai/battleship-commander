@@ -12,7 +12,8 @@ const CREDITS={
   {n:'電話の模型',title:'Vintage Phone',by:'d2609779322',lic:'CC BY 4.0',url:'https://skfb.ly/oFFJr'},
   {n:'燃料管の模型',title:'Poppy Playtime 4 Gas Pipe',by:'FuzerGamesTV',lic:'CC BY 4.0',url:'https://skfb.ly/puCWS'},
   {n:'タラップの踊り場の模様',title:'Seamless PBR Texture Metal 01',by:'-Arthur-',lic:'CC BY 4.0',url:'https://skfb.ly/o7CoP'},
-  {n:'効果の絵',title:'Kenney Particle Pack',by:'Kenney',lic:'CC0',url:''}],
+  {n:'効果の絵',title:'Kenney Particle Pack',by:'Kenney',lic:'CC0',url:''},
+  {n:'乗員を鍛える画面のアイコン',title:'Game-icons.net',by:'Lorc・Delapouite ほか',lic:'CC BY 3.0',url:'https://game-icons.net/'}],
  libs:[
   {title:'PixiJS・pixi-filters',lic:'MIT License'},
   {title:'three.js',lic:'MIT License'},

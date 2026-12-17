@@ -36,6 +36,7 @@
  "data/FIREFAR.js",
  "data/SINKBOOM.js",
  "data/PLFIRE.js",
+ "data/SKICON.js",
  "lib/avatar.js",
  "src/game.js",
  "lib/fbnet.js",
