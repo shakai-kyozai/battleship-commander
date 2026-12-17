@@ -2202,7 +2202,7 @@ function hullImg(key,x,yD,yB,bow){const m=typeof HULLART!=='undefined'&&HULLART[
 const PRI={};
 function drawHullEnds(D,o,hatch,D3){const sp=hullSpan(D);if(!sp)return null;const k=o.cs,xL=o.x+sp.L*k,xR=o.x+(sp.R+1)*k,yD=o.y+DES.deck*k,yB=o.y+(sp.bot+1)*k,cls=D.cls||'cr';
   const HF=typeof HULLFULL!=='undefined'&&HULLFULL[cls];if(HF){if(!HFI[cls]){HFI[cls]=new Image();HFI[cls].src=HF.img}const im=HFI[cls];const sc=k/HF.cell,x0=o.x+HF.c0*k,w=HF.fw*sc;
-    if(D3);else if(im.complete&&im.naturalWidth)g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc);else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
+    if(D3);else if(im.complete&&im.naturalWidth){const cut=HF.cut||0;if(cut)g.drawImage(im,0,cut*im.naturalHeight/HF.fh,im.naturalWidth,im.naturalHeight*(1-cut/HF.fh),x0,yD-(HF.deckPx-cut)*sc,w,(HF.fh-cut)*sc);else g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc)}else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
     // スクリュー（12コマ）
     const PA=typeof PROPART!=='undefined'&&PROPART[cls];if(PA){if(!PRI[cls])PRI[cls]=PA.f.map(u=>{const q=new Image();q.src=u;return q});const fi=Math.floor(((S&&S.ship&&scr!=='design'?S.ship.propA||0:0)%360)/30)%12,pm=PRI[cls][fi];
       if(pm&&pm.complete&&pm.naturalWidth)g.drawImage(pm,x0+PA.x*sc,yD-HF.deckPx*sc+PA.y*sc,PA.w*sc,PA.h*sc)}
@@ -2461,18 +2461,20 @@ function setVB(box,RT,m){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [cx,cy] of 
 function seaHid(D,o,box,RT){if(!S||S.blow||S.sink||(S.holes&&S.holes.length))return false;const k=o.cs,st=Math.max(8,k*.45),nx=Math.ceil(box.w/st),ny=Math.ceil(box.h/st);
   for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){let x=box.x+box.w*i/nx,y=box.y+box.h*j/ny;if(RT&&RT.a){const c=Math.cos(-RT.a),s=Math.sin(-RT.a),dx=x-RT.px,dy=y-RT.py;x=RT.px+dx*c-dy*s;y=RT.py+dx*s+dy*c}
     if(!inHull(D,Math.floor((x-o.x)/k),Math.floor((y-o.y)/k)))return false}return true}
-let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLayout(D,box),k=o.cs;hovBox(box,o);g.save();g.beginPath();g.rect(box.x,box.y,box.w,box.h);g.clip();
+let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLayout(D,box),k=o.cs;hovBox(box,o);
+  // 整備の全体図：船の枠（MECH_BOX）は左の窓をよけて右へ寄ることがある（duty.js の mvBox）。空と海は枠ではなく画面の上から全部にかく（先生 2026-12-17「描画範囲がおかしい」）
+  const BG=box===MECH_BOX?{x:0,y:0,w:CW,h:box.y+box.h}:box;g.save();g.beginPath();g.rect(BG.x,BG.y,BG.w,BG.h);g.clip();
   const VT=(box===MECH_BOX||box===ENG_BOX||box===IN_BOX)?vtRot(o):null;
-  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&S&&S.blow){/* 誘爆で折れるとき：背景の海は blowSplit で回さずにかく（回すと空が割れて見える） */g.clearRect(box.x,box.y,box.w,box.h);if(seaGL()){PXB.o=o;PXB.box=box}}
-  else if(VT){g.save();vtApply(VT);const m=Math.max(box.w,box.h)*.7;sideSea(o,{x:box.x-m,y:box.y-m,w:box.w+2*m,h:box.h+2*m});sideColumns(o);drawShellsIn(o,true,box);g.restore()}
-  else if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(seaGL()){g.clearRect(box.x,box.y,box.w,box.h);PXB.o=o;PXB.box=box}else sideSea(o,box);sideColumns(o);drawShellsIn(o,true,box)}
+  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&S&&S.blow){/* 誘爆で折れるとき：背景の海は blowSplit で回さずにかく（回すと空が割れて見える） */g.clearRect(BG.x,BG.y,BG.w,BG.h);if(seaGL()){PXB.o=o;PXB.box=BG}}
+  else if(VT){g.save();vtApply(VT);const m=Math.max(BG.w,BG.h)*.7;sideSea(o,{x:BG.x-m,y:BG.y-m,w:BG.w+2*m,h:BG.h+2*m});sideColumns(o);drawShellsIn(o,true,box);g.restore()}
+  else if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(seaGL()){g.clearRect(BG.x,BG.y,BG.w,BG.h);PXB.o=o;PXB.box=BG}else sideSea(o,BG);sideColumns(o);drawShellsIn(o,true,box)}
   // 前後の傾き：船の絵全体を、真ん中の喫水線を軸に回す（海は水平のまま）
   const side=box===MECH_BOX||box===ENG_BOX||box===IN_BOX,RT=side?shipRot(o):null;if(side&&typeof VXS!=='undefined'){VXS.o=o;VXS.box=box}g.save();if(side){const [sx2,sy2]=blowShake(o.cs);g.translate(sx2,sy2)}if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(RT.a);g.translate(-RT.px,-RT.py)}
   WTILT=side&&!S.blow?((VT&&VT.a)||0)-((RT&&RT.a)||0):0;setVB(box,RT,k*.9);if(side&&seaGL())PXB.hid=seaHid(D,o,box,RT);
   const INF=i=>{const id='u'+i,R=S.rooms[id],u=D.units[i];let brg,tb;if(S.tur[id])brg=S.tur[id].brg;else if(u.t==='aa')brg=S.aab&&S.aab[id]!==undefined?S.aab[id]:undefined;if(S.tp[id]&&S.tp[id].tb!==undefined)tb=S.tp[id].tb;return{brg,tb,st:R?hpSt(R.hp):'ok',gone:!!(S.tur[id]&&S.tur[id].gone)}};
   // 3Dモード：船体と甲板の上の部品を3Dでかく（かいた物は下の絵ではかかない）
   // 煙突の煙は船体・煙突より先に（うしろに）かく
-  if(side&&!S.blow&&typeof drawStars==='function'){const y0=seaY(o);drawStars(box,Math.max(box.y+box.h*.18,y0-k*1.1))}
+  if(side&&!S.blow&&typeof drawStars==='function'){const y0=seaY(o);drawStars(BG,Math.max(box.y+box.h*.18,y0-k*1.1))}
   if(side&&!S.blow)drawFunnelSmoke(o);
   const D3=side&&typeof sd3Draw==='function'?sd3Draw(D,o,box,INF):null;
   const E=drawHullEnds(D,o,false,D3);
@@ -2521,7 +2523,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   if(typeof sealLamps==='function')sealLamps(o);
   sideGuns(D,o);if(typeof drawCasings==='function')drawCasings(D,o);drawAAPosts(o);if(side&&!S.blow){drawBowWave(o);drawSmokeOut(o);drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o)}
   pxFallback(o);g.restore();if(side&&S.blow){blowSplit(o,box);/* 誘爆で折れるとき：空の敵機・砲弾・画面全体の効果（酸欠のゆがみ・顔の血）は、折れた船の絵の写しに入れず、あとから回さずにかく（入れると船の半分といっしょに回り、空に大きな三角の影ができた） */drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o);if(box===roleBox()){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}}
-  if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(VT){g.save();vtApply(VT)}drawSinkFront(o,VT?{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4}:box);drawSwimmers(o);if(VT)g.restore()}
+  if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(VT){g.save();vtApply(VT)}drawSinkFront(o,VT?{x:BG.x-BG.w*.7,y:BG.y-BG.h*.7,w:BG.w*2.4,h:BG.h*2.4}:BG);drawSwimmers(o);if(VT)g.restore()}
  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&!qLite()){PXF.o=o;PXF.box=box}
   g.restore();VB=null;if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX)bZoomBtns(box);g.textAlign='left';return o}
 // 傾きの回転：軸（真ん中の列・喫水線）と角度（ラジアン。艦首＝左が下がるのは反時計回り）
