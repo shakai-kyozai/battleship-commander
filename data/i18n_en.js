@@ -4989,6 +4989,9 @@ const I18N_EN={
 "水兵の{0}D（試し）":"{0}D sailors (test)",
 "{0}Dの水兵の動き（試し）":"{0}D sailor animations (test)",
 "機関室の水兵を{0}Dの模型でかきます。重い端末では切ってください":"Draws the engine-room sailors with a {0}D model. Turn it off on slow devices.",
+"艦内の水兵を{0}Dの模型でかきます。重い端末では切ってください":"Draws the sailors aboard with a {0}D model. Turn it off on slow devices.",
+"艦内の全部":"Whole ship",
+"機関室だけ":"Engine rooms only",
 "模型の水兵 {0}人・模型をかく時間 {1}ms・画面 {2}こま/秒":"3D sailors {0} · model drawing {1} ms · screen {2} fps",
 "軽い画質：模型の水兵 {0}人・模型をかく時間 {1}ms・画面 {2}こま/秒":"Light quality: 3D sailors {0} · model drawing {1} ms · screen {2} fps"
 };
