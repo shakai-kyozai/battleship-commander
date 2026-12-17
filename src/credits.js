@@ -3,6 +3,7 @@
 // メニューのはじめの画面の右下の「クレジット」をおすと、この表が出る。
 const CREDITS={
  models:[
+  {n:'三連装の機関砲の模型',title:'Type 96 25 mm AA gun',by:'trolosqlfod',lic:'CC BY 4.0',url:'https://skfb.ly/otWtY'},
   {n:'台座式の機関砲の模型',title:'Flak-88 Anti Aircraft Gun',by:'Muhamad Mirza Arrafi',lic:'CC BY 4.0',url:'https://skfb.ly/ptoYq'},
   {n:'配電盤の模型',title:'Control System',by:'patspet',lic:'CC BY 4.0',url:'https://skfb.ly/oyZPy'},
   {n:'バケツの模型',title:'Galvanised Steel Bucket',by:'DJMiddi',lic:'CC BY 4.0',url:'https://skfb.ly/o8uSz'},
