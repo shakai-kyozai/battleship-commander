@@ -13,15 +13,18 @@
 //   表示：乗る船・目標の1行・製図板の表題欄・戦闘の上のバー（#shipNmTag）・結果・マルチの部屋（meta.nm）・Esc の枠。名前の入ったラベルは shipLabel・shipQ。
 const DSV={t:0,ok:true,sig:''};
 // ----- 艦名 -----
-const SHIPNM={max:12};
+// 英語のときは艦名が長くなるので20字まで
+const SHIPNM={max:(typeof I18!=='undefined'&&I18.on)?20:12};
+// 英語のとき：日本語の艦名（DATA.shipNames）を英語の艦名（DATA.shipNamesEn）に訳す。文の途中の置きかえには使わない（「最上」→「最上甲板」などをこわさないため）
+if(typeof I18!=='undefined'&&I18.on&&DATA.shipNamesEn){const J=DATA.shipNames||{},E=DATA.shipNamesEn;for(const n in J)for(const c in J[n])(J[n][c]||[]).forEach((v,i)=>{const e=E[n]&&E[n][c]&&E[n][c][i];if(e&&!I18.map.has(v))I18.map.set(v,e)})}
 function shipNmClean(v){const t=String(v==null?'':v).replace(/[\u0000-\u001f\u007f-\u009f<>&"'`\\]/g,'').replace(/\s+/g,' ').trim();return Array.from(t).slice(0,SHIPNM.max).join('').trim()}
 const shipNm=D=>D&&D.name?shipNmClean(D.name):'';
 // 「名前」（駆逐艦 A型）／ 駆逐艦 A型
-function shipLabel(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':c}
+function shipLabel(D){const c=clsName(D.cls),n=shipNm(D);if(n&&typeof I18!=='undefined'&&I18.on)return '"'+trT(n)+'" ('+trT(c)+')';return n?'「'+n+'」（'+c+'）':c}
 // かぎかっこつき：「名前」（駆逐艦 A型）／「駆逐艦 A型」
-function shipQ(D){const c=clsName(D.cls),n=shipNm(D);return n?'「'+n+'」（'+c+'）':'「'+c+'」'}
+function shipQ(D){const c=clsName(D.cls),n=shipNm(D);if(typeof I18!=='undefined'&&I18.on)return n?'"'+trT(n)+'" ('+trT(c)+')':'"'+trT(c)+'"';return n?'「'+n+'」（'+c+'）':'「'+c+'」'}
 // おまかせ：いまの海軍の手本の国（motif）・いまの艦種の実在の艦名（rules_sim.js の DATA.shipNames）から1つ。いまの名前とはちがうもの
-function shipNmRandom(){const T=DATA.shipNames||{};let mo='jp';try{const nv=navyOf(navyKey());if(nv&&nv.motif)mo=nv.motif}catch(e){}
+function shipNmRandom(){const T=(typeof I18!=='undefined'&&I18.on&&DATA.shipNamesEn)?DATA.shipNamesEn:(DATA.shipNames||{});let mo='jp';try{const nv=navyOf(navyKey());if(nv&&nv.motif)mo=nv.motif}catch(e){}
   const k=kindOf(DSG.cls),L=((T[mo]||T.jp||{})[k]||[]).filter(n=>Array.from(n).length<=SHIPNM.max&&n!==DSG.name);if(!L.length)return '';
   return L[Math.floor(Math.random()*L.length)]}
 // 名前を決める（入力の欄から）。もどす操作（undoS）の中の同じ艦の設計にも同じ名前を入れ、「1つもどす」で名前が消えないようにする

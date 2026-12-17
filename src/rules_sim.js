@@ -2805,6 +2805,27 @@ DATA.shipNames={
       cr:['アルジェリー','デュケーヌ','トゥールヴィル','シュフラン','コルベール','フォッシュ','デュプレクス','ラ・ガリソニエール','ジャン・ド・ヴィエンヌ','マルセイエーズ','グロワール','モンカルム','ジョルジュ・レイグ','エミール・ベルタン','ジャンヌ・ダルク'],
       bb:['リシュリュー','ジャン・バール','ダンケルク','ストラスブール','ブルターニュ','プロヴァンス','ロレーヌ','クールベ','パリ']}
 };
+// 英語のときの艦名（上の DATA.shipNames と同じ順。英語版の「おまかせ」はこちらからえらぶ。日本語の名前の訳にも使う）
+DATA.shipNamesEn={
+  jp:{dd:["Fubuki","Shirayuki","Hatsuyuki","Miyuki","Murakumo","Shinonome","Ayanami","Shikinami","Asagiri","Yūgiri","Amagiri","Sagiri","Akatsuki","Hibiki","Ikazuchi","Inazuma","Hatsuharu","Nenohi","Wakaba","Hatsushimo","Shiratsuyu","Shigure","Murasame","Yūdachi","Harusame","Samidare","Asashio","Ōshio","Michishio","Arashio","Kagerō","Shiranui","Kuroshio","Oyashio","Yukikaze","Amatsukaze","Tokitsukaze","Urakaze","Isokaze","Hamakaze","Tanikaze","Nowaki","Arashi","Hagikaze","Maikaze","Akigumo","Yūgumo","Makigumo","Kazagumo","Naganami","Shimakaze","Akizuki","Teruzuki","Suzutsuki","Hatsuzuki","Fuyuzuki"],
+      cr:["Tenryū","Tatsuta","Kuma","Tama","Kitakami","Ōi","Kiso","Nagara","Isuzu","Natori","Yura","Kinu","Abukuma","Sendai","Jintsū","Naka","Yūbari","Furutaka","Kako","Aoba","Kinugasa","Myōkō","Nachi","Ashigara","Haguro","Takao","Atago","Maya","Chōkai","Mogami","Mikuma","Suzuya","Kumano","Tone","Chikuma","Agano","Noshiro","Yahagi","Sakawa","Ōyodo"],
+      bb:["Kongō","Hiei","Haruna","Kirishima","Fusō","Yamashiro","Ise","Hyūga","Nagato","Mutsu","Yamato","Musashi"]},
+  de:{dd:["Max Schultz","Georg Thiele","Paul Jacobi","Theodor Riedel","Bruno Heinemann","Hans Lody","Erich Giese","Friedrich Ihn","Hermann Künne","Karl Galster","Anton Schmitt","Möwe","Seeadler","Greif","Kondor","Falke","Iltis","Jaguar","Wolf","Luchs","Tiger","Leopard"],
+      cr:["Emden","Königsberg","Karlsruhe","Köln","Leipzig","Nürnberg","Admiral Hipper","Blücher","Prinz Eugen","Seydlitz","Lützow","Deutschland","Admiral Scheer"],
+      bb:["Bismarck","Tirpitz","Scharnhorst","Gneisenau","Schlesien"]},
+  uk:{dd:["Jervis","Javelin","Cossack","Maori","Zulu","Sikh","Tartar","Eskimo","Afridi","Gurkha","Kelly","Kipling","Kashmir","Hardy","Havock","Hotspur","Glowworm","Onslow","Offa","Onslaught","Lightning","Laforey","Lookout"],
+      cr:["Belfast","Edinburgh","Sheffield","Southampton","Glasgow","Liverpool","Manchester","Ajax","Achilles","Exeter","York","Norfolk","Suffolk","Dorsetshire","Kent","London","Dido","Sirius","Naiad"],
+      bb:["King George V","Duke of York","Anson","Howe","Nelson","Rodney","Warspite","Valiant","Queen Elizabeth","Barham","Malaya","Royal Oak","Revenge","Renown","Repulse","Hood","Vanguard"]},
+  us:{dd:["Fletcher","Johnston","Hoel","Heermann","Laffey","O'Bannon","Nicholas","Kidd","Benson","Gleaves","Sims","Mahan","Porter","Farragut","Monaghan","Radford","Strong"],
+      cr:["Cleveland","Brooklyn","Helena","Phoenix","Boise","St. Louis","Atlanta","Juneau","San Diego","San Juan","Baltimore","Houston","Indianapolis","Portland","New Orleans","Astoria","Vincennes","Wichita","San Francisco"],
+      bb:["Iowa","New Jersey","Missouri","Wisconsin","South Dakota","Indiana","Massachusetts","Alabama","North Carolina","Washington","Arizona","Pennsylvania","Tennessee","California","Colorado","Maryland","West Virginia","Nevada","Oklahoma","Texas","New York"]},
+  su:{dd:["Gnevny","Grozny","Gromky","Bodry","Bystry","Boyky","Bezuprechny","Razumny","Reshitelny","Sokrushitelny","Stremitelny","Steregushchy","Soobrazitelny","Tashkent","Leningrad","Minsk","Kharkov"],
+      cr:["Kirov","Voroshilov","Maxim Gorky","Molotov","Kalinin","Kaganovich","Krasny Kavkaz","Krasny Krym","Chervona Ukraina","Komintern","Chapayev"],
+      bb:["Marat","Gangut","Sevastopol","Petropavlovsk","Poltava","Parizhskaya Kommuna","Sovetsky Soyuz"]},
+  fr:{dd:["Le Fantasque","Le Terrible","Le Triomphant","Le Malin","Mogador","Volta","Jaguar","Panthère","Lynx","Chacal","Léopard","Guépard","Vauquelin","Verdun","Valmy","Aigle","Milan","Épervier","Vautour"],
+      cr:["Algérie","Duquesne","Tourville","Suffren","Colbert","Foch","Dupleix","La Galissonnière","Jean de Vienne","Marseillaise","Gloire","Montcalm","Georges Leygues","Émile Bertin","Jeanne d'Arc"],
+      bb:["Richelieu","Jean Bart","Dunkerque","Strasbourg","Bretagne","Provence","Lorraine","Courbet","Paris"]}
+};
 
 // 上の cr2・bb2 の書きかえ（walls:[]）のあとにも、大きな船のひな型の隔壁を入れなおす
 for(const k in DES.classes){const C=DES.classes[k];if((C.kind||k.replace(/\d+$/,""))==="dd"||(C.walls&&C.walls.length)||!C.start)continue;C.walls=tplWalls(C)}
