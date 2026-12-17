@@ -8,3 +8,8 @@ Object.assign(PROPART,{"dd8":{"x":1306,"y":80,"w":56,"h":68,"f":["data:image/web
 // 船体の絵の置き方の直し（DES.hullFit）：左はしの列 c0 と横の倍率 s。回るスクリューの位置も同じだけ動かす
 (function(){if(typeof HULLFULL==='undefined'||!DES.hullFit)return;for(const k in DES.hullFit){const HF=HULLFULL[k],F=DES.hullFit[k];if(!HF||HF.fit)continue;HF.fit=1;
   if(F.c0!==undefined)HF.c0=F.c0;const s=F.s||1;if(s!==1){HF.fw=HF.fw*s;const PA=typeof PROPART!=='undefined'&&PROPART[k];if(PA)PA.x=(PA.x+PA.w/2)*s-PA.w/2}}})();
+
+// 2026-12-17 先生「甲板の位置もずれてる？」：駆逐艦A型の船体は艦首から中ほどまで甲板が一段高く（約0.4マス）、区画の上に灰色の帯が出て砲塔がうまって見えた。
+// 甲板の線より上は DES.hullTop（rules_sim.js）の高さで切って平らにする（2D の絵は上を切り、3D は切る面 clipHi を下げる）
+(function(){if(!DES.hullTop)return;for(const k in DES.hullTop){const t=DES.hullTop[k],HF=typeof HULLFULL!=='undefined'&&HULLFULL[k];if(HF&&HF.deckPx>t)HF.cut=HF.deckPx-t;
+  const M=typeof SIDE3DM!=='undefined'&&SIDE3DM['hullbare_'+k];if(M&&M.clipHi!=null)M.clipHi=Math.min(M.clipHi,M.deck+t/M.ppu)}})();
