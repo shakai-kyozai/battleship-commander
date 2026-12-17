@@ -1,12 +1,16 @@
 // ===== 水兵・士官の動きを、なめらかで生きた感じに（先生 2026-12-17） =====
 // 先生「止まって同じ動作をくり返しているだけに見える」「もっと滑らかに」→ 見た目の層だけ（計算は変えない）。
-//  ① 仕事の流れ（CREWMO.rooms の部屋だけ。今は機関室）：働く→歩いて別の所へ→別の仕事→ひと息（汗をふく・のび・見回す・話す・しゃがんで点検・水を飲む）。
+//  ① 仕事の流れ（CREWMO.rooms の部屋だけ。機関室から全部の持ち場の部屋へ広げた）：働く→歩いて別の所へ→別の仕事→ひと息（汗をふく・のび・見回す・話す・しゃがんで点検・水を飲む）。
 //     人ごとに時刻をずらした決まった予定（moPlan）なので、通信の協力プレイでも同じ動きになる。忙しいとき（全速・火災・損傷）はひと息をやめて働く。
 //  ② 全体図でも関節の体でかく（CREWMO.rooms の部屋、1マス CREWMO.far px 以上。軽い画質 QL.lite のときは今までの焼いた絵）。
 //  ③ 動きのつなぎ（CREWMO.blend 秒でまぜる。ふり向くときは一度正面を通る）・人ごとのくせ（速さ・重心のゆれ・息）。近くの図の全員に効く。
 //  ④ 歩き方・立っているときの重心のゆれは Mixamo の動き（data/MOCAP.js、tools/mocap_conv.js）。士官（プレイヤー）にも当てる（pcMoDraw）。
 //  手で作るひと息の動きは、2頭身の体で遠くからでもわかるよう、大きくはっきりさせる（Mixamo の手の動きは小さくて読みとれなかった）。
-const CREWMO={rooms:{engine:['valve','gauge','oil','stoke']},far:24,blend:.35,
+// rooms：仕事の流れを入れる部屋の型と、働く仕事の一覧（[] はその人の持ち場の仕事だけ）。still：持ち場をはなれない部屋（歩いて別の所へ行かない）。
+//   先生 2026-12-17「2D兵士の動きの改善」→ 機関室のほか、砲塔・艦橋・対空砲座・ポンプ室・発電機室・工作室・魚雷・揚弾機・弾薬庫・燃料タンク・医務室にも広げた
+const CREWMO={rooms:{engine:['valve','gauge','oil','stoke'],turret:[],bridge:[],aa:[],pump:['pump','gauge'],gen:['pump','gauge'],shop:['kit'],torp:['torp','kit'],
+    hoist:[],mag:[],tank:['gauge','oil'],sickbay:['tend']},
+  still:{turret:1,bridge:1,aa:1,hoist:1},far:24,blend:.35,
   work:[6,14],idleK:.55,move:[.18,.32],off:.28,walkSp:1.0,
   idle:{wipe:2.6,stretch:2.8,lookA:3.2,talk:3.6,crouch:3.2,drink:2.6}};
 const moH=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -28,9 +32,16 @@ function moPlan(m,acts){const key=m.id+'|'+acts.join(',');let P=MOPLAN.get(key);
     s.off=off;s.t0=T;T+=s.dur;segs.push(s)}
   P={segs,T,ph:moH(m.id*1.37)*T};MOPLAN.set(key,P);if(MOPLAN.size>800)MOPLAN.clear();return P}
 // 忙しい：全速・この部屋の火災・損傷・浸水
-function moBusy(rid){const R=S.rooms[rid];if(!R)return false;if(R.fire>0||R.hp<100||(R.water||0)>5)return true;try{return Math.abs(power(S).th)>.85}catch(e){return false}}
+// 忙しい：この部屋の火災・損傷・浸水と、部屋の型ごとの仕事のさかり（機関は全速、砲塔・揚弾機・弾薬庫は撃っている・弾を運んでいる、対空は撃っている、ポンプは浸水、医務室は手当て）
+function moBusy(rid){const R=S.rooms[rid];if(!R)return false;if(R.fire>0||R.hp<100||(R.water||0)>5)return true;const t=S.SH.byId[rid]&&S.SH.byId[rid].t;
+  try{if(t==='engine')return Math.abs(power(S).th)>.85;
+    if(t==='turret'||t==='hoist'||t==='mag'){const T=S.tur&&(S.tur[rid]||S.tur[S.SH.turrets[0]]);return !!(T&&(T.reload>0||S.t-(T.fT||-9)<5||T.stock<DATA.ammo.max))}
+    if(t==='aa')return S.aaFire!==undefined&&S.t-S.aaFire<3;
+    if(t==='pump'||t==='gen')return S.SH.rooms.some(r=>S.rooms[r.id].water>0);
+    if(t==='sickbay')return !!(S.hurt&&S.hurt.some(h=>h.bay===rid))}catch(e){}return false}
 function moFlow(m,a,rid){const R=S.SH.byId[rid];if(!R||!CREWMO.rooms[R.t]||!roomOk(S,rid))return null;const acts=CREWMO.rooms[R.t].slice();if(!acts.includes(a))acts.unshift(a);else{acts.splice(acts.indexOf(a),1);acts.unshift(a)}
   const P=moPlan(m,acts),tt=((S.t+P.ph)%P.T+P.T)%P.T;let s=P.segs[0];for(const q of P.segs)if(tt>=q.t0)s=q;const u=Math.min(1,(tt-s.t0)/s.dur);
+  if(s.k==='move'&&CREWMO.still[R.t])return{k:'work',a,dx:0};
   if(s.k==='move'){const e=moEase(u);return{k:'move',a:'mo_walk',dx:s.from+(s.to-s.from)*e,dir:s.to>s.from?1:-1,sp:Math.abs(s.to-s.from)/s.dur,u}}
   if(s.k==='idle'&&!moBusy(rid))return{k:'idle',a:'mo_'+s.a,dx:s.off,u,dur:s.dur};
   return{k:'work',a:s.k==='idle'?s.w:s.a,dx:s.off}}
