@@ -1789,7 +1789,10 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
   if(hf<.6){if(typeof smokePlume==='function'&&Lpx>30){smokePlume(P.x-Lpx*.04,P.y-Lpx*.06,Math.max(2.5,Lpx*.018),flip?1:-1,(hf<.3?.85:.55)*(1-hz*.6),true,.35,e.id*1.7+.5,true)}
     else{const n=hf<.3?6:3;for(let j=0;j<n;j++){const u=(tm*.25+j/n+e.id*.13)%1,r=Lpx*(.03+.09*u);g.fillStyle='rgba(30,30,32,'+(.55*(1-u)*(1-hz*.6)).toFixed(2)+')';g.beginPath();g.arc(P.x+(j%2?-1:1)*Lpx*.05+u*Lpx*.35,P.y-Lpx*(.07+.4*u),r,0,7);g.fill()}}
     if(hf<.3){const fa=(1-hz*.6),bw=Lpx*.5,bh=Lpx*.3;
-      if(Lpx>30&&typeof firesmkOk==='function'&&firesmkOk()){// 先生の黒煙の上がる炎の動画の絵（大破した艦の上の火災）
+      if(Lpx>30&&typeof firefarOk==='function'&&firefarOk('a')&&firefarOk('b')){// 先生の遠くで燃える船の動画（横へ流れる煙と、まっすぐの柱を重ねる。煙は煙突の煙と同じ向きへ流す）
+        const big=hf<.15,d=flip?1:-1;firefarDraw('b',P.x+d*Lpx*.06,P.y-Lpx*.015,Lpx*(big?.62:.46),e.id*2.3,d<0,.95*fa);firefarDraw('a',P.x-d*Lpx*.1,P.y-Lpx*.01,Lpx*(big?.3:.22),e.id*4.1+5,e.id%2===1,.95*fa);
+        if(big)firefarDraw('a',P.x+d*Lpx*.2,P.y-Lpx*.01,Lpx*.2,e.id*4.1+29,e.id%2===0,.9*fa)}
+      else if(Lpx>30&&typeof firesmkOk==='function'&&firesmkOk()){// 先生の黒煙の上がる炎の動画の絵（大破した艦の上の火災）
         const w=Lpx*.3*(hf<.15?1.3:1);if(!(hf<.15&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(P.x-Lpx*.02,P.y-Lpx*.01,Lpx*.24,e.id*3.7,e.id%2===1,.95*fa)))firesmkDraw(P.x-Lpx*.02,P.y-Lpx*.02,w,e.id*3.7,e.id%2===1,.95*fa);if(hf<.15)firesmkDraw(P.x+(flip?-1:1)*Lpx*.16,P.y-Lpx*.02,w*.65,e.id*3.7+11,e.id%2===0,.9*fa)}
       else if(Lpx>30&&typeof firevOk==='function'&&firevOk()){// 先生の炎の動画の絵（明るい空の上でも見えるよう、ふつうにかく）
         const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.09+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.05+.03*((j*.37+e.id*.11)%1))*(hf<.15?1.35:1);firevDraw(P.x+ox,P.y-Lpx*.03,H*1.5,H,e.id*5.3+j*11,j%2===1,.95*fa)}}

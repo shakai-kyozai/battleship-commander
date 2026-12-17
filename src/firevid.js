@@ -48,3 +48,13 @@ function firebigDraw(x,y,w,seed,flip,al){if(!firebigOk()||w<2)return false;const
   if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FBGV.im,sx,sy,C.w,C.h,-w/2,-h*.985,w,h);g.restore()}
   else g.drawImage(FBGV.im,sx,sy,C.w,C.h,x-w/2,y-h*.985,w,h);
   g.globalAlpha=a0;return true}
+// ===== 遠くで燃える船の炎と煙（先生の動画2本から船を外して切り出したもの。data/FIREFAR.js） =====
+// a＝まっすぐ立ちのぼる炎と煙の柱（96×104）、b＝風で横へ流れる炎と煙（150×88。煙が右へ流れる形）。どちらも72こま・12fps のループ、下のふちが甲板。
+// 作りなおしは python3 tools/fire_far.py a=動画1 b=動画2。使う所：照準器の大破した敵艦（scopeShip。2枚を重ねてかく）。見た目だけ。
+const FFAR={};
+if(typeof FIREFAR!=='undefined')for(const k in FIREFAR){const im=new Image();FFAR[k]={im,ok:false};im.onload=()=>{FFAR[k].ok=true};im.src=FIREFAR[k].src}
+function firefarOk(k){const F=FFAR[k];return !!(F&&F.ok&&F.im.naturalWidth>0)}
+// k＝'a'か'b'、x＝甲板の上のまん中、y＝甲板、w＝絵の幅（px）、flip＝左右を返す、al＝濃さ
+function firefarDraw(k,x,y,w,seed,flip,al){if(!firefarOk(k)||w<2)return false;const C=FIREFAR[k],h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
+  const i=((Math.floor(t*C.fps+seed*6.7)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h,im=FFAR[k].im;
+  g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.globalAlpha*=(al===undefined?1:al);g.drawImage(im,sx,sy,C.w,C.h,-w/2,-h*.97,w,h);g.restore();return true}
