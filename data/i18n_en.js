@@ -4294,5 +4294,12 @@ const I18N_EN={
 "隔壁が破れた":"Bulkhead burst",
 "浸水：{0}（穴あり・木の栓）":"Flooding: {0} (holed, plugged)",
 "浸水：{0}（穴あり・板と当て物）":"Flooding: {0} (holed, plank)",
-"隔壁：{0}（水圧でたわんでいる。つっかい棒を）":"Bulkhead: {0} (bending under pressure. Shore it!)"
+"隔壁：{0}（水圧でたわんでいる。つっかい棒を）":"Bulkhead: {0} (bending under pressure. Shore it!)",
+"おまかせ":"Random",
+"海軍の手本の国の実在の艦の名前から、ランダムで1つ付けます（おすたびに変わります）":"Pick a random real ship name from this navy's model country (changes each press)",
+"人の名前（自分・友だち・先生など）は使わないでください。":"Do not use people's names (yourself, friends, teachers, etc.).",
+"困ったときは「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Stuck? Press \"Random\" to get a real ship name from this navy's model country.",
+"艦名「{0}」を付けました":"Named the ship \"{0}\"",
+"気に入らなければ、もう一度「おまかせ」をおすか、欄に書きかえてください。":"If you don't like it, press \"Random\" again or type a new name.",
+"「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Press \"Random\" to get a real ship name from this navy's model country."
 };
