@@ -64,6 +64,7 @@
  "src/flag.js",
  "src/snd2.js",
  "src/escmenu.js",
+ "src/touch.js",
  "src/lang.js",
  "src/pwa.js",
  "src/bgm.js"
