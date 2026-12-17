@@ -496,7 +496,7 @@ const DATA={
   // 浸水：水の量は「1マスいっぱい＝100」。穴1つで1秒に leak ずつ入る。水の合計が、喫水線より下のマスの sinkFrac をこえると沈む
   // 通風塔とエアダクト：機関室までつながると eng＝機関の力の増え方（1つの機関室ごと）・air＝つながった区画の外気の入れかえ・vent＝艦内の換気の増え方（通風塔1つごと）
   duct:{eng:.1,air:.06,vent:.35},
-  flood:{hull:3.2,hullP:1.5,gap:.6,gapMin:.05,leak:3.4,pump:1.7,spreadAt:70,spread:0.8,sinkFrac:.2,patch:5,deckK:{hatch:.6,hole:1.4,side:1,wreck:1.8}},  // hull＝耐久力0の区画の外板から1秒に入る水（(1−hp/100)^hullP 倍、海面より下の分だけ）、gap・gapMin＝両側が傷ついた境目のすき間から流れる強さ（先生 2026-12-13、Barotrauma のように）。deckK＝海面より下になった口の種類ごとの入り方（はしご口と扉のすき間・甲板の弾の穴・舷側の弾の穴・大破した区画）
+  flood:{href:1.5,cellM:2.5,maxK:2.5,hull:3.2,hullP:1.5,gap:.6,gapMin:.05,leak:3.4,pump:1.7,spreadAt:70,spread:0.8,sinkFrac:.2,patch:5,deckK:{hatch:.6,hole:1.4,side:1,wreck:1.8}},  // hull＝耐久力0の区画の外板から1秒に入る水（(1−hp/100)^hullP 倍、海面より下の分だけ）、gap・gapMin＝両側が傷ついた境目のすき間から流れる強さ（先生 2026-12-13、Barotrauma のように）。deckK＝海面より下になった口の種類ごとの入り方（はしご口と扉のすき間・甲板の弾の穴・舷側の弾の穴・大破した区画）
   ammo:{max:6,load:1,unload:.5,low:2,hoist:5},   // hoist＝揚弾機で1発上がる秒（砲塔への動力100%のとき）   // 砲塔のすぐ撃てる弾は6発まで。水兵が1人1発ずつ、弾薬庫から砲塔の給弾室へ運ぶ
   // 水兵の班の色（班の人数は設計のユニットで決まる）
   crewCol:{sickbay:'#f5f5f5',torp:'#9ccc65',bridge:'#f2c14e',engine:'#66bb6a',turret:'#ef5350',aa:'#ffa726',pump:'#80cbc4',dc:'#4dd0e1'},
@@ -1452,6 +1452,13 @@ function wTilt(S,r){const R=S.rooms[r.id],s=Math.sin(trimRad(S));if(Math.abs(s)<
 const WTC=new WeakMap();// wTilt の覚え（S には入れない。通信で送らないため）
 // 列 x での区画の水面の段（天井・床でおさえない）
 const wAt=(S,r,x)=>{const T=wTilt(S,r);return T.s*x-T.H};
+// 穴から入る水（ベルヌーイのオリフィスの式 Q＝Cd·A·√(2gΔh) を、DATA.flood.leak を「深さ href マスの穴の量」として合わせたもの）。
+// Δh＝穴が海面からどれだけ深いか − 穴の上の艦内の水の深さ（満水なら、はしご口でつながった上の区画の水面まで）− 閉鎖した区画の空気がおし返す分（ボイルの法則。大気圧＝水 10.3m）
+function leakQ(S,r,R){const F=DATA.flood,h=R.hole,hx=h?h.c+.5:r.c+r.w/2,hy=h?h.d+.92:r.d+r.h-.05,out=hy-seaAt(S,hx);if(out<=0)return 0;
+  let top=wAt(S,r,hx),rr=r;for(let k=0;k<3&&S.rooms[rr.id].water>=100*rr.nc-1e-6;k++){const up=openOps(S).find(o=>o.k==='v'&&o.b===rr.id);if(!up)break;rr=S.SH.byId[up.a];top=Math.min(top,wAt(S,rr,up.c+.5))}
+  let dh=out-Math.max(0,hy-top);
+  if(S.seal&&S.seal[r.id]){const a=Math.max(.02,1-R.water/(100*r.nc));dh-=10.3/F.cellM*(1/a-1)}// 閉めきった区画：中の空気がおし縮められて、水が入りにくくなる
+  return dh>0?F.leak*(R.leakK||1)*Math.min(F.maxK,Math.sqrt(dh/F.href)):0}
 // 満水の区画にさらに入る水は、開いたはしご口・穴から上の区画へふきこぼれる（上の区画の水面が海面に届くまで）
 function wAdd(S,r,q){let rr=r;S.rooms[r.id].water+=q;for(let k=0;k<4;k++){const RR=S.rooms[rr.id],cap=100*rr.nc;if(RR.water<=cap)return;const ex=RR.water-cap;RR.water=cap;
   const up=openOps(S).find(o=>o.k==='v'&&o.b===rr.id);if(!up)return;const ur=S.SH.byId[up.a];if(wSurf(S,ur)<=seaAt(S,ur.c+ur.w/2)+.02)return;S.rooms[ur.id].water+=ex;rr=ur}}
@@ -1473,7 +1480,7 @@ function waterFlow(S,dt){const SH=S.SH,W=DATA.water,flows=[];S.wo=S.wo||{};
       const eq=(hA-hB)*100/(1/A.w+1/B.w);x=Math.sign(eq)*Math.min(Math.abs(eq)*.5,W.door*(o.hole?.5:1)*(o.g!==undefined?o.g*DATA.flood.gap:1)*Math.sqrt(Math.abs(hA-hB))*dt);}
     else{// 上 A → 下 B
       const free=100*B.nc-RB.water,depA=Math.max(0,Math.min(A.h,A.d+A.h-wAt(S,A,o.c+.5)));// はしご口の所の深さ（傾くと、高い側の口からは落ちない）
-      if(RA.water>0&&free>0&&depA>.005)x=Math.min(RA.water,free,(o.hole?W.hole:W.hatch)*(o.g!==undefined?o.g*DATA.flood.gap*2:1)*Math.min(1,.25+depA)*dt);
+      if(RA.water>0&&free>0&&depA>.005)x=Math.min(RA.water,free,(o.hole?W.hole:W.hatch)*(o.g!==undefined?o.g*DATA.flood.gap*2:1)*Math.min(1,Math.sqrt(Math.max(.06,depA)))*dt);// トリチェリの式：落ちる速さは深さの平方根
       else if(free<=0&&RB.water>100*B.nc)x=-(RB.water-100*B.nc)}
     if(!x)continue;
     if(x>0){x=Math.min(x,RA.water);mvB(RA,RB,x);RA.water-=x;RB.water+=x}else{x=Math.max(x,-RB.water);mvB(RB,RA,-x);RB.water+=x;RA.water-=x}
@@ -2443,7 +2450,7 @@ function step(S,dt){
       if(R.flood>50&&!fuelFire(S,r))R.fire=0;
       for(const q of r.nb){const hot=r.t==='engine'&&S.SH.hotMags&&S.SH.hotMags.includes(q);if(R.fire>=DATA.fire.spreadAt*(hot?.5:1)&&S.rooms[q].fire===0&&S.rng()<DATA.fire.spread*(hot?DES.adj.magHot.spread:1)*dt){S.rooms[q].fire=15;say(S,'sys','火災が'+SH.byId[q].n+'に広がりました。')}}}
     // 穴から海水が入る（部屋の水面が喫水線に届くまで）
-    const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)wAdd(S,r,DATA.flood.leak*(R.leakK||1)*firstC(S,r.id)*dt);
+    const wl=seaAt(S,r.c+r.w/2);if(R.leak){const q=leakQ(S,r,R);R.leakQ=q;if(q>0)wAdd(S,r,q*firstC(S,r.id)*dt)}
     // 傷ついた区画の外板から：耐久力に応じて（0で最大）、海面より下に沈んだ分だけ
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));wAdd(S,r,q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
