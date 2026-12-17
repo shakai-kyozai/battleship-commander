@@ -57,6 +57,7 @@
  "src/board.js",
  "src/pcui.js",
  "src/pchome.js",
+ "src/flood2.js",
  "src/duty.js",
  "src/guide.js",
  "src/dsave.js",

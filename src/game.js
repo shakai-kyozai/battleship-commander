@@ -158,13 +158,14 @@ function workAct(m,a,rid,o){const t=S.t,ph=(m.id*.731)%1,cyc=p=>((t/p)+ph)%1,R=S
 // 応急班が手当てしている仕事の動き
 // 応急班の仕事（sim の区画の仕事えらびと同じ順）と、仕事ごとの道具
 function dcJobOf(rid){const R=S.rooms[rid],r=S.SH.byId[rid],ch=S.dc.jobs[rid];
-  const J={fire:()=>R.fire>0,patch:()=>needPatch(S,rid),switch:()=>r.t==='turret'&&!!S.tur[rid].req,torp:()=>r.t==='torp'&&S.tp[rid].ready===0&&S.tp[rid].spare>0,tank:()=>r.t==='tank'&&S.ship.tanks.some(t=>t.room===rid&&t.leak),fline:()=>!!(S.fpipe&&S.fpipe[rid]),repair:()=>R.hp<100};
-  if(ch&&ch.startsWith('r_')&&R.dev&&R.dev[ch.slice(2)]<100)return ch;if(ch&&J[ch]&&J[ch]())return ch;return['fire','patch','switch','torp','tank','fline','repair'].find(j=>J[j]())||null}
+  const J={fire:()=>R.fire>0,shore:()=>typeof bhNeed==='function'&&bhNeed(S,rid).length>0,patch:()=>needPatch(S,rid),switch:()=>r.t==='turret'&&!!S.tur[rid].req,torp:()=>r.t==='torp'&&S.tp[rid].ready===0&&S.tp[rid].spare>0,tank:()=>r.t==='tank'&&S.ship.tanks.some(t=>t.room===rid&&t.leak),fline:()=>!!(S.fpipe&&S.fpipe[rid]),repair:()=>R.hp<100};
+  if(ch&&ch.startsWith('r_')&&R.dev&&R.dev[ch.slice(2)]<100)return ch;if(ch&&J[ch]&&J[ch]())return ch;return['fire','shore','patch','switch','torp','tank','fline','repair'].find(j=>J[j]())||null}
 // 装置ごとの修理道具：溶接（管）・ドライバー（電気）・バール（歯車・鎖）・スパナ（そのほか）
 const DEVTOOL={pipe:'torch',fline:'clamp',tank_body:'clamp',tank_valve:'wrench',panel:'driver',br_tele:'driver',br_chart:'driver',tur_fcs:'driver',pump_board:'driver',gen_board:'driver',vent_duct:'torch',
   tur_train:'crowbar',tur_hoist:'crowbar',hoist_winch:'crowbar',hoist_cage:'crowbar',br_helm:'crowbar',aa_lift:'crowbar',torp_spare:'crowbar'};
 function dcAct(m,rid){const R=S.rooms[rid],t=S.t,ph=(m.id*.731)%1,job=dcJobOf(rid),beat=sp=>((t*sp+ph)%1)<.5?'k1':'k2';
   if(job==='fire'){if(m.hose&&m.hose.ok)return{pose:'aimR',prop:'hose',dx:Math.sin(t*.7+ph*6)*.04};return{pose:'aimR',prop:'ext',dx:Math.sin(t*.9+ph*6)*.03}}
+  if(job==='shore'){const a=m.id%2;return a?{pose:'aimR',prop:'shore'}:{pose:beat(2.5),prop:'hammer'}}
   if(job==='patch'){const a=m.id%3;if(a===0)return{pose:'up',prop:'plank'};if(a===1&&R.leak)return{pose:'aimR',prop:'shore'};return{pose:beat(3),prop:'hammer'}}
   if(job==='switch')return((t/2.4+ph)%1)<.5?{pose:'hold',prop:'shell'}:{pose:'up',prop:'shellUp'};
   if(job==='torp')return{pose:beat(1.2),prop:'rope'};
@@ -2666,7 +2667,7 @@ function updatePanel(){const sh=S.ship,T=S.sel?S.tur[S.sel]:null,SH=S.SH;
     const dc=S.crew.filter(m=>m.alive&&m.div==='dc'),idle=dc.filter(m=>!m.task).length,am=dc.filter(m=>m.task&&m.task.ammo).length,mdn=dc.filter(m=>m.task&&m.task.med).length,lent=dc.filter(m=>m.orig!=='dc').length;
     const e2=$('r_dc'),t2='全員 '+dc.length+'人（待機 '+idle+'・区画で作業 '+(dc.length-idle-am-mdn)+'・弾運び '+am+'・担架 '+mdn+'）\n応援に来ている人 '+lent+'人　戦死 '+(S.dead||[]).filter(D=>!D.role).length+'人　負傷 '+S.hurt.length+'人';if(e2&&e2.innerText!==t2)e2.innerText=t2;
     const js=[];for(const r of SH.rooms){const R=S.rooms[r.id];
-      if(R.fire>0)js.push([r.t==='mag'?200:100+R.fire,'火災：'+r.n+'（'+Math.round(R.fire)+'）']);if(R.leak)js.push([90,'浸水：'+r.n+'（穴あり）']);if((R.seep||0)>.3)js.push([88,'浸水：'+r.n+'（傷んだ外板から。修理で止まる）']);if(R.deckIn&&S.t-R.deckIn<1.5)js.push([92,'浸水：'+r.n+'（'+((S.dIn||[]).some(q=>q.room===r.id&&q.k!=='hatch')?'甲板・舷側の穴から':'甲板から。閉鎖で止まる')+'）']);
+      if(R.fire>0)js.push([r.t==='mag'?200:100+R.fire,'火災：'+r.n+'（'+Math.round(R.fire)+'）']);if(R.leak)js.push([90,'浸水：'+r.n+'（穴あり'+(typeof plugSt==='function'&&plugSt(R)?'・'+DATA.plug.n[plugSt(R)]:'')+'）']);if(typeof bhNeed==='function'&&bhNeed(S,r.id).length)js.push([170,'隔壁：'+r.n+'（水圧でたわんでいる。つっかい棒を）']);if((R.seep||0)>.3)js.push([88,'浸水：'+r.n+'（傷んだ外板から。修理で止まる）']);if(R.deckIn&&S.t-R.deckIn<1.5)js.push([92,'浸水：'+r.n+'（'+((S.dIn||[]).some(q=>q.room===r.id&&q.k!=='hatch')?'甲板・舷側の穴から':'甲板から。閉鎖で止まる')+'）']);
       if(r.t==='turret'){if(S.tur[r.id].req)js.push([80,'弾種の交換：'+r.n]);if(S.tur[r.id].stock<=DATA.ammo.low)js.push([S.tur[r.id].stock?75:95,'弾運び：'+r.n+'（残り'+S.tur[r.id].stock+'発）'])}
       if(r.t==='torp'&&S.tp[r.id].ready===0&&S.tp[r.id].spare>0)js.push([78,'魚雷の次発装填：'+r.n+'（'+Math.round(S.tp[r.id].work/DATA.torp.reloadWork*100)+'%）']);
       if(r.t==='tank'&&sh.tanks.some(t=>t.room===r.id&&t.leak))js.push([70,'燃料もれ：'+r.n]);if(R.hp<60)js.push([60-R.hp/2,'修理：'+r.n+'（強さ'+Math.round(R.hp)+'）'])}
