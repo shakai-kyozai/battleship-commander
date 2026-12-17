@@ -4303,5 +4303,20 @@ const I18N_EN={
 "困ったときは「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Stuck? Press \"Random\" to get a real ship name from this navy's model country.",
 "艦名「{0}」を付けました":"Named the ship \"{0}\"",
 "気に入らなければ、もう一度「おまかせ」をおすか、欄に書きかえてください。":"If you don't like it, press \"Random\" again or type a new name.",
-"「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Press \"Random\" to get a real ship name from this navy's model country."
+"「おまかせ」をおすと、海軍の手本の国の実在の艦の名前が付きます。":"Press \"Random\" to get a real ship name from this navy's model country.",
+"大型測距儀":"Large rangefinder",
+"無線電信機":"Radio set",
+"旋盤":"Lathe",
+"溶接機":"Welder",
+"艦内放送の装置":"Ship PA set",
+"机":"Desk",
+"送りこみ機":"Reload feeder",
+"強制通風の送風機":"Forced-draught blower",
+"給水ポンプ":"Feed pump",
+"主砲のちらばりを小さくする効き目がなくなる":"Loses its main-gun spread bonus",
+"味方の艦の砲を強くする効き目がなくなる":"Loses its allied-gun bonus",
+"応急班を速める効き目が半分になる":"Damage-control bonus is halved",
+"水兵をひるませない効き目がなくなる":"Loses its morale bonus",
+"次発装填を速める効き目が半分になる":"Torpedo-reload bonus is halved",
+"速力を上げる効き目が半分になる":"Speed bonus is halved"
 };
