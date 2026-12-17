@@ -2872,7 +2872,7 @@ cv.addEventListener('mouseleave',()=>{HOV.x=-1});
 function hovCrew(m,x,y,h,o){HOV.cur=m.id;if(HOV.pin!==null&&m.id===HOV.pin)HOV.pinQ.push({m,x,y,h,o});if(HOV.x<0)return;HOV.crew.push({m,x,y,h,o})}
 function hovBox(box,o){HOV.lastO.push(o);if(HOV.x<0)return;HOV.boxes.push({box,o})}
 // 今していること
-function crewDoing(m){const t=m.task;if(m.hose)return m.hose.ok?(t&&t.room?'ホースで消火（'+S.SH.byId[t.room].n+'）':'ホースを巻きとって消火栓へ'):'ちぎれたホースを巻きとって消火栓へ';
+function crewDoing(m){const t=m.task;if(t&&t.pump)return m.hose?(m.hose.ok&&t.pr?'排水のホースで水をくむ（'+S.SH.byId[t.pr].n+'）':'排水のホースをポンプ室へもどす'):t.pr?'ポンプ室へ排水のホースを取りに行く':'排水係（待機）';if(m.hose)return m.hose.ok?(t&&t.room?'ホースで消火（'+S.SH.byId[t.room].n+'）':'ホースを巻きとって消火栓へ'):'ちぎれたホースを巻きとって消火栓へ';
   if(t){if(t.hyd)return'消火栓へ走りホースをつなぐ';if(t.rewind)return'ホースを巻きとって消火栓へ';if(t.orph)return'持ち主のいないホースを回収';if(t.ammo)return m.carry?'台車で砲弾を運ぶ':'弾薬庫へ弾を取りに行く';if(t.med)return m.carry==='h'?'担架で負傷者を運ぶ':m.carry==='b'?'遺体を運ぶ':'担架係（待機）';
     if(t.room){const j=typeof dcJobOf==='function'?dcJobOf(t.room):null;return S.SH.byId[t.room].n+'で'+({fire:'消火',patch:'穴ふさぎ',switch:'弾種の交換',torp:'魚雷の装填',tank:'タンクの修理',fline:'燃料管の修理'}[j]||(j?'修理':'待機'))}}
   return m.path.length?'持ち場へ移動':'持ち場で作業'}
@@ -3009,18 +3009,18 @@ function drawAirFx(o){if(!S||!S.rooms)return;const k=o.cs,t=performance.now()/10
       if(R.temp>DATA.temp.burn&&k>=20){g.font='bold '+Math.round(Math.max(10,k*.2))+'px '+FONT;g.fillStyle='#ffb08a';g.textAlign='right';g.fillText(Math.round(R.temp)+'℃',q.x+q.w-4,q.y+q.h-5);g.textAlign='left'}}
     if(R.smother&&Math.floor(t*2)%2===0&&k>=20){g.font='bold '+Math.round(Math.max(10,k*.19))+'px '+FONT;g.fillStyle='#ffcf8a';g.textAlign='center';g.fillText('くすぶり'+((R.fuelV||0)>=DATA.air.bd.fuel?'（燃料の蒸気）':''),q.x+q.w/2,q.y+q.h*.45);g.textAlign='left'}}}
 // 消火栓（ポンプ室）とホース
-function drawHoses(o){if(!S||!S.SH.hyd)return;const k=o.cs,t=performance.now()/1000,X=c=>o.x+c*k,Y=d=>o.y+d*k;
-  for(const h of S.SH.hyd){const x=X(h[0]+.12),y=Y(h[1]+1)-k*.06;if(drawHydArt(h,k,X,Y))continue;g.fillStyle='#b3261e';g.fillRect(x-k*.04,y-k*.3,k*.08,k*.3);g.beginPath();g.arc(x,y-k*.3,k*.07,0,7);g.fill();g.fillStyle='#f2c14e';g.fillRect(x-k*.09,y-k*.22,k*.18,k*.04)}
+function drawHoses(o){if(!S||!(S.SH.hyd||S.SH.pumps&&S.SH.pumps.length))return;const k=o.cs,t=performance.now()/1000,X=c=>o.x+c*k,Y=d=>o.y+d*k;
+  for(const h of S.SH.hyd||[]){const x=X(h[0]+.12),y=Y(h[1]+1)-k*.06;if(drawHydArt(h,k,X,Y))continue;g.fillStyle='#b3261e';g.fillRect(x-k*.04,y-k*.3,k*.08,k*.3);g.beginPath();g.arc(x,y-k*.3,k*.07,0,7);g.fill();g.fillStyle='#f2c14e';g.fillRect(x-k*.09,y-k*.22,k*.18,k*.04)}
   const pos=m=>{if(!m.path.length)return[m.c+.5,m.d+.93];const nx=m.path[0],C=DATA.crew,f=Math.min(1,m.stepT/((nx.lad?C.ladder:C.walk)+(nx.door?DES.wall.door:0)));return[m.c+.5+(nx.c-m.c)*f,m.d+.93+(nx.d-m.d)*f]};
   // ホースは物理で動かさず、通った区画をつなぐ線でかく（先生 2026-12-14「重そう」）。上下の移動は、はしごの位置を通る
   const draw=(H,end)=>{const P=[[H.h[0]+.12,H.h[1]+.75]],CI=[];let pv=[H.h[0],H.h[1]];
     for(const c of H.cells){if(c[1]!==pv[1]){const lx=typeof hoseLadX==='function'?hoseLadX(S.SH,c[0],pv[1],c[1]):c[0]+.5;P.push([lx,pv[1]+.93],[lx,c[1]+.93])}P.push([c[0]+.5,c[1]+.93]);CI.push(P.length-1);pv=c}if(end)P.push(end);
     const ci=H.cut?H.cells.findIndex(q=>q[0]===H.cut[0]&&q[1]===H.cut[1]):-1,cutAt=ci>=0?CI[ci]:-1;
     g.lineCap='round';g.lineJoin='round';
-    const stroke=(a,b)=>{if(b-a<1)return;g.beginPath();g.moveTo(X(P[a][0]),Y(P[a][1]));for(let i=a+1;i<=b;i++)g.lineTo(X(P[i][0]),Y(P[i][1]));g.strokeStyle='rgba(30,18,10,.9)';g.lineWidth=Math.max(3.5,k*.1);g.stroke();g.strokeStyle='#f0e2b8';g.lineWidth=Math.max(2,k*.06);g.stroke()};
+    const stroke=(a,b)=>{if(b-a<1)return;g.beginPath();g.moveTo(X(P[a][0]),Y(P[a][1]));for(let i=a+1;i<=b;i++)g.lineTo(X(P[i][0]),Y(P[i][1]));g.strokeStyle='rgba(30,18,10,.9)';g.lineWidth=Math.max(3.5,k*.1);g.stroke();g.strokeStyle=H.p?'#8fb6cf':'#f0e2b8';g.lineWidth=Math.max(2,k*.06);g.stroke()};
     if(cutAt<0)stroke(0,P.length-1);else{stroke(0,cutAt);stroke(Math.min(P.length-1,cutAt+1),P.length-1);
       // ちぎれた所から水がふき出す
-      const x=X(P[cutAt][0]),y=Y(P[cutAt][1]);for(let i=0;i<9;i++){const u=(t*1.7+i/9)%1,a=-Math.PI/2+Math.sin(i*2.3)*.9;g.fillStyle='rgba(170,215,245,'+(.8*(1-u))+')';g.beginPath();g.arc(x+Math.cos(a)*u*k*.5,y+Math.sin(a)*u*k*.5+u*u*k*.5,Math.max(1.2,k*.03*(1+u)),0,7);g.fill()}}};
+      const x=X(P[cutAt][0]),y=Y(P[cutAt][1]);if(!H.p)for(let i=0;i<9;i++){const u=(t*1.7+i/9)%1,a=-Math.PI/2+Math.sin(i*2.3)*.9;g.fillStyle='rgba(170,215,245,'+(.8*(1-u))+')';g.beginPath();g.arc(x+Math.cos(a)*u*k*.5,y+Math.sin(a)*u*k*.5+u*u*k*.5,Math.max(1.2,k*.03*(1+u)),0,7);g.fill()}}};
   {for(const m of S.crew)if(m.alive&&m.hose)draw(m.hose,pos(m));
   for(const H of S.orph||[])draw(H,null)}
   // 放水：ホースを持って火の部屋にいる応急班
@@ -3124,7 +3124,7 @@ function hoseSim(SH,V,A,B,dt){const K=HOSEK,P=V.p,n=P.length;if(n<2)return;const
       const fa=(i-1===0&&A)?0:(i===n-1&&B)?1:.5,fb=(i-1===0&&A)?1:(i===n-1&&B)?0:.5;if(!fa&&!fb)continue;
       if(fa)hoseMove(SH,a,a.x+dx*df*fa,a.y+dy*df*fa);if(fb)hoseMove(SH,b,b.x-dx*df*fb,b.y-dy*df*fb)}}}
 // 毎こま：持っている人・倒れた人のホースを動かす。ちぎれたら2本に分ける
-function hoseStepV(o){if(!S||!S.SH.hyd)return;const SH=S.SH,K=HOSEK,now=S.t;let dtAll=Math.max(0,Math.min(.2,now-(hoseStepV.t===undefined?now:hoseStepV.t)));hoseStepV.t=now;
+function hoseStepV(o){if(!S||!(S.SH.hyd||S.SH.pumps&&S.SH.pumps.length))return;const SH=S.SH,K=HOSEK,now=S.t;let dtAll=Math.max(0,Math.min(.2,now-(hoseStepV.t===undefined?now:hoseStepV.t)));hoseStepV.t=now;
   const hand=m=>{const q=CREWPP[m.id];if(q&&!q.lad)return[q.cx,q.cy-q.hh];
     if(!m.path.length)return[m.c+.5,m.d+.93-.18];const nx=m.path[0],C=DATA.crew,f=Math.min(1,m.stepT/((nx.lad?C.ladder:C.walk)+(nx.door?DES.wall.door:0)));if(nx.lad&&typeof stairSame==='function'&&stairSame(m.c,m.d,nx.d)){const q=stairPos(m.c,m.d,nx.d,f);return[q[0],q[1]-.25]}if(nx.lad)return[hoseLadX(SH,m.c,m.d,nx.d),m.d+.75+(nx.d-m.d)*f];return[m.c+.5+(nx.c-m.c)*f,m.d+.75+(nx.d-m.d)*f]};
   const list=[];for(const m of S.crew)if(m.alive&&m.hose)list.push([m.hose,hand(m)]);for(const H of S.orph||[])list.push([H,null]);
@@ -3140,13 +3140,13 @@ function hoseStepV(o){if(!S||!S.SH.hyd)return;const SH=S.SH,K=HOSEK,now=S.t;let 
     let left=dtAll;while(left>1e-4){const dt=Math.min(K.maxDt,left);left-=dt;
       if(H.cut){hoseSim(SH,V,A,null,dt);if(V.tail)hoseSim(SH,V.tail,null,hd,dt)}else{hoseSim(SH,V,A,hd,dt);for(let r=0;r<3&&hoseFix(SH,V,path);r++);}}}}
 // ホースの絵：黒いふちとクリーム色の帯。切れ目（消火栓の側の先）から水がふき出す
-function drawHosePhys(o){if(!S||!S.SH.hyd)return false;hoseStepV(o);const k=o.cs,t=performance.now()/1000,X=c=>o.x+c*k,Y=d=>o.y+d*k;
-  const line=(P)=>{if(!P||P.length<2)return;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(X(P[0].x),Y(P[0].y));
+function drawHosePhys(o){if(!S||!(S.SH.hyd||S.SH.pumps&&S.SH.pumps.length))return false;hoseStepV(o);const k=o.cs,t=performance.now()/1000,X=c=>o.x+c*k,Y=d=>o.y+d*k;
+  const line=(P,pc)=>{if(!P||P.length<2)return;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(X(P[0].x),Y(P[0].y));
     for(let i=1;i<P.length-1;i++){const a=P[i],b=P[i+1];g.quadraticCurveTo(X(a.x),Y(a.y),X((a.x+b.x)/2),Y((a.y+b.y)/2))}const z=P[P.length-1];g.lineTo(X(z.x),Y(z.y));
-    g.strokeStyle='rgba(30,18,10,.9)';g.lineWidth=Math.max(3.5,k*.1);g.stroke();g.strokeStyle='#f0e2b8';g.lineWidth=Math.max(2,k*.06);g.stroke()};
+    g.strokeStyle='rgba(30,18,10,.9)';g.lineWidth=Math.max(3.5,k*.1);g.stroke();g.strokeStyle=pc?'#8fb6cf':'#f0e2b8';g.lineWidth=Math.max(2,k*.06);g.stroke()};
   const spray=(P)=>{const n=P.length;if(n<2)return;const a=P[n-2],b=P[n-1],l=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/l,uy=(b.y-a.y)/l,x=X(b.x),y=Y(b.y);
     for(let i=0;i<10;i++){const u=(t*1.7+i/10)%1,sp=Math.sin(i*2.3)*.5,vx=ux+sp*-uy,vy=uy+sp*ux-.6;g.fillStyle='rgba(170,215,245,'+(.8*(1-u))+')';g.beginPath();g.arc(x+vx*u*k*.5,y+vy*u*k*.5+u*u*k*.55,Math.max(1.2,k*.03*(1+u)),0,7);g.fill()}};
-  const draw=H=>{const V=HOSEV.get(H);if(!V)return;line(V.p);if(V.tail)line(V.tail.p);if(H.cut)spray(V.p)};
+  const draw=H=>{const V=HOSEV.get(H);if(!V)return;line(V.p,H.p);if(V.tail)line(V.tail.p,H.p);if(H.cut&&!H.p)spray(V.p)};
   for(const m of S.crew)if(m.alive&&m.hose)draw(m.hose);for(const H of S.orph||[])draw(H);return true}
 // ===== 戦闘の画面 =====
 let selRoom=null,S=null,bots=null,role='helm',paused=false,auto={helm:true,eng:true,gun:true,mech:true},lastDesign=null,lastMission='survive';
@@ -3963,7 +3963,7 @@ const RST_DEF={mech:'dc',eng:'eng',gun:'gun',helm:'etc'};
 const RST_CAT={engine:'eng',gen:'eng',pump:'eng',vent:'eng',turret:'gun',torp:'gun',mag:'gun',aa:'aa'};
 function rstCat(m){if(m.div==='dc')return'dc';const V=S.SH.divs[m.div];return V&&RST_CAT[V.t]||'etc'}
 // 応急班のしていること（名簿の行）
-function rstDcRow(m){const t=m.task;if(m.hose||t&&(t.hyd||t.rewind||t.orph))return'消火・ホース';if(t&&t.ammo)return'弾運び';if(t&&t.med)return'担架係';
+function rstDcRow(m){const t=m.task;if(t&&t.pump)return'排水係';if(m.hose||t&&(t.hyd||t.rewind||t.orph))return'消火・ホース';if(t&&t.ammo)return'弾運び';if(t&&t.med)return'担架係';
   if(t&&t.room){const j=typeof dcJobOf==='function'?dcJobOf(t.room):null;return j==='fire'?'消火・ホース':'修理・穴ふさぎ'}return'待機・移動'}
 function rstState(m){if(m.alive)return m.div!==m.orig?'lend':'';const h=S.hurt&&S.hurt.find(h=>h.id===m.id);return h?(h.sev==='H'?'heavy':'hurt'):'dead'}
 function rstChip(m){const P=crewProfile(m),V=S.SH.divs[m.orig],V2=S.SH.divs[m.div],col=m.div==='dc'?DATA.crewCol.dc:V2?V2.col:V?V.col:'#cfd8dc',st=rstState(m);

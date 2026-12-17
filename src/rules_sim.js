@@ -1295,7 +1295,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   const S={env:{h0:5.2+eh(1)*11,span:DATA.env.span,sea:DATA.env.sea[0]+eh(2)*(DATA.env.sea[1]-DATA.env.sea[0])},t:0,over:null,rng:rngMaker(seed||1),wave:0,nextId:1,SH,
     ship:{x:0,y:0,hdg:0,spd:6,rudder:0,order:3,th:3,heat:DATA.heat.start,vent:0,rv:0,boost:0,boostCool:0,smoke:0,smokeCool:0,shares:{prop:.6,gun:.25,pump:.15},
       tanks:SH.tanks.map((id,i)=>({room:id,fuel:i||SH.tanks.length===1?DATA.fuel.other:DATA.fuel.first,leak:false,fix:0})),tank:0},
-    rooms:{},bal:{},crew:[],hurt:[],healed:0,dc:{orders:{},jobs:{},ammo:6,med:DATA.med.bearers},dcT:0,lost:0,lostBy:{},
+    rooms:{},bal:{},crew:[],hurt:[],healed:0,dc:{orders:{},jobs:{},ammo:6,med:DATA.med.bearers,pump:0},dcT:0,lost:0,lostBy:{},
     aaSector:null,aaT:0,flak:[],tur:{},tp:{},torps:[],
     lock:null,sel:SH.turrets[0]||null,range:6000,des:null,enemies:[],salvos:[],shells:[],splashes:[],log:[],hits:0,kills:0,
     fx:[],flags:{heatWarn:0,planes:0},stats:{helm:0,eng:0,gun:0,mech:0},perMin:[],ms:MS,shipKills:0};S.calm=!!MS.calm;S.dk=DK;
@@ -1711,9 +1711,10 @@ const hoseWorkers=(S,id)=>{let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc
 const hosePress=(S,H)=>{const id=H.h[2];if(!id||S.SH.byId[id].t!=='pump')return 1;return roomOk(S,id)?Math.max(.15,devK(S,id,'pump_main')*elK(S,'pump')):.15};
 const hydUse=(S,h)=>{let n=0;for(const H of allHoses(S))if(H.h===h&&!H.done)n++;for(const q of S.crew)if(q.alive&&!q.hose&&q.task&&q.task.hyd===h)n++;return n};
 function nearHyd(S,m){const H=S.SH.hyd;let best=null,bd=1e9;for(const h of H){if(hydUse(S,h)>=DATA.hose.max)continue;const dm=S.SH.dmap(h[0]+','+h[1],[[h[0],h[1]]]),v=dm[m.c+','+m.d];if(v!==undefined&&v<bd){bd=v;best=h}}return best}
-function hoseStep(S,dt){const SH=S.SH;if(!SH.hyd||!SH.hyd.length)return;S.orph=S.orph||[];const fireRoom=id=>id&&S.rooms[id]&&S.rooms[id].fire>0;
+function hoseStep(S,dt){const SH=S.SH;if((!SH.hyd||!SH.hyd.length)&&!(S.orph&&S.orph.length)&&!S.crew.some(m=>m.hose&&!m.alive))return;SH.hyd=SH.hyd||[];S.orph=S.orph||[];const fireRoom=id=>id&&S.rooms[id]&&S.rooms[id].fire>0;
   for(const m of S.crew){if(m.div!=='dc')continue;
     if(!m.alive){if(m.hose){m.hose.by=null;S.orph.push(m.hose);m.hose=null}continue}
+    if(m.task&&m.task.pump)continue;
     const t=m.task,at=(c,d)=>!m.path.length&&m.c===c&&m.d===d;
     if(m.hose){const H=m.hose;if(t&&t.room&&fireRoom(t.room)&&H.ok)continue;
       if(!t||!t.rewind){m.task={rewind:true};pathCell(S,m,H.h[0],H.h[1])}
@@ -1728,11 +1729,45 @@ function hoseStep(S,dt){const SH=S.SH;if(!SH.hyd||!SH.hyd.length)return;S.orph=S
     if(!b.path.length&&b.c===H.h[0]&&b.d===H.h[1]){H.done=true;b.task=null}else if(!b.path.length)pathCell(S,b,H.h[0],H.h[1])}
   S.orph=S.orph.filter(H=>!H.done);
   // ちぎれたホースからは、消火栓がしまるまで水が流れ続ける
-  for(const H of allHoses(S))if(H.cut){const id=roomAt(S,H.cut[0],H.cut[1]);if(id){const r=SH.byId[id],R=S.rooms[id];R.water=Math.min(100*r.nc,R.water+DATA.hose.flow*hosePress(S,H)*dt)}}}
+  for(const H of allHoses(S))if(H.cut&&!H.p){const id=roomAt(S,H.cut[0],H.cut[1]);if(id){const r=SH.byId[id],R=S.rooms[id];R.water=Math.min(100*r.nc,R.water+DATA.hose.flow*hosePress(S,H)*dt)}}}
+// ---- 排水のホース（先生 2026-12-17「浸水していなくてもずっと排水しているのは変」「整備に排水作業の割り当て」「ポンプ室でポンプからホースを取り、排水している所まで運ぶ」） ----
+// 排水係（S.dc.pump 人）がポンプ室のポンプからホースを取り、水のたまった区画まで運ぶ。ホースの先がある区画だけから水をくむ（ポンプ室の水はそのまま）。
+// 人数は、さわるまで自動（pumpWant）。数は DATA.drain
+const pumpRoomOk=(S,r)=>r.t!=='ballast'&&r.t!=='pump'&&!r.part&&!(S.seal&&S.seal[r.id])&&!roomSunk(S,r);
+function pumpRooms(S,stop){const Z=DATA.drain;return S.SH.rooms.filter(r=>pumpRoomOk(S,r)&&S.rooms[r.id].water>(stop?Z.stop:Z.min))}
+function pumpSrc(S,id){const P=S.pumpSrc||(S.pumpSrc={});if(!P[id]){const r=S.SH.byId[id],dm=Math.max(...r.cells.map(q=>q[1])),cx=r.c+r.w/2-.5,c=r.cells.filter(q=>q[1]===dm).sort((a,b)=>Math.abs(a[0]-cx)-Math.abs(b[0]-cx))[0];P[id]=[c[0],c[1],id]}return P[id]}
+// くむ順：水の多い区画、とくに船の前後のはし（船が前後に傾く元になる）を先に
+function pumpUrg(S,r){const [a,b]=shipSpan(S),mid=(a+b)/2,h=Math.max(1,(b-a)/2);return S.rooms[r.id].water*(1+DATA.drain.arm*Math.abs(r.c+r.w/2-mid)/h)}
+const pumpLive=S=>S.SH.pumps.filter(id=>roomOk(S,id));
+const pumpPer=(S,r)=>S.rooms[r.id].water>DATA.drain.two*Math.max(1,r.nc/2)?DATA.drain.per:1;
+function pumpWant(S){const Z=DATA.drain,L=pumpLive(S);if(!L.length||S.sink)return 0;let n=0;for(const r of pumpRooms(S))n+=pumpPer(S,r);
+  // くみはじめたら、水が stop まで減るまで続ける
+  for(const m of S.crew)if(m.alive&&m.task&&m.task.pump&&m.task.pr&&!m.task.quit){const r=S.SH.byId[m.task.pr];if(r&&S.rooms[r.id].water<=Z.min&&S.rooms[r.id].water>Z.stop)n++}
+  const nd=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length;return Math.min(n,Z.hoses*L.length,Math.max(1,Math.floor(nd*Z.share)))}
+const pumpHands=(S,id)=>S.crew.filter(m=>m.alive&&m.div==='dc'&&m.task&&m.task.pump&&m.task.pr===id&&!m.task.quit);
+function pumpHoseStep(S,dt){const SH=S.SH,Z=DATA.drain;if(!SH.pumps||!SH.pumps.length)return;
+  const need=id=>{const r=SH.byId[id];return r&&pumpRoomOk(S,r)&&S.rooms[id].water>Z.stop},live=pumpLive(S);
+  for(const m of S.crew){if(!m.alive||m.div!=='dc'||!m.task||!m.task.pump)continue;const t=m.task,at=(c,d)=>!m.path.length&&m.c===c&&m.d===d;
+    if(m.hose){const H=m.hose;if(H.ok&&!t.quit&&t.pr&&need(t.pr)&&roomOk(S,H.h[2])){if(!atRoom(S,m,t.pr)&&!m.path.length)pathTo(S,m,t.pr);continue}
+      // 水がなくなった・ちぎれた・ポンプがこわれた：ポンプ室へもどってホースを返す
+      // ほかに水のたまった区画があれば、ホースを持ったままそちらへ（ポンプ室へもどらない）
+      if(H.ok&&!t.quit&&roomOk(S,H.h[2])){const L=pumpRooms(S).filter(r=>r.id!==t.pr&&pumpHands(S,r.id).length<pumpPer(S,r)).sort((a,b)=>pumpUrg(S,b)-pumpUrg(S,a));if(L.length){t.pr=L[0].id;pathTo(S,m,t.pr);continue}}
+      t.pr=null;if(at(H.h[0],H.h[1])){m.hose=null;if(t.quit)m.task=null}else if(!m.path.length)pathCell(S,m,H.h[0],H.h[1]);continue}
+    if(t.quit){m.task=null;continue}
+    if(t.pr&&!need(t.pr))t.pr=null;
+    if(!t.pr){const used=S.crew.filter(q=>q.alive&&q.task&&q.task.pump&&q.hose&&!q.task.quit).length;
+      const L=pumpRooms(S).filter(r=>pumpHands(S,r.id).length<pumpPer(S,r)).sort((a,b)=>pumpUrg(S,b)-pumpUrg(S,a));
+      if(L.length&&live.length&&used<Z.hoses*live.length)t.pr=L[0].id;else{if(!m.path.length&&m.home&&!atRoom(S,m,m.home))pathTo(S,m,m.home);continue}}
+    if(!live.length){t.pr=null;continue}
+    const dd=id=>{const q=pumpSrc(S,id);return dist(S,m,id)+dist(S,{c:q[0],d:q[1],path:[]},t.pr)},src=pumpSrc(S,live.slice().sort((a,b)=>dd(a)-dd(b))[0]);
+    if(at(src[0],src[1])){m.hose={h:src,cells:[[m.c,m.d]],ok:true,cut:null,p:1};pathTo(S,m,t.pr);say(S,'mech','排水係がポンプからホースを取り、'+SH.byId[t.pr].n+'へ運びます。')}
+    else if(!m.path.length)pathCell(S,m,src[0],src[1])}}
+// 区画ごとの、つながって水をくんでいるホース（持っている人が区画に着いている）＝ホースの元のポンプ室の一覧
+function pumpHosesAt(S){const o={};for(const m of S.crew)if(m.alive&&m.hose&&m.hose.p&&m.hose.ok&&m.task&&m.task.pump&&m.task.pr&&atRoom(S,m,m.task.pr))(o[m.task.pr]=o[m.task.pr]||[]).push(m.hose.h[2]);return o}
 const allHoses=S=>[...S.crew.filter(m=>m.hose).map(m=>Object.assign(m.hose,{own:m.id})),...(S.orph||[])];
 // 弾・破片がホースの通る区画に当たると、ちぎれる
 function hoseHit(S,ids){let any=false;for(const H of allHoses(S)){if(H.cut)continue;const i=H.cells.findIndex(q=>ids.includes(roomAt(S,q[0],q[1])));if(i<0||S.rng()>=DATA.hose.cut)continue;
-  H.cut=H.cells[i].slice();H.ok=false;any=true;say(S,'mech',S.SH.byId[roomAt(S,H.cut[0],H.cut[1])].n+'でホースがちぎれ、水がふき出しています。消火栓をしめるまで止まりません。')}return any}
+  H.cut=H.cells[i].slice();H.ok=false;any=true;say(S,'mech',S.SH.byId[roomAt(S,H.cut[0],H.cut[1])].n+(H.p?'で排水のホースがちぎれました。排水係がポンプ室へもどって、新しいホースを運びます。':'でホースがちぎれ、水がふき出しています。消火栓をしめるまで止まりません。'))}return any}
 // 火から煙が出て、部屋にたまる（R.smoke 0〜100＝濃さ）。開いた口を通って、となりの部屋へ広がる（横の扉はならすように、はしご口・穴は上へ上がる）。
 // 隔壁の防水扉は、人が通って開いている間だけ通る。上が甲板・屋根の部屋、外へぬける穴、こわれた部屋からは外へ出る（S.svent）
 function smokeStep(S,dt){const SH=S.SH,K=DATA.smoke,flows=[],vents=[];S.wo=S.wo||{};
@@ -1983,7 +2018,7 @@ const turN=(S,k)=>S.SH.byId[k].n;
 // ===== F キーで、近くの人の手当て・部屋の設備にふれる（先生 2026-12-15） =====
 // pcOpts(S,r)：いま士官 r ができること（近い順・大事な順）。act.interact で始め、p.job に時間をためて、終わると効きめが出る。歩くと取りやめ。
 // 数は DATA.inter：treat＝水兵の手当て、treatPc＝士官の手当て（体力 hp もどる）、ext＝消火器（火 fire へる）、fix＝装置の応急修理（dev ふえる）。t＝かかる秒
-DATA.drain={out:.3,free:.05};  // 排水口：最上甲板から上の管の口の高さ（マス）・海面からこれだけ上にないと捨てられない
+DATA.drain={out:.3,free:.05,min:8,stop:4,hoses:3,per:2,two:150,share:.25,arm:2};  // 排水口：最上甲板から上の管の口の高さ（マス）・海面からこれだけ上にないと捨てられない。min 以下の水はくまない（stop まで減るとやめる）・ポンプ1つのホース hoses 本（1本＝ポンプの力の 1/hoses）・1区画に per 本まで（水が two×マス/2 をこえたら）・応急班のうち share まで排水係・はしの区画を arm 倍まで先に
 DATA.inter={near:1.2,treat:{t:4},treatPc:{t:3,hp:35},ext:{t:2,fire:30,cd:6},fix:{t:3,dev:15},rep:{t:3,hp:10},magflood:{t:1.5},bal:{t:1},plug:{t:3,w:11},shore:{t:3,w:10},
   med:{t:.8},food:{t:.8},shell:{t:.3},give:{t:.2},put:{t:.2},hose:{t:.2,len:10},drop:{t:.2},pick:{t:3},
   // spray＝ホースの放水（スペースをおしている間）。jet＝棒状：向いている方へ jetR マス先まで届き、いちばん手前の火を fire/秒 で消す。fog＝霧状：fogR マス先までの区画すべての火を fog/秒 で消し、温度と煙を大きく下げる
@@ -2167,6 +2202,7 @@ const act={
   dcManual(S,on){S.dc.manAM=!!on},
   dcPri(S,id,on){dcgOf(S);const r=S.SH.byId[id];if(!r)return;const want=on===undefined?!S.dc.pri[id]:!!on;if(want){if(!dcgNeed(S,r))return;if(!S.dc.pri[id]){S.dc.pri[id]=1;S.stats.mech++;say(S,'mech',r.n+'を優先します。')}}else if(S.dc.pri[id]){delete S.dc.pri[id];S.stats.mech++}S.dcT=0},
   dcMed(S,n){n=Math.max(0,Math.min(16,n));if(S.dc.med!==n){S.dc.med=n;S.stats.mech++}},
+  dcPump(S,n){n=Math.max(0,Math.min(12,n));if((S.dc.pump||0)!==n){S.dc.pump=n;S.stats.mech++}},
   // 弾薬の補給艇をたのむ（整備）
   magSup(S){const U=S.sup;if(!U||!S.magN)return;if(U.st){say(S,'mech',U.st===1?'補給艇はもう向かっています。':'補給艇が横づけを待っています。');return}
     if(U.n<=0){say(S,'mech',S.mag!=null?'連戦のあいだは補給艇をたのめません。':'この戦いでは、もう補給艇をたのめません。');return}
@@ -2337,8 +2373,8 @@ function firstW(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1+DATA.wat
 // 現場で指揮している区画（なければ null）と、作業の倍率
 // ---- 応急班の3つの班（人が整備のとき）：班ごとの人数を決めると、班が自分で区画へ向かう。優先の区画（S.dc.pri）を先にする ----
 const dcgOn=S=>!!(S.hum&&S.hum.mech);
-function dcgOf(S){const D=S.dc;if(!D.grp){const n=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length,f=Math.max(0,n-D.ammo-D.med),d=DATA.dcg.def;D.grp={fire:Math.round(f*d.fire),flood:Math.round(f*d.flood),rep:0};D.grp.rep=Math.max(0,f-D.grp.fire-D.grp.flood);D.pri={};D.asg={}}return D.grp}
-function dcgFree(S){const G=dcgOf(S);return S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length-S.dc.ammo-S.dc.med-G.fire-G.flood-G.rep}
+function dcgOf(S){const D=S.dc;if(!D.grp){const n=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length,f=Math.max(0,n-D.ammo-D.med-(D.pump||0)),d=DATA.dcg.def;D.grp={fire:Math.round(f*d.fire),flood:Math.round(f*d.flood),rep:0};D.grp.rep=Math.max(0,f-D.grp.fire-D.grp.flood);D.pri={};D.asg={}}return D.grp}
+function dcgFree(S){const G=dcgOf(S);return S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length-S.dc.ammo-S.dc.med-(S.dc.pump||0)-G.fire-G.flood-G.rep}
 function dcgNeed(S,r){const R=S.rooms[r.id],id=r.id;if(r.t==='ballast'||(S.seal&&S.seal[id]))return null;
   if(R.fire>0)return{g:'fire',n:r.t==='mag'?16:Math.min(14,5+Math.ceil(R.fire/8)),u:(r.t==='mag'?300:200)+R.fire};
   // 修理班の仕事（弾種の交換・魚雷の装填・タンク・消火の管・こわれた装置・区画）
@@ -2569,6 +2605,10 @@ function step(S,dt){
     for(const id of Object.keys(S.dc.orders)){const want=S.dc.orders[id]||0,have=dc.filter(m=>m.task&&m.task.room===id);
       if(have.length>want)for(const m of have.sort((a,b)=>dist(S,b,id)-dist(S,a,id)).slice(0,have.length-want))m.task=null}
     const am=dc.filter(m=>m.task&&m.task.ammo);if(am.length>S.dc.ammo)for(const m of am.filter(m=>!m.carry).slice(0,am.length-S.dc.ammo))m.task=null;
+    // 排水係（さわるまで自動）。区画へ送る人より先に決める（水がたまると船が傾き沈むので）
+    {if(!S.dc.manAM)S.dc.pump=pumpWant(S);const want=S.dc.pump||0,ph=dc.filter(m=>m.task&&m.task.pump&&!m.task.quit);
+      if(ph.length>want)for(const m of ph.filter(m=>!m.hose).concat(ph.filter(m=>m.hose)).slice(0,ph.length-want))m.task.quit=true;
+      if(ph.length<want)for(const m of dc.filter(m=>!m.task).slice(0,want-ph.length))m.task={pump:true,pr:null}}
     for(const id of ids){const want=Math.min(S.dc.orders[id],C.cap+4);let have=dc.filter(m=>m.task&&m.task.room===id).length;
       if(have<want){const idle=dc.filter(m=>!m.task||(m.task.rewind&&m.hose&&m.hose.ok&&S.rooms[id].fire>0)).sort((a,b)=>dist(S,a,id)-dist(S,b,id));for(const m of idle.slice(0,want-have)){m.task={room:id};pathTo(S,m,id)}}}
     // 担架係（医務室か遺体安置所があるときだけ）
@@ -2577,7 +2617,7 @@ function step(S,dt){
     const mag0=SH.mags[0];let ah=dc.filter(m=>m.task&&m.task.ammo).length;if(mag0&&ah<S.dc.ammo)for(const m of dc.filter(m=>!m.task).sort((a,b)=>dist(S,a,mag0)-dist(S,b,mag0)).slice(0,S.dc.ammo-ah))m.task={ammo:true};
     for(const m of dc)if(!m.task&&!m.path.length&&m.home&&!atRoom(S,m,m.home))pathTo(S,m,m.home);
     for(const m of S.crew)if(m.alive&&m.div!=='dc'&&!m.path.length&&!atRoom(S,m,SH.divs[m.div].home))pathTo(S,m,SH.divs[m.div].home)}
-  medStep(S,dt);hoseStep(S,dt);magSupStep(S,dt);
+  medStep(S,dt);hoseStep(S,dt);pumpHoseStep(S,dt);magSupStep(S,dt);
   // 弾運び：いちばん近い使える弾薬庫で1発受け取り、弾の少ない砲塔の給弾室へ
   const AM=DATA.ammo;
   for(const m of S.crew){if(!m.alive||m.div!=='dc'||!m.task||!m.task.ammo||m.path.length)continue;
@@ -2612,7 +2652,8 @@ function step(S,dt){
   // 排水（先生 12/17：ポンプでくみ上げ、甲板の排水口から船外へ捨てる）。排水口が海面より下になったポンプは水を捨てられない
   let pumpK=0;S.pumpOut=S.pumpOut||{};for(const id of SH.pumps){let k=roomOk(S,id)?devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump'):0;const o=pumpOutlet(S,id),sub=o.y>seaAt(S,o.x)-DATA.drain.free;
     const P=S.pumpOut[id]||(S.pumpOut[id]={});if(sub&&k>0&&!P.sub&&!S.sink)say(S,'mech',SH.byId[id].n+'の排水口が海面より下になりました。水を船の外へ捨てられません。');P.sub=sub;P.x=o.x;P.y=o.y;P.x0=o.x0;P.k=sub?0:k;P.q=0;pumpK+=P.k}
-  let pumped=0;const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
+  // ポンプは艦内の排水の本管でつながっている：全部のポンプの力を、つながっているホース（とポンプ室そのもの）で分ける
+  const PH=pumpHosesAt(S);let pumped=0,nH=0;for(const id in PH)nH+=PH[id].length;for(const id of SH.pumps)if(S.rooms[id].water>DATA.drain.stop)nH++;
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(r.part&&R.fire)R.fire=0;
     if(R.fire>0)fireWet(S,r,R,dt);
@@ -2625,8 +2666,9 @@ function step(S,dt){
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));wAdd(S,r,q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
     deckInflow(S,r,dt);fuelOil(S,r,R,dt);
-    R.pumpQ=0;if(R.water>0&&pumpK){const a=Math.min(R.water,DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length));R.water-=a;pumped+=a;R.pumpQ=a/dt}}
-  if(pumpK&&dt>0)for(const id of SH.pumps){const P=S.pumpOut[id];P.q=pumped/dt*P.k/pumpK}
+    // ホースの先がある区画（とポンプ室そのもの）からだけくむ
+    R.pumpQ=0;{const n=r.t==='pump'?(R.water>DATA.drain.stop?1:0):(PH[r.id]||[]).length;if(R.water>0&&n&&pumpK&&nH){const a=Math.min(R.water,DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt*n/nH);R.water-=a;pumped+=a;R.pumpQ=a/dt}}}
+  if(dt>0)for(const id of SH.pumps){const P=S.pumpOut[id];if(P)P.q=pumpK?pumped/dt*P.k/pumpK:0}
   // バラストタンクの注水・排水（弁の操作なので人は行かなくてよい。排水はポンプの力で）
   const BA=DATA.ballast;for(const id in S.bal){const b=S.bal[id],r=SH.byId[id],cap=100*r.nc;if(!b.mode)continue;if(S.rooms[id].hp<=0){b.mode=0;say(S,'mech',r.n+'の弁がこわれ、動かせません。');continue}
     if(b.mode>0){b.w=Math.min(cap,b.w+BA.fill*dt);if(b.w>=cap){b.mode=0;say(S,'mech',r.n+'がいっぱいになりました。')}}
