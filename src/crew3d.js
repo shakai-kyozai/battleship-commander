@@ -15,7 +15,10 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   fill:.78,                 // こまの高さのうち、立った体が占める割合（手を上げる分をあける）
   foot:.94,                 // 足もとの高さ（こまの上から）
   size:.88,                 // 体の高さ＝水兵の大きさ h×この割合（2Dの体は約0.85）
-  blend:.3,                 // 動きのつなぎ（秒）
+  blend:.6,                 // 動きのつなぎ（秒）：前の動きを流したまま、次の動きと重ねる
+  blendLoco:.5,             // 歩き・走り・階段などの切りかえのつなぎ（足の運びをそろえる）
+  blendOnce:.25,            // 倒れる・はしごののぼり始めなど、1回だけの動きへのつなぎ
+  loco:{walk:1,run:1,run1:1,stairs:1,hurtRun:1,box:1,wbWalk:1,wbWalk1:1},  // 足で進む動き（つなぎを短く）
   side:.5,                  // 横向きのとき、こちらへ少し向ける角度（ラジアン）
   turn:6,                   // 向きを変える速さ
   ink:.012,                 // 輪郭の太さ（体の高さに対して）。0 でなし
@@ -23,7 +26,9 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   alt:14,                   // 同じ場面に動きが2つ以上あるとき、何秒ごとに入れかえるか
   loopMix:.35,              // 切り出した動き（cut）をくり返すときの、つなぎ目をまぜる秒
   role:true,                // マゼンタの印を班の色にかえる
-  face:{y:.36,w:.75,z:.004},  // 顔の板：頭（帽子をふくむ）の高さの下から y（目の高さ）、幅はその高さの頭の幅の w、前へ z（体の高さに対して）
+  face:{y:.36,w:1,h:.7,ey:.36,z:.004},  // 顔の板：頭（帽子をふくむ）の高さの下から y（目の高さ）、幅はその高さの頭の幅の w、高さは幅の h、絵の目の高さ（上から）ey、前へ z（体の高さに対して）
+  faceOn:true,              // 先生の顔の絵（data/CREW3DX.js）を貼る。表情は動きと状態で切りかえる（c3dEx）
+  blink:4.1,                // まばたき（秒ごと）
   // 仕事（2Dの動きの名前）→ 3Dの動き。'動き' か {c:動き, a:はじめ, b:おわり, once}
   map:{valve:['push2','button','push'],stoke:['button','sumo','push1'],shovel:['sumo','button'],gauge:['point','pointF','point1'],oil:['kneel','kneelPt'],wrench:['button','push1'],
     helm:['wbIdle'],load:['push1','sumo'],aaload:['sumo'],aapoint:['pointF'],chart:['button','lookA'],look:['lookA'],phone:['talk1','secret'],pump:['push2','sumo'],
@@ -56,7 +61,7 @@ function c3dInit(){if(C3D.ok||C3D.fail||C3D.busy)return;if(typeof T3==='undefine
 function c3dSetup(T,R,sc,cv,root){
   const nm=b=>b.name.replace(/^mixamorig:?/,''),bones={};let mesh=null;
   root.traverse(o=>{if(o.isBone&&!bones[nm(o)])bones[nm(o)]=o;if(o.isSkinnedMesh&&!mesh)mesh=o});if(!mesh||!bones.Hips)throw new Error('骨がありません');
-  mesh.frustumCulled=false;const mat=mesh.material;
+  mesh.frustumCulled=false;const mat=mesh.material;C3D.mat=mat;C3D.tex0=mat&&mat.map;
   // 役の色：マゼンタ（赤と青が強く、緑が弱い）の所を uRole の色に。明るさは元の絵の赤・青の強さ
   const role={value:new T.Color(1,0,1)};
   if(mat){mat.envMapIntensity=0;mat.onBeforeCompile=s=>{s.uniforms.uRole=role;s.fragmentShader='uniform vec3 uRole;\n'+s.fragmentShader.replace('#include <map_fragment>',
@@ -78,20 +83,50 @@ function c3dSetup(T,R,sc,cv,root){
       const hp=new T.Vector3();bones.Head.getWorldPosition(hp);const cx=hp.x,B=L.filter(p=>Math.abs(p.y-y)<hH*.1),D=B.map(p=>Math.abs(p.x-cx)).sort((a,b)=>a-b),hw=D[Math.floor(D.length*.8)]||hH*.3;
       let z=-9;for(const p of L)if(Math.abs(p.y-y)<hH*.22&&Math.abs(p.x-cx)<hw*.5)z=Math.max(z,p.z);// 帽子のリボンは外す（横のはしの2割）・鼻の先より前
       // 顔のまるみに合わせて、板を横に曲げる（半径＝頭の幅の半分）
-      const W=hw*2*F.w,gm=new T.PlaneGeometry(W,W,8,1),pa=gm.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setZ(i,-(x*x)/(2*hw))}pa.needsUpdate=true;
+      const W=hw*2*F.w,Hp=W*F.h,gm=new T.PlaneGeometry(W,Hp,8,1),pa=gm.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setZ(i,-(x*x)/(2*hw))}pa.needsUpdate=true;
       faceM=new T.Mesh(gm,new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
-      faceM.position.set(cx,y,z+Hm*F.z);faceM.visible=false;faceM.renderOrder=2;root.add(faceM);root.updateMatrixWorld(true);bones.Head.attach(faceM)}}catch(e){console.warn('crew3d face',e)}
+      faceM.position.set(cx,y-(.5-F.ey)*Hp,z+Hm*F.z);faceM.visible=false;faceM.renderOrder=2;root.add(faceM);root.updateMatrixWorld(true);bones.Head.attach(faceM)}}catch(e){console.warn('crew3d face',e)}
   const piv=new T.Group();root.position.set(-wp.x,0,-wp.z);piv.add(root);sc.add(piv);
   const V=Hm/C3D.fill,bot=box.min.y-V*(1-C3D.foot),cam=new T.OrthographicCamera(-V/2,V/2,bot+V,bot,.1,40);cam.position.set(0,0,10);cam.lookAt(0,0,0);
   // 動きの表をほどく（x・y・z は Int16、w は計算）
   const clips={};for(const k in CREW3D.clips){const c=CREW3D.clips[k];const dq=new Int16Array(Uint8Array.from(atob(c.q),x=>x.charCodeAt(0)).buffer),dy=new Int16Array(Uint8Array.from(atob(c.y),x=>x.charCodeAt(0)).buffer);clips[k]={n:c.n,d:c.d,cut:!!c.cut,q:dq,y:dy}}
   const BL=CREW3D.bones.map(k=>bones[k]||null);
+  // つなぎで姿勢をくらべる骨（指・先のはしは見ない）と、はじめとおわりが合わない動きの印（くり返すときにつなぎ目をまぜる）
+  C3D.bw=CREW3D.bones.map(k=>/Hand[A-Z]|Thumb|Index|Middle|Ring|Pinky|HeadTop|Toe_End/.test(k)?0:1);C3D.nb=BL.length;
+  {const A=new Float32Array(BL.length*4+1),B=new Float32Array(BL.length*4+1),f=CREW3D.fps;
+    for(const k in clips){const C=clips[k];if(C.cut||C.n<4)continue;let mx=0;
+      for(let i=1;i<C.n;i++){c3dAt(C,(i-1)/f,A,false);c3dAt(C,i/f,B,false);mx=Math.max(mx,c3dDist(A,B))}
+      c3dAt(C,0,A,false);c3dAt(C,(C.n-1)/f,B,false);if(c3dDist(A,B)>mx*2+20)C.cut=true}}
   const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;
   Object.assign(C3D,{c2,x2:c2.getContext('2d'),T,R,sc,cv,cam,piv,H,lp:H.position.clone(),up:up.multiplyScalar(hh),Hm,clips,BL,nb:BL.length,ok:true,uRole:role,faceM,colC:{},
-    owner:new Array(C3D.cols*C3D.rows).fill(null),pose:new Float32Array(BL.length*4+1),tmp:new Float32Array(BL.length*4+1)});
-  if(C3D.faceSrc)c3dFace(C3D.faceSrc)}
+    owner:new Array(C3D.cols*C3D.rows).fill(null),pose:new Float32Array(BL.length*4+1),tmp:new Float32Array(BL.length*4+1),tmp2:new Float32Array(BL.length*4+1)});
+  if(C3D.faceSrc)c3dFace(C3D.faceSrc);else c3dExtra()}
+// 負傷の色の絵（先生の負傷の模型の色の絵。形と UV はもとの水兵と同じなので、色の絵だけを入れかえる）と、顔の絵（表情×10人）を読む
+function c3dExtra(){if(typeof CREW3DX==='undefined'||!C3D.ok)return;const T=C3D.T,X=CREW3DX,b=C3D.tex0;C3D.injT={};
+  if(b)for(const k in X.inj){const im=new Image();im.onload=()=>{const t=new T.CanvasTexture(im);t.flipY=b.flipY;t.colorSpace=b.colorSpace;t.wrapS=b.wrapS;t.wrapT=b.wrapT;t.needsUpdate=true;C3D.injT[k]=t};im.src=X.inj[k]}
+  const F=C3D.faceM,A=X.face;if(!F||!A||!C3D.faceOn)return;const im=new Image();
+  im.onload=()=>{const M=F.material;if(M.map)M.map.dispose();const t=new T.CanvasTexture(im);t.colorSpace=T.SRGBColorSpace;t.repeat.set(1/A.n,1/A.exp.length);t.needsUpdate=true;M.map=t;M.needsUpdate=true;C3D.fa=A};im.src=A.src}
+// この人の負傷の絵：'L' 軽傷・'M' 中傷・'H' 重傷・'B' やけど・null（流血の表現が切のときは使わない）
+//   負傷者（S.hurt）：火・蒸気＝やけど、重い傷＝重傷、軽い傷＝中傷。戦死（S.dead）：火・蒸気＝やけど、ほか＝重傷。
+//   働いている水兵：近くの被弾の血をあびた（dirt の blood）＝軽傷。士官：体力（p.hp）とすす
+function c3dInj(key){if(!key||!C3D.injT||typeof GORE_ON!=='undefined'&&!GORE_ON)return null;const burn=c=>c==='fire'||c==='steam';
+  if(key.sev)return burn(key.cause)?'B':key.sev==='H'?'H':'M';
+  if(key.p){const p=key.p,hp=p.hp==null?100:p.hp,so=p.dirt&&p.dirt.soot?p.dirt.soot.a:0;if(hp>=80)return null;if(so>.5&&hp<60)return 'B';return hp<25?'H':hp<50?'M':'L'}
+  if('alive' in key){const B=key.dirt&&key.dirt.blood;return B&&B.a>.55?'L':null}
+  if(key.cause!=null)return burn(key.cause)?'B':'H';return null}
+// 表情（CREW3DX.face.exp の段）：0 ふつう・1 集中・2 話す・3 さけぶ・4 おどろく・5 ひと息（目を閉じる）・6 おびえる
+const C3EX={yell:3,talk:2,talk1:2,talk2:2,secret:2,hitFall:4,hitCar:4,hitLeg:4,dying:4,dying1:4,hurtIdle:6,hurtRun:6,wipe:5,stretch:5,lay:5,
+  button:1,push:1,push1:1,push2:1,sumo:1,point:1,point1:1,pointF:1,kneel:1,kneelPt:1,wbIdle:1,wbDump:1,wbWalk:1,wbWalk1:1,plant:1,run:1,run1:1,box:1,climb:1,climbW:1,climbIn:1,climbTop:1,stairs:1};
+// 顔の絵のこま（段×16＋列。列＝人ごとに決まった顔）。-1＝貼らない
+function c3dEx(key,sp){if(!C3D.fa||!key)return -1;const id=key.id!=null?key.id:0,col=((id%C3D.fa.n)+C3D.fa.n)%C3D.fa.n;let r=C3EX[sp.c];if(r==null)r=0;
+  if(key.sev)r=sp.c==='lay'?(key.sev==='H'?5:6):4;              // 負傷者：倒れる間はおどろき、そのあと重い傷は目を閉じ、軽い傷はおびえる
+  else if(!('alive' in key)&&!key.p&&key.cause!=null)r=sp.once&&S.t-(key.t||0)<1?4:5;  // 戦死：倒れはじめはおどろき、そのあと目を閉じる
+  else if(key.scare&&key.scare.until>S.t)r=key.scare.k==='fall'?4:6;
+  else if(key.p&&key.p.hp!=null&&key.p.hp<35&&r<2)r=6;
+  if(r<2&&((S.t+id*1.37)%C3D.blink)<.13)r=5;                     // まばたき
+  return r*16+col}
 // 顔の絵を貼る（先生の顔の絵ができたら。src＝canvas・img・絵の URL。null でかくす）。今は全員同じ顔
-function c3dFace(src){C3D.faceSrc=src;const F=C3D.faceM;if(!C3D.ok||!F)return;const T=C3D.T,M=F.material;
+function c3dFace(src){C3D.faceSrc=src;C3D.fa=null;const F=C3D.faceM;if(!C3D.ok||!F)return;const T=C3D.T,M=F.material;
   if(!src){F.visible=false;return}
   const set=im=>{if(M.map)M.map.dispose();M.map=new T.CanvasTexture(im);M.map.colorSpace=T.SRGBColorSpace;M.needsUpdate=true;F.visible=true};
   if(typeof src==='string'){const im=new Image();im.onload=()=>set(im);im.src=src}else set(src)}
@@ -139,7 +174,7 @@ function c3dFig(key,x,y,h,col,spec,t,f){if(!spec||!C3D.clips[spec.c])return fals
     // 図の枠（VB）がない図（応急指揮所の盤など）は、キャンバスの外の人をかかない
     const X=M.a*x+M.e,Y=M.d*y+M.f,R=Math.abs(M.a)*h*1.2;if(X<-R||Y<-R||X>cv.width+R||Y>cv.height+R*1.5)return true}}
   const st=c3dSt(key);st.seen=C3D.n;const cell=c3dCell(st);if(cell<0)return false;
-  if(st.qn!==C3D.n){st.qn=C3D.n;C3D.q.push({st,spec,key:spec.k,t,f,col})}if(!st.drawn)return false;
+  if(st.qn!==C3D.n){st.qn=C3D.n;C3D.q.push({st,spec,key:spec.k,t,f,col,inj:c3dInj(key),ex:c3dEx(key,spec)})}if(!st.drawn)return false;
   const c=C3D.cell,sx=(cell%C3D.cols)*c,sy=Math.floor(cell/C3D.cols)*c,k=h*C3D.size/(c*C3D.fill);
   g.drawImage(C3D.c2,sx,sy,c,c,x-c*k/2,y-c*C3D.foot*k,c*k,c*k);return true}
 // 人ごとの時刻（同じ動きでもずれる）
@@ -194,16 +229,16 @@ function c3dPcOn(o){return C3D.pc&&c3dReady(o||C3D.o)}
   if(!spec&&p.working){spec=c3dPick(C3D.map._work,key);f=0}
   if(!spec){const say=c3dSays({id:p.id});spec=say?c3dPick(C3D.st[say],key):c3dPick(C3D.st.idle,key);f=0}
   if(walk)st.mvT=S.t;
-  g.save();g.translate(x,y);g.rotate(ang);const ok=c3dFig(key,0,0,h,PCCOL[r],spec,t,f);g.restore();if(ok)return true;
+  key.p=p;g.save();g.translate(x,y);g.rotate(ang);const ok=c3dFig(key,0,0,h,PCCOL[r],spec,t,f);g.restore();if(ok)return true;
   C3D.inner=true;try{return _pm.apply(this,arguments)}finally{C3D.inner=false}}}
 {const _rc=rgClimb;rgClimb=function(x,y,h,cost,col,m,tw,down){
-  if(m&&!Array.isArray(m.path)&&cost===CA_OFF&&m.id!=null&&m.id<9&&c3dPcOn()){const key=c3dPcKey(m.id);if(c3dFig(key,x,y,h,col,c3dPick(C3D.st.climb,key),c3dT(key),2))return}
+  if(m&&!Array.isArray(m.path)&&cost===CA_OFF&&m.id!=null&&m.id<9&&c3dPcOn()){const key=c3dPcKey(m.id);key.p=m;if(c3dFig(key,x,y,h,col,c3dPick(C3D.st.climb,key),c3dT(key),2))return}
   return _rc.apply(this,arguments)}}
 // 士官は、近くの図（RIG.k）より遠いときも、はしごを rgClimb でかく（3Dのときだけ）
 {const _ob=drawOfficerBodies;drawOfficerBodies=function(o){if(!c3dPcOn(o))return _ob.apply(this,arguments);const k0=RIG.k;RIG.k=Math.min(k0,C3D.min);try{return _ob.apply(this,arguments)}finally{RIG.k=k0;C3D.pcCur=null}}}
 // 物理で動かない士官は caDraw でかかれるので、いまかいている士官を覚えておく（pcXY は士官ごとに最初に呼ばれる）
 {const _xy=pcXY;pcXY=function(o,p){if(S&&S.pc)for(let i=0;i<ROLES.length;i++)if(S.pc[ROLES[i]]===p){C3D.pcCur={p,i,r:ROLES[i]};break}return _xy.apply(this,arguments)}}
-function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i),st=c3dSt(key),nx=p.path&&p.path[0],vx=p.vx||0;
+function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i);key.p=p;const st=c3dSt(key),nx=p.path&&p.path[0],vx=p.vx||0;
   const dir=nx?Math.sign(nx.c-p.c)||st.dir||1:Math.abs(vx)>.02?Math.sign(vx):st.dir||1;st.dir=dir;let spec=null,t=c3dT(key),f=dir;
   if(pose==='c1'||pose==='c2'){spec=c3dPick(C3D.st.climb,key);f=2}
   else if(/^r/.test(pose))spec=C3D.st.run[0];
@@ -244,17 +279,41 @@ function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i),st=c3dS
   if(big&&c3dReady(o)&&!D.role&&!D.out&&!(GORE_ON&&D.cause==='shell')&&D.cause!=='drown'&&c3dIn(D.c,D.d)){const sp=c3dPick(C3D.st.dead,D),C=C3D.clips[sp.c];
     if(C&&age<C.d+.2){const x=o.x+(D.c+bodyDX(D))*k+k*(.15+.7*gh(D.id,1)),yf=o.y+(D.d+1)*k-3,dir=gh(D.id,2)<.5?-1:1;if(c3dFig(D,x,yf,h,D.col||'#888',sp,age,-dir))return}}
   return _dd.apply(this,arguments)}}
+// 動きのつなぎ（先生 2026-12-17「動作と動作を滑らかにつなぐことはできない？」）：この人の今の動きの時刻（te）を決め、切りかえを覚える
+//   動きが変わったら：前の動きは流したまま（st.fs の st.ft 秒から st.fr の速さ）重ね、次のくり返す動きは今の姿勢にいちばん近い所から始める（歩き↔走り↔階段は足の運びがそろう）。
+//   同じ動きのまま時刻がとんだとき（次のひと息・次の負傷など）も、前の姿勢から重ねる
+// 2つの姿勢のちがい（骨ごとの角度の合計、度）
+function c3dDist(A,B){let s=0;const W=C3D.bw;for(let k=0;k<C3D.nb;k++){if(W&&!W[k])continue;const o=k*4;s+=2*Math.acos(Math.min(1,Math.abs(A[o]*B[o]+A[o+1]*B[o+1]+A[o+2]*B[o+2]+A[o+3]*B[o+3])))}return s*57.2958}
+// くり返す動きの中で、今の姿勢 P0 にいちばん近い時刻（はじめから何秒）。そこから始めると、つなぎでの体の動きが小さい
+function c3dBest(sp,P0){const C=C3D.clips[sp.c];if(!C)return 0;const L=c3dLen(sp),n=Math.min(48,Math.max(8,Math.round(L*CREW3D.fps))),Q=C3D.tmp2;let bt=0,bd=1e9;
+  for(let i=0;i<n;i++){const t=L*i/n;c3dPose(sp,t,Q);const d=c3dDist(P0,Q);if(d<bd){bd=d;bt=t}}return bt}
+function c3dLen(sp){const C=C3D.clips[sp.c],a=sp.a||0;return Math.max(.1,Math.min(C.d,sp.b||C.d)-a)}
+function c3dTe(st,it){const sp=it.spec;
+  if(st.k!==it.key){const old=st.spec;
+    if(st.k){st.from.set(st.last);st.bt=S.t;st.fs=old||null;st.ft=st.te||0;st.fr=st.rt||1;
+      st.bl=sp.once?C3D.blendOnce:old&&C3D.loco[old.c]&&C3D.loco[sp.c]?C3D.blendLoco:C3D.blend}
+    st.off=0;
+    if(st.k&&!sp.once)st.off=it.t-c3dBest(sp,st.last);
+    st.k=it.key;st.spec=sp;st.pt=null}
+  else if(st.pt!=null&&Math.abs(it.t-st.pt)>2*Math.abs(S.t-st.ps)+.25){st.from.set(st.last);st.bt=S.t;st.fs=null;st.bl=sp.once?C3D.blendOnce:C3D.blend}
+  const te=sp.once?it.t:it.t-(st.off||0);
+  if(st.pt!=null&&S.t>st.ps){const r=(te-st.te)/(S.t-st.ps);if(Math.abs(r)<3)st.rt=r}
+  st.pt=it.t;st.ps=S.t;st.te=te;return te}
 // drawCrew のあとで、この図の3Dの水兵をまとめてかく
 function c3dFlush(){const L=C3D.q;if(!L.length||!C3D.ok)return;const t0=performance.now(),R=C3D.R,c=C3D.cell,P=C3D.pose,B=C3D.BL,nb=C3D.nb,rows=C3D.rows;
   const sk=typeof QL!=='undefined'&&QL.lite?C3D.skip:1;
   for(const it of L){const st=it.st;if(st.cell==null)continue;if(sk>1&&st.drawn&&(st.cell+C3D.n)%sk)continue;
-    if(st.k!==it.key){if(st.k){st.from.set(st.last);st.bt=S.t}st.k=it.key}
-    if(!c3dPose(it.spec,it.t,P))continue;const u=Math.min(1,(S.t-st.bt)/C3D.blend);if(u<1)c3dMix(st.from,P,u*u*(3-2*u),P);st.last.set(P);
+    const te=c3dTe(st,it);if(!c3dPose(it.spec,te,P))continue;
+    const u=Math.min(1,(S.t-st.bt)/(st.bl||C3D.blend));
+    if(u<1){const O=st.fs&&c3dPose(st.fs,st.ft+(S.t-st.bt)*st.fr,C3D.tmp2)?C3D.tmp2:st.from;c3dMix(O,P,u*u*(3-2*u),P)}
+    if(C3D.onPose)C3D.onPose(st,st.last,P);st.last.set(P);
     for(let k=0;k<nb;k++){const b=B[k];if(b)b.quaternion.set(P[k*4],P[k*4+1],P[k*4+2],P[k*4+3])}
     C3D.H.position.copy(C3D.lp).addScaledVector(C3D.up,P[nb*4]);
     const dt=Math.max(0,Math.min(.1,S.t-(st.lt==null?S.t:st.lt)));st.lt=S.t;
     const want=it.f===-1?-Math.PI/2+C3D.side:it.f===1?Math.PI/2-C3D.side:it.f===2?Math.PI:0;/* 模型は +Z（こちら）が前 */if(st.yaw==null)st.yaw=want;else{let d=want-st.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));st.yaw+=d*Math.min(1,(dt||1/60)*C3D.turn)}
     C3D.piv.rotation.y=st.yaw;
+    if(C3D.mat){const tx=(it.inj&&C3D.injT&&C3D.injT[it.inj])||C3D.tex0;if(tx&&C3D.mat.map!==tx)C3D.mat.map=tx}
+    if(C3D.fa&&C3D.faceM){const F=C3D.faceM,e=it.ex;F.visible=e>=0;if(e>=0){const A=C3D.fa;F.material.map.offset.set((e&15)/A.n,1-((e>>4)+1)/A.exp.length)}}
     if(C3D.role){const cc=it.col||'#ff00ff';let C=C3D.colC[cc];if(!C){C=C3D.colC[cc]=new C3D.T.Color();try{C.setStyle(cc)}catch(e){C.setRGB(1,0,1)}}C3D.uRole.value.copy(C)}
     const x=(st.cell%C3D.cols)*c,y=(rows-1-Math.floor(st.cell/C3D.cols))*c;R.setViewport(x,y,c,c);R.setScissor(x,y,c,c);R.render(C3D.sc,C3D.cam);st.drawn=true}
   // WebGL のキャンバスを2Dのキャンバスへ1回だけ写す（人ごとに WebGL から貼ると、そのたびに読み出しが起きて重い）

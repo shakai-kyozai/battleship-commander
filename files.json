@@ -44,6 +44,7 @@
  "lib/avatar.js",
  "data/MOCAP.js",
  "data/CREW3D.js",
+ "data/CREW3DX.js",
  "src/game.js",
  "src/crewmo.js",
  "lib/fbnet.js",
