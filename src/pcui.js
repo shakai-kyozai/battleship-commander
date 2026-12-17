@@ -151,7 +151,7 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'fix':{if(!rm)return null;const a=phyDevX(rm,op.tg);return box(a[0],Math.min(a[1],rm.d+rm.h-.36),.42,.62)}
     case 'shell':{if(!rm)return null;if(rm.h>rm.w)return room(rm);const L=typeof DEVLAY!=='undefined'&&DEVLAY[rm.t],a=L&&L[0]?phyDevX(rm,L[0][0]):[rm.c+rm.w/2,rm.d+rm.h-.4];return box(a[0],rm.d+rm.h-.34,.6,.6)}
     case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
-    case 'plug':{if(!rm)return null;const R=S.rooms[rm.id],h=R&&R.hole;return h&&R.leak?box(h.c+.5,h.d+.7,.6,.6):room(rm)}
+    case 'plug':{if(!rm)return null;const R=S.rooms[rm.id],h=R&&R.hole;if(!h||!R.leak)return room(rm);const [x,y]=holeXY(h);return box(x,y-(h.s==='b'?.12:0),h.s==='b'?.7:.4,h.s==='b'?.4:.7)}
     case 'shore':{if(!rm)return null;const q=bhNeed(S,rm.id)[0];if(!q)return room(rm);const dx=q.a===rm.id?q.X-.25:q.X+.25;return box(dx,(q.d0+q.d1+1)/2,.5,(q.d1-q.d0+1)*.9)}
     case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
     default:return room(SH.byId[op.tg]||rm)}}
