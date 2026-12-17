@@ -2247,7 +2247,16 @@ function aaBarrelEl(key){const m=ART[key],im=ARTI[key]&&ARTI[key].ok;if(!m||!im|
       if(sxx>0){const a=Math.atan(sxy/sxx)*180/Math.PI;el=Math.max(AAEL.min,Math.min(AAEL.max,a))*Math.PI/180}}}catch(e){}
   AAEL.c.set(m,el);return el}
 // 対空砲の砲口の画面の位置（o＝{x,y,cs}）。絵がなければ砲座の上
-function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];const A=aaGunArt(D,id);if(!A)return base;
+// 3Dでかいた対空砲（士官を追う近い画面・3Dモード）の砲口：模型の点のうち、砲身の向き（絵の aaMuzzleOff と同じはかり方）にいちばん先の点。向き（度）ごとにとっておく
+const SD3MZ={v:{},c:{}};
+function sd3Muzzle(P){const T=window.T3,src=SD3.M[P.key];if(!T||!src)return null;let V=SD3MZ.v[P.key];
+  if(!V){V=[];src.updateMatrixWorld(true);const p=new T.Vector3();src.traverse(m=>{if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;const a=m.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/4000));for(let j=0;j<a.count;j+=st){p.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);V.push(p.x,p.y,p.z)}});SD3MZ.v[P.key]=V}
+  const bd=Math.round(P.b),ck=P.key+'#'+bd;let q=SD3MZ.c[ck];
+  if(!q){const th=-Math.PI/2-rad(bd),c=Math.cos(th),sn=Math.sin(th),sx=-Math.cos(rad(bd)),sz=Math.abs(Math.sin(rad(bd)));let best=-1e9;q=[0,0];
+    for(let j=0;j<V.length;j+=3){const X=V[j]*c+V[j+2]*sn,Y=V[j+1],sc=sx*X+(.55+.6*sz)*Y;if(sc>best){best=sc;q=[X,Y]}}SD3MZ.c[ck]=q}
+  return q}
+function aaMuzzle(D,id,o){const i=+String(id).slice(1),u=D.units[i],k=o.cs;if(!u)return null;
+  {const P=typeof SD3!=='undefined'&&SD3.aaP&&SD3.aaP[id];if(P&&Math.abs(P.k-k)<.01){const q=sd3Muzzle(P);if(q)return[P.x+(o.x-P.ox)+q[0]*P.s,P.yb+(o.y-P.oy)-q[1]*P.s]}}const cx=o.x+(u.c+.5)*k,base=[cx,o.y+u.r*k-.45*k];const A=aaGunArt(D,id);if(!A)return base;
   const q=aaMuzzleOff(A.key,A.f,A.bq);if(!q)return base;const sc=k/64;return[cx+q[0]*sc,o.y+u.r*k+2+q[1]*sc]}
 // 対空砲の砲身が画面の上で向いている角度（曳光弾はこの向きに砲口から出す）。横の向き＝かいている絵の向き、上下＝絵の仰角。絵がなければ真上
 function aaBarrelAng(D,id){return aaBarrelDir(D,id).an}
@@ -5348,7 +5357,7 @@ const sd3Key=(k,cls)=>{if(typeof ART!=='undefined'){if(ART[k+'_'+cls])return k+'
 // 断面図の外装をかく。かいたユニットの番号の集まり（と船体・煙突をかいたか）を返す。かけないときは null
 // 近くで見るとき（自分の士官を追うカメラ）は、3Dが切りでも外装を3Dでかく（絵の拡大でぼやけないように）。SD3.auto＝false で止める
 function sd3Want(box){if(typeof QL!=='undefined'&&QL.lite)return !!S3D.on;return S3D.on||(SD3.auto!==false&&typeof pcLocked==='function'&&box===roleBox()&&pcLocked())}
-function sd3Draw(D,o,box,info){if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='battle'||!S)return null;const cls=D.cls||'cr',hk='hullbare_'+cls;if(!SIDE3D[hk])return null;
+function sd3Draw(D,o,box,info){SD3.aaP={};if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='battle'||!S)return null;const cls=D.cls||'cr',hk='hullbare_'+cls;if(!SIDE3D[hk])return null;
   if(!SD3.R)sd3Init();if(!SD3.ready||SD3.fail)return null;
   // 軽さ：まわりに余白をつけて大きめにかき、カメラが少し動いただけなら前の絵をずらして使う（形・向き・こわれ方が変わったときだけかき直す）
   const MX=Math.round(box.w*.3),MY=Math.round(box.h*.3);
@@ -5367,7 +5376,7 @@ function sd3Draw(D,o,box,info){if(!sd3Want(box)||S3D.fail||SD3.fail||scr!=='batt
   D.units.forEach((u,i)=>{if(!['turret','aa','bridge','torp'].includes(u.t))return;const I=info(i);if(I.gone){done.add(i);return}
     const key=sd3Key(artKey(u.t,cls,u.v),cls),M=SIDE3DM[key];if(!M)return;const d=dims(u),hcx=analyzeCache(D).hcx;
     const b=u.t==='bridge'?0:u.t==='torp'?(I.tb!==undefined?I.tb:((u.c+.5)<hcx?0:180)):I.brg!==undefined?I.brg:((u.c+d.w/2)<hcx?0:180);
-    const o3=sd3Get('u'+i,key);if(!o3)return;sd3Place(o3,M,o.x+u.c*k+d.w*k/2-bx,o.y+u.r*k+2-by,M.ppu*k/64,b,I.st,M.clipLo,M.clipHi);if(u.t==='aa')o3.position.z=2500;done.add(i)});// 対空砲はいちばん手前
+    const o3=sd3Get('u'+i,key);if(!o3)return;sd3Place(o3,M,o.x+u.c*k+d.w*k/2-bx,o.y+u.r*k+2-by,M.ppu*k/64,b,I.st,M.clipLo,M.clipHi);if(u.t==='aa'){o3.position.z=2500;SD3.aaP['u'+i]={key,b,s:M.ppu*k/64,x:o.x+u.c*k+d.w*k/2+M.cx*M.ppu*k/64,yb:o.y+u.r*k+2,ox:o.x,oy:o.y,k}}done.add(i)});// 対空砲はいちばん手前
   // 前にかいた絵と同じか（船の位置からの置き場所・向き・こわれ方・大きさ）
   const rx=o.x-bx,ry=o.y-by;let sig=W+','+H+','+k.toFixed(4)+','+cls;
   for(const id in SD3.inst){const q=SD3.inst[id];if(!q.visible)continue;const pl=q.userData.pl;sig+='|'+id+':'+q.userData.key+':'+q.userData.st+':'+Math.round(q.userData.yaw.rotation.y*57.3)+':'+(q.position.x-rx).toFixed(1)+':'+(q.position.y+ry).toFixed(1)+':'+(q.userData.mats[0]&&q.userData.mats[0].clippingPlanes.includes(pl[1])?(pl[1].constant+ry).toFixed(1):'')+':'+(q.userData.mats[0]&&q.userData.mats[0].clippingPlanes.includes(pl[0])?(pl[0].constant-ry).toFixed(1):'')}
