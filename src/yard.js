@@ -24,7 +24,7 @@ function yardStash(force){if(YARD_ALL||!DSG||!DSG.cls)return;const f=yardGet();i
 const yardHit=D=>{const L=lockSet(D);return !!L&&D.units.some(u=>cellsOf(u).some(([c,r])=>L.has(c+','+r)))};
 function yardDesign(cls){const lv=yardLv(cls),C=DES.classes[cls];let s=null;try{s=YARD_ALL?null:yardGet().dsg[cls]}catch(e){}
   if(s&&s.cls===cls&&s.hull&&s.units&&!s.units.some(u=>!DES.units[u.t])&&!(C.long&&s.hull[0].length!==C.hull[0].length)&&(C.hv||0)===(s.hv||0)){
-    const D=JSON.parse(JSON.stringify(s));D.walls=D.walls||[];D.hatches=D.hatches||[];D.lock=yardLock(cls,lv);D.lv=lv;if(!yardHit(D))return D}
+    const D=JSON.parse(JSON.stringify(s));D.walls=D.walls||[];D.hatches=D.hatches||[];hullTrim(D);D.lock=yardLock(cls,lv);D.lv=lv;if(!yardHit(D))return D}
   return yardFresh(cls,lv)}
 // いまの設計を、持っている艦・強化の段に合わせる（開いたとき・メニューにもどったとき・海軍を変えたときに呼ぶ）
 // ★海軍ごとの保存（navy.js の fameLoad）ができる前に呼ぶと、古い所（'bsc_fame'）の「持っている艦」で決めてしまい、
