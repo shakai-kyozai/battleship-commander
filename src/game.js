@@ -856,7 +856,7 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
   if(gpu)fglEnd()}
 // ===== 煙突の煙（自艦の横の図・照準の望遠鏡の敵艦） =====
 // 煙突の口の位置：煙突の絵（ART funnel_*）のいちばん上の帯のまん中（絵の基準点からの px、1マス＝64px）。art.js から求めた表
-const FUNM={"funnel":[-0.5,-88],"funnel_cr":[38,-110],"funnel_bb":[-1,-193],"funnel_dd":[-0.5,-98],"funnel_dd2":[-34,-124],"funnel_dd3":[-15,-100],"funnel_cr2":[-20,-220],"funnel_bb2":[-3,-250],"funnel_cr3":[-14,-219],"funnel_cr4":[-14,-164],"funnel_cr5":[2.5,-161],"funnel_cr6":[9.5,-245],"funnel_cr7":[26,-150],"funnel_cr8":[-1,-101],"funnel_cr9":[-40,-76],"funnel_bb3":[90,-251],"funnel_bb4":[1.5,-311],"funnel_bb5":[2.5,-253],"funnel_bb6":[-6.5,-345],"funnel_dd4":[12,-139],"funnel_dd5":[-0.5,-107],"funnel_dd6":[-0.5,-91]};
+const FUNM={"funnel":[-0.5,-88],"funnel_cr":[38,-110],"funnel_bb":[-1,-193],"funnel_dd":[-0.5,-98],"funnel_dd2":[-34,-124],"funnel_dd3":[-15,-100],"funnel_cr2":[-20,-220],"funnel_bb2":[-3,-250],"funnel_cr3":[-14,-219],"funnel_cr4":[-14,-164],"funnel_cr5":[2.5,-161],"funnel_cr6":[9.5,-245],"funnel_cr7":[26,-150],"funnel_cr8":[-1,-101],"funnel_cr9":[-40,-76],"funnel_bb3":[90,-251],"funnel_bb4":[1.5,-311],"funnel_bb5":[2.5,-253],"funnel_bb6":[-6.5,-345],"funnel_dd4":[0,-117],"funnel_dd5":[-0.5,-107],"funnel_dd6":[-0.5,-91]};
 // 設計 D の煙突の口（マス）と、つながる機関室の番号。drawTopParts と同じまとめ方
 function funnelMouths(D){const FG=[];D.units.forEach((u,i)=>{if(u.t!=='engine')return;const c=u.c+1,g0=FG.find(f=>Math.abs(f.c0-c)<=2&&f.r!==u.r);if(g0){g0.cs.push(c);g0.is.push(i)}else FG.push({c0:c,r:u.r,cs:[c],is:[i]})});
   const cls=D.cls||'cr';return FG.map(G=>{const cc=G.cs.reduce((a,b)=>a+b,0)/G.cs.length,f=funnelTop(D,Math.round(cc));let k=artKey('engine',cls,D.units[G.is[0]].v);
