@@ -178,3 +178,21 @@ function tuFsBtns(){const show=(TRAIL.on||(typeof matchMedia==='function'&&match
     x.innerHTML=(tuFsEl()?'全画面をやめる':'全画面にする')+'<small>'+(tuFsEl()?'ブラウザのバーを出した、もとの画面にもどします':tuFsCan()?'ブラウザのバーをかくして、画面いっぱいに出します':'iPhone では「ホーム画面に入れる」から開くと全画面になります')+'</small>';x.onclick=()=>{tuFs();if(typeof escClose==='function')escClose()};ek.before(x)}}}
 setInterval(tuFsBtns,300);
 for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const x=document.querySelector('#escm [data-a="tufs"]');if(x)x.remove();tuFsBtns()});
+// ===== スマホ：右下の「士官の箱」と「艦内電話」を開け閉めする（BC18、先生 2026-12-17 のカード「開閉式にする」） =====
+// はじめは閉じて、見出しの帯（艦内電話 ▲開く）だけを出す。帯をタップすると開く／閉じる。閉じている間も、至急の知らせ（赤い「至急」の紙）は
+// TUI.hotS 秒だけ帯の上に出す（緊急の警報は常に見える）。PC・Chromebook（TRAIL.on でない）は何も変えない。開け閉めは localStorage bsc_tu_rpt
+TUI.hotS=10;TUI.rc=true;try{TUI.rc=localStorage.getItem('bsc_tu_rpt')!=='open'}catch(e){}
+function tuRptSet(c){TUI.rc=c;try{localStorage.setItem('bsc_tu_rpt',c?'close':'open')}catch(e){}tuRptSync()}
+function tuRptSync(){if(!TRAIL.on)return;document.body.classList.toggle('tuRc',TUI.rc);const hd=document.querySelector('#log .rpt-hd');if(!hd)return;
+  let t=hd.querySelector('.tuT');if(!t){t=document.createElement('em');t.className='tuT';hd.appendChild(t);
+    hd.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();tuRptSet(!TUI.rc)})}
+  const txt=TUI.rc?'▲ 開く':'▼ 閉じる';if(t.textContent!==txt)t.textContent=txt}
+(function(){if(!TRAIL.on)return;const st=document.createElement('style');st.textContent=`
+body.tui #log .rpt-hd{cursor:pointer;min-height:32px;align-items:center;white-space:nowrap}body.tui #log .rpt-hd .tuT{font-style:normal;font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;font-weight:700;font-size:13px;color:#1a1a1a;background:#f2c14e;border-radius:6px;padding:4px 10px;margin-left:6px}
+body.tui.tuRc.con #bbottom{height:auto!important;max-height:none}body.tui.tuRc #pcbox{display:none!important}
+body.tui.tuRc #log{height:auto!important}body.tui.tuRc #log .rpt-ls{flex:none;padding-bottom:3px}body.tui.tuRc #log .rpt-ls .slip{display:none}body.tui.tuRc #log .rpt-ls .slip.tuHot{display:block}
+body.tui #log .rpt-hd span,body.tui #log .rpt-hd i{display:none}body.tui #log .rpt-hd .tuT{margin-left:auto;white-space:nowrap}`;document.head.appendChild(st);
+  // 至急の紙が来たら、閉じている間も TUI.hotS 秒だけ出す
+  const mark=n=>{if(n.nodeType!==1||!n.classList||!n.classList.contains('slip')||!n.classList.contains('hot'))return;n.classList.add('tuHot');setTimeout(()=>n.classList.remove('tuHot'),TUI.hotS*1000)};
+  new MutationObserver(L=>{for(const r of L)for(const n of r.addedNodes)mark(n)}).observe(document.getElementById('log'),{childList:true,subtree:true});
+  setInterval(tuRptSync,500);tuRptSync()})();

@@ -307,10 +307,13 @@ const CPC={ok:'#f4f4ee',hurt:'#8b908d',dead:'#3b4146',x:'#ff2a2a'};
 // 戦死の印：赤い×（名簿の札と同じ）
 function cpX(x,y,w,h){g.save();g.strokeStyle=CPC.x;g.lineCap='round';g.lineWidth=Math.max(1.6,Math.min(w,h)*.16);g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h);g.stroke();g.restore()}
 // 班の人：持ち場にいる ok・ほかへ回した lent（行き先の色）・ほかから来た help（もとの色）・負傷 hurt・戦死 dead
-function cpList(types){const SH=S.SH,hs=new Set((S.hurt||[]).map(h=>h.id)),L=[],n={ok:0,lent:0,hurt:0,dead:0,help:0},tc=d=>d==='dc'?DATA.crewCol.dc:(SH.divs[d]||{}).col||'#cccccc';
+// ピクトグラムの色（先生 2026-12-17「はじめから自分の役割の色。別の班に移動した際には、着いたらその班の色。×は戦死だけでなく死傷に」）
+// 色＝いまいる持ち場の班の色。ただし行き先へ歩いている間（着くまで）は、もとの班の色のまま点滅する（st 'go'）。負傷・戦死はどちらも赤い×（負傷は灰色の体、戦死は暗い体）
+function cpArrived(S,m){if(m.div==='dc')return !(m.path&&m.path.length);const V=S.SH.divs[m.div];return !V||atRoom(S,m,V.home)}
+function cpList(types){const SH=S.SH,hs=new Set((S.hurt||[]).map(h=>h.id)),L=[],n={ok:0,lent:0,hurt:0,dead:0,help:0,go:0},tc=d=>d==='dc'?DATA.crewCol.dc:(SH.divs[d]||{}).col||'#cccccc';
   for(const m of S.crew){if(m.promoted)continue;const o=m.orig||m.div,mine=types.includes(crewT(S,o)),here=types.includes(crewT(S,m.div));
-    if(mine){const st=m.alive?(here?'ok':'lent'):hs.has(m.id)?'hurt':'dead';n[st]++;L.push({st,col:st==='lent'?tc(m.div):CPC[st]})}
-    else if(m.alive&&here){n.help++;L.push({st:'help',col:tc(o)})}}
+    if(mine){const st=m.alive?(here?'ok':'lent'):hs.has(m.id)?'hurt':'dead';n[st]++;const go=m.alive&&m.div!==o&&!cpArrived(S,m);if(go)n.go++;L.push({st,go,col:m.alive?(go?tc(o):tc(m.div)):CPC[st]})}
+    else if(m.alive&&here){n.help++;const go=!cpArrived(S,m);if(go)n.go++;L.push({st:'help',go,col:go?tc(o):tc(m.div)})}}
   const od={ok:0,lent:1,help:1,hurt:2,dead:3};L.sort((a,b)=>od[a.st]-od[b.st]);return{L,n}}
 // 回す行き先（DATA.xfer.to のうち、この船にある持ち場。同じ種類は持ち場が2つ以上のとき「ほかの砲塔」）
 const XF={};
@@ -322,9 +325,10 @@ function cpIcon(x,y,s,col){g.fillStyle=col;g.beginPath();g.arc(x+s/2,y+s*.3,s*.2
 function crewPic(x,y,w,h,title,types,lendKey){const P=cpList(types),n=P.L.length,N=P.n,lend=!!lendKey,small=w<150,tight=h<100;
   g.fillStyle='rgba(0,0,0,.3)';rrect(x,y,w,h,6);g.fill();g.font='bold 13px '+FONT;g.textAlign='left';g.fillStyle='#f2c14e';g.fillText(title,x+7,y+16);g.fillStyle='#e8eef4';g.textAlign='right';g.fillText((N.ok+(N.help||0))+'人',x+w-7,y+16);g.textAlign='left';
   // 内わけ（小さな四角と人数）
-  if(!tight){let lx=x+7;const ly=y+30;for(const [c,v,t] of [[CPC.hurt,N.hurt,'負傷'],[CPC.dead,N.dead,'戦死'],['#4dd0e1',N.lent,'ほかへ'],['#b39ddb',N.help,'応援']]){if((t==='ほかへ'||t==='応援')&&!v)continue;g.fillStyle=c;g.fillRect(lx,ly-8,8,8);if(c===CPC.dead)cpX(lx,ly-8,8,8);g.font='bold 10px '+FONT;g.fillStyle=v?'#e8eef4':'#7f8f88';const s2=(small?'':t+' ')+v;g.fillText(s2,lx+11,ly);lx+=15+g.measureText(s2).width+(small?4:8)}}
+  if(!tight){let lx=x+7;const ly=y+30;for(const [c,v,t] of [[CPC.hurt,N.hurt,'負傷'],[CPC.dead,N.dead,'戦死'],['#4dd0e1',N.lent,'ほかへ'],['#b39ddb',N.help,'応援'],['#ffd27a',N.go,'移動中']]){if((t==='ほかへ'||t==='応援'||t==='移動中')&&!v)continue;g.fillStyle=c;g.fillRect(lx,ly-8,8,8);if(c===CPC.dead||c===CPC.hurt)cpX(lx,ly-8,8,8);g.font='bold 10px '+FONT;g.fillStyle=v?'#e8eef4':'#7f8f88';const s2=(small?'':t+' ')+v;g.fillText(s2,lx+11,ly);lx+=15+g.measureText(s2).width+(small?4:8)}}
   const stack=lend&&w-2*(small?26:34)-16<56,gy=y+(tight?22:36),gh=h-(tight?22:36)-(lend?(stack?62:34):6),gw=w-12;let s=18;for(;s>4;s-=.5){if(Math.floor(gw/s)*Math.floor(gh/(s*1.75))>=n)break}const cols=Math.max(1,Math.floor(gw/s));
-  P.L.forEach((p,i)=>{const ix=x+6+(i%cols)*s+s*.08,iy=gy+Math.floor(i/cols)*s*1.75,is=s*.84;cpIcon(ix,iy,is,p.col);if(p.st==='dead')cpX(ix+is*.08,iy+is*.15,is*.84,is*1.3)});
+  const blink=.45+.4*Math.abs(Math.sin(performance.now()/260));
+  P.L.forEach((p,i)=>{const ix=x+6+(i%cols)*s+s*.08,iy=gy+Math.floor(i/cols)*s*1.75,is=s*.84;if(p.go){g.save();g.globalAlpha=blink}cpIcon(ix,iy,is,p.col);if(p.go)g.restore();if(p.st==='dead'||p.st==='hurt')cpX(ix+is*.08,iy+is*.15,is*.84,is*1.3)});
   if(lend){const yy=y+h-31,bw=stack?Math.floor((w-14)/2):small?26:34,d=xfDest(lendKey);if(!d)return;const mw=w-2*bw-16,nm=xfName(lendKey,d);
     kBtn(x+5,yy,bw,26,'−','crew:'+lendKey+':-1',{fs:16});kBtn(x+w-bw-5,yy,bw,26,'＋','crew:'+lendKey+':1',{fs:16});
     if(stack)kBtn(x+5,yy-28,w-10,24,nm+' ▸','xd:'+lendKey,{fs:nm.length>4?10:11});
@@ -395,3 +399,40 @@ function engConsole2(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(
   [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
   // 機関班
   x=X+262;{const w=Math.min(720,X+W-x-10),o={rh:30,gap:3,cols:w>=420?3:1},sh=supH('eng',o);crewPic(x,y0+28,w,152-sh-4,'機関班',['engine']);supPicHit(x,y0+28,w,152-sh-4,'eng');supRows(x,y0+28+152-sh,w,'eng',o)}}
+// ===== 医務室の札（先生 2026-12-17「医務室をクリックすると医務室で治療中の兵士の一覧が見られるように」） =====
+// 整備の図の医務室をおすと開く（その医務室に応急班の仕事＝★優先の対象があるときは、今までどおり★優先）。手当て中の人（名前・持ち場・傷の重さ・手当ての進み）と、
+// まだ運ばれていない負傷者の数を出す。0.5秒ごとに書きなおす。戦闘は止めない。見た目だけ（計算は rules_sim.js の hurtStep・DATA.med）
+const BAYC={id:null,hit:[]};
+function bayCardOn(){const b=document.getElementById('bayCard');return !!b&&b.style.display==='block'}
+function bayRows(id){const M=DATA.med,L=(S.hurt||[]).filter(h=>h.bay===id),doc=S.crew.filter(m=>m.alive&&m.div===id).length;
+  const dn=d=>{const V=S.SH.divs[d];return d==='dc'?'応急班':V?V.n:'艦橋'};
+  let h='<div class="sub">医官・衛生兵 '+doc+'人'+(doc?'':'（いないので手当てが止まっています）')+'　手当て中 '+L.length+'人</div>';
+  if(!L.length)h+='<div class="nt">いま、この医務室で手当てを受けている水兵はいません。</div>';
+  for(const q of L){const m=hurtM(S,q),P=m&&typeof crewProfile==='function'?crewProfile(m):{name:'水兵'},need=q.sev==='L'?M.healL:M.healH,f=Math.min(1,q.heal/need),col=q.col||'#cfd8dc';
+    h+='<div class="row"><span class="pn" style="border-color:'+col+'">'+P.name+'</span><span class="dv">'+(m?dn(m.orig||m.div):'')+'</span><span class="sv '+(q.sev==='L'?'l':'h')+'">'+(q.sev==='L'?'軽い傷':'重い傷')+'</span>'+
+      (q.stay?'<span class="st">手当てずみ・安静（もどれません）</span>':'<span class="bar"><i style="width:'+Math.round(f*100)+'%"></i></span><span class="pc">'+Math.round(f*100)+'%</span>')+'</div>'}
+  const wait=(S.hurt||[]).filter(q=>!q.bay&&q.by===null).length,carry=(S.hurt||[]).filter(q=>!q.bay&&q.by!==null).length;
+  if(wait||carry)h+='<div class="nt">ほかに、倒れたまま運ばれるのを待つ人 '+wait+'人・担架で運ばれている人 '+carry+'人</div>';
+  return h}
+function bayCard(id){let b=document.getElementById('bayCard');
+  if(!b){b=document.createElement('div');b.id='bayCard';document.body.appendChild(b);
+    const st=document.createElement('style');st.textContent=`#bayCard{position:fixed;z-index:9000;display:none;background:#132131;border:2px solid #e57373;border-radius:10px;padding:8px 12px;font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#e8eef4;box-shadow:0 6px 24px rgba(0,0,0,.6);max-height:60vh;overflow-y:auto;min-width:380px}
+#bayCard .hd{font-weight:700;color:#f2c14e;font-size:15px;margin:2px 34px 4px 0}#bayCard .sub{font-size:12px;color:#c9d6d0;margin-bottom:4px}#bayCard .row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px}
+#bayCard .pn{min-width:84px;font-weight:700;color:#ffe9a8;border-left:5px solid;padding-left:5px}#bayCard .dv{min-width:76px;color:#c9d6d0;font-size:12px}#bayCard .sv{min-width:52px;font-weight:700}#bayCard .sv.l{color:#ffd27a}#bayCard .sv.h{color:#ff8a7a}
+#bayCard .bar{flex:1;min-width:70px;height:8px;background:#0b0f0d;border-radius:4px;overflow:hidden}#bayCard .bar i{display:block;height:100%;background:#81c784}#bayCard .pc{min-width:34px;text-align:right;color:#9fe0b0;font-size:12px}#bayCard .st{color:#9fb2aa;font-size:12px}
+#bayCard .x{position:absolute;right:6px;top:4px;min-width:32px;min-height:30px;border:2px solid #44607c;border-radius:8px;background:#1d3247;color:#e8eef4;font:inherit;font-size:14px;cursor:pointer}#bayCard .nt{font-size:11px;color:#9fb2aa;margin-top:4px}`;document.head.appendChild(st);
+    b.addEventListener('click',e=>{if(e.target.closest('.x'))bayCardClose()})}
+  if(id){if(BAYC.id===id&&bayCardOn())return bayCardClose();BAYC.id=id;b.style.display='block'}
+  if(!bayCardOn())return;const r=S&&S.SH.byId[BAYC.id];if(!S||!r||S.over||scr!=='battle')return bayCardClose();
+  b.innerHTML='<button class="x">✕</button><div class="hd">'+r.n+'で手当てを受けている水兵</div>'+bayRows(BAYC.id);
+  const a=document.getElementById('app').getBoundingClientRect(),k=a.width/CW,w=b.offsetWidth,hgt=b.offsetHeight;b.style.left=Math.max(4,Math.min(innerWidth-w-4,a.left+(CW-300)/2*k-w/2))+'px';b.style.top=Math.max(4,a.top+(CH-CON.bot-22)*k-hgt)+'px'}
+function bayCardClose(){const b=document.getElementById('bayCard');if(b)b.style.display='none';BAYC.id=null}
+setInterval(()=>{if(bayCardOn())bayCard()},500);
+{const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('bay:')){if(!S)return;bayCard(a.slice(4));return}return _pa.apply(this,arguments)}}
+// 整備の図：医務室の上に「おすと一覧」の印と押せる所（★優先の仕事がある医務室は、★優先が先）
+{const _dp=drawPlan;drawPlan=function(box){const o=_dp(box);BAYC.hit=[];try{if(o&&S&&!S.over&&!S.sink&&!S.blow){const A=(S.dc&&S.dc.asg)||{};
+  for(const r of S.SH.rooms){if(r.t!=='sickbay')continue;const q=roomRect(r,o),n=(S.hurt||[]).filter(h=>h.bay===r.id).length;if(q.x>CW||q.x+q.w<0)continue;
+    const t='✚ '+n+'人',fs=o.cs>=30?12:10;g.font='bold '+fs+'px '+FONT;const tw=g.measureText(t).width+10,tx=q.x+q.w-tw-3,ty=q.y+3;g.fillStyle=BAYC.id===r.id&&bayCardOn()?'rgba(229,115,115,.95)':'rgba(120,30,30,.85)';rrect(tx,ty,tw,fs+6,4);g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(t,tx+5,ty+fs+1);
+    if(!(grpOn()&&A[r.id]))BAYC.hit.push([q.x,q.y,q.w,q.h,'bay:'+r.id])}}}catch(e){}return o}}
+// 押せる所は、整備の画面の押す所を作りなおす mechExtras のあとに足す
+{const _me=mechExtras;mechExtras=function(){_me.apply(this,arguments);for(const h of BAYC.hit)mkHit(...h);BAYC.hit=[]}}
