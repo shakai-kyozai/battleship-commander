@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Godot 試作（バトルシップコマンダー）</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1620;overflow:hidden;font-family:"BIZ UDPGothic",sans-serif;color:#e8eef4}
+#canvas{display:block;width:100%;height:100%;outline:none}
+#st{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1620;z-index:5}
+#bar{width:420px;height:14px;border:1px solid #7a93a8;border-radius:7px;overflow:hidden}
+#fill{height:100%;width:0;background:#5fb0e8}
+#msg{font-size:18px}
+#err{color:#ff9b8a;font-size:15px;max-width:640px;white-space:pre-wrap}
+#tm{position:fixed;right:8px;bottom:6px;font-size:12px;color:#cfe;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:4px;z-index:6;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="canvas">HTML5 canvas が使えません</canvas>
+<div id="st"><div id="msg">ゲームのエンジンを読みこんでいます…</div><div id="bar"><div id="fill"></div></div><div id="err"></div></div>
+<div id="tm"></div>
+<script>
+// 読みこみの時刻を記録する（先生の Chromebook で測るため）
+window.gdTimes = { start: performance.now() };
+// エンジンがサービスワーカーを探して出す、関係のないエラーをかくす（入口と中身の場所がちがうため）
+window.addEventListener('unhandledrejection', e => { if (/ServiceWorker/.test(String(e.reason && e.reason.message))) e.preventDefault(); });
+const BASE = document.baseURI.replace(/[^/]*$/, '');
+const $ = id => document.getElementById(id);
+function fail(e) { $('err').textContent = '読みこめませんでした：' + (e && e.message || e) + '\n（学校のフィルターで止められているかもしれません。この画面の写真を送ってください）'; console.error(e); }
+// 20MB をこえないように gzip で縮めて分けた wasm を、つないでほどく
+async function wasmResponse() {
+  const parts = await (await fetch(BASE + 'parts.json')).json();
+  let i = 0, reader = null;
+  const joined = new ReadableStream({
+    async pull(ctl) {
+      for (;;) {
+        if (!reader) {
+          if (i >= parts.length) { ctl.close(); return; }
+          const r = await fetch(BASE + parts[i++]);
+          if (!r.ok) throw new Error(parts[i - 1] + ' が ' + r.status);
+          reader = r.body.getReader();
+        }
+        const { done, value } = await reader.read();
+        if (done) { reader = null; continue; }
+        ctl.enqueue(value); return;
+      }
+    }
+  });
+  const body = joined.pipeThrough(new DecompressionStream('gzip'));
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/wasm' } });
+}
+const _fetch = window.fetch.bind(window);
+window.fetch = function (u, o) {
+  const s = typeof u === 'string' ? u : (u && u.url) || '';
+  if (/godot\.wasm$/.test(s)) return wasmResponse().then(r => { window.gdTimes.wasmStart = performance.now(); return r; });
+  return _fetch(u, o);
+};
+function tick() {
+  const t = window.gdTimes, st = window.gdStat;
+  if (t.ready) {
+    let s = '読みこみ ' + ((t.ready - t.start) / 1000).toFixed(1) + ' 秒';
+    if (st) s += '　コマ数 ' + st.fps + '／秒';
+    $('tm').textContent = s;
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+<script src="godot.js"></script>
+<script>
+(async function () {
+  try {
+    const sizes = await (await _fetch(BASE + 'sizes.json')).json();
+    const engine = new Engine({
+      executable: BASE + 'godot', mainPack: BASE + 'godot.pck',
+      canvasResizePolicy: 2, focusCanvas: true,
+      fileSizes: { [BASE + 'godot.pck']: sizes.pck, [BASE + 'godot.wasm']: sizes.wasm },
+      onProgress: (cur, tot) => { if (tot > 0) $('fill').style.width = (100 * cur / tot) + '%'; },
+      onPrintError: (...a) => console.warn(...a)
+    });
+    const miss = Engine.getMissingFeatures({ threads: false });
+    if (miss.length) throw new Error('このブラウザにない機能：' + miss.join('、'));
+    await engine.startGame();
+    window.gdTimes.started = performance.now();
+    $('st').remove();
+    // GDScript の _ready が gdReady を書いたら、そこまでを読みこみ時間とする
+    const w = setInterval(() => { if (window.gdReady) { window.gdTimes.ready = window.gdReady; clearInterval(w); } }, 50);
+    tick();
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
