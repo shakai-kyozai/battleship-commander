@@ -1,5 +1,5 @@
 // ===== 3Dの水兵（試し。先生 2026-12-17「すすめて」「先ほど取り込んだアニメーションをすべて使ってみて」） =====
-// 艦内の水兵を、先生の3Dの水兵の模型（BS-C-wald-sailor・4,948三角形。骨とウェイトは前の水兵の模型から移した）でかく。見た目だけ（計算は変えない）。
+// 艦内の水兵を3Dの「人形」（tools/crew3d_doll.mjs：球・円柱・カプセルを骨に付けた形、3,572三角形・頂点の色。先生「この動作確認の兵士みたいなスタイルがいい」）でかく。見た目だけ（計算は変えない）。
 // 設定の「水兵の3D（試し）」（localStorage bsc_crew3d、URL の ?crew3d・?crew3d=0）。はじめは切。かく範囲は艦内の全部か機関室だけ（bsc_crew3d_sc、C3D.scope）。
 // しくみ：模型は1つだけ。水兵ごとに骨の回転を決めて、小さな WebGL のキャンバス（C3D.cell px のこまを cols×rows）の1こまにかき、全部かいたら2Dのキャンバス C3D.c2 へ1回で写す。
 //   艦内の図には、前のこまでかいたその人のこまを貼る（1こま遅れ。drawCrew のあとでまとめてかく）。こまが足りない人・光らせている人は今までの2Dの体。
@@ -10,7 +10,8 @@
 // 模型の帽子に実在の海軍の印はない（公開リポジトリ・架空の海軍の決まり）。
 const C3D={on:false,ok:false,fail:false,busy:false,
   scope:'all',              // かく範囲：'all'＝艦内の全部、'eng'＝機関室だけ（CREWMO.rooms と同じ部屋）
-  cell:128,cols:8,rows:8,   // こまの大きさ（px）と数。同時に3Dでかける人数＝cols×rows
+  cell:128,cols:8,rows:8,   // こまの大きさ（px）と数。同時に3Dでかける人数＝cols×rows（キャンバスは W px 四方）
+  W:1024,sizes:[128,96,64,48],  // こまの大きさは、画面の上の水兵の大きさと人数に合わせて、この中から自動でえらぶ（c3dFit。遠くの図は小さなこまで人数をふやす）
   min:40,                   // 1マスがこれ以上のときだけ（drawCrew の「近く」と同じ）
   fill:.78,                 // こまの高さのうち、立った体が占める割合（手を上げる分をあける）
   foot:.94,                 // 足もとの高さ（こまの上から）
@@ -30,7 +31,7 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   loopMix:.35,              // 切り出した動き（cut）をくり返すときの、つなぎ目をまぜる秒
   role:true,                // マゼンタの印を班の色にかえる
   face:{y:.36,w:.62,h:.7,ey:.36,z:.004},  // 顔の板：頭（帽子をふくむ）の高さの下から y（目の高さ）、幅はその高さの頭の幅の w、高さは幅の h、絵の目の高さ（上から）ey、前へ z（体の高さに対して）
-  faceOn:true,              // 先生の顔の絵（data/CREW3DX.js）を貼る。表情は動きと状態で切りかえる（c3dEx）
+  faceOn:false,             // 先生の顔の絵（data/CREW3DX.js）を貼る（人形の模型は目が形なので使わない）。表情は動きと状態で切りかえる（c3dEx）
   blink:4.1,                // まばたき（秒ごと）
   // 仕事（2Dの動きの名前）→ 3Dの動き。'動き' か {c:動き, a:はじめ, b:おわり, once}
   map:{valve:['push2','button','push'],stoke:['button','sumo','push1'],shovel:['sumo','button'],gauge:['point','pointF','point1'],oil:['kneel','kneelPt'],wrench:['button','push1'],
@@ -53,7 +54,7 @@ function c3dSet(on){C3D.on=!!on;try{localStorage.setItem('bsc_crew3d',on?'1':'0'
 function c3dScope(v){C3D.scope=v==='eng'?'eng':'all';try{localStorage.setItem('bsc_crew3d_sc',C3D.scope)}catch(e){}}
 function c3dInit(){if(C3D.ok||C3D.fail||C3D.busy)return;if(typeof T3==='undefined'||typeof CREW3D==='undefined'){C3D.fail=true;return}
   C3D.busy=true;const T=T3;
-  try{const cv=document.createElement('canvas');cv.width=C3D.cell*C3D.cols;cv.height=C3D.cell*C3D.rows;
+  try{const cv=document.createElement('canvas');cv.width=C3D.W;cv.height=C3D.W;
     const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
     R.setClearColor(0,0);R.outputColorSpace=T.SRGBColorSpace;R.setPixelRatio(1);R.setScissorTest(true);
     const sc=new T.Scene();sc.add(new T.HemisphereLight(0xf4f1ea,0x4a4540,2.2));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(2,4,6);sc.add(dl);
@@ -67,8 +68,8 @@ function c3dSetup(T,R,sc,cv,root){
   mesh.frustumCulled=false;const mat=mesh.material;C3D.mat=mat;C3D.tex0=mat&&mat.map;
   // 役の色：マゼンタ（赤と青が強く、緑が弱い）の所を uRole の色に。明るさは元の絵の赤・青の強さ
   const role={value:new T.Color(1,0,1)};
-  if(mat){mat.envMapIntensity=0;mat.onBeforeCompile=s=>{s.uniforms.uRole=role;s.fragmentShader='uniform vec3 uRole;\n'+s.fragmentShader.replace('#include <map_fragment>',
-    '#include <map_fragment>\n{vec3 c=diffuseColor.rgb;float mg=clamp((min(c.r,c.b)-c.g*1.6)*3.0,0.0,1.0);diffuseColor.rgb=mix(c,uRole*max(.35,max(c.r,c.b)),mg);}')};mat.needsUpdate=true}
+  if(mat){mat.envMapIntensity=0;mat.onBeforeCompile=s=>{s.uniforms.uRole=role;s.fragmentShader='uniform vec3 uRole;\n'+s.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\n{vec3 c=diffuseColor.rgb;float mg=clamp((min(c.r,c.b)-c.g*1.6)*3.0,0.0,1.0);diffuseColor.rgb=mix(c,uRole*max(.35,max(c.r,c.b)),mg);}')};mat.needsUpdate=true}
   for(const k in CREW3D.fing){const b=bones[k],v=CREW3D.fing[k];if(b)b.quaternion.set(v[0],v[1],v[2],v[3])}
   // 腰の高さの差（世界の上向き）を、腰の親の中の向きに直しておく
   root.updateMatrixWorld(true);const H=bones.Hips,par=H.parent,wp=new T.Vector3();H.getWorldPosition(wp);
@@ -181,6 +182,7 @@ function c3dFig(key,x,y,h,col,spec,t,f){if(!spec||!C3D.clips[spec.c])return fals
   {const M=g.getTransform();if(!M.b&&!M.c){if(typeof offV==='function'&&offV(x-h,y-h*1.4,h*2,h*1.6))return true;
     // 図の枠（VB）がない図（応急指揮所の盤など）は、キャンバスの外の人をかかない
     const X=M.a*x+M.e,Y=M.d*y+M.f,R=Math.abs(M.a)*h*1.2;if(X<-R||Y<-R||X>cv.width+R||Y>cv.height+R*1.5)return true}}
+  {const M=g.getTransform();C3D.need=Math.max(C3D.need||0,h*C3D.size/C3D.fill*Math.hypot(M.a,M.b));C3D.want=(C3D.want||0)+1}
   const st=c3dSt(key);st.seen=C3D.n;const cell=c3dCell(st);if(cell<0)return false;
   if(st.qn!==C3D.n){st.qn=C3D.n;C3D.q.push({st,spec,key:spec.k,t,f,col,inj:c3dInj(key),ex:c3dEx(key,spec)})}if(!st.drawn)return false;
   const c=C3D.cell,sx=(cell%C3D.cols)*c,sy=Math.floor(cell/C3D.cols)*c,k=h*C3D.size/(c*C3D.fill);
@@ -342,10 +344,16 @@ function c3dFlush(){const L=C3D.q;if(!L.length||!C3D.ok)return;const t0=performa
     if(C3D.mat){const tx=(it.inj&&C3D.injT&&C3D.injT[it.inj])||C3D.tex0;if(tx&&C3D.mat.map!==tx)C3D.mat.map=tx}
     if(C3D.fa&&C3D.faceM){const F=C3D.faceM,e=it.ex;F.visible=e>=0;if(e>=0){const A=C3D.fa;F.material.map.offset.set((e&15)/A.n,1-((e>>4)+1)/A.exp.length)}}
     if(C3D.role){const cc=it.col||'#ff00ff';let C=C3D.colC[cc];if(!C){C=C3D.colC[cc]=new C3D.T.Color();try{C.setStyle(cc)}catch(e){C.setRGB(1,0,1)}}C3D.uRole.value.copy(C)}
-    const x=(st.cell%C3D.cols)*c,y=(rows-1-Math.floor(st.cell/C3D.cols))*c;R.setViewport(x,y,c,c);R.setScissor(x,y,c,c);R.render(C3D.sc,C3D.cam);st.drawn=true}
+    const x=(st.cell%C3D.cols)*c,y=C3D.W-(Math.floor(st.cell/C3D.cols)+1)*c;R.setViewport(x,y,c,c);R.setScissor(x,y,c,c);R.render(C3D.sc,C3D.cam);st.drawn=true}
   // WebGL のキャンバスを2Dのキャンバスへ1回だけ写す（人ごとに WebGL から貼ると、そのたびに読み出しが起きて重い）
   const X=C3D.x2;X.globalCompositeOperation='copy';X.drawImage(C3D.cv,0,0);X.globalCompositeOperation='source-over';
-  L.length=0;C3D.n++;C3D.seenAt=performance.now();const ms=performance.now()-t0;C3D.ms=C3D.ms*.9+ms*.1}
+  L.length=0;C3D.n++;C3D.seenAt=performance.now();const ms=performance.now()-t0;C3D.ms=C3D.ms*.9+ms*.1;c3dFit()}
+// こまの大きさをえらぶ：画面の上の体の大きさ（need px）が入るいちばん小さいこま。ただし、かく人数が入りきらないときは小さいこまにして、みんなを3Dでかく
+//   （入りきらない人は2Dの体になり、2つの絵がまざって見えるため）。同じ答えが続いたら切りかえる
+function c3dFit(){const need=C3D.need||0,want=C3D.want||0;C3D.need=0;C3D.want=0;if(!want)return;const Z=C3D.sizes;
+  let i=0;while(i<Z.length-1&&Z[i+1]>=need*.9)i++;while(i<Z.length-1&&Math.floor(C3D.W/Z[i])**2<want*1.1)i++;const s=Z[i];
+  if(s===C3D.cell){C3D.fitN=0;return}if(s!==C3D.fitS){C3D.fitS=s;C3D.fitN=0}if(++C3D.fitN<8)return;
+  for(const o of C3D.owner)if(o){o.cell=null;o.drawn=false}C3D.cell=s;C3D.cols=C3D.rows=Math.floor(C3D.W/s);C3D.owner=new Array(C3D.cols*C3D.rows).fill(null);C3D.fitN=0}
 {const _dc=drawCrew;drawCrew=function(o,mode){C3D.o=o;const r=_dc.apply(this,arguments);if(C3D.q.length)c3dFlush();return r}}
 // 設定の画面に「水兵の3D（試し）」（escmenu.js の効果音・3Dモードの下）
 (function(){if(typeof setPanel!=='function')return;const _sp=setPanel;setPanel=function(show){const r=_sp.apply(this,arguments);const a=document.getElementById('set3d');
