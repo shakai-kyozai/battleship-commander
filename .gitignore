@@ -1,3 +1,5 @@
 dist/
 __pycache__/
 *.pyc
+tools/char3d/t3.js
+tools/char3d/node_modules/
