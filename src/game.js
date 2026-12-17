@@ -348,7 +348,7 @@ function drawSwimmers(o){if(!S.swim||!S.swim.length)return;const k=o.cs,h=k*.4,y
     g.strokeStyle='rgba(235,248,255,.8)';g.lineWidth=1.2;g.beginPath();g.ellipse(x,yy+1,h*.35+Math.sin(t*5+q.id)*2,h*.08,0,0,7);g.stroke();
     if(q.pc===role){g.fillStyle='#f2c14e';g.beginPath();g.moveTo(x,yy-h*1.25);g.lineTo(x-6,yy-h*1.25-10);g.lineTo(x+6,yy-h*1.25-10);g.fill()}}}
 // 総員退艦の表示（上）と、あなたの士官の状態
-function drawSinkBanner(){if(!S.sink)return;const f=sinkF(S),left=Math.max(0,Math.ceil((1-f)/Math.max(1e-4,S.sink.rate||.01)/5)*5);g.fillStyle='rgba(120,10,10,.85)';g.fillRect(CW/2-330,40,660,58);
+function drawSinkBanner(){if(!S.sink||(S.over&&S.over.watch))return;const f=sinkF(S),left=Math.max(0,Math.ceil((1-f)/Math.max(1e-4,S.sink.rate||.01)/5)*5);g.fillStyle='rgba(120,10,10,.85)';g.fillRect(CW/2-330,40,660,58);
   g.fillStyle='#fff';g.font='bold 20px '+FONT;g.textAlign='center';if(S.sink.order){g.fillText('総員退艦！ 船が沈みます（あと約 '+left+' 秒。浸水が進むと早まります）',CW/2,64);
   g.font='14px '+FONT;g.fillText('WASD で出口（甲板・屋根の下の部屋）へ。出口で W を押して海へ飛びこみ、A・D で泳いで船からはなれる',CW/2,88)}
   else{g.fillText('沈没は避けられません（あと約 '+left+' 秒。浸水が進むと早まります）',CW/2,64);g.font='14px '+FONT;
@@ -2575,7 +2575,7 @@ function swimFig(o,rid,x,m,cost,col,skin,face){const r=S.SH.byId[rid];if(!r)retu
   if(!cost){const V=S.SH.divs[m.div];col=V?V.col:DATA.crewCol.dc;cost=caCost(m.div==='dc'?'dc':V?V.t:'bridge');skin=m.id%3;face=m.id%2}
   const dir=m.dir!=null?m.dir:(Math.cos(t*.7+m.id*1.3)>=0?1:-1);swimPose(x+jx,yy,h,cost,col,skin,face,dir,m.id,t);SWR.push({x:x+jx,y:yy,h,id:m.id})}
 function swimDot(o,rid,x,m){const r=S.SH.byId[rid];if(!r)return;const k=o.cs,V=S.SH.divs[m.div],y=Math.max(o.y+r.d*k+3,o.y+wSurf(S,r)*k)+Math.sin(S.t*2.4+m.id);g.fillStyle=V?V.col:DATA.crewCol.dc;g.fillRect(x-1,y-2,2,Math.max(3,k*.07))}
-function drawSwimRings(){g.strokeStyle='rgba(235,248,255,.75)';g.lineWidth=1.2;for(const q of SWR){g.beginPath();g.ellipse(q.x,q.y+1,q.h*.35+Math.sin(S.t*5+q.id)*2,q.h*.08,0,0,7);g.stroke()}SWR.length=0}
+function drawSwimRings(){g.strokeStyle='rgba(235,248,255,.75)';g.lineWidth=1.2;for(const q of SWR){g.beginPath();g.ellipse(q.x,q.y+1,Math.max(.5,q.h*.35+Math.sin(S.t*5+q.id)*2),Math.max(.3,q.h*.08),0,0,7);g.stroke()}SWR.length=0}
 // 砲弾（真鍮の薬きょうと弾頭）と、弾を運ぶ台車
 function drawShell(x,y,h,a,kind){if(typeof shDraw==='function'&&shDraw(x,y,h*.46,a||0,kind))return;g.save();g.translate(x,y);g.rotate(a||0);const L=h*.42,r=h*.07;g.fillStyle='#c9a24a';g.fillRect(-L/2,-r,L*.62,r*2);g.fillStyle='#8f8f92';g.beginPath();g.moveTo(-L/2+L*.62,-r);g.lineTo(L/2-r,-r);g.quadraticCurveTo(L/2+r*.6,0,L/2-r,r);g.lineTo(-L/2+L*.62,r);g.closePath();g.fill();
   g.fillStyle='#b5852e';g.fillRect(-L/2+L*.5,-r,L*.1,r*2);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(-L/2,-r,L*.62,r*.5);g.restore()}
@@ -3475,6 +3475,12 @@ function toastStep(){if(!S)return;if(toastS!==S){toastS=S;toastSeen=0;for(const 
 // 知らせの一覧：役の色の帯と名札
 function drawLog(){const h=S.log.slice(-8).map(l=>{const hot=/被弾|誘爆|命中：|沈没|退艦|機銃掃射/.test(l.text);return `<div class="ev${hot?' hot':''}" style="border-left-color:${ROLE_C[l.role]}">${l.role==='sys'?'':`<span class="who" style="background:${ROLE_C[l.role]}">${ROLE_N[l.role]}</span>`}${l.text}</div>`}).join('');if($('log')._h!==h){$('log').innerHTML=h;$('log')._h=h}}
 // 結果の画面
+// 先生 2026-12-17「リザルトを出したうえで、船の最期を見届けるボタンを。見たい人はみる形に」：結果（または旗艦の乗り換えの札）を閉じ、沈むところを進めて見せる。沈みきるか「結果にもどる」で元の画面にもどす
+const SWATCH={back:null};
+function sinkWatchGo(){if(!S||!S.over||!S.sink)return;const ov=$('over'),fb=document.getElementById('flagBox'),fl=fb&&fb.style.display==='flex';
+  SWATCH.back=fl?()=>{fb.style.display='flex'}:()=>{ov.style.display='flex'};if(fl)fb.style.display='none';else ov.style.display='none';S.over.watch=true;paused=false;
+  let b=document.getElementById('swBack');if(!b){b=document.createElement('button');b.id='swBack';b.className='b';b.textContent='結果の画面にもどる';b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:61;font-size:16px;padding:10px 22px';b.onclick=()=>sinkWatchEnd();$('app').appendChild(b)}b.style.display='block'}
+function sinkWatchEnd(){if(S&&S.over)S.over.watch=false;const b=document.getElementById('swBack');if(b)b.style.display='none';const w=$('ovWatch');if(w&&S&&S.sink&&S.sink.fin!==undefined)w.remove();if(SWATCH.back){const f=SWATCH.back;SWATCH.back=null;f()}}
 function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,tm=Math.floor(S.t/60)+'分'+Math.floor(S.t%60)+'秒';
   const tile=(v,n)=>`<div class="tile"><b>${v}</b><small>${n}</small></div>`;
   const G=o.g||(o.g=gradeOf(S)),MS=S.ms||{n:'生還'};if(o.win)msSaveBest(MS.id+':'+((S.dk&&S.dk.k)||'normal'),G.mark);
@@ -3483,7 +3489,7 @@ function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,t
   $('overIn').innerHTML=`<div class="res"><h2 style="color:${o.win?'#7fe09a':'#ff6b5b'}">${head}</h2><div class="why">${o.why}${o.sunk&&S.pc?'<br>あなたの士官は'+(o.pcSaved.includes(role)?'海を泳いで助かりました。':'助かりませんでした。'):''}</div>
    <div style="text-align:center;color:#8fa8bf;font-size:13px">${typeof shipLabel==='function'?shipLabel(S.SH.D):clsName(S.SH.D.cls)}（設計した船）　戦闘の時間 ${tm}</div>
    ${grade}<div class="tiles">${tile(S.kills,'撃破（敵艦・敵機）')}${tile(S.aaKills||0,'うち撃墜')}${tile(S.hits,'被弾')}${tile((S.stats&&S.stats.dodge)||0,'敵弾の回避')}${tile(Math.round((S.ship.bp&&S.ship.bp.good)||0)+'秒','良い蒸気を保った')}${tile((S.watch&&S.watch.ok)||0,'すばやい初動')}${tile(dead,'戦死')}${tile(S.hurt?S.hurt.length:0,'負傷（いま）')}${tile(S.healed||0,'手当てでもどった')}${tile((S.stats&&S.stats.strafe)||0,'機銃掃射の死傷')}${tile(S.crew.filter(m=>m.alive).length+'/'+S.crew.length,'生きている水兵')}</div>
-   <div style="text-align:center"><button class="b go" onclick="reset()">同じ目標でもう一度</button> <button class="b" onclick="$('over').style.display='none';showMissions(goBattle)">目標をえらびなおす</button> <button class="b" onclick="toDesign()">設計にもどる</button> <button class="b" onclick="toMenu()">メニューへ</button></div></div>`;
+   <div style="text-align:center">${o.sunk&&S.sink&&!S.sink.fin?'<button class="b" id="ovWatch" onclick="sinkWatchGo()" title="結果の画面を閉じて、船が海の底へ沈んでいくところを見ます">船の最期を見届ける</button> ':''}<button class="b go" onclick="reset()">同じ目標でもう一度</button> <button class="b" onclick="$('over').style.display='none';showMissions(goBattle)">目標をえらびなおす</button> <button class="b" onclick="toDesign()">設計にもどる</button> <button class="b" onclick="toMenu()">メニューへ</button></div></div>`;
   $('over').style.display='flex'}
 // タイトル
 // 版の番号（リポジトリの VERSION）をタイトル・メニューの左上に出す。組み立てのときの値（tools/build.py の BSC_VER0）を、開いた場所の VERSION が読めればそれで置きかえる
@@ -5688,6 +5694,7 @@ function battleFrame(dt){
   if(!paused)pcKeys();
   if(S&&S.blow&&!S._bv){S._bv=1;for(const r of ROLES)shipView[r]=true;if(typeof PCF!=='undefined')PCF.on=false;try{bFocus(IN_BOX,S.SH.rooms.map(r=>r.id))}catch(e){}}
   if(!paused&&!S.over&&typeof pcpTick==='function')pcpTick(dt);
+  if(S.over&&S.over.watch){if(!paused&&sinkWatch(S,dt))sinkWatchEnd()}else if(SWATCH.back||document.getElementById('swBack')&&document.getElementById('swBack').style.display==='block'){SWATCH.back=null;document.getElementById('swBack').style.display='none'}
   if(!paused&&!S.over){acc+=FRAME_RDT!==null?Math.max(dt,FRAME_RDT):dt;FRAME_RDT=null;while(acc>=SIMDT){if(typeof depTick==='function')depTick();for(const r of ROLES)if(auto[r])bots[r](S);else if(S.depS&&S.depS[r]&&S.depS[r].on)bots.raw[r](S);step(S,SIMDT);acc-=SIMDT}if(S.over)showOver()}
   updateFX();if(S.sink&&SINK_SEEN!==S){SINK_SEEN=S;PCF.on=true;if(role!=='mech')shipView[role]=true;buildPanel()}if(typeof crewFollow==='function')crewFollow();if(typeof planSync==='function')planSync();if(typeof conSync==='function')conSync();if((shipView[role]&&role!=='mech')||S.sink)drawInside();else{({helm:drawHelm,eng:drawEng,gun:drawGun,mech:drawMech})[role]();if(role!=='mech')pcHud()}drawSinkBanner();if(typeof folLabel==='function')folLabel();if(typeof drawHoverCard==='function')drawHoverCard();updatePanel();if(typeof rosterStep==="function")rosterStep();drawLog();tutTick();
   if(S.pc){const p=S.pc[role];if(p.hurtT>(battleFrame.ht||-9)){battleFrame.ht=p.hurtT;FXS.flash=Math.max(FXS.flash,.5)}setT('r_pc',pcText()+(performance.now()-pcWarnT<1500?'\n→ 持ち場にいないので操作できません。':''))}
