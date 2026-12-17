@@ -49,6 +49,7 @@
 - `src/b_models.js` … 巡洋艦B型・戦艦B型の模型の後始末
 - `data/*.js` … 絵・音・3D の base64 だけの大きなデータ（`const NAME={...};` の1行）。コードより先に読む
 - `data/ART_guns.js` … 対空砲・魚雷発射管の絵（元の3Dから書き出した 16方向×無傷・損傷・大破）。`fw`・`fh`・`ax`・`ay` は 1マス＝64 の単位のままで、絵は3倍の細かさを 4×4 にならべる（`cols`。こまの場所は `game.js` の `artCell`）。同じ模型を使う形（`aa_cr2`・`aa_dd7` など）は1つの絵を共有し、大きさは船の縮尺ではなく水兵の背（約0.4マス）に合わせてある。ほかの外の部品（主砲塔・艦橋・煙突・古い形の魚雷発射管 `torp_dd*`）は `data/ART.js`（1マス＝64 の絵）
+- `data/ART_tpl3.js` … 駆逐艦H型（dd8）・巡洋艦J型（cr10）・戦艦G型（bb7）の外の部品の絵と船体の絵（`Object.assign(ART,…)`・`HULLFULL`）。先生の ShipShaper の模型で、前に駆逐艦A・巡洋艦B・戦艦Bだったもの（自作の模型に入れかえたあと、2026-12-17 に新しいひな型としてもどした）。煙突の口と回るスクリューは `src/b_models.js`、対空砲座の絵は `ART_guns.js` の別名（dd8＝aa_dp2・cr10＝aa_dp4・bb7＝aa_dp5）
 - `data/MAPART.js` … 先生の物語の海図の絵（1440×800 の WebP）。`navy.js` の `mapSvg` が 720×400 の SVG の背景にする。港（`story.port.xy`）と戦いのしるし（`story.ch` の `xy`）は、絵の海の上（陸から少しはなれた所）に置く。絵を変えたら位置も直す
 - `data/PLANEART.js` … 敵機の横からの絵（空母の模型の甲板の艦載機を写したもの。n＝ふつう・b＝燃えている、cy＝胴の中心の高さ）。艦内の図の敵機は `game.js` の `planeShape` がこの絵をかく（読めないときは前の形）
 - `data/WSPL.js` … 先生の水しぶきの素材（10種の絵。背景をぬいた小さな WebP）。かくのは `helmfx.js` の `wsplDraw`（照準器のはずれ弾 `scopeSplash` と、艦の横の図の至近弾 `sideColumns`）。操艦の「近くの海」の水柱は、もとの `mapColumns` のまま（先生の決定）。`data/WCOL.js`（動画から切り出した水柱の連番32こま、`wcolDraw`）は今は読んでいない（使うときは files.json に足す）
