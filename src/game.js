@@ -832,10 +832,10 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
 // 外へ出る煙の柱（風で艦尾の方へ流れる）
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
   // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
-  if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room])continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
+  if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room]||roomSunk(S,S.SH.byId[V.room]))continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
       if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,k*(1.6+1.2*f),rn*7+3,rn%2===1,.95)))// とても強い火災は大きな黒煙の柱
       firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
-  for(const V of S.svent){if(V.rate<.2)continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
+  for(const V of S.svent){if(V.rate<.2||(S.sink&&(V.y>seaAt(S,V.x)||(S.SH.byId[V.room]&&roomSunk(S,S.SH.byId[V.room])))))continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
       const x=o.x+V.x*k+V.side*k*.3*Math.min(1,ph*4)+ph*k*(1.2+pxh(id,i+3))+Math.sin(t*.8+i)*k*.08,y=o.y+V.y*k-rise,s=k*(.5+ph*2.6)*Math.min(1.6,.8+V.rate/12);
       g.globalAlpha=Math.min(1,ph*6)*(1-ph)*Math.min(.9,.4+V.rate/10);g.drawImage(i%4?FSPR.puff:FSPR.puffL,x-s/2,y-s/2,s,s)}}
@@ -846,7 +846,7 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
   const fv=typeof firevOk==='function'&&firevOk();
   let gpu=false;if(!fv){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.SH.rooms){if(!(S.rooms[r.id].fire>0))continue;const q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h)}
     if(x1>x0)gpu=fglBegin(x0-2,y0-2,x1-x0+4,y1-y0+4)}
-  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!(R.fire>0))continue;const q=roomRect(r,o),f=Math.min(1,R.fire/100);if(offV(q.x,q.y,q.w,q.h))continue;
+  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!(R.fire>0)||roomSunk(S,r))continue;const q=roomRect(r,o),f=Math.min(1,R.fire/100);if(offV(q.x,q.y,q.w,q.h))continue;
     g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
     g.fillStyle='rgba(15,6,0,'+(.12+f*.25).toFixed(3)+')';g.fillRect(q.x,q.y,q.w,q.h);// こげて暗くなる
     g.globalCompositeOperation='lighter';
@@ -2395,8 +2395,20 @@ function drawDoorArt(x,yf,k,wd,key){if(typeof DOORART==='undefined')return false
 function drawLadderArt(x,y,k,ok){if(typeof DOORART==='undefined')return false;const im=doorImg('lad');if(!im)return false;const L=DOORART.lad,top=y-.3*k,bot=y+.97*k,h=bot-top,w=h*L.w/L.h*.8;
   g.save();if(!ok)g.globalAlpha=.45;g.drawImage(im,x-w/2,top,w,h);g.restore();
   g.fillStyle='#14202b';g.fillRect(x-.2*k,y-.03*k,.06*k,.06*k);g.fillRect(x+.14*k,y-.03*k,.06*k,.06*k);return true}
+// 隔壁（先生 12/17：隔壁とわかる見た目）：部屋の枠の柱より太い鋼板の壁。縦のふち・横の補強材・リベット、上下に黄色と黒の帯
+const BHW={w:.26,band:.075};
+function drawBulkhead(x,y,k){const W=k*BHW.w,x0=x-W/2,H=k;g.save();
+  const gr=g.createLinearGradient(x0,0,x0+W,0);gr.addColorStop(0,'#2f3a43');gr.addColorStop(.18,'#6c7b87');gr.addColorStop(.5,'#8a99a5');gr.addColorStop(.82,'#5f6d78');gr.addColorStop(1,'#29333b');
+  g.fillStyle=gr;g.fillRect(x0,y,W,H);
+  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x0,y,Math.max(1,W*.12),H);g.fillRect(x0+W-Math.max(1,W*.12),y,Math.max(1,W*.12),H);
+  if(k>=14){g.fillStyle='rgba(255,255,255,.18)';g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=Math.max(1,k*.006);for(const f of [.33,.66]){const yy=y+H*f;g.fillRect(x0+W*.12,yy-k*.012,W*.76,k*.024);g.beginPath();g.moveTo(x0+W*.12,yy+k*.014);g.lineTo(x0+W*.88,yy+k*.014);g.stroke()}}
+  if(k>=22){const rr=Math.max(.8,k*.011);for(const fx of [.27,.73])for(let i=1;i<9;i++){const ry=y+H*(i/9);g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(x0+W*fx+rr*.35,ry+rr*.35,rr,0,7);g.fill();g.fillStyle='#b8c4cc';g.beginPath();g.arc(x0+W*fx,ry,rr,0,7);g.fill()}}
+  const B=k*BHW.band;for(const by of [y,y+H-B]){g.save();g.beginPath();g.rect(x0,by,W,B);g.clip();g.fillStyle='#e2b318';g.fillRect(x0,by,W,B);g.fillStyle='#1a1a1a';const st=Math.max(3,B*.9);for(let sx=x0-B*2;sx<x0+W+B;sx+=st*2){g.beginPath();g.moveTo(sx,by+B);g.lineTo(sx+st,by+B);g.lineTo(sx+st+B,by);g.lineTo(sx+B,by);g.closePath();g.fill()}g.restore()}
+  if(k>=34){const pw=W*.72,ph=k*.2,px=x-pw/2,py=y+k*.13;g.fillStyle='#8c1d18';g.fillRect(px,py,pw,ph);g.strokeStyle='#e9e2d0';g.lineWidth=Math.max(1,k*.006);g.strokeRect(px+1.5,py+1.5,pw-3,ph-3);
+    const fz=Math.min(pw*.62,ph*.42);g.fillStyle='#f4efe2';g.font='bold '+fz+'px '+FONT;g.textAlign='center';g.textBaseline='middle';const en=typeof LANG!=='undefined'&&LANG==='en';g.fillText(en?'W':'隔',x,py+ph*.28);g.fillText(en?'T':'壁',x,py+ph*.72);g.textBaseline='alphabetic'}
+  g.strokeStyle='#161d22';g.lineWidth=Math.max(1,k*.01);g.strokeRect(x0,y,W,H);g.restore()}
 function drawDoorsWalls(D,o){const k=o.cs,m=occMap(D),nb=walkGraph(D),hs=hatchSet(D);
-  for(const w of D.walls||[]){const x=o.x+w.c*k,y=o.y+w.r*k;g.fillStyle='#14202b';g.fillRect(x-.07*k,y,.14*k,k)}
+  for(const w of D.walls||[]){const x=o.x+w.c*k,y=o.y+w.r*k;if(offV(x-k*.2,y,k*.4,k))continue;drawBulkhead(x,y,k)}
   for(const [key] of Object.entries(m)){const [c,r]=key.split(',').map(Number);
     for(const [C,R,wd] of nb(c,r)){if(R!==r||C<c||m[C+','+R]===m[c+','+r])continue;if(!wd&&D.units[m[c+','+r]].t==='corridor'&&D.units[m[C+','+R]].t==='corridor')continue;
       // 扉：床の高さの、縦長の戸（隔壁なら防水扉の色）
