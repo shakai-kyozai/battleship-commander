@@ -113,7 +113,7 @@ gunConsole=function(){mkTick();const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;br
   // 対空砲火のつまみ・応急班・魚雷
   const x2=X+720;if(X+W-x2<230)return;const si=SECT.findIndex(s=>s.v===S.aaSector);
   mkKnob(x2+70,y0+86,22,'aa',SECT.map(s=>s.n),si<0?0:si,SECT.map(s=>'aa:'+s.v),{title:'対空砲火の向き',fs:11,span:160,lr:22});
-  if(typeof crewPic==='function'){const px=x2+146,pw=Math.min(520,X+W-px-10),gw=Math.floor((pw-8)/2),wide=pw>=360,o={rh:26,gap:3,cols:wide?3:1},sh=supH('gun',o),hh=152-sh-4;crewPic(px,y0+28,gw,hh,'砲員',['turret']);crewPic(px+gw+8,y0+28,gw,hh,'対空',['aa']);supRows(px,y0+28+hh+4,pw,'gun',o)}
+  if(typeof crewPic==='function'){const px=x2+146,pw=Math.min(520,X+W-px-10),gw=Math.floor((pw-8)/2),wide=pw>=360,o={rh:26,gap:3,cols:wide?3:1},sh=supH('gun',o),hh=152-sh-4;crewPic(px,y0+28,gw,hh,'砲員',['turret']);crewPic(px+gw+8,y0+28,gw,hh,'対空',['aa']);if(typeof supPicHit==='function'){supPicHit(px,y0+28,gw,hh,'gun');supPicHit(px+gw+8,y0+28,gw,hh,'gun')}supRows(px,y0+28+hh+4,pw,'gun',o)}
   else{kHead(x2+150,y0+44,'応急班へ');mkPlate(x2+150,y0+52,70,24,'砲員5人','lend:sel',{fs:11});mkPlate(x2+150,y0+80,70,24,'対空5人','lend:aa',{fs:11});mkPlate(x2+150,y0+108,70,24,'もどす','recall:gun',{fs:11})}
   if(SH.torps.length){/* 魚雷：応援の行と重ならないよう、対空のつまみの下の左にまとめる */mkPlate(x2+2,y0+134,68,24,'魚雷：照準','torp:aim',{fs:10});mkPlate(x2+74,y0+134,68,24,'魚雷：方位盤','torp:lead',{fs:10});kText(x2+2,y0+176,trCut(domT('r_torp'),12),'#9fb2aa',10)}};
 

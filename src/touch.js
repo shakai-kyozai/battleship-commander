@@ -91,10 +91,12 @@ body.tui{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;ov
 #tuSup .in{background:#132131;border:2px solid #4dd0e1;border-radius:10px;padding:12px 16px;text-align:center;font-size:16px}
 #tuSup .hd{font-weight:700;color:#f2c14e;margin-bottom:6px}
 #tuSup .row{display:flex;align-items:center;gap:10px;margin:6px 0}
-#tuSup .nm{min-width:150px;font-weight:700;color:#ffe9a8}#tuSup .nm b{color:#4dd0e1}
+#tuSup .nm{min-width:170px;font-weight:700;color:#ffe9a8;background:#1d3247;border-color:#44607c;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}#tuSup .nm b{color:#4dd0e1}#tuSup .nm small{font-size:12px;color:#c9d6d0;font-weight:400}
+#tuSup .in{max-height:94vh;overflow-y:auto;position:relative;padding-top:8px}#tuSup .bk{border-color:#44607c;background:#1d3247;color:#e8eef4;min-width:120px;margin:0 8px 0 0;min-height:44px}#tuSup .hd{display:flex;align-items:center;justify-content:center;margin-right:56px}#tuSup .row button{min-height:44px}#tuSup .row{margin:4px 0}
+#tuSup .x{position:absolute;right:6px;top:6px;min-width:48px;min-height:44px;border-color:#44607c;background:#1d3247;color:#e8eef4}
 #tuSup button{font:inherit;font-weight:700;min-height:48px;min-width:72px;border-radius:8px;border:2px solid #8a6a2a;background:#3a2e14;color:#ffe9a8}
 #tuSup button:disabled{opacity:.35}
-#tuSup .nt{font-size:12px;color:#9fb2aa;margin:4px 0}#tuSup .x{border-color:#44607c;background:#1d3247;color:#e8eef4;min-width:140px}
+#tuSup .nt{font-size:12px;color:#9fb2aa;margin:4px 0}
 #title #mFs{position:absolute;left:12px;bottom:56px;font:inherit;font-size:15px;font-weight:700;min-height:48px;padding:6px 16px;border-radius:6px;border:2px solid #f2c14e;background:rgba(10,22,34,.9);color:#f4e6c8}`;
   document.head.appendChild(st);
   const L=document.createElement('div');L.id='tuL';const R=document.createElement('div');R.id='tuR';document.body.append(L,R);
@@ -142,13 +144,16 @@ function tuRight(){const R=[{k:'fs',t:tuFsLabel(),a:()=>tuFs()}];if(!tuOk())retu
   if(typeof supTo==='function'&&supTo(role).length){const b={k:'sup',t:'応援<small>ほかの役へ</small>',cls:'w2',a:()=>tuSup(true)},i=R.findIndex(r=>r.sp);if(i<0)R.push(b);else{/* 戦闘は「撃て」が下に残るよう、斉射と1段に並べる */const sv=R.find(r=>r.k==='sv');if(sv){sv.cls='';b.cls='';b.t='応援<small>ほかへ</small>'}R.splice(i,0,b)}}
   return R}
 // 応援の札（スマホ）：盤の［−1 役 ＋1］と同じ操作を、大きなボタンで。開いている間も戦闘は進む
-function tuSup(open){let b=document.getElementById('tuSup');if(!b){b=document.createElement('div');b.id='tuSup';document.body.appendChild(b);
-    b.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-s]');if(t){panelAct(t.dataset.s);tuSup()}else if(e.target.closest('.x')||(e.target===b&&performance.now()-(b._t||0)>500))b.style.display='none'})}
-  if(open){b.style.display='flex';b._t=performance.now()}if(b.style.display!=='flex')return;if(!tuOk()||auto[role]){b.style.display='none';return}
-  const X=DATA.xfer,can=!!supPick(S,role);let h='<div class="in"><div class="hd">'+X.rn[role]+'の班から、ほかの役へ応援を出す</div>';
-  for(const to of supTo(role)){const n=supOut0(S,role,to).length,dst=!!supDst(S,to);
-    h+='<div class="row"><button data-s="sup:'+role+':'+to+':-1"'+(n?'':' disabled')+'>−1</button><span class="nm">'+X.rn[to]+'へ応援 <b>'+n+'人</b></span><button data-s="sup:'+role+':'+to+':1"'+(can&&dst?'':' disabled')+'>＋1</button></div>'}
-  b.innerHTML=h+'<div class="nt">負傷・戦死した人は引き上げられません。</div><button class="x">とじる</button></div>'}
+function tuSup(open,to){let b=document.getElementById('tuSup');if(!b){b=document.createElement('div');b.id='tuSup';document.body.appendChild(b);
+    b.addEventListener('click',e=>{const v=e.target.closest&&e.target.closest('[data-v]'),t=e.target.closest&&e.target.closest('[data-s]');if(v){b._to=v.dataset.v||null;tuSup()}else if(t&&!t.disabled){panelAct(t.dataset.s);tuSup()}else if(e.target.closest('.x')||(e.target===b&&performance.now()-(b._t||0)>500))b.style.display='none'})}
+  if(open){b.style.display='flex';b._t=performance.now();b._to=to||null}if(b.style.display!=='flex')return;if(!tuOk()||auto[role]){b.style.display='none';return}
+  const X=DATA.xfer;let h='<div class="in">';
+  if(b._to&&typeof supCardRows==='function'){/* 持ち場の札（役の名前をおしたとき） */h+='<div class="hd"><button class="bk" data-v="">◀ 役の一覧へ</button>'+supCardHead(role,b._to)+'</div>'+supCardRows(role,b._to)}
+  else{const can=!!supPick(S,role);h+='<div class="hd">'+X.rn[role]+'の班から、ほかの役へ応援を出す</div>';
+    for(const to of supTo(role)){const n=supOut0(S,role,to).length,dst=!!supDst(S,to);
+      h+='<div class="row"><button data-s="sup:'+role+':'+to+':-1"'+(n?'':' disabled')+'>−1</button><button class="nm" data-v="'+to+'">'+X.rn[to]+'へ応援 <b>'+n+'人</b> ▸</button><button data-s="sup:'+role+':'+to+':1"'+(can&&dst?'':' disabled')+'>＋1</button></div>'}
+    if(supDivs(S,X.role[role]).length>1)h+='<button class="bk" data-v="'+role+'">'+X.rn[role]+'の中で回す ▸</button>'}
+  b.innerHTML=h.replace('<div class="in">','<div class="in"><button class="x">✕</button>')+'<div class="nt">役の名前をおすと、持ち場ごとに出せます。負傷・戦死した人は引き上げられません。</div></div>'}
 setInterval(()=>{if(TRAIL.on)tuSup()},700);
 // 文字が同じなら作りなおさない（おしている間にボタンが消えないように）
 function tuBig(t){return String(t).replace(/^([◀▶▲▼＋－Ⅱ☰])(<small>)/,'<span class="big">$1</span>$2')}
