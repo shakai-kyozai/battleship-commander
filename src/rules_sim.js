@@ -131,6 +131,8 @@ DES.classes.dd8={n:'駆逐艦',kind:'dd',tn:'H型',td:'細長い船体に煙突2
 // 船体の絵の置き方の直し（2026-12-17 先生「艦尾のマスが船体からはみ出す」）。c0＝絵の左はしの列、s＝横だけのばす倍率。
 // マスが艦首・艦尾の線や舵の板より外に出ないように合わせた（src/b_models.js が HULLFULL に入れる。駆逐艦A型・B型は3Dの船体もあるので横にのばさない）
 DES.hullFit={dd:{c0:1.3},dd7:{c0:1.3},dd2:{c0:1.175,s:1.06},dd3:{c0:1.3,s:1.06},dd5:{c0:1.2375,s:1.07},dd6:{c0:.8625,s:1.07},dd8:{c0:.05,s:1.09}};
+// 船体の甲板の線より上に残す高さ（1マス＝64 の絵の px）。駆逐艦A型は艦首から中ほどまで甲板が一段高く、区画の上に帯が出て砲塔がうまって見えたので、駆逐艦B型（7.4）と同じに切る（先生 2026-12-17）
+DES.hullTop={dd:7.4};
 DES.classes.cr10={n:'巡洋艦',kind:'cr',tn:'J型',td:'長い船体。前後の主砲を2段に重ねた型（連装4基）。機関2つ・煙突1本。',floatW:180,long:true,hull:["......................................................................", "...............######.................................................", "............##########################................................", "......######################################..........................", ".......####################################...........................", "........##################################............................", "......................................................................"],start:[{"t": "aa", "c": 15, "r": 1}, {"t": "corridor", "c": 16, "r": 1}, {"t": "bridge", "c": 17, "r": 1}, {"t": "corridor", "c": 19, "r": 1}, {"t": "aa", "c": 20, "r": 1}, {"t": "turret", "c": 12, "r": 2}, {"t": "corridor", "c": 14, "r": 2}, {"t": "shop", "c": 15, "r": 2}, {"t": "corridor", "c": 16, "r": 2}, {"t": "corridor", "c": 17, "r": 2}, {"t": "corridor", "c": 18, "r": 2}, {"t": "corridor", "c": 19, "r": 2}, {"t": "corridor", "c": 20, "r": 2}, {"t": "aa", "c": 21, "r": 2}, {"t": "corridor", "c": 22, "r": 2}, {"t": "corridor", "c": 23, "r": 2}, {"t": "corridor", "c": 24, "r": 2}, {"t": "aa", "c": 25, "r": 2}, {"t": "corridor", "c": 26, "r": 2}, {"t": "corridor", "c": 27, "r": 2}, {"t": "shop", "c": 28, "r": 2}, {"t": "corridor", "c": 29, "r": 2}, {"t": "aa", "c": 30, "r": 2}, {"t": "corridor", "c": 31, "r": 2}, {"t": "corridor", "c": 32, "r": 2}, {"t": "aa", "c": 33, "r": 2}, {"t": "corridor", "c": 34, "r": 2}, {"t": "corridor", "c": 35, "r": 2}, {"t": "turret", "c": 36, "r": 2}, {"t": "tank", "c": 6, "r": 3}, {"t": "corridor", "c": 7, "r": 3}, {"t": "shop", "c": 8, "r": 3}, {"t": "corridor", "c": 9, "r": 3}, {"t": "turret", "c": 10, "r": 3}, {"t": "corridor", "c": 14, "r": 3}, {"t": "berth", "c": 15, "r": 3}, {"t": "corridor", "c": 17, "r": 3}, {"t": "tank", "c": 18, "r": 3}, {"t": "corridor", "c": 19, "r": 3}, {"t": "corridor", "c": 20, "r": 3}, {"t": "engine", "c": 21, "r": 3}, {"t": "corridor", "c": 23, "r": 3}, {"t": "corridor", "c": 24, "r": 3}, {"t": "corridor", "c": 25, "r": 3}, {"t": "berth", "c": 26, "r": 3}, {"t": "corridor", "c": 28, "r": 3}, {"t": "shop", "c": 29, "r": 3}, {"t": "corridor", "c": 30, "r": 3}, {"t": "berth", "c": 31, "r": 3}, {"t": "corridor", "c": 33, "r": 3}, {"t": "tank", "c": 34, "r": 3}, {"t": "corridor", "c": 35, "r": 3}, {"t": "turret", "c": 38, "r": 3}, {"t": "corridor", "c": 40, "r": 3}, {"t": "tank", "c": 41, "r": 3}, {"t": "pump", "c": 42, "r": 3}, {"t": "corridor", "c": 7, "r": 4}, {"t": "berth", "c": 8, "r": 4}, {"t": "hoist", "c": 12, "r": 4}, {"t": "corridor", "c": 13, "r": 4}, {"t": "berth", "c": 14, "r": 4}, {"t": "corridor", "c": 16, "r": 4}, {"t": "pump", "c": 17, "r": 4}, {"t": "corridor", "c": 18, "r": 4}, {"t": "berth", "c": 19, "r": 4}, {"t": "engine", "c": 23, "r": 4}, {"t": "corridor", "c": 25, "r": 4}, {"t": "berth", "c": 26, "r": 4}, {"t": "corridor", "c": 28, "r": 4}, {"t": "tank", "c": 29, "r": 4}, {"t": "corridor", "c": 30, "r": 4}, {"t": "berth", "c": 31, "r": 4}, {"t": "corridor", "c": 33, "r": 4}, {"t": "pump", "c": 34, "r": 4}, {"t": "corridor", "c": 35, "r": 4}, {"t": "corridor", "c": 36, "r": 4}, {"t": "hoist", "c": 37, "r": 4}, {"t": "corridor", "c": 40, "r": 4}, {"t": "berth", "c": 41, "r": 4}, {"t": "tank", "c": 10, "r": 5}, {"t": "corridor", "c": 11, "r": 5}, {"t": "hoist", "c": 12, "r": 5}, {"t": "mag", "c": 13, "r": 5}, {"t": "corridor", "c": 15, "r": 5}, {"t": "berth", "c": 16, "r": 5}, {"t": "corridor", "c": 18, "r": 5}, {"t": "tank", "c": 19, "r": 5}, {"t": "corridor", "c": 20, "r": 5}, {"t": "pump", "c": 21, "r": 5}, {"t": "tank", "c": 22, "r": 5}, {"t": "corridor", "c": 25, "r": 5}, {"t": "tank", "c": 26, "r": 5}, {"t": "pump", "c": 27, "r": 5}, {"t": "corridor", "c": 28, "r": 5}, {"t": "berth", "c": 29, "r": 5}, {"t": "corridor", "c": 31, "r": 5}, {"t": "tank", "c": 32, "r": 5}, {"t": "corridor", "c": 33, "r": 5}, {"t": "pump", "c": 34, "r": 5}, {"t": "mag", "c": 35, "r": 5}, {"t": "hoist", "c": 37, "r": 5}, {"t": "corridor", "c": 38, "r": 5}, {"t": "tank", "c": 39, "r": 5}, {"t": "cic", "c": 43, "r": 3}, {"t": "dcc", "c": 9, "r": 5, "fx": 1}],hatches:[{"c": 16, "r": 2}, {"c": 19, "r": 2}, {"c": 14, "r": 3}, {"c": 17, "r": 3}, {"c": 19, "r": 3}, {"c": 20, "r": 3}, {"c": 23, "r": 3}, {"c": 24, "r": 3}, {"c": 35, "r": 3}, {"c": 7, "r": 4}, {"c": 25, "r": 4}, {"c": 28, "r": 4}, {"c": 30, "r": 4}, {"c": 33, "r": 4}, {"c": 35, "r": 4}, {"c": 40, "r": 4}, {"c": 18, "r": 5}, {"c": 25, "r": 5}, {"c": 28, "r": 5}, {"c": 33, "r": 5}],walls:[{"c": 16, "r": 4}, {"c": 16, "r": 5}, {"c": 21, "r": 4}, {"c": 21, "r": 5}, {"c": 25, "r": 4}, {"c": 25, "r": 5}, {"c": 31, "r": 4}, {"c": 31, "r": 5}]};
 DES.classes.bb7={n:'戦艦',kind:'bb',tn:'G型',td:'長く背の高い船体に煙突3本。前の主砲を2段に重ね、まん中にも主砲。機関3つで速い。',floatW:190,long:true,hull:["......................................................................", ".................######...............................................", "...............###################.#######............................", ".........######################################.......................", ".........######################################.......................", "..........####################################........................", "...........##################################........................."],start:[{"t": "aa", "c": 17, "r": 1}, {"t": "corridor", "c": 18, "r": 1}, {"t": "bridge", "c": 19, "r": 1}, {"t": "corridor", "c": 21, "r": 1}, {"t": "aa", "c": 22, "r": 1}, {"t": "turret", "c": 15, "r": 2}, {"t": "corridor", "c": 17, "r": 2}, {"t": "corridor", "c": 18, "r": 2}, {"t": "shop", "c": 19, "r": 2}, {"t": "corridor", "c": 20, "r": 2}, {"t": "berth", "c": 21, "r": 2}, {"t": "corridor", "c": 23, "r": 2}, {"t": "shop", "c": 24, "r": 2}, {"t": "corridor", "c": 25, "r": 2}, {"t": "aa", "c": 26, "r": 2}, {"t": "corridor", "c": 27, "r": 2}, {"t": "aa", "c": 28, "r": 2}, {"t": "corridor", "c": 29, "r": 2}, {"t": "aa", "c": 30, "r": 2}, {"t": "corridor", "c": 31, "r": 2}, {"t": "turret", "c": 32, "r": 2}, {"t": "corridor", "c": 35, "r": 2}, {"t": "aa", "c": 36, "r": 2}, {"t": "corridor", "c": 37, "r": 2}, {"t": "shop", "c": 38, "r": 2}, {"t": "corridor", "c": 39, "r": 2}, {"t": "corridor", "c": 40, "r": 2}, {"t": "aa", "c": 41, "r": 2}, {"t": "tank", "c": 9, "r": 3}, {"t": "corridor", "c": 10, "r": 3}, {"t": "corridor", "c": 11, "r": 3}, {"t": "pump", "c": 12, "r": 3}, {"t": "turret", "c": 13, "r": 3}, {"t": "corridor", "c": 17, "r": 3}, {"t": "corridor", "c": 18, "r": 3}, {"t": "shop", "c": 19, "r": 3}, {"t": "berth", "c": 20, "r": 3}, {"t": "corridor", "c": 22, "r": 3}, {"t": "tank", "c": 23, "r": 3}, {"t": "shop", "c": 24, "r": 3}, {"t": "corridor", "c": 25, "r": 3}, {"t": "berth", "c": 26, "r": 3}, {"t": "corridor", "c": 28, "r": 3}, {"t": "shop", "c": 29, "r": 3}, {"t": "tank", "c": 30, "r": 3}, {"t": "corridor", "c": 31, "r": 3}, {"t": "corridor", "c": 34, "r": 3}, {"t": "corridor", "c": 35, "r": 3}, {"t": "shop", "c": 36, "r": 3}, {"t": "berth", "c": 37, "r": 3}, {"t": "tank", "c": 39, "r": 3}, {"t": "corridor", "c": 40, "r": 3}, {"t": "corridor", "c": 41, "r": 3}, {"t": "tank", "c": 42, "r": 3}, {"t": "turret", "c": 43, "r": 3}, {"t": "corridor", "c": 45, "r": 3}, {"t": "pump", "c": 46, "r": 3}, {"t": "pump", "c": 9, "r": 4}, {"t": "corridor", "c": 10, "r": 4}, {"t": "tank", "c": 11, "r": 4}, {"t": "tank", "c": 12, "r": 4}, {"t": "hoist", "c": 15, "r": 4}, {"t": "berth", "c": 16, "r": 4}, {"t": "corridor", "c": 18, "r": 4}, {"t": "pump", "c": 19, "r": 4}, {"t": "berth", "c": 20, "r": 4}, {"t": "corridor", "c": 22, "r": 4}, {"t": "engine", "c": 23, "r": 4}, {"t": "engine", "c": 25, "r": 4}, {"t": "corridor", "c": 27, "r": 4}, {"t": "engine", "c": 28, "r": 4}, {"t": "tank", "c": 30, "r": 4}, {"t": "corridor", "c": 31, "r": 4}, {"t": "hoist", "c": 32, "r": 4}, {"t": "pump", "c": 33, "r": 4}, {"t": "corridor", "c": 34, "r": 4}, {"t": "corridor", "c": 35, "r": 4}, {"t": "berth", "c": 36, "r": 4}, {"t": "pump", "c": 38, "r": 4}, {"t": "tank", "c": 39, "r": 4}, {"t": "corridor", "c": 40, "r": 4}, {"t": "corridor", "c": 41, "r": 4}, {"t": "tank", "c": 42, "r": 4}, {"t": "corridor", "c": 45, "r": 4}, {"t": "tank", "c": 46, "r": 4}, {"t": "tank", "c": 10, "r": 5}, {"t": "corridor", "c": 11, "r": 5}, {"t": "berth", "c": 12, "r": 5}, {"t": "pump", "c": 14, "r": 5}, {"t": "hoist", "c": 15, "r": 5}, {"t": "berth", "c": 16, "r": 5}, {"t": "corridor", "c": 18, "r": 5}, {"t": "shop", "c": 19, "r": 5}, {"t": "berth", "c": 20, "r": 5}, {"t": "corridor", "c": 22, "r": 5}, {"t": "corridor", "c": 27, "r": 5}, {"t": "shop", "c": 30, "r": 5}, {"t": "corridor", "c": 31, "r": 5}, {"t": "hoist", "c": 32, "r": 5}, {"t": "tank", "c": 33, "r": 5}, {"t": "corridor", "c": 34, "r": 5}, {"t": "corridor", "c": 35, "r": 5}, {"t": "berth", "c": 36, "r": 5}, {"t": "tank", "c": 38, "r": 5}, {"t": "pump", "c": 39, "r": 5}, {"t": "corridor", "c": 40, "r": 5}, {"t": "corridor", "c": 41, "r": 5}, {"t": "shop", "c": 42, "r": 5}, {"t": "hoist", "c": 43, "r": 5}, {"t": "tank", "c": 44, "r": 5}, {"t": "tank", "c": 45, "r": 5}, {"t": "tank", "c": 11, "r": 6}, {"t": "pump", "c": 12, "r": 6}, {"t": "berth", "c": 13, "r": 6}, {"t": "mag", "c": 15, "r": 6}, {"t": "tank", "c": 17, "r": 6}, {"t": "corridor", "c": 18, "r": 6}, {"t": "berth", "c": 19, "r": 6}, {"t": "shop", "c": 21, "r": 6}, {"t": "corridor", "c": 22, "r": 6}, {"t": "berth", "c": 23, "r": 6}, {"t": "pump", "c": 25, "r": 6}, {"t": "tank", "c": 26, "r": 6}, {"t": "corridor", "c": 27, "r": 6}, {"t": "berth", "c": 28, "r": 6}, {"t": "shop", "c": 30, "r": 6}, {"t": "corridor", "c": 31, "r": 6}, {"t": "mag", "c": 32, "r": 6}, {"t": "corridor", "c": 34, "r": 6}, {"t": "pump", "c": 35, "r": 6}, {"t": "berth", "c": 36, "r": 6}, {"t": "tank", "c": 38, "r": 6}, {"t": "shop", "c": 39, "r": 6}, {"t": "corridor", "c": 40, "r": 6}, {"t": "corridor", "c": 41, "r": 6}, {"t": "mag", "c": 42, "r": 6}, {"t": "pump", "c": 44, "r": 6}],hatches:[{"c": 18, "r": 2}, {"c": 17, "r": 3}, {"c": 18, "r": 3}, {"c": 25, "r": 3}, {"c": 31, "r": 3}, {"c": 35, "r": 3}, {"c": 40, "r": 3}, {"c": 10, "r": 4}, {"c": 18, "r": 4}, {"c": 22, "r": 4}, {"c": 31, "r": 4}, {"c": 34, "r": 4}, {"c": 35, "r": 4}, {"c": 40, "r": 4}, {"c": 41, "r": 4}, {"c": 45, "r": 4}, {"c": 18, "r": 5}, {"c": 22, "r": 5}, {"c": 27, "r": 5}, {"c": 31, "r": 5}, {"c": 34, "r": 5}, {"c": 35, "r": 5}, {"c": 40, "r": 5}, {"c": 41, "r": 5}, {"c": 18, "r": 6}, {"c": 22, "r": 6}, {"c": 27, "r": 6}, {"c": 31, "r": 6}, {"c": 34, "r": 6}, {"c": 40, "r": 6}, {"c": 41, "r": 6}],walls:[{"c": 18, "r": 5}, {"c": 18, "r": 6}, {"c": 22, "r": 5}, {"c": 22, "r": 6}, {"c": 27, "r": 5}, {"c": 27, "r": 6}, {"c": 31, "r": 5}, {"c": 31, "r": 6}, {"c": 34, "r": 5}, {"c": 34, "r": 6}, {"c": 40, "r": 5}, {"c": 40, "r": 6}]};
 // 形を選べるユニット（u.v＝その船種の部品の一覧の番号、1から。見た目だけで性能は同じ）。一覧は ひな型の順に、絵のある <頭>_<ひな型>、<頭>_<ひな型>_2… を集める
@@ -509,6 +511,9 @@ const DATA={
   // 通風塔とエアダクト：機関室までつながると eng＝機関の力の増え方（1つの機関室ごと）・air＝つながった区画の外気の入れかえ・vent＝艦内の換気の増え方（通風塔1つごと）
   duct:{eng:.1,air:.06,vent:.35},
   flood:{href:1.5,cellM:2.5,maxK:2.5,hull:3.2,hullP:1.5,gap:.6,gapMin:.05,leak:3.4,pump:1.7,spreadAt:70,spread:0.8,sinkFrac:.2,patch:5,deckK:{hatch:.6,hole:1.4,side:1,wreck:1.8}},  // hull＝耐久力0の区画の外板から1秒に入る水（(1−hp/100)^hullP 倍、海面より下の分だけ）、gap・gapMin＝両側が傷ついた境目のすき間から流れる強さ（先生 2026-12-13、Barotrauma のように）。deckK＝海面より下になった口の種類ごとの入り方（はしご口と扉のすき間・甲板の弾の穴・舷側の弾の穴・大破した区画）
+  // 弾薬庫の弾（先生の注文）：弾薬庫ごとに数える。cap＝ふつうの戦いのはじめに弾薬庫1つに積んである弾（艦種ごと。連戦は op.shells）、low＝全部の弾薬庫の合計がこの割合を切ると知らせる
+  // sup＝弾薬の補給（整備が補給艇をたのむ）：n＝1つの戦いでたのめる回数、wait＝来るまでの秒、spdK＝横づけできる速さ（最大速力の割合。微速くらい）、rate＝1秒に積みこむ発数、amt＝1回で運んでくる量（全部の弾薬庫がいっぱいのときの割合）、time＝待ってくれる秒、auto＝自動の整備がたのむ割合
+  magAmmo:{cap:{dd:14,cr:16,bb:14},low:[50,25],sup:{n:2,wait:35,spdK:.4,rate:1.2,amt:.6,time:120,auto:.35}},
   ammo:{max:6,load:1,unload:.5,low:2,hoist:5},   // hoist＝揚弾機で1発上がる秒（砲塔への動力100%のとき）   // 砲塔のすぐ撃てる弾は6発まで。水兵が1人1発ずつ、弾薬庫から砲塔の給弾室へ運ぶ
   // 水兵の班の色（班の人数は設計のユニットで決まる）
   crewCol:{sickbay:'#f5f5f5',torp:'#9ccc65',bridge:'#f2c14e',engine:'#66bb6a',turret:'#ef5350',aa:'#ffa726',pump:'#80cbc4',dc:'#4dd0e1'},
@@ -699,6 +704,39 @@ function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S
 function skGain(S,hum){const G=DATA.skill.gain,st=S.stats||{},ok=!!(S.over&&S.over.win),b=ok?G.base.win:G.base.lose,bp=S.ship&&S.ship.bp;
   const deed={eng:(bp?bp.good:0)/G.deed.boil+(st.engRun||0)/G.deed.run,mech:((st.fireOut||0)+(st.patch||0))*G.deed.fix,gun:(st.gunHit||0)*G.deed.hit+(S.shipKills||0)*G.deed.kill,helm:(st.dodge||0)*G.deed.dodge},o={};
   for(const r of DATA.skill.roles)o[r]=Math.round(Math.min(G.cap,b+deed[r])*(hum&&hum[r]?G.hum:1));return o}
+// ===== 士官の経歴（先生 2026-12-17）：あなた（司令官の士官）の 出身 o・前の職業 p・軍での経歴 c を1つずつえらぶ =====
+// xp＝戦いのあとにもらう役の経験（DATA.skill）の倍率（eng 機関・mech 整備・gun 戦闘・helm 操艦）。いくつかの項目の倍率は掛け合わせる
+// pts＝はじめにもらう役の経験（海軍ごとに最初の1回だけ。経歴を変えても返さない・もう一度はもらえない）
+// g＝ゲーム全体に効く要素（項目は gN）：fame 名声ポイントの倍率・crewFree 寄港地で無料で補充される乗員（%を足す）・crewCost 名声で補充する乗員の量の倍率（1.4＝同じ名声で1.4倍＝安い）
+//   hands 戦いのあとの修理の手数（足す）・ally 物語の戦いに応援に来る味方の艦（味方の艦がいる戦いだけ。司令官の階級の1隻とは別）・adm 司令官の経験の倍率
+// 保存は localStorage 'bsc_career'（海軍によらない。キャラメイクの姿と同じ）。出撃の名前（mid）の15番め＝'o.p.c'（部屋を作った人の経歴で味方の艦を足す）
+DATA.career={
+  o:[{k:'port',n:'港町の生まれ',d:'子どものころから港の船と海を見て育ちました。潮の流れと風を読むのが得意です。',xp:{helm:1.3},pts:{helm:10}},
+    {k:'ind',n:'工業都市の生まれ',d:'製鉄所と機械工場の町で育ちました。機械の音を聞けば、調子の良し悪しがわかります。',xp:{eng:1.3},pts:{eng:10}},
+    {k:'farm',n:'農村の生まれ',d:'ふるさとの若者たちが、あなたをしたって海軍に志願してきます。',xp:{mech:1.15},g:{crewFree:10}},
+    {k:'noble',n:'名家の生まれ',d:'家の名が国じゅうに知られているので、新聞があなたの戦果を大きく伝えます。',xp:{gun:1.1},g:{fame:1.1}},
+    {k:'isle',n:'島の漁村の生まれ',d:'小さな舟で荒れた海に出てきました。見張りと、波の上で物をねらうのが得意です。',xp:{helm:1.15,gun:1.15},pts:{gun:5,helm:5}}],
+  p:[{k:'mate',n:'商船の航海士',d:'大洋をわたる貨物船で、航海と見張りを学びました。',xp:{helm:1.3},pts:{helm:15}},
+    {k:'wright',n:'造船所の技師',d:'船を造り、直す仕事をしていました。戦いのあとの修理の段取りが上手です。',xp:{mech:1.2,eng:1.1},g:{hands:2}},
+    {k:'fire',n:'消防士',d:'町の火事のたびに、ホースを持って燃える建物に入っていました。',xp:{mech:1.4},pts:{mech:15}},
+    {k:'phys',n:'大学で物理学を学んだ',d:'弾道の計算と、測距儀のしくみにくわしいです。',xp:{gun:1.3},pts:{gun:15}},
+    {k:'mine',n:'炭鉱の技師',d:'ボイラーと石炭、蒸気で動く機械をあつかってきました。',xp:{eng:1.4},pts:{eng:15}},
+    {k:'press',n:'新聞記者',d:'人の集め方と、話の伝え方を知っています。新しい水兵を安く集められます。',g:{crewCost:1.4,fame:1.05}}],
+  c:[{k:'top',n:'海軍兵学校を首席で卒業',d:'すべての科目で一番でした。何を学ぶのも早いです。',xp:{eng:1.1,mech:1.1,gun:1.1,helm:1.1},pts:{eng:5,mech:5,gun:5,helm:5}},
+    {k:'gunnery',n:'砲術学校の教官',d:'砲員に装填と照準を教えていました。',xp:{gun:1.4},pts:{gun:20}},
+    {k:'supply',n:'補給艦の主計長',d:'艦隊に弾薬と物資を配ってきました。弾薬の補給艇を、1つの戦いで1回多くたのめます。',xp:{mech:1.2},pts:{mech:5},g:{sup:1}},
+    {k:'dd',n:'駆逐隊の艇長',d:'駆逐艦で夜の海を走ってきました。むかしの部下の駆逐艦が、物語の戦いに応援に来ます。',xp:{helm:1.2},g:{ally:'dd'}},
+    {k:'staff',n:'艦隊司令部の参謀',d:'作戦を立て、人事にもくわしいです。司令官の経験が早くたまり、乗員の補充も少し安くなります。',xp:{gun:1.05,helm:1.05},g:{adm:1.3,crewCost:1.2}},
+    {k:'dcs',n:'応急学校の教官',d:'消火と防水の訓練を受けもっていました。',xp:{mech:1.4},pts:{mech:20}},
+    {k:'engs',n:'機関学校を卒業',d:'蒸気タービンとボイラーの専門家です。',xp:{eng:1.4},pts:{eng:20}}],
+  n:{o:'出身',p:'前の職業',c:'軍での経歴'},
+  gN:{fame:'もらう名声ポイント',crewFree:'寄港地で無料の補充',crewCost:'名声1点で補充できる乗員',hands:'戦いのあとの修理の手数',ally:'物語の戦いに応援の味方艦',adm:'司令官の経験',sup:'1つの戦いでたのめる弾薬の補給艇'}};
+// 経歴の文 'o.p.c' → えらんだ3つ（ないものは null）
+function cbParse(code){const s=String(code||'').split('.'),C=DATA.career;return['o','p','c'].map((q,i)=>C[q].find(x=>x.k===s[i])||null)}
+// 経歴の効き目をまとめる：{xp:{役:倍率},pts:{役:点},g:{fame,crewFree,crewCost,hands,adm,ally:[艦種]}}
+function cbFx(code){const o={xp:{eng:1,mech:1,gun:1,helm:1},pts:{eng:0,mech:0,gun:0,helm:0},g:{fame:1,crewFree:0,crewCost:1,hands:0,adm:1,ally:[],sup:0}};
+  for(const it of cbParse(code)){if(!it)continue;for(const r in it.xp||{})o.xp[r]*=it.xp[r];for(const r in it.pts||{})o.pts[r]+=it.pts[r];
+    for(const q in it.g||{}){const v=it.g[q];if(q==='ally')o.g.ally.push(v);else if(q==='crewFree'||q==='hands'||q==='sup')o.g[q]+=v;else o.g[q]*=v}}return o}
 // ===== 海軍（先生 2026-12-14）：プレイヤーは6つの架空の海軍から1つをえらぶ。名声ポイント・鍛えた分・持っている艦は海軍ごとに別に保存する =====
 // k＝キー（保存に使うので変えない）、n＝名前、short＝短い名前、motif＝衣装と名前の手本（de・uk・us・su・jp・fr。画面には出さない）、col・col2＝旗の色、
 // motto＝標語、desc＝国と海軍の説明、style＝戦い方、buff＝長所と短所（倍率。1がふつう。項目は下の fx）、why＝その理由（画面の文）
@@ -1127,11 +1165,36 @@ function wearApply(S,s){for(const w of wearParse(s)){const R=S.rooms[w.id],r=S.S
 // S.mag＝弾薬庫の弾ののこり（null＝数えない。ふつうの戦い）、S.mag0＝いっぱいのときの数。砲塔のすぐ撃てる弾も、弾薬庫の分から出す
 function supplyApply(S,s){const O=DATA.navy.story.op,full=Math.max(1,S.SH.mags.length)*O.shells,a=String(s).split('~');let m=s==='new'?full:Math.floor(full*Math.max(0,Math.min(100,+a[0]||0))/100);S.mag0=full;
   if(a[1]){const f=a[1].split('.').map(Number);S.ship.tanks.forEach((t,i)=>{if(f[i]!=null&&!isNaN(f[i]))t.fuel=Math.max(0,Math.min(100,f[i]))});const i=S.ship.tanks.findIndex(t=>t.fuel>0);if(i>=0)S.ship.tank=i}
-  for(const k of S.SH.turrets){const T=S.tur[k],n=Math.min(T.stock,m);T.stock=n;m-=n}S.mag=m}
+  for(const k of S.SH.turrets){const T=S.tur[k],n=Math.min(T.stock,m);T.stock=n;m-=n}S.mag=m;
+  // 弾薬庫ごとに分ける（連戦は補給艇をたのめない）
+  const ms=S.SH.mags;S.magCap=O.shells;S.magN={};ms.forEach((id,i)=>{S.magN[id]=Math.floor(m/ms.length)+(i<m%ms.length?1:0)});if(S.sup)S.sup.n=0}
 function shipSupply(S){if(S.mag==null)return'';const n=S.mag+S.SH.turrets.reduce((a,k)=>a+(S.tur[k].gone?0:S.tur[k].stock),0);return Math.round(100*Math.min(1,n/(S.mag0||1)))+'~'+S.ship.tanks.map(t=>Math.round(t.fuel)).join('.')}
-// 弾薬庫から弾を1発出す（数えない戦いではいつでも出せる）。のこりが少なくなると知らせる
-function magTake(S){if(S.mag==null)return true;if(S.mag<=0)return false;const b=S.mag/S.mag0*100;S.mag--;const a=S.mag/S.mag0*100;
-  if(S.mag<=0)say(S,'sys','弾薬庫の弾がなくなりました。砲塔にのこった弾だけで戦います。');else for(const v of DATA.navy.story.op.low||[])if(b>=v&&a<v)say(S,'sys','弾薬庫の弾が、のこり'+S.mag+'発（'+v+'%より少ない）になりました。');return true}
+// 弾薬庫の弾：S.magN＝{弾薬庫の区画: のこり}、S.magCap＝弾薬庫1つのいっぱいの数。S.mag は連戦のときだけ合計（null＝ふつうの戦い）
+function magInit(S){const SH=S.SH,k=kindOf(SH.D.cls);S.magCap=DATA.magAmmo.cap[k]||16;S.magN={};for(const id of SH.mags)S.magN[id]=S.magCap;S.sup={n:DATA.magAmmo.sup.n+(S.cb?cbFx(S.cb).g.sup||0:0),st:0,t:0,amt:0,acc:0,warnT:-99}}
+const magOk=(S,id)=>roomOk(S,id)&&!S.rooms[id].wetMag;
+const magHas=(S,id)=>!S.magN||(S.magN[id]||0)>0;
+function magSum(S){if(!S.magN)return S.mag==null?Infinity:S.mag;let n=0;for(const id in S.magN)n+=S.magN[id];return n}
+// 弾薬庫から弾を1発出す。id＝その弾薬庫から（なければ、使える弾薬庫でいちばん多い所から）。のこりが少なくなると知らせる
+function magTake(S,id){const N=S.magN;if(!N){if(S.mag==null)return true;if(S.mag<=0)return false;S.mag--;return true}
+  if(id==null||!(id in N)){let b=null;for(const x in N)if(N[x]>0&&magOk(S,x)&&(b==null||N[x]>N[b]))b=x;id=b}
+  if(id==null||!(N[id]>0))return false;const full=Math.max(1,S.SH.mags.length*S.magCap),b=magSum(S)/full*100;N[id]--;const n=magSum(S),a=n/full*100;if(S.mag!=null)S.mag=n;
+  const nm=(S.SH.byId[id]||{}).n||'弾薬庫';
+  if(n<=0)say(S,'sys','弾薬庫の弾がなくなりました。砲塔にのこった弾だけで戦います。'+(S.sup&&S.sup.n>0&&!S.sup.st?'整備は補給艇をたのめます。':''));
+  else if(N[id]<=0)say(S,'sys',nm+'の弾がなくなりました。ほかの弾薬庫から運びます。');
+  else for(const v of(S.mag!=null?DATA.navy.story.op.low:DATA.magAmmo.low)||[])if(b>=v&&a<v)say(S,'sys','弾薬庫の弾が、のこり'+n+'発（'+v+'%より少ない）になりました。'+(S.sup&&S.sup.n>0&&!S.sup.st?'整備は補給艇をたのめます。':''));return true}
+// 弾を弾薬庫にもどす（士官が下ろした弾・補給艇から積んだ弾）
+function magPut(S,id,n){if(!S.magN||!(id in S.magN))return;S.magN[id]+=n||1;if(S.mag!=null)S.mag=magSum(S)}
+// 砲塔 k に揚弾機でつながっている、弾のある弾薬庫（いちばん多い所）
+function magFor(S,k){const SH=S.SH,seen=new Set(),q=[],hOk=j=>roomOk(S,j)&&devK(S,j,'hoist_cage')>0;let best=null;const see=x=>{if(SH.byId[x].t==='mag'&&magOk(S,x)&&magHas(S,x)&&(best==null||(S.magN?S.magN[x]>S.magN[best]:0)))best=x};
+  for(const j of SH.byId[k].adj){see(j);if(SH.byId[j].t==='hoist'&&hOk(j)){seen.add(j);q.push(j)}}
+  while(q.length){const j=q.shift();for(const x of SH.byId[j].adj){see(x);if(SH.byId[x].t==='hoist'&&!seen.has(x)&&hOk(x)){seen.add(x);q.push(x)}}}return best}
+// 弾薬の補給：整備がたのむと wait 秒で補給艇が来て、艦が微速以下のあいだ弾薬庫へ積みこむ（いちばん少ない弾薬庫から）
+function magSupStep(S,dt){const U=S.sup,C=DATA.magAmmo.sup;if(!U||!U.st||!S.magN)return;
+  if(U.st===1){if(S.t>=U.t){U.st=2;U.t=S.t;U.amt=Math.max(1,Math.round(S.SH.mags.length*S.magCap*C.amt));U.acc=0;say(S,'sys','補給艇が来ました。微速以下に速力を落とすと横づけして、弾薬庫に弾を積みこみます（'+U.amt+'発）。');say(S,'helm','艦長、補給艇が横づけを待っています。微速に落としてください。')}return}
+  const slow=S.ship.spd<=DATA.ship.maxSpeed*C.spdK,room=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<S.magCap);
+  if(!room.length||U.amt<=0||S.t-U.t>C.time){const got=U.got||0;U.st=0;U.got=0;say(S,'sys',got?'補給艇が離れました。弾薬庫に'+got+'発を積みこみました。':'補給艇は横づけできずに離れました。');return}
+  if(!slow){U.acc=0;if(S.t-U.warnT>12){U.warnT=S.t;say(S,'helm','補給艇が横づけできません。微速に落としてください（のこり'+Math.max(0,Math.round(C.time-(S.t-U.t)))+'秒）。')}return}
+  U.acc+=C.rate*dt;while(U.acc>=1&&U.amt>0){const r=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<S.magCap).sort((a,b)=>S.magN[a]-S.magN[b])[0];if(!r)break;U.acc--;U.amt--;U.got=(U.got||0)+1;magPut(S,r,1)}}
 // ----- 宿敵の旗艦（数は DATA.navy.story.boss）-----
 // e.boss＝{k 海軍,n 名前,st 何回め,final 決戦か,hp0,parts{gun,fc,eng} 部位ののこり,ph 段階,flee 退きはじめた時刻}
 function bossInit(S,e){const P=DATA.navy.story.boss,st=Math.max(1,S.bossSt||1),final=!!(S.chap&&S.chap.no>=(DATA.navy.story.ch[S.nv]||[]).length),I=P.list[S.fnv]||{n:'旗艦',line:''};
@@ -1222,7 +1285,7 @@ function buildShip(D){const A=analyze(D),U=DES.units,deck=DES.deck;
     off:id=>A.hcx-byId[id].cx}}
 // 揚弾機：いま使える揚弾機だけで、使える弾薬庫と砲塔 k がつながっているか
 function hoistNow(S,k){const SH=S.SH,seen=new Set(),q=[],hOk=j=>roomOk(S,j)&&devK(S,j,'hoist_cage')>0;for(const j of SH.byId[k].adj)if(SH.byId[j].t==='hoist'&&hOk(j)){seen.add(j);q.push(j)}
-  const magOk=x=>roomOk(S,x)&&!S.rooms[x].wetMag;let best=0;for(const x of SH.byId[k].adj)if(SH.byId[x].t==='mag'&&magOk(x))best=Math.max(best,devK(S,x,'mag_shell'));// 弾薬庫が砲塔のとなり＝砲塔の下から直接上げる
+  const magOk=x=>roomOk(S,x)&&!S.rooms[x].wetMag&&magHas(S,x);let best=0;for(const x of SH.byId[k].adj)if(SH.byId[x].t==='mag'&&magOk(x))best=Math.max(best,devK(S,x,'mag_shell'));// 弾薬庫が砲塔のとなり＝砲塔の下から直接上げる
   while(q.length){const j=q.shift();for(const x of SH.byId[j].adj){const t=SH.byId[x].t;if(t==='mag'&&magOk(x))best=Math.max(best,devK(S,x,'mag_shell'));if(t==='hoist'&&!seen.has(x)&&hOk(x)){seen.add(x);q.push(x)}}}
   if(!best)return 0;let hw=1;for(const j of seen)hw=Math.min(hw,devK(S,j,'hoist_winch')*devK(S,j,'hoist_cage'));return Math.max(.05,best*hw)*elK(S,'hoist')}
 function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const _mp=String(mid||'survive').split(':');mid=_mp[0];let DK=DATA.diff.find(d=>d.k===_mp[1])||DATA.diff[1];
@@ -1241,6 +1304,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   if(_mp[2]){const NV=navyGet(_mp[2]);S.nv=NV.k;S.nvB=NV.buff;const EV=!MS.calm&&_mp[9]&&DATA.navy.story.ev[_mp[9]],CH=MS.calm?null:EV?Object.assign({no:+_mp[4]||0,ev:_mp[9],foe:_mp[3]||navyFoe(NV.k,MS.id)},EV):_mp[4]?navyChapter(NV.k,+_mp[4]):null;
     if(CH&&_mp[7]){const P=DATA.navy.story.port;S.crewK=Math.max(P.crewMin,Math.min(100,+_mp[7]||100))/100;S.dmg0=Math.max(0,Math.min(80,+_mp[8]||0))/100;S.wear0=_mp[10]||'';S.sup0=_mp[11]||'';S.bossSt=Math.max(0,Math.min(3,+_mp[12]||0));S.adm=Math.max(0,Math.min(DATA.admiral.ranks.length-1,+_mp[13]||0));S.dmgK=S.wear0?1:1-P.dmgSpd*S.dmg0}let WV=MS.waves==='base'||!MS.waves?DATA.waves:MS.waves;
     if(CH&&CH.ms===MS.id){S.chap=CH;{const R=DATA.admiral.ranks[S.adm||0];if(R&&R.ally!==1){DK=Object.assign({},DK,{ally:DK.ally*R.ally});S.dk=DK}}{const SL=(DATA.navy.story.slope||[])[Math.ceil((CH.no||1)/DATA.navy.story.part.n)-1];if(SL){DK=Object.assign({},DK,{en:DK.en*SL.en,hp:DK.hp*SL.hp,disp:DK.disp*SL.disp,fire:DK.fire*SL.fire,plane:DK.plane*SL.plane});S.dk=DK;S.slope=SL}}{const T=DATA.navy.story.tide,td=Math.max(-T.max,Math.min(T.max,Math.round(+_mp[5]||0)));S.tide=td;if(td){DK=Object.assign({},DK,{ally:DK.ally*(1+T.ally*td),en:DK.en*(1-T.en*td)});S.dk=DK}}WV=navyWaves(CH.w);MS.waves=WV;const AL=CH.al||[];MS.allies=AL.map(a=>a.split('@')[0]);MS.alNv=AL.map(a=>a.split('@')[1]||null);{const R=DATA.admiral.ranks[S.adm||0];if(R&&R.extra&&AL.length&&!MS.retreat&&!MS.stranded){MS.allies.push(R.extra);MS.alNv.push(null)}}
+      {S.cb=String(_mp[14]||'').slice(0,40);if(AL.length&&!MS.retreat&&!MS.stranded)for(const a of cbFx(S.cb).g.ally)if(DATA.ally.n[a]){MS.allies.push(a);MS.alNv.push(null)}}
       if(CH.time)MS.time=Math.round(CH.time*DK.time);if(CH.dist&&MS.to)MS.to=Object.assign({},MS.to,{dist:Object.fromEntries(Object.entries(MS.to.dist).map(([c,v])=>[c,Math.round(v*CH.dist)]))});if(CH.need)MS.need=CH.need;MS.W=diffWaves(WV,DK)}
     const fk=MS.calm?null:(CH&&S.chap?CH.foe:_mp[3]||navyFoe(NV.k,MS.id)),FN=fk&&DATA.navy.list.find(n=>n.k===fk);
     if(FN){const f=FN.foe||{};S.fnv=FN.k;S.fnvB=f;S.dk=Object.assign({},DK,{hp:DK.hp*(f.hp||1),disp:DK.disp*(f.disp||1),fire:DK.fire*(f.fire||1),plane:DK.plane*(f.plane||1)});
@@ -1256,6 +1320,7 @@ function newGame(seed,design,mid){const SH=buildShip(design||fresh('cr'));const 
   for(const r of SH.rooms)S.rooms[r.id]={o2:DATA.air.o2,co2:.04,co:0,temp:DATA.temp.air,hp:100,fire:0,smoke:0,water:0,flood:0,leak:false,patch:0,fought:false,...(DEVSET[r.t]?{dev:Object.fromEntries(DEVSET[r.t].map(q=>[q,100]))}:{})};
   if(S.wear0){wearApply(S,S.wear0);say(S,'sys','前の戦いの損傷がのこっています。こわれた部屋・浸水・火災は、応急班で対応してください。')}
   SH.turrets.forEach((id,i)=>{const fw=SH.off(id)>0,b=fw?0:180;S.tur[id]={brg:b,want:b,wantAbs:b,ammo:i%2?'AP':'HE',reload:0,req:null,prog:0,stock:DATA.ammo.max,g:SH.byId[id].ty}});
+  magInit(S);
   if(S.sup0){supplyApply(S,S.sup0);say(S,'sys','連戦です。補給はできません。弾薬庫の弾は のこり'+S.mag+'発、燃料は のこり'+Math.round(S.ship.tanks.reduce((a,t)=>a+t.fuel,0))+'です。')}
   let n=0;for(const [dv,V] of Object.entries(SH.divs)){const homes=dv==='dc'?SH.shops:[V.home];if(!homes.length)continue;
     for(let i=0,sz=S.crewK<1?Math.max(1,Math.round(V.size*S.crewK)):V.size;i<sz;i++){const h=SH.byId[homes[i%homes.length]],cell=h.cells[i%h.cells.length];S.crew.push({id:n++,div:dv,orig:dv,home:h.id,c:cell[0],d:cell[1],path:[],stepT:0,task:null,carry:0,work:0,alive:true,lane:((n*37)%11)/10-.5})}}
@@ -1979,7 +2044,7 @@ function pcOpts(S,r){const p=S.pc&&S.pc[r];if(!p||!p.alive||p.out||S.sink||S.ove
     const inv=p.inv||{},full=k=>{const d=typeof DATA.items!=='undefined'&&DATA.items.list.find(q=>q.k===k);return !d||(inv[k]!=null?inv[k]:d.max)>=d.max};
     if(rm.t==='sickbay'&&roomOk(S,id)&&!(full('band')&&full('morph')))L.push({k:'med',tg:id,n:'医薬品（包帯・モルヒネ）を受け取る'});
     if(rm.t==='mess'&&roomOk(S,id)&&!(full('food')&&full('water')))L.push({k:'food',tg:id,n:'乾パンと水を受け取る'});
-    if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id)&&(S.mag==null||S.mag>0))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
+    if(rm.t==='mag'&&!p.carry&&!p.hose&&roomOk(S,id)&&magHas(S,id)&&(S.magN||S.mag==null||S.mag>0))L.push({k:'shell',tg:id,n:'砲弾を受け取る'});
     if(p.carry==='shell'&&S.tur&&S.tur[id]&&!S.tur[id].gone&&S.tur[id].stock<DATA.ammo.max)L.push({k:'give',tg:id,n:'砲弾を砲塔へ渡す'})}
   // かかえた砲弾は、どこでも下ろせる（弾薬庫では棚にもどす。弾がいっぱいの砲塔でも下ろせる）
   if(p.carry==='shell')L.push({k:'put',tg:id||'',n:rm&&rm.t==='mag'?'砲弾を棚にもどす':S.tur&&S.tur[id]&&!S.tur[id].gone?'砲弾を下ろす（この砲塔は弾がいっぱいです）':'砲弾を下ろす'});
@@ -2012,9 +2077,9 @@ function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES
   else if(J.k==='bal'){const B=S.bal&&S.bal[J.tg];if(B)act.ballast(S,J.tg,B.mode>0?0:1)}
   else if(J.k==='rep'){const R=S.rooms[J.tg];if(R&&R.hp>0){R.hp=Math.min(100,R.hp+I.rep.hp);say(S,r,'修理をしました（'+Math.round(R.hp)+'）。')}}
   else if(J.k==='med'||J.k==='food'){if(typeof DATA.items!=='undefined')for(const d of DATA.items.list)if(J.k==='med'?(d.k==='band'||d.k==='morph'):(d.k==='food'||d.k==='water'))inv[d.k]=d.max;p.inv=inv;say(S,r,J.k==='med'?'衛生兵から包帯とモルヒネを受け取りました。':'炊事兵から乾パンと水筒の水をもらいました。')}
-  else if(J.k==='shell'){if(magTake(S)){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}}
+  else if(J.k==='shell'){if(magTake(S,J.tg)){p.carry='shell';say(S,r,'砲弾を1発かかえました。砲塔の給弾室で F を押すと渡せます。')}}
   else if(J.k==='give'){const T=S.tur&&S.tur[J.tg];if(T&&T.stock<DATA.ammo.max){T.stock++;p.carry=0;say(S,r,'砲弾を砲塔へ渡しました（すぐ撃てる弾 '+T.stock+'発）。')}}
-  else if(J.k==='put'){if(S.mag!=null){const rm=S.SH.byId[roomAt(S,p.c,p.d)];if(rm&&rm.t==='mag')S.mag++}p.carry=0;say(S,r,'砲弾を下ろしました。')}
+  else if(J.k==='put'){{const rm=S.SH.byId[roomAt(S,p.c,p.d)];if(rm&&rm.t==='mag'){if(S.magN)magPut(S,rm.id,1);else if(S.mag!=null)S.mag++}}p.carry=0;say(S,r,'砲弾を下ろしました。')}
   else if(J.k==='hose'){p.hose=J.tg.split(',').map(Number);say(S,r,'ホースをつかみました。スペースをおしている間、向いている方へ放水します。Q で水の出方（棒状・霧状）を変えます。')}
   else if(J.k==='pick'){const D=(S.dead||[]).find(q=>q.id+':'+q.t===J.tg);if(D&&!D.bk){if(D.pkBy!=null){const m=S.crew.find(q=>q.id===D.pkBy);if(m)m.pk=null;D.pkBy=null}D.pk=1;D.bk=1;S.bkt=S.bkt||{};const key=D.rid+':'+D.d;S.bkt[key]=(S.bkt[key]||0)+1;say(S,r,'遺体を拾い、バケツに入れました。')}}
   else if(J.k==='drop'){p.hose=null;say(S,r,'ホースを消火栓にもどしました。')}}
@@ -2138,6 +2203,11 @@ const act={
   dcPri(S,id,on){dcgOf(S);const r=S.SH.byId[id];if(!r)return;const want=on===undefined?!S.dc.pri[id]:!!on;if(want){if(!dcgNeed(S,r))return;if(!S.dc.pri[id]){S.dc.pri[id]=1;S.stats.mech++;say(S,'mech',r.n+'を優先します。')}}else if(S.dc.pri[id]){delete S.dc.pri[id];S.stats.mech++}S.dcT=0},
   dcMed(S,n){n=Math.max(0,Math.min(16,n));if(S.dc.med!==n){S.dc.med=n;S.stats.mech++}},
   dcPump(S,n){n=Math.max(0,Math.min(12,n));if((S.dc.pump||0)!==n){S.dc.pump=n;S.stats.mech++}},
+  // 弾薬の補給艇をたのむ（整備）
+  magSup(S){const U=S.sup;if(!U||!S.magN)return;if(U.st){say(S,'mech',U.st===1?'補給艇はもう向かっています。':'補給艇が横づけを待っています。');return}
+    if(U.n<=0){say(S,'mech',S.mag!=null?'連戦のあいだは補給艇をたのめません。':'この戦いでは、もう補給艇をたのめません。');return}
+    if(magSum(S)>=S.SH.mags.length*S.magCap){say(S,'mech','弾薬庫はいっぱいです。');return}
+    U.n--;U.st=1;U.t=S.t+DATA.magAmmo.sup.wait;S.stats.mech++;say(S,'mech','弾薬の補給艇をたのみました。約'+DATA.magAmmo.sup.wait+'秒で来ます。来たら速力を微速に落とします（のこり'+U.n+'回）。')},
   dcAmmo(S,n){n=Math.max(0,Math.min(20,n));if(S.dc.ammo!==n){S.dc.ammo=n;S.stats.mech++}},
   // ほかの班から応急班へ応援を出す・もどす
   lend(S,dv,n,role){const L=S.crew.filter(m=>m.alive&&m.div===dv&&!m.dep).slice(0,n);for(const m of L){m.div='dc';m.task=null;m.home=S.SH.shops[0]||m.home}if(L.length){S.stats[role]++;if(n>1)say(S,role,S.SH.divs[dv].n+'から'+L.length+'人、応急班の応援に出します。')}},
@@ -2411,7 +2481,7 @@ function step(S,dt){
     T.brg=n180(Math.abs(d)<=mv?T.want:T.brg+Math.sign(d)*mv);
     const working=T.req&&T.prog>0;
     if(T.reload>0&&!working&&roomOk(S,k))T.reload-=dt*pw.gf*crewF(S,k)*gunPostF(S,k)*upF(S,'gun')*cheerK(S,k);
-    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(magTake(S))T.stock++}}}
+    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(magTake(S,magFor(S,k)))T.stock++}}}
   // 味方の砲弾
   for(const s of S.shells)if(!s.done&&S.t>=s.tLand){s.done=true;let best=null,bd=1e9;
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
@@ -2547,13 +2617,13 @@ function step(S,dt){
     const mag0=SH.mags[0];let ah=dc.filter(m=>m.task&&m.task.ammo).length;if(mag0&&ah<S.dc.ammo)for(const m of dc.filter(m=>!m.task).sort((a,b)=>dist(S,a,mag0)-dist(S,b,mag0)).slice(0,S.dc.ammo-ah))m.task={ammo:true};
     for(const m of dc)if(!m.task&&!m.path.length&&m.home&&!atRoom(S,m,m.home))pathTo(S,m,m.home);
     for(const m of S.crew)if(m.alive&&m.div!=='dc'&&!m.path.length&&!atRoom(S,m,SH.divs[m.div].home))pathTo(S,m,SH.divs[m.div].home)}
-  medStep(S,dt);hoseStep(S,dt);pumpHoseStep(S,dt);
+  medStep(S,dt);hoseStep(S,dt);pumpHoseStep(S,dt);magSupStep(S,dt);
   // 弾運び：いちばん近い使える弾薬庫で1発受け取り、弾の少ない砲塔の給弾室へ
   const AM=DATA.ammo;
   for(const m of S.crew){if(!m.alive||m.div!=='dc'||!m.task||!m.task.ammo||m.path.length)continue;
-    if(!m.carry){const okM=SH.mags.filter(id=>roomOk(S,id));const cur=roomAt(S,m.c,m.d);
+    if(!m.carry){const okM=SH.mags.filter(id=>roomOk(S,id)&&magHas(S,id));const cur=roomAt(S,m.c,m.d);
       if(!okM.includes(cur)){if(okM.length){const tg=okM.sort((a,b)=>dist(S,m,a)-dist(S,m,b))[0];pathTo(S,m,tg)}continue}
-      m.work+=dt;if(m.work>=AM.load){m.work=0;if(!magTake(S))continue;m.carry=1;
+      m.work+=dt;if(m.work>=AM.load){m.work=0;if(!magTake(S,cur))continue;m.carry=1;
         const inc=k=>S.crew.filter(q=>q.alive&&q.carry&&q.task&&q.task.to===k).length;const k=SH.turrets.slice().sort((a,b)=>(S.tur[a].stock+inc(a))-(S.tur[b].stock+inc(b))||dist(S,m,a)-dist(S,m,b))[0];if(!k){m.carry=0;continue}m.task.to=k;pathTo(S,m,k)}}
     else{const k=m.task.to;if(!atRoom(S,m,k)){pathTo(S,m,k);continue}const T=S.tur[k];if(T.stock>=AM.max)continue;m.work+=dt;if(m.work>=AM.unload){m.work=0;m.carry=0;T.stock++;S.stats.mech+=.25}}}
   repStep(S,dt);
@@ -2683,7 +2753,7 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
         const r=relOf(S,{x:px,y:py});if(r.dist>600){steer(r.brg);done=true}}
       else if(MS==='destroy'&&ships.length){const n=near(ships);if(n.r.dist>5600){steer(n.r.brg);done=true}}
       if(!done){if(ships.length){const n=near(ships);const want=n.r.brg>=0?70:-70;const d=n180(n.r.brg-want);act.rudder(S,Math.abs(d)<10?0:d>0?.5:-.5)}else act.rudder(S,0)}}
-    if(S.t-m.ordT>6){const o=(threat||planes.some(p=>relOf(S,p).dist<2500)||S.ms.id==='breakout'||S.ms.id==='destroy'&&ships.length&&near(ships).r.dist>5600)&&S.t>S.flags.heatWarn?4:3;if(o!==sh.order){act.order(S,o);m.ordT=S.t}}
+    if(S.t-m.ordT>6){const o=(threat||planes.some(p=>relOf(S,p).dist<2500)||S.ms.id==='breakout'||S.ms.id==='destroy'&&ships.length&&near(ships).r.dist>5600)&&S.t>S.flags.heatWarn?4:S.sup&&S.sup.st===2&&!threat?2:3;if(o!==sh.order){act.order(S,o);m.ordT=S.t}}
     const pn=planes.length?near(planes):null;const tg=pn&&pn.r.dist<6500?pn:ships.length?near(ships):pn;
     if(tg&&(S.t-m.desT>8||!S.des||S.des.id!==tg.e.id&&S.t-m.desT>3)){act.designate(S,tg.e.id);m.desT=S.t}},
   eng(S){const m=M.eng;if(S.t<m.t)return;m.t=S.t+.7;const sh=S.ship;let want=sh.order;
@@ -2735,7 +2805,7 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
     // 注排水：傾きが大きければ、上がっている端のバラストタンクに注水。逆に効いているタンクは排水
     if(!S.sink){const BA=DATA.ballast,tr=S.trim||0,[a,b]=shipSpan(S),mid=(a+b)/2;for(const id in S.bal){const B=S.bal[id],r=SH.byId[id],s=Math.sign(mid-(r.c+r.w/2)),k=tr*s;
       act.ballast(S,id,k<0&&Math.abs(tr)>BA.on&&B.w<100*r.nc?1:k<0&&B.mode>0&&Math.abs(tr)>BA.off?1:k>0&&Math.abs(tr)>BA.off&&B.w>0?-1:0)}}
-    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));if(!S.dc.manAM)act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
+    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));if(S.sup&&!S.sup.st&&S.sup.n>0&&S.magN&&S.SH.mags.length&&magSum(S)<=S.SH.mags.length*S.magCap*DATA.magAmmo.sup.auto)act.magSup(S);if(!S.dc.manAM)act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
     {const w=S.hurt.filter(h=>!h.bay&&h.by===null).length;const nd=S.crew.filter(m=>m.alive&&m.div==='dc').length;const bw=morgues(S).length&&S.dead?S.dead.some(D=>!D.mv&&!D.mor&&!D.role&&D.cause!=='shell'):false;if(!S.dc.manAM)act.dcMed(S,Math.min(12,(bays(S).length?2+4*w:0)+(bw?4:0),Math.max(2,Math.floor(nd*.2))))}
     if(floodTotal(S)>60&&S.ship.shares.pump<.3&&S.t>(m.asked||0)){m.asked=S.t+20;act.voice(S,'mech','機関、ポンプに動力を回してください。')}}
   }}
@@ -2846,6 +2916,27 @@ DATA.shipNames={
   fr:{dd:['ル・ファンタスク','ル・テリブル','ル・トリオンファン','ル・マラン','モガドール','ヴォルタ','ジャガー','パンテール','リンクス','シャカル','レオパール','ゲパール','ヴォークラン','ヴェルダン','ヴァルミー','エーグル','ミラン','エペルヴィエ','ヴォートゥール'],
       cr:['アルジェリー','デュケーヌ','トゥールヴィル','シュフラン','コルベール','フォッシュ','デュプレクス','ラ・ガリソニエール','ジャン・ド・ヴィエンヌ','マルセイエーズ','グロワール','モンカルム','ジョルジュ・レイグ','エミール・ベルタン','ジャンヌ・ダルク'],
       bb:['リシュリュー','ジャン・バール','ダンケルク','ストラスブール','ブルターニュ','プロヴァンス','ロレーヌ','クールベ','パリ']}
+};
+// 英語のときの艦名（上の DATA.shipNames と同じ順。英語版の「おまかせ」はこちらからえらぶ。日本語の名前の訳にも使う）
+DATA.shipNamesEn={
+  jp:{dd:["Fubuki","Shirayuki","Hatsuyuki","Miyuki","Murakumo","Shinonome","Ayanami","Shikinami","Asagiri","Yūgiri","Amagiri","Sagiri","Akatsuki","Hibiki","Ikazuchi","Inazuma","Hatsuharu","Nenohi","Wakaba","Hatsushimo","Shiratsuyu","Shigure","Murasame","Yūdachi","Harusame","Samidare","Asashio","Ōshio","Michishio","Arashio","Kagerō","Shiranui","Kuroshio","Oyashio","Yukikaze","Amatsukaze","Tokitsukaze","Urakaze","Isokaze","Hamakaze","Tanikaze","Nowaki","Arashi","Hagikaze","Maikaze","Akigumo","Yūgumo","Makigumo","Kazagumo","Naganami","Shimakaze","Akizuki","Teruzuki","Suzutsuki","Hatsuzuki","Fuyuzuki"],
+      cr:["Tenryū","Tatsuta","Kuma","Tama","Kitakami","Ōi","Kiso","Nagara","Isuzu","Natori","Yura","Kinu","Abukuma","Sendai","Jintsū","Naka","Yūbari","Furutaka","Kako","Aoba","Kinugasa","Myōkō","Nachi","Ashigara","Haguro","Takao","Atago","Maya","Chōkai","Mogami","Mikuma","Suzuya","Kumano","Tone","Chikuma","Agano","Noshiro","Yahagi","Sakawa","Ōyodo"],
+      bb:["Kongō","Hiei","Haruna","Kirishima","Fusō","Yamashiro","Ise","Hyūga","Nagato","Mutsu","Yamato","Musashi"]},
+  de:{dd:["Max Schultz","Georg Thiele","Paul Jacobi","Theodor Riedel","Bruno Heinemann","Hans Lody","Erich Giese","Friedrich Ihn","Hermann Künne","Karl Galster","Anton Schmitt","Möwe","Seeadler","Greif","Kondor","Falke","Iltis","Jaguar","Wolf","Luchs","Tiger","Leopard"],
+      cr:["Emden","Königsberg","Karlsruhe","Köln","Leipzig","Nürnberg","Admiral Hipper","Blücher","Prinz Eugen","Seydlitz","Lützow","Deutschland","Admiral Scheer"],
+      bb:["Bismarck","Tirpitz","Scharnhorst","Gneisenau","Schlesien"]},
+  uk:{dd:["Jervis","Javelin","Cossack","Maori","Zulu","Sikh","Tartar","Eskimo","Afridi","Gurkha","Kelly","Kipling","Kashmir","Hardy","Havock","Hotspur","Glowworm","Onslow","Offa","Onslaught","Lightning","Laforey","Lookout"],
+      cr:["Belfast","Edinburgh","Sheffield","Southampton","Glasgow","Liverpool","Manchester","Ajax","Achilles","Exeter","York","Norfolk","Suffolk","Dorsetshire","Kent","London","Dido","Sirius","Naiad"],
+      bb:["King George V","Duke of York","Anson","Howe","Nelson","Rodney","Warspite","Valiant","Queen Elizabeth","Barham","Malaya","Royal Oak","Revenge","Renown","Repulse","Hood","Vanguard"]},
+  us:{dd:["Fletcher","Johnston","Hoel","Heermann","Laffey","O'Bannon","Nicholas","Kidd","Benson","Gleaves","Sims","Mahan","Porter","Farragut","Monaghan","Radford","Strong"],
+      cr:["Cleveland","Brooklyn","Helena","Phoenix","Boise","St. Louis","Atlanta","Juneau","San Diego","San Juan","Baltimore","Houston","Indianapolis","Portland","New Orleans","Astoria","Vincennes","Wichita","San Francisco"],
+      bb:["Iowa","New Jersey","Missouri","Wisconsin","South Dakota","Indiana","Massachusetts","Alabama","North Carolina","Washington","Arizona","Pennsylvania","Tennessee","California","Colorado","Maryland","West Virginia","Nevada","Oklahoma","Texas","New York"]},
+  su:{dd:["Gnevny","Grozny","Gromky","Bodry","Bystry","Boyky","Bezuprechny","Razumny","Reshitelny","Sokrushitelny","Stremitelny","Steregushchy","Soobrazitelny","Tashkent","Leningrad","Minsk","Kharkov"],
+      cr:["Kirov","Voroshilov","Maxim Gorky","Molotov","Kalinin","Kaganovich","Krasny Kavkaz","Krasny Krym","Chervona Ukraina","Komintern","Chapayev"],
+      bb:["Marat","Gangut","Sevastopol","Petropavlovsk","Poltava","Parizhskaya Kommuna","Sovetsky Soyuz"]},
+  fr:{dd:["Le Fantasque","Le Terrible","Le Triomphant","Le Malin","Mogador","Volta","Jaguar","Panthère","Lynx","Chacal","Léopard","Guépard","Vauquelin","Verdun","Valmy","Aigle","Milan","Épervier","Vautour"],
+      cr:["Algérie","Duquesne","Tourville","Suffren","Colbert","Foch","Dupleix","La Galissonnière","Jean de Vienne","Marseillaise","Gloire","Montcalm","Georges Leygues","Émile Bertin","Jeanne d'Arc"],
+      bb:["Richelieu","Jean Bart","Dunkerque","Strasbourg","Bretagne","Provence","Lorraine","Courbet","Paris"]}
 };
 
 // 上の cr2・bb2 の書きかえ（walls:[]）のあとにも、大きな船のひな型の隔壁を入れなおす
