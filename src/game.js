@@ -2287,6 +2287,8 @@ const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[[
 const TRACK={w:.36,h:.66,x:.06};
 function turRack(q,k,r,lit){if(!S||!S.tur)return;const T=S.tur[r.id];if(!T||T.gone)return;const rh=q.h/2;if(rh<10)return;
   const fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.turret_low)||.93,W=TRACK.w*rh,H=TRACK.h*rh,x=q.x+TRACK.x*rh,by=q.y+fl*rh,y=by-H,ok=typeof roomOk!=='function'||roomOk(S,r.id),mx=DATA.ammo.max,st=Math.max(0,Math.min(mx,T.stock|0)),cols=2,rows=Math.ceil(mx/cols);
+  // 遠くから見て棚が小さいとき（中の幅がない）はかかない：半径が負になると arc がエラーを投げ、そのこまの描画が途中で止まって画面の割り付けがくずれるため
+  const fr0=Math.max(1.5,rh*.025);if(W-fr0*3.2<4||H-fr0*3.2<4)return;
   g.save();if(!lit)g.globalAlpha=.55;
   // 棚の枠（鋼の板と柱）
   const fr=Math.max(1.5,rh*.025);g.fillStyle='rgba(10,14,18,.55)';g.fillRect(x+fr,y+fr,W,H);
