@@ -4,11 +4,12 @@
 //  ・訳す所：DOM の文字（MutationObserver）・title などの属性・キャンバスの fillText／strokeText／measureText
 //  ・表にない文は、数と名前を入れる形（{0} を含むキー）→ 区切り（：、・など）ごとの訳 → 知っている語の置きかえ の順でさがし、
 //    それでもない所は日本語のまま出す。
+//    （「の士官が」「人を」のような、文のつなぎの助詞で始まる・終わるキーは、文の途中の置きかえには使わない。ほかの文の中で意味のちがう英語になるため）
 //  ・英語の文がもとの日本語より長いときは、キャンバスでは幅をちぢめて、もとの枠に入れる（trFit）。
 //  ・言語は localStorage bsc_lang（'ja'・'en'）。URL の ?lang=en・?lang=ja でも切りかえられる。えらぶ所はメニューのはじめの画面（src/lang.js）。
 const LANG=(()=>{let l=null;try{const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ja'){l=q;localStorage.setItem('bsc_lang',q)}}catch(e){}
   if(!l){try{l=localStorage.getItem('bsc_lang')}catch(e){}}return l==='en'?'en':'ja'})();
-const I18={on:LANG==='en',map:new Map(),pats:[],frag:null,fragMap:new Map(),cache:new Map(),miss:new Map(),font:'"Barlow Semi Condensed"'};
+const I18={on:LANG==='en',numK:new Set(typeof I18N_NUM!=='undefined'?I18N_NUM:[]),map:new Map(),pats:[],frag:null,fragMap:new Map(),cache:new Map(),miss:new Map(),font:'"Barlow Semi Condensed"'};
 const I18_JP=/[぀-ヿ㐀-鿿！-～　-〿]/,I18_JPW=/[぀-ヿ㐀-鿿]/;
 function langSet(l){try{localStorage.setItem('bsc_lang',l)}catch(e){}
   try{const u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())}catch(e){location.reload()}}
@@ -25,11 +26,16 @@ function trLoad(){if(!I18.on||typeof I18N_EN==='undefined')return;
     else if(k.length>=3&&/：$/.test(k)&&!((k+'{0}') in src))src[k+'{0}']=v.replace(/[:\s]*$/,': ')+'{0}'}
   for(const k in src){const v=src[k];I18.map.set(k,v);
     if(/\{\d+\}/.test(k)){const lit=k.replace(/\{\d+\}/g,'');if((lit.match(I18_JPW)||[]).length&&lit.trim().length>=2){
-      const ord=[];const rs='^'+esc(k).replace(/\\?\{(\d+)\\?\}(?=(.?))/g,(m,i,nx)=>{ord.push(+i);return /^[基発人隻秒度本回つマス%％門機倍分tm(km)番段\/／]/.test(nx)?'([-+−]?[\\d.]+)':'(.+?)'})+'$';
-      try{I18.pats.push({re:new RegExp(rs),ord,v,len:lit.length})}catch(e){}}}
-    else if(k.length>=2&&/[\u30a0-\u30ff\u3400-\u9fff]/.test(k)&&!(k.length<5&&/^[\u3040-\u309f\u3000-\u303f\uff01-\uff5e]+$/.test(k))){fr.push(k);I18.fragMap.set(k,v)}}
+      const ord=[],nk=I18.numK.has(k);const rs='^'+esc(k).replace(/\\?\{(\d+)\\?\}(?=(.?))/g,(m,i,nx)=>{ord.push(+i);return nk||/^[基発人隻秒度本回つマス%％門機倍分tm(km)番段\/／]/.test(nx)?'([-+−]?[\\d.]+)':'(.+?)'})+'$';
+      try{I18.pats.push({re:new RegExp(rs),ord,v,len:lit.length,lead:!/^\{\d+\}/.test(k),tail:!/\{\d+\}$/.test(k)})}catch(e){}}}
+    else if(k.length>=2&&/[\u30a0-\u30ff\u3400-\u9fff]/.test(k)&&!(k.length<5&&/^[\u3040-\u309f\u3000-\u303f\uff01-\uff5e]+$/.test(k))&&!/^[のがをにで]|[がをにはで、]$/.test(k)){fr.push(k);I18.fragMap.set(k,v)}}
   I18.pats.sort((a,b)=>b.len-a.len);fr.sort((a,b)=>b.length-a.length);
   if(fr.length)I18.frag=new RegExp(fr.map(esc).join('|'),'g')}
+// 印（「 → ▸ など）をつけたままの文を、表の全体で引く：同じ文のキーか、両はしが文字で決まっている形（印も形にふくむもの）だけ
+function trEarly(s){const [k,a]=trNorm(s);const v=I18.map.get(k);if(v!==undefined)return trFill(v,a);
+  for(const p of I18.pats){if(!p.lead||!p.tail)continue;const m=p.re.exec(s);if(!m)continue;const args=[];
+    for(let i=0;i<p.ord.length;i++){const g=m[i+1];args[p.ord[i]]=/^[-+]?\d+(?:\.\d+)?$/.test(g)||!I18_JP.test(g)?g:trCore(g,1)}return trFill(p.v,args)}
+  return null}
 // 1つの文（区切りなし）を訳す。なければ null
 function trOne(s,depth){const [k,a]=trNorm(s);let v=I18.map.get(k);if(v!==undefined)return trFill(v,a);
   // 終わりの「：」「。」などのちがいは気にしない
@@ -39,14 +45,16 @@ function trOne(s,depth){const [k,a]=trNorm(s);let v=I18.map.get(k);if(v!==undefi
   for(const p of I18.pats){const m=p.re.exec(s);if(!m)continue;const args=[];
     for(let i=0;i<p.ord.length;i++){const g=m[i+1];args[p.ord[i]]=/^[-+]?\d+(?:\.\d+)?$/.test(g)||!I18_JP.test(g)?g:trCore(g,depth+1)}
     return trFill(p.v,args)}
+  // 「〇〇へ」（行き先の札）：〇〇が訳せれば「→ 〇〇」
+  if(/.へ$/.test(k)){let w=trOne(s.slice(0,-1),depth+1);if(w===null){const f=trUnits(trFrag(s.slice(0,-1)));if(!I18_JPW.test(f))w=f}if(w!==null)return '→ '+w}
   return null}
 const TR_P={'：':': ','、':', ','。':'. ','（':' (','）':') ','「':'"','」':'"','『':'"','』':'"','　':'  ','〜':'–','！':'! ','？':'? ','％':'%','／':' / ','…':'…','，':', ','．':'. ','＋':'+','−':'−'};
 function trTidy(s){return s.replace(/[ ]{3,}/g,'  ').replace(/ +([,.:;!?)\]])/g,'$1').replace(/\( +/g,'(').replace(/([.,:!?])([A-Za-z])/g,'$1 $2').replace(/\s+$/,'').replace(/^\s+/,'')}
 function trCore(s,depth){depth=depth||0;let r=trOne(s,depth);if(r!==null)return r;
   // 大きな区切り（：・　・→・、・・）の1種類で分けて、どの部分も表で訳せるとき
-  for(const d of ['：','　',' → ',' ← ','、','・',' ']){if(s.indexOf(d)<0)continue;const P=s.split(d);if(P.length<2)continue;const O=[];let ok=true;
-    for(const q of P){const qq=q.trim();if(!qq){O.push('');continue}if(!I18_JP.test(qq)){O.push(qq);continue}const t=trOne(qq,depth+1);if(t===null){ok=false;break}O.push(t)}
-    if(ok)return trTidy(O.join(d==='・'?' · ':d==='、'?', ':d==='：'?': ':d==='　'?'  ':d))}
+  for(const d of ['：','　',' → ',' ← ','、','・',' ','の']){if(s.indexOf(d)<0)continue;const P=s.split(d);if(P.length<2)continue;const O=[];let ok=true;
+    for(const q of P){const qq=q.trim();if(!qq){O.push('');continue}if(!I18_JP.test(qq)){O.push(qq);continue}let t=trOne(qq,depth+1);if(t===null){const f=trUnits(trFrag(qq));if(!I18_JPW.test(f))t=f}if(t===null){ok=false;break}O.push(t)}
+    if(ok)return trTidy(O.join(d==='・'?' · ':d==='、'?', ':d==='：'||d==='の'?': ':d==='　'?'  ':d))}
   // 区切りで分けて訳す
   const parts=s.split(/([：、。・（）「」『』　\n／，．！？]|\s+)/);if(parts.length>1){let o='',hit=false;
     for(let i=0;i<parts.length;i++){const p=parts[i];if(!p)continue;
@@ -68,6 +76,10 @@ function trJoin(o,t){return /[A-Za-z0-9)%]$/.test(o)&&/^[A-Za-z(]/.test(t)?o+' '
 function trFrag(s){if(!I18.frag)return s;return s.replace(I18.frag,(m,o,all)=>{let v=I18.fragMap.get(m);if(v===undefined)return m;
   const b=all[o-1],a=all[o+m.length];if(b&&/[A-Za-z0-9)%]/.test(b))v=' '+v;if(a&&/[A-Za-z0-9(]/.test(a))v=v+' ';return v})}
 function trT(s){if(!I18.on||typeof s!=='string'||!I18_JP.test(s))return s;let r=I18.cache.get(s);if(r!==undefined)return r;
+  // 「〜」「→」などで始まる文は、印を外す前に、文の全体で表を引く
+  if(/^[\s「『→←・＋+−\-！!✓✗•★▶◀▲▼]|[」』▶◀→←▸\s]$/.test(s)){const w=trEarly(s.trim());if(w!==null){if(I18.cache.size>30000)I18.cache.clear();I18.cache.set(s,w);return w}}
+  // 「〜」でかこんだ文（声の報告など）は、中の文を訳して "〜" にする
+  {const q=/^「([^「」]*(?:「[^「」]*」[^「」]*)*)」$/.exec(s);if(q){const w=trOne(q[1],0);if(w!==null){r='"'+w+'"';I18.cache.set(s,r);return r}}}
   const m=/^([\s✓✗！!•・★▶◀▲▼→←＋+−\-「『]*)([\s\S]*?)([\s▶◀→←▸」』]*)$/.exec(s);r=m[1].replace(/！/g,'! ').replace(/・/g,'• ').replace(/[「『]/g,'"')+trCore(m[2],0)+m[3].replace(/[」』]/g,'"');
   if(I18_JPW.test(r))I18.miss.set(s,(I18.miss.get(s)||0)+1);
   if(I18.cache.size>30000)I18.cache.clear();I18.cache.set(s,r);return r}
@@ -95,7 +107,11 @@ html.en #log.rpt .slip.hot:after{content:"URGENT"}html.en #log.rpt .slip .tx{wor
       return mt.call(this,t)}}
   // ---- DOM ----
   const skip=n=>{const p=n.nodeType===3?n.parentNode:n;if(!p||p.nodeType!==1)return false;if(p.nodeName==='SCRIPT'||p.nodeName==='STYLE')return true;return !!(p.closest&&p.closest('[data-notr]'))};
-  const trText=n=>{if(n.__en!==undefined&&n.data===n.__en)return;const ja=n.data;if(!I18_JP.test(ja)){n.__en=undefined;return}if(skip(n))return;const en=trT(ja);
+  // 訳した文の前後の空白をのこし、キー（<kbd>）とつながるときは空白を入れる（「2を押す」→「Press 2 on …」の 2on のようにくっつかないように）
+  const kbdSib=x=>x&&x.nodeType===1&&/^(KBD|B|STRONG|SPAN|I|EM)$/.test(x.nodeName);
+  const trSp=(n,ja,en)=>{const a=/^\s*/.exec(ja)[0],z=/\s*$/.exec(ja)[0];let e=en.trim();
+    let pre=a?' ':'',suf=z?' ':'';if(!pre&&kbdSib(n.previousSibling)&&/^[A-Za-z0-9("'(]/.test(e))pre=' ';if(!suf&&kbdSib(n.nextSibling)&&/[A-Za-z0-9,.:;)"']$/.test(e))suf=' ';return pre+e+suf};
+  const trText=n=>{if(n.__en!==undefined&&n.data===n.__en)return;const ja=n.data;if(!I18_JP.test(ja)){n.__en=undefined;return}if(skip(n))return;let en=trT(ja);if(en!==ja)en=trSp(n,ja,en);
     if(en!==ja){n.__ja=ja;n.__en=en;n.data=en}else n.__en=undefined};
   const ATTR=['title','placeholder','aria-label'];
   const trAttr=(el,a)=>{const v=el.getAttribute(a);if(!v||!I18_JP.test(v))return;const e=trT(v);if(e!==v)el.setAttribute(a,e)};
