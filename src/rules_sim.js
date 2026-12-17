@@ -514,7 +514,11 @@ const DATA={
   // 弾薬庫の弾（先生の注文）：弾薬庫ごとに数える。cap＝ふつうの戦いのはじめに弾薬庫1つに積んである弾（艦種ごと。連戦は op.shells）、low＝全部の弾薬庫の合計がこの割合を切ると知らせる
   // sup＝弾薬の補給（整備が補給艇をたのむ）：n＝1つの戦いでたのめる回数、wait＝来るまでの秒、spdK＝横づけできる速さ（最大速力の割合。微速くらい）、rate＝1秒に積みこむ発数、amt＝1回で運んでくる量（全部の弾薬庫がいっぱいのときの割合）、time＝待ってくれる秒、auto＝自動の整備がたのむ割合
   magAmmo:{cap:{dd:14,cr:16,bb:14},low:[50,25],sup:{n:2,wait:35,spdK:.4,rate:1.2,amt:.6,time:120,auto:.35}},
-  ammo:{max:6,load:1,unload:.5,low:2,hoist:5},   // hoist＝揚弾機で1発上がる秒（砲塔への動力100%のとき）   // 砲塔のすぐ撃てる弾は6発まで。水兵が1人1発ずつ、弾薬庫から砲塔の給弾室へ運ぶ
+  ammo:{max:6,load:1,unload:.5,low:2,hoist:5},
+  // 主砲の大きさで変わる砲弾の運び方（先生 2026-12-17）。艦種（kindOf）ごと。
+  // n＝運ぶ人数（駆逐艦は1人で抱えて運ぶ・巡洋艦以上は専用の台車に載せて2人で）、walk＝運ぶ間の歩く速さの倍率、solo＝相方がいない（弾運びが1人）ときの台車の速さ、
+  // load・unload＝弾薬庫で積む・砲塔でラックへ吊り上げる秒（上の load・unload のかわり）、crew＝撃つたびにラックから装填装置へ運ぶ人数（絵だけ）、len＝かいたときの砲弾の長さ（水兵の背に対する割合、絵だけ）
+  ammoSize:{dd:{n:1,walk:.6,load:1,unload:.6,crew:1,len:.5},cr:{n:2,walk:.85,solo:.45,load:1.5,unload:1,crew:2,len:.72},bb:{n:2,walk:.75,solo:.35,load:2,unload:1.4,crew:3,len:1}},   // hoist＝揚弾機で1発上がる秒（砲塔への動力100%のとき）   // 砲塔のすぐ撃てる弾は6発まで。水兵が1人1発ずつ、弾薬庫から砲塔の給弾室へ運ぶ
   // 水兵の班の色（班の人数は設計のユニットで決まる）
   crewCol:{sickbay:'#f5f5f5',torp:'#9ccc65',bridge:'#f2c14e',engine:'#66bb6a',turret:'#ef5350',aa:'#ffa726',pump:'#80cbc4',dc:'#4dd0e1'},
   crew:{walk:1.4,ladder:1.6,room:1.3,   // room＝応急班が通路でない部屋を通りぬけるときの歩く秒の倍（通路のほうが速い）
@@ -2380,6 +2384,10 @@ function firstW(S,id){const f=S.rooms[id].first;return f&&f.until>S.t?1+DATA.wat
 // 現場で指揮している区画（なければ null）と、作業の倍率
 // ---- 応急班の3つの班（人が整備のとき）：班ごとの人数を決めると、班が自分で区画へ向かう。優先の区画（S.dc.pri）を先にする ----
 const dcgOn=S=>!!(S.hum&&S.hum.mech);
+// 主砲の大きさで変わる砲弾の運び方（DATA.ammoSize）。艦種ごと
+function ammoSz(S){return DATA.ammoSize[kindOf(S.SH.D.cls)]||DATA.ammoSize.cr}
+// 砲弾を運んでいる間の歩く速さ：駆逐艦は抱えてゆっくり、台車は2人なら walk・1人なら solo
+function ammoWalk(S,m){const A=ammoSz(S);if(A.n<2)return A.walk;return m.task&&m.task.pair!=null?A.walk:(A.solo||A.walk)}
 function dcgOf(S){const D=S.dc;if(!D.grp){const n=S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length,f=Math.max(0,n-D.ammo-D.med-(D.pump||0)),d=DATA.dcg.def;D.grp={fire:Math.round(f*d.fire),flood:Math.round(f*d.flood),rep:0};D.grp.rep=Math.max(0,f-D.grp.fire-D.grp.flood);D.pri={};D.asg={}}return D.grp}
 function dcgFree(S){const G=dcgOf(S);return S.crew.filter(m=>m.alive&&m.div==='dc'&&!m.dep).length-S.dc.ammo-S.dc.med-(S.dc.pump||0)-G.fire-G.flood-G.rep}
 function dcgNeed(S,r){const R=S.rooms[r.id],id=r.id;if(r.t==='ballast'||(S.seal&&S.seal[id]))return null;
@@ -2488,7 +2496,7 @@ function step(S,dt){
     T.brg=n180(Math.abs(d)<=mv?T.want:T.brg+Math.sign(d)*mv);
     const working=T.req&&T.prog>0;
     if(T.reload>0&&!working&&roomOk(S,k))T.reload-=dt*pw.gf*crewF(S,k)*gunPostF(S,k)*upF(S,'gun')*cheerK(S,k);
-    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(magTake(S,magFor(S,k)))T.stock++}}}
+    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hk=hoistNow(S,k);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(magTake(S,magFor(S,k))){T.stock++;T.inT=S.t}}}}
   // 味方の砲弾
   for(const s of S.shells)if(!s.done&&S.t>=s.tLand){s.done=true;let best=null,bd=1e9;
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
@@ -2586,7 +2594,7 @@ function step(S,dt){
   // 水兵
   const C=DATA.crew;
   if(typeof panicHold==='function')panicHold(S);
-  for(const m of S.crew){if(!m.alive||!m.path.length||(m.scare&&m.scare.until>S.t&&m.scare.k!=='flee'))continue;const nx=m.path[0];const rid=roomAt(S,nx.c,nx.d),R=rid&&S.rooms[rid];m.stepT+=dt/(R&&R.flood>60?2:1)*(m.carry==='h'||m.carry==='b'?DATA.med.slow*(S.SH.carryK||1)*upF(S,'med'):1)/(S.SH.walkK||1)*upF(S,'walk')*(.9+((m.id*.6180339)%1)*.2);
+  for(const m of S.crew){if(!m.alive||!m.path.length||(m.scare&&m.scare.until>S.t&&m.scare.k!=='flee'))continue;const nx=m.path[0];const rid=roomAt(S,nx.c,nx.d),R=rid&&S.rooms[rid];m.stepT+=dt/(R&&R.flood>60?2:1)*(m.carry==='h'||m.carry==='b'?DATA.med.slow*(S.SH.carryK||1)*upF(S,'med'):1)*(m.carry===1?ammoWalk(S,m):1)/(S.SH.walkK||1)*upF(S,'walk')*(.9+((m.id*.6180339)%1)*.2);
     if(nx.door){S.wo=S.wo||{};S.wo[Math.max(m.c,nx.c)+','+nx.d]=S.t+.5}if(m.stepT>=(nx.lad?C.ladder:C.walk*(R&&m.div==='dc'&&m.path.length>1&&S.SH.byId[rid].t!=='corridor'?C.room||1:1))+(nx.door?DES.wall.door:0)){const was=roomAt(S,m.c,m.d);m.c=nx.c;m.d=nx.d;m.path.shift();m.stepT=0;if(m.hose){const H=m.hose,i=H.cells.findIndex(q=>q[0]===m.c&&q[1]===m.d);if(i>=0)H.cells.length=i+1;else H.cells.push([m.c,m.d])}if(rid&&rid!==was)heatEnter(S,m,rid)}}
   // 士官：歩く・火災や浸水や蒸気でけが・倒れたら交代
   depStep(S);
@@ -2625,14 +2633,23 @@ function step(S,dt){
     for(const m of dc)if(!m.task&&!m.path.length&&m.home&&!atRoom(S,m,m.home))pathTo(S,m,m.home);
     for(const m of S.crew)if(m.alive&&m.div!=='dc'&&!m.path.length&&!atRoom(S,m,SH.divs[m.div].home))pathTo(S,m,SH.divs[m.div].home)}
   medStep(S,dt);hoseStep(S,dt);pumpHoseStep(S,dt);magSupStep(S,dt);
-  // 弾運び：いちばん近い使える弾薬庫で1発受け取り、弾の少ない砲塔の給弾室へ
-  const AM=DATA.ammo;
-  for(const m of S.crew){if(!m.alive||m.div!=='dc'||!m.task||!m.task.ammo||m.path.length)continue;
+  // 弾運び：いちばん近い使える弾薬庫で1発受け取り、弾の少ない砲塔の給弾室へ。
+  // 主砲の大きさで運び方が変わる（DATA.ammoSize）：駆逐艦は1人で抱えてゆっくり、巡洋艦以上は台車に載せて2人1組（T.pair＝相方、相方は T.fol＝台車を押す人。担架と同じ形）
+  const AM=DATA.ammo,AZ=ammoSz(S),amL=S.crew.filter(m=>m.alive&&m.div==='dc'&&m.task&&m.task.ammo),amB={};for(const m of amL)amB[m.id]=m;
+  if(AZ.n>=2){for(const m of amL){const T=m.task;if(T.fol!=null){const L=amB[T.fol];if(!L||L.task.pair!==m.id)T.fol=null}if(T.pair!=null){const P=amB[T.pair];if(!P||P.task.fol!==m.id)T.pair=null}}
+    const fr=m=>m.task.fol==null&&m.task.pair==null;for(const m of amL)if(fr(m)&&!m.carry){const q=amL.find(q=>q!==m&&fr(q)&&!q.carry);if(q){m.task.pair=q.id;q.task.fol=m.id}}}
+  for(const m of amL){const T=m.task;
+    if(T.fol!=null){const L=amB[T.fol];if(L.carry===1){m.c=L.c;m.d=L.d;m.path=L.path.map(p=>({...p}));m.stepT=L.stepT;continue}
+      // 相方の行き先へ先に向かう（台車のところで落ち合う）
+      if(m.path.length)continue;const E=L.path.length?L.path[L.path.length-1]:L;if(m.c!==E.c||m.d!==E.d)pathCell(S,m,E.c,E.d);continue}
+    if(m.path.length)continue;
     if(!m.carry){const okM=SH.mags.filter(id=>roomOk(S,id)&&magHas(S,id));const cur=roomAt(S,m.c,m.d);
       if(!okM.includes(cur)){if(okM.length){const tg=okM.sort((a,b)=>dist(S,m,a)-dist(S,m,b))[0];pathTo(S,m,tg)}continue}
-      m.work+=dt;if(m.work>=AM.load){m.work=0;if(!magTake(S,cur))continue;m.carry=1;
+      // 台車は2人で：相方がいれば、同じ所に来るまで待つ（弾運びが1人だけのときは1人で台車を押す＝遅い）
+      if(AZ.n>=2&&amL.length>=2){const P=T.pair!=null&&amB[T.pair];if(!P||P.c!==m.c||P.d!==m.d||P.path.length)continue}
+      m.work+=dt;if(m.work>=(AZ.load||AM.load)){m.work=0;if(!magTake(S,cur))continue;m.carry=1;
         const inc=k=>S.crew.filter(q=>q.alive&&q.carry&&q.task&&q.task.to===k).length;const k=SH.turrets.slice().sort((a,b)=>(S.tur[a].stock+inc(a))-(S.tur[b].stock+inc(b))||dist(S,m,a)-dist(S,m,b))[0];if(!k){m.carry=0;continue}m.task.to=k;pathTo(S,m,k)}}
-    else{const k=m.task.to;if(!atRoom(S,m,k)){pathTo(S,m,k);continue}const T=S.tur[k];if(T.stock>=AM.max)continue;m.work+=dt;if(m.work>=AM.unload){m.work=0;m.carry=0;T.stock++;S.stats.mech+=.25}}}
+    else{const k=m.task.to;if(!atRoom(S,m,k)){pathTo(S,m,k);continue}const T=S.tur[k];if(T.stock>=AM.max)continue;m.work+=dt;if(m.work>=(AZ.unload||AM.unload)){m.work=0;m.carry=0;T.stock++;T.inT=S.t;S.stats.mech+=.25}}}
   repStep(S,dt);
   {const e=elecOf(S);if(S.elec!==undefined&&e!==S.elec)say(S,'eng',e?'電気がもどりました。艦内の灯りがつきました。':'発電機が止まり、艦内が停電しました。非常灯の赤い光だけです。ポンプ・揚弾機・対空・射撃盤の力が落ちます。');S.elec=e}
   watchStep(S,dt);
