@@ -64,6 +64,8 @@
 - `data/BLDS.js` … 先生の血痕の素材（体につく血：飛び散り sp・にじみ so・したたり dr・こすれ sm、あわせて36こ。白をぬいて色を血の色にそろえた 64px の WebP）。`python3 tools/blood_stamps.py 種類=元の絵…` で作る（元の絵はリポジトリに入れない）。かくのは `game.js` の `bldTex`（焼いた絵。キャラの絵の形で切りぬく）と `rgDraw`（近くで見た体。胴の形で切りぬく）、ならびは `bldLay`。血の濃さ `m.dirt.blood.a` を6段に分け、段ごとにスタンプが増える。
 - `data/BLDW.js` … 先生の血痕の素材（床と壁：床の血だまり po・引きずった跡 dg・壁の飛び散り ws・壁をつたう跡 wd・手のあと hd、あわせて31こ。壁と床に「かけ合わせ」で重ねるので、体用より明るい赤）。`python3 tools/blood_stamps.py --wall 種類=元の絵…` で作る。かくのは `game.js` の `bmDraw`（`S.dead` の記録から倒れた所の壁と床に置く `bmScan`、部屋ごとに1枚に焼く `bmRender`。遺体が運ばれたあとも残る。担架の道すじにうすい引きずった跡。見た目だけ）。甲板の血だまり・引きずった跡は `bmPool`・`bmDrag`
 - 負傷者の表情：倒れた負傷者・担架の上・医務室の患者は苦しい顔になる（`game.js` の `hurtFace`・`hurtBody`。顔の番号に 2×表情 を足して絵のキーにする。1 こらえる＝軽い傷・2 うめく＝もがく間とときどき・3 ぐったり＝重い傷。顔の絵は `navy_look.js` の `nlPain`。見た目だけ）
+- 艦内の水と火：船が傾くと区画の水面は海と同じ向きにかく（`game.js` の `drawWater`・`wTopY`、傾きは `drawShip` が決める `WTILT`。見た目だけ）。水が入った区画の火はすぐ消える（`rules_sim.js` の `fireWet`、数は `DATA.fire.wet`）が、燃料の火（`fuelFire`＝もれたタンク・燃料管・水にうく油 `R.oil`）は消えない。燃料がもれた区画に水があると油が水面にうき（`fuelOil`）、水といっしょに流れる。士官は水に潜る（`pcUnder`）と酸素 `p.air` が減り、0でおぼれる（`DATA.pc.breath`、画面は `pcBoxUi` の「酸素」と `pcAirWarn`）
+- 名声の撃沈の点は艦種ごと（`DATA.fame.kill`＝dd・cr・bb・cv）、自分の対空砲で落とした敵機は `DATA.fame.plane` 機で1点。艦種ごとの数は `S.killC`（`killCnt`）
 - 流血・欠損の表現（`GORE_ON`、localStorage `bsc_gore`）：はじめは入。切りかえは設定の画面と、メニューのはじめの画面の右下のボタン `#mGore`（`escmenu.js` の `goreBtn`。どちらも `goreSet`）
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
 - `firebase/database.rules.json` … データベースのルール

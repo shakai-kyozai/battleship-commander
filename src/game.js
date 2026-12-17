@@ -246,6 +246,8 @@ const onPost=m=>{if(!S.aap)return false;const P=S.aap[m.div];return !!P&&P.some(
 const wMix=(A,B,f,a)=>'rgba('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+','+a+')';
 // 船が傾いたときの艦内の水面：海と同じ向き（画面の上で水平）にする。WTILT＝船の絵の座標で見た水面の傾き（ラジアン、drawShip が決める）
 let WTILT=0;
+// 区画の水面の高さ（画面の y）を x の所で。傾きも入れる
+function wTopY(r,o,x){const q=roomRect(r,o),sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));return o.y+wSurf(S,r)*o.cs+sl*(x-(q.x+q.w/2))}
 function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))return;const sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));
   for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k,cx=q.x+q.w/2,bot=q.y+q.h;
     // 傾いた水面（水の量は同じ：部屋のまん中の高さは今までと同じ）
@@ -258,9 +260,14 @@ function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))
     const air=i=>yL(xi(i))>q.y+.5;// そこに空気が残っている（水面が見える）
     g.beginPath();g.moveTo(q.x,bot);for(let i=0;i<=16;i++)g.lineTo(xi(i),ys(i));g.lineTo(q.x+q.w,bot);g.closePath();g.fill();
     // 水面にうく重油：黒い膜（にじんだ虹色のふち）
-    if(R.oil>1){const th=Math.min(k*.12,1.5+R.oil/(r.w*3));g.fillStyle='rgba(8,7,6,.88)';g.beginPath();for(let i=0;i<=16;i++){i?g.lineTo(xi(i),ys(i)):g.moveTo(xi(i),ys(i))}
-      for(let i=16;i>=0;i--)g.lineTo(xi(i),Math.min(bot,ys(i)+th));g.closePath();g.fill();
-      g.strokeStyle='rgba(140,120,170,.35)';g.lineWidth=1;g.stroke()}
+    if(R.oil>1){// 燃料・重油の膜：水面にのり、水面といっしょにゆれる。燃えているときは下から赤く照らす
+      const th=Math.max(2.5,k*(.06+.08*Math.min(1,R.oil/8))),fb=Math.min(1,(R.fire||0)/60);
+      const pathF=()=>{g.beginPath();for(let i=0;i<=16;i++){i?g.lineTo(xi(i),ys(i)):g.moveTo(xi(i),ys(i))}for(let i=16;i>=0;i--)g.lineTo(xi(i),Math.min(bot,ys(i)+th));g.closePath()};
+      const og=g.createLinearGradient(0,top,0,top+th+Math.abs(sl)*q.w);og.addColorStop(0,'rgba(40,30,18,.95)');og.addColorStop(1,'rgba(10,8,6,.9)');g.fillStyle=og;pathF();g.fill();
+      if(fb>0){g.fillStyle='rgba(255,110,20,'+(.18+.3*fb*(.8+.2*Math.sin(t*9+r.c))).toFixed(3)+')';pathF();g.fill()}
+      // 油の上の虹色のつや（ゆっくり流れる）と白い光
+      g.save();pathF();g.clip();for(let i=0;i<5;i++){const u=((t*.04+i*.23+r.c*.11)%1),x=q.x+u*q.w,w=q.w*.18;const sg=g.createLinearGradient(x-w,0,x+w,0);sg.addColorStop(0,'rgba(120,80,200,0)');sg.addColorStop(.35,'rgba(110,90,210,.28)');sg.addColorStop(.55,'rgba(70,170,150,.26)');sg.addColorStop(.75,'rgba(200,160,60,.22)');sg.addColorStop(1,'rgba(200,160,60,0)');g.fillStyle=sg;g.fillRect(x-w,q.y,w*2,q.h)}g.restore();
+      g.strokeStyle='rgba(190,170,220,.45)';g.lineWidth=1;g.beginPath();for(let i=0;i<=16;i++){i?g.lineTo(xi(i),ys(i)):g.moveTo(xi(i),ys(i))}g.stroke()}
     let anyAir=false;for(let i=0;i<=16;i++)if(air(i)){anyAir=true;break}
     if(anyAir){// 水面：すぐ下の明るい帯と、白い線（天井より上になる所はかかない）
       g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
@@ -833,7 +840,9 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
     g.save();g.beginPath();g.rect(q.x,q.y,q.w,q.h);g.clip();
     g.fillStyle='rgba(15,6,0,'+(.12+f*.25).toFixed(3)+')';g.fillRect(q.x,q.y,q.w,q.h);// こげて暗くなる
     g.globalCompositeOperation='lighter';
-    for(const [c,d] of r.cells){const fy=o.y+(d+1)*k-Math.max(2,k*.05),cx=o.x+c*k,id=c*53+d*17;
+    const wt=R.water>.5&&(R.oil||0)>1;// 水に油がういていれば、炎は水面（油）の上に
+    for(const [c,d] of r.cells){const cx=o.x+c*k,id=c*53+d*17;let fy=o.y+(d+1)*k-Math.max(2,k*.05);
+      if(R.water>.5){const wy=wTopY(r,o,cx+k/2);if(wy<o.y+d*k+k*.15)continue;if(wy<fy){if(!wt)continue;fy=wy}}// 水の中の炎はかかない
       // 床の照りかえし
       const gl=g.createRadialGradient(cx+k/2,fy,0,cx+k/2,fy,k*(.5+.5*f));gl.addColorStop(0,'rgba(255,120,30,'+(.14+.2*f).toFixed(3)+')');gl.addColorStop(1,'rgba(255,80,10,0)');g.fillStyle=gl;g.fillRect(cx-k*.2,fy-k,k*1.4,k*1.1);
       const n=1+Math.round(f*2);
@@ -3388,7 +3397,11 @@ function drawMech(){g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);drawShip(MECH_BO
   if(st){g.font='bold 13px '+FONT;g.fillStyle=Math.floor(S.t*2)%2?'#ff6b5b':'#ffd27a';g.fillText('船が沈みこんでいます。排水・穴ふさぎ・バラストで立て直してください',x+14,y+124)}
   pcHud()}
 function drawInside(){if(bPan&&bPan.moved)PCF.on=false;followPc();g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);drawShip(IN_BOX,'full');
-  hudCard(12,10,560,32,'艦内の図','#e0a93b');g.font='12px '+FONT;g.fillStyle='#c9d6e2';g.textAlign='left';g.fillText('←→（A・D）で歩く・Shift で走る・↑↓（W・S）ではしご・区画をおす。持ち場で操作、ほかの区画では作業。M で役の画面',92,30);pcHud()}
+  hudCard(12,10,560,32,'艦内の図','#e0a93b');g.font='12px '+FONT;g.fillStyle='#c9d6e2';g.textAlign='left';g.fillText('←→（A・D）で歩く・Shift で走る・↑↓（W・S）ではしご・区画をおす。持ち場で操作、ほかの区画では作業。M で役の画面',92,30);pcHud();pcAirWarn()}
+// 水に潜っているときの知らせ（酸素が少ない）
+function pcAirWarn(){if(!S||!S.pc||!S.pc[role])return;const p=S.pc[role];if(!p.alive||typeof pcUnder!=='function'||!pcUnder(S,p))return;const a=p.air==null?100:p.air,lo=a<35;
+  const w=520,x=CW/2-w/2,y=48;g.fillStyle=lo?'rgba(120,16,12,.85)':'rgba(10,40,70,.8)';g.beginPath();g.roundRect(x,y,w,40,8);g.fill();g.font='bold 18px '+FONT;g.textAlign='center';g.fillStyle=lo&&Math.sin(S.t*8)>0?'#ffd0c8':'#e8f4ff';
+  g.fillText(a<=0?'息が続きません！ おぼれています。すぐ水面へ':'水の中です。酸素 '+Math.ceil(a)+'。空気のある所へ上がってください',CW/2,y+27);g.textAlign='left'}
 // 分身の体力と持ち場（左下）
 function pcHud(){if(!S.pc)return;const p=S.pc[role],W=480,H=96,x=12,y=CH-H-10,C=DATA.pc.cheer;hudCard(x,y,W,H,'あなた（'+ROLE_N[role]+'の士官）',PCCOL[role]);
   // トレイルランナーと同じ形：体力とスタミナの太いバー
@@ -4229,11 +4242,13 @@ function pcBoxUi(){const B=$('pcbox');if(!B)return;const on=typeof scr!=='undefi
   const hpc=hp<35?'#e04a3a':hp<60?'#e0a93b':'#5fcf7f',stc=p.tired||stv<25?'#e86a9a':p.running?'#e0a93b':'#5fcf7f';
   const cheer=ch?'この部屋 士気↑ '+Math.ceil(S.cheer[rid]-S.t)+'秒':cl>0?'V 激励 あと'+Math.ceil(cl)+'秒':stv<C.st?'V 激励 スタミナ不足':'V 激励 使える';
   const hpT=p.alive?String(Math.ceil(hp)):S.swim&&S.swim.some(q=>q.pc===role&&q.alive)?'泳ぐ':'倒れた';
-  const sig=[role,Math.ceil(hp),Math.round(stv),hpc,stc,cheer,hpT,p.tired?1:0,pcText()].join('|');
+  const BM=DATA.pc.breath.max,av=p.air==null?BM:p.air,und=typeof pcUnder==='function'&&pcUnder(S,p),showA=p.alive&&(und||av<BM-.5),avc=av<25?'#e04a3a':av<50?'#e0a93b':'#6ec8f0';
+  const sig=[role,Math.ceil(hp),Math.round(stv),hpc,stc,cheer,hpT,p.tired?1:0,pcText(),showA?Math.ceil(av)+(und?'u':''):''].join('|');
   if(sig!==PCB.sig){PCB.sig=sig;
     B.innerHTML=`<div class="pch"><span style="color:${PCCOL[role]}">あなた（${ROLE_N[role]}の士官）</span><span style="color:#f2c14e;font-weight:normal">${cheer}</span></div>`
       +`<div class="pcr"><span>体力</span><div class="bar"><i style="width:${hp}%;background:${hpc}"></i></div><b>${hpT}</b></div>`
       +`<div class="pcr"><span>スタミナ</span><div class="bar"><i style="width:${stv}%;background:${stc}"></i></div><b style="color:${p.tired?'#ff9ec0':'inherit'}">${p.tired?'息切れ':Math.round(stv)}</b></div>`
+      +(showA?`<div class="pcr"><span>酸素</span><div class="bar"><i style="width:${av/BM*100}%;background:${avc}"></i></div><b style="color:${av<25?'#ff8a7a':'inherit'}">${av<=0?'おぼれる':und?'潜水':Math.ceil(av)}</b></div>`:'')
       +`<div class="pct">${pcText()}</div><div class="pcis" id="pcis"></div>`;PCB.isig=''}
   // 持ち物
   const inv=itemInv(p),am=itemMode(),isig=JSON.stringify(inv)+'|'+(p.use&&p.use.k)+'|'+am,box=$('pcis');
