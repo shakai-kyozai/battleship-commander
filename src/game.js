@@ -2182,7 +2182,7 @@ function aaBarrelDir(D,id){const A=aaGunArt(D,id);if(!A||!ART[A.key])return{an:-
 const ROOMI={};if(typeof ROOMART!=='undefined')for(const k in ROOMART){const im=new Image();im.src=ROOMART[k];ROOMI[k]=im}
 let RFX=false;const rOk=k=>ROOMI[k]&&ROOMI[k].complete&&ROOMI[k].naturalWidth;
 function roomArtParts(t,w,h,cls){if(t==='cic'||t==='dcc')return[[typeof ROOMI!=='undefined'&&ROOMI[t]?t:'pump',0,0,w,h]];if(t==='bridge')return[['bridge',0,0,w,h]];if(t==='gen')return[['pump',0,0,w,h]];if(t==='vent')return[['pump',0,0,w,h]];if(t==='mess')return[['berth',0,0,w,h]];if(t==='cabin')return[[typeof ROOMI!=='undefined'&&ROOMI.cabin?'cabin':'pump',0,0,w,h]];if(t==='aa'||t==='tank'||t==='pump'||t==='engine'||t==='shop'||t==='berth'||t==='corridor'||t==='hoist'||t==='torp'||t==='sickbay'||t==='morgue')return[[t,0,0,w,h]];
-  if(t==='mag')return[[h>w?'mag_v':'mag',0,0,w,h]];if(t==='turret')return[['turret_top',0,0,w,h/2],[cls&&rOk('turret_low_'+kindOf(cls))?'turret_low_'+kindOf(cls):'turret_low',0,h/2,w,h/2]];return null}
+  if(t==='mag')return[[h>w?'mag_v':'mag',0,0,w,h]];if(t==='turret')return[[cls&&rOk('turret_low_'+kindOf(cls))?'turret_low_'+kindOf(cls):'turret_low',0,0,w,h/2],['turret_top',0,h/2,w,h/2]];return null}/* 砲塔：上の段＝タレットリングの見える砲室（turret_low の絵）、下の段＝機械の並ぶ給弾室（turret_top の絵）。先生の決定で上下を入れかえた（名前は前のまま） */
 // 機関室の装置の絵（3Dから書き出し）。位置は部屋を256×256としたときの、床に置く点（x＝左右の中央、y＝床）
 const DEVI={};if(typeof DEVART!=='undefined')for(const k in DEVART){const im=new Image();im.src=DEVART[k];DEVI[k]=im}
 // こわれた装置を白く点滅させる（背景と機械を見分けやすく）。絵の形の白いかげを作って重ねる。こわれているほど強く
@@ -2206,10 +2206,37 @@ function drawDevs(x,y,w,h,cls,dev){const sx=w/256,sy=h/256,tm=performance.now()/
       for(let i=0;i<4;i++){const u=(tm*.5+i/4)%1;g.fillStyle='rgba(40,40,44,'+(.45*(1-u))+')';g.beginPath();g.arc(cx+(i-1.5)*14*sx,y+(P.y-m.h-u*30)*sy,(6+u*14)*sx,0,7);g.fill()}}}}
 // ほかの部屋の装置（先生の3D、art/devart2.js）。[装置, x（部屋の左から、1マス＝128）, 段（0＝上の段）, 床から上へのずれ]
 const DEVI2={};if(typeof DEVART2!=='undefined')for(const k in DEVART2){const im=new Image();im.src=DEVART2[k];DEVI2[k]=im}
-const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[['tur_train',64,1],['tur_hoist',128,1],['tur_fcs',196,1]],aa:[['aa_rack',34],['aa_lift',100]],
+const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[['tur_train',64],['tur_hoist',128],['tur_fcs',196]],aa:[['aa_rack',34],['aa_lift',100]],
   mag:[['mag_shell',80],['mag_powder',178],['mag_flood',226]],tank:[['tank_body',54],['tank_valve',106]],pump:[['pump_main',42],['pump_board',97,0,14]],gen:[['gen_main',42],['gen_board',97,0,14]],shop:[['dc_rack',40],['dc_hose',99,0,6]],
   berth:[['berth_bunk',54],['berth_table',128],['berth_bunk',202]],hoist:[['hoist_cage',64],['hoist_winch',64,0,-1]],torp:[['torp_spare',54],['torp_air',107]],
   sickbay:[['sb_table',52],['sb_cab',112],['sb_cot',168],['sb_cot',222]],morgue:[['mor_rack',58],['mor_str',108]],mess:[['berth_table',64]],cabin:[['cab_desk',54],['cab_chair',104]],vent:[['vent_fan',50],['vent_duct',106]]};
+// 砲塔の弾薬ラック（先生の注文）：上の段（砲室）の床に置く 2列×3段の棚。すぐ撃てる弾（S.tur[id].stock、DATA.ammo.max＝6発）を1発ずつ弾の底の丸でかき、撃つと減り、揚弾機・弾運びで足すと増える。
+// 砲塔がこわれた（gone）ときは棚ごとかかない。部屋が使えない（roomOk でない：火災・浸水・大破）ときは弾をかかず「使えません」の札（撃てないのに弾が見えて「なぜ撃てない」とならないように）
+const TRACK={w:.36,h:.66,x:.06};
+function turRack(q,k,r,lit){if(!S||!S.tur)return;const T=S.tur[r.id];if(!T||T.gone)return;const rh=q.h/2;if(rh<10)return;
+  const fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.turret_low)||.93,W=TRACK.w*rh,H=TRACK.h*rh,x=q.x+TRACK.x*rh,by=q.y+fl*rh,y=by-H,ok=typeof roomOk!=='function'||roomOk(S,r.id),mx=DATA.ammo.max,st=Math.max(0,Math.min(mx,T.stock|0)),cols=2,rows=Math.ceil(mx/cols);
+  g.save();if(!lit)g.globalAlpha=.55;
+  // 棚の枠（鋼の板と柱）
+  const fr=Math.max(1.5,rh*.025);g.fillStyle='rgba(10,14,18,.55)';g.fillRect(x+fr,y+fr,W,H);
+  let gr=g.createLinearGradient(x,0,x+W,0);gr.addColorStop(0,'#3d4a56');gr.addColorStop(.5,'#56636f');gr.addColorStop(1,'#33404b');g.fillStyle=gr;g.fillRect(x,y,W,H);
+  g.fillStyle='#1b232b';g.fillRect(x+fr*1.6,y+fr*1.6,W-fr*3.2,H-fr*3.2);
+  const cw=(W-fr*3.2)/cols,ch=(H-fr*3.2)/rows,R=Math.min(cw,ch)*.36;
+  for(let i=0;i<mx;i++){const cc=i%cols,rr=rows-1-Math.floor(i/cols),cx=x+fr*1.6+cw*(cc+.5),cy=y+fr*1.6+ch*(rr+.5);
+    // 受け台（からの所も見える）
+    g.fillStyle='#0c1116';g.beginPath();g.arc(cx,cy,R*1.12,0,7);g.fill();g.strokeStyle='#5d6a76';g.lineWidth=Math.max(1,R*.16);g.beginPath();g.arc(cx,cy,R*1.12,Math.PI*.15,Math.PI*.85);g.stroke();
+    if(!ok||i>=st)continue;
+    // 弾の底（薬莢の真ちゅう・雷管）。下の段から順につまる
+    const sg=g.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);sg.addColorStop(0,'#ffe6a0');sg.addColorStop(.55,'#d4a440');sg.addColorStop(1,'#7a5818');g.fillStyle=sg;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+    g.strokeStyle='rgba(60,40,8,.9)';g.lineWidth=Math.max(.8,R*.12);g.beginPath();g.arc(cx,cy,R*.78,0,7);g.stroke();
+    g.fillStyle=T.ammo==='AP'?'#8b97a3':'#c0503a';g.beginPath();g.arc(cx,cy,R*.24,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(cx-R*.07,cy-R*.07,R*.08,0,7);g.fill()}
+  // 枠の横の板とリベット
+  g.fillStyle='#6b7884';for(let j=1;j<rows;j++)g.fillRect(x+fr,y+fr*1.6+ch*j-fr*.4,W-fr*2,fr*.8);
+  g.fillStyle='#8996a2';for(const [px,py] of [[x+fr*.8,y+fr*.8],[x+W-fr*.8,y+fr*.8],[x+fr*.8,y+H-fr*.8],[x+W-fr*.8,y+H-fr*.8]]){g.beginPath();g.arc(px,py,fr*.45,0,7);g.fill()}
+  // 数の札（近くで見るとき）
+  if(rh>=34){const fs=Math.round(Math.max(9,Math.min(15,rh*.11)));g.font='bold '+fs+'px '+FONT;g.textAlign='left';const tx0=x+W+fs*.35,ty=y+fs*1.05;
+    const t=!ok?'使えません':st<=0?'弾なし':st+' / '+mx+'発';g.fillStyle='rgba(8,12,16,.78)';const tw=g.measureText(t).width+fs*.8;const tx=tx0+fs*.4;g.beginPath();g.roundRect(tx0,ty-fs*.95,tw,fs*1.3,fs*.3);g.fill();
+    g.fillStyle=!ok?'#ff8a7a':st<=0?'#ff8a7a':st<=DATA.ammo.low?'#ffd27a':'#dfe8f0';g.fillText(t,tx,ty);g.textAlign='left'}
+  g.restore()}
 const DEVFL={turret:'turret_low',gen:'pump',mess:'berth',vent:'pump'};
 function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==='undefined')return;if(t==='mag'&&h>w)return;const tm=performance.now()/1000;
   const rows=t==='turret'?2:1,rh=h/rows,sx=w/(Math.round(w/rh)*128),fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR[DEVFL[t]||t])||.93;
@@ -2358,6 +2385,7 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
     if(r.part||T==='duct'||T==='vtower'){const u=D.units[+r.id.slice(1)],dk=lit?0:.45;
       if(r.part){const wo=S.wo||{},op=Math.max(wo[r.c+','+r.d]||0,wo[(r.c+1)+','+r.d]||0)>S.t?1:0;r._op=(r._op||0)+(op-(r._op||0))*.2;drawPartCell(q.x,q.y,q.w,q.h,u,r._op,dk)}
       else{const SH=S.SH;SH.dnb=SH.dnb||{};const nb=SH.dnb[r.id]||(SH.dnb[r.id]=ductNb(D,u)),on=!!(S.vl&&S.vl.rooms[r.id]),tt=performance.now()/1000;CORC=r.c;(T==='duct'?drawDuctCell:drawVtowerCell)(q.x,q.y,q.w,q.h,nb,on,tt,dk)}}
+    if(T==='turret')turRack(q,k,r,lit);
     if(T==='ballast'){drawBallast(q,k,r);}if(T==='sickbay')(art?drawSickbayArt:drawSickbay)(q,k,r);if(T==='morgue')(art?drawMorgueArt:drawMorgue)(q,k,r);
     if(T==='hoist'&&!art){g.strokeStyle='#8a7346';g.lineWidth=Math.max(1,k*.04);g.strokeRect(q.x+q.w*.28,q.y+2,q.w*.44,q.h-4);g.beginPath();g.moveTo(q.x+q.w/2,q.y+2);g.lineTo(q.x+q.w/2,q.y+q.h-2);g.stroke();g.fillStyle='#8a7346';g.fillRect(q.x+q.w*.38,q.y+q.h*.55,q.w*.24,q.h*.12)}
   }
@@ -2385,8 +2413,6 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   drawOfficers(o);if(typeof spkDraw==='function')spkDraw(o);if(typeof cheerDraw==='function')cheerDraw(o);if(box===roleBox()&&!(side&&S.blow)){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}if(typeof depDraw==='function')depDraw(o,box);
   if(typeof sealLamps==='function')sealLamps(o);
   sideGuns(D,o);if(typeof drawCasings==='function')drawCasings(D,o);drawAAPosts(o);if(side&&!S.blow){drawBowWave(o);drawSmokeOut(o);drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o)}
-  // 砲塔の弾の数
-  if(mode==='full'||mode==='gun')for(const id of S.SH.turrets){const r=S.SH.byId[id],q=roomRect(r,o),st=S.tur[id].stock;for(let i=0;i<DATA.ammo.max;i++){g.fillStyle=i<st?'#f2c14e':'#3a4654';g.fillRect(q.x+q.w*.08+i*q.w*.12,q.y+q.h*.44,q.w*.09,k*.12)}}
   pxFallback(o);g.restore();if(side&&S.blow){blowSplit(o,box);/* 誘爆で折れるとき：空の敵機・砲弾・画面全体の効果（酸欠のゆがみ・顔の血）は、折れた船の絵の写しに入れず、あとから回さずにかく（入れると船の半分といっしょに回り、空に大きな三角の影ができた） */drawAir(o,box);drawShellsIn(o,false,box);drawIncIn(o);if(box===roleBox()){if(typeof pcScreenFx==='function')pcScreenFx(box,o);if(typeof pcSplatDraw==='function')pcSplatDraw(box)}}
   if(box===MECH_BOX||box===ENG_BOX||box===IN_BOX){if(VT){g.save();vtApply(VT)}drawSinkFront(o,VT?{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4}:box);drawSwimmers(o);if(VT)g.restore()}
  if((box===MECH_BOX||box===ENG_BOX||box===IN_BOX)&&!qLite()){PXF.o=o;PXF.box=box}
