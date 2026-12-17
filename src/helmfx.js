@@ -1,14 +1,20 @@
-// ===== 操艦の画面：左に「近くの海」の窓、右に紙の海図（見た目だけ。計算は rules_sim.js） =====
+// ===== 操艦の画面：右に大きな「近くの海」の窓、左下に小さな紙の海図（見た目だけ。計算は rules_sim.js） =====
+// 先生 2026-12-17「自艦の周辺の画面を大きくして、9km 四方のマップは小さく。左右入れ替える」
 // 近くの海：自艦のまわり（1ピクセル＝1/HFX.sc m）を大きくかく。水柱・爆発・煙などのエフェクトはこちらに出す。
 //   ・流れる波と航跡で、進んでいること・曲がっていることが見える
 //   ・今の舵と速さで進む先（HFX.ahead 秒）を点線でかく
 //   ・敵弾の落下点を「当たる形」（船の長さ×幅 DATA.evade）の実寸でかき、このまま進むと当たる（赤）／それる（緑）を色で知らせる
 // 海図：紙の地図の見た目（HFX.chart=true）。game.js の drawHelm の線と印を、紙の上のインクの色に直してかく。エフェクトは小さな印だけ。
-const HFX={chart:true,sc:.36,x:8,y:200,w:500,h:326,ahead:16,trail:[],lastT:-1,pops:[],t:-1,
-  C:{x:520,y:8,w:CW-528,h:518},ink:{},paper:'#efe6cf'};
+const HFX={chart:true,sc:.6,x:520,y:8,w:CW-528,h:518,ahead:16,trail:[],lastT:-1,pops:[],t:-1,
+  C:{x:8,y:200,w:500,h:326},ink:{},paper:'#efe6cf'};
 HFX.cx=HFX.x+HFX.w/2;HFX.cy=HFX.y+HFX.h/2+20;
 // 海図の中心（game.js の MAP）を、右の紙のまん中に合わせる
-if(HFX.chart){MAP.cx=Math.round(HFX.C.x+HFX.C.w/2);MAP.cy=Math.round(HFX.C.y+HFX.C.h/2)}
+// 海図の距離の輪のいちばん外（3・6・9km）が、紙の上下に入る大きさ
+if(HFX.chart){MAP.cx=Math.round(HFX.C.x+HFX.C.w/2);MAP.cy=Math.round(HFX.C.y+HFX.C.h/2);MAPR=Math.round(Math.min(HFX.C.w,HFX.C.h)/2-30)}
+// 操艦の画面でおした所 (x,y) → 海の点を画面に直す関数（近くの海の窓の中なら窓の縮尺、海図の中なら海図。どちらでもなければ null）
+function hfxPickXY(x,y){if(!HFX.chart)return undefined;const sh=S.ship,inR=(R)=>x>=R.x&&x<=R.x+R.w&&y>=R.y&&y<=R.y+R.h;
+  if(inR(HFX))return(px,py)=>({x:HFX.cx+(px-sh.x)*HFX.sc,y:HFX.cy-(py-sh.y)*HFX.sc});
+  if(inR(HFX.C)){const sc=MAPR/HV.range;return(px,py)=>({x:MAP.cx+(px-sh.x)*sc,y:MAP.cy-(py-sh.y)*sc})}return null}
 // 今の旋回と速さのまま進んだときの位置（計算は rules_sim.js の leadPos と同じ）
 function hfxPath(T,n){const P=[];for(let i=0;i<=n;i++){const q=leadPos(S,T*i/n,true);q.t=T*i/n;P.push(q)}return P}
 function hfxThreat(s){const fl=s.tLand-S.t;if(fl<0)return false;const p=leadPos(S,fl,true);return shellHits(S,s.x,s.y,p.x,p.y,p.h)}
@@ -182,7 +188,7 @@ function hfxLens(){const sh=S.ship,L=HFX,sc=L.sc,cx=L.cx,cy=L.cy,X=L.x,Y=L.y,Wd=
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const h=hash(i,j);if(h>.6)continue;const p=W((i+hash(j,i))*cell,(j+hash(i+7,j))*cell),a=.16+.2*(.5+.5*Math.sin(S.t*1.3+h*40)),l=5+h*8;g.strokeStyle='rgba(205,235,255,'+a+')';g.beginPath();g.moveTo(p.x-l,p.y);g.quadraticCurveTo(p.x-l/2,p.y-3,p.x,p.y);g.quadraticCurveTo(p.x+l/2,p.y+3,p.x+l,p.y);g.stroke()}
   }
   // 200m ごとの目盛り
-  g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;g.setLineDash([4,6]);g.font='11px '+FONT;g.fillStyle='rgba(255,255,255,.45)';g.textAlign='left';for(let d=200;d<=600;d+=200){g.beginPath();g.arc(cx,cy,d*sc,0,7);g.stroke();g.fillText(d+'m',cx+d*sc*.707+3,cy+d*sc*.707+10)}g.setLineDash([]);
+  g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;g.setLineDash([4,6]);g.font='11px '+FONT;g.fillStyle='rgba(255,255,255,.45)';g.textAlign='left';for(let d=200;d<=1000;d+=200){g.beginPath();g.arc(cx,cy,d*sc,0,7);g.stroke();g.fillText(d+'m',cx+d*sc*.707+3,cy+d*sc*.707+10)}g.setLineDash([]);
   // 航跡（白い泡。速いほど太い）
   for(let i=1;i<L.trail.length;i++){const a=W(L.trail[i-1].x,L.trail[i-1].y),b=W(L.trail[i].x,L.trail[i].y),f=i/L.trail.length;if(Math.hypot(b.x-a.x,b.y-a.y)>60)continue;g.strokeStyle='rgba(240,250,255,'+(f*.55)+')';g.lineWidth=(3+L.trail[i].v*.5)*(1.6-f*.9);g.lineCap='round';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
   // 進む先（5秒ごとに印）

@@ -4,7 +4,7 @@ const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';// 画面の幅：
 // スマホ（タッチの画面で短い辺が TRAIL.max 以下）は、左右に大きなボタンのレール（touch.js）を置くので、その分をあけ、高さは全画面のとき（画面の短い辺）で決める。?touch で入、?touch=0 で切
 const TRAIL=(()=>{const off={on:false,l:0,r:0,max:520};try{const q=location.search;if(/[?&]touch=0/.test(q))return off;const sw=Math.min(screen.width,screen.height);
   const on=/[?&]touch(&|=1|$)/.test(q)||(matchMedia('(pointer:coarse)').matches&&sw>0&&sw<=off.max);return on?{on:true,l:66,r:124,max:off.max,h:Math.max(innerHeight,Math.min(sw,innerHeight*1.35))}:off}catch(e){return off}})();
-const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
+const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})();let MAPR=235;/* 海図の距離の輪のいちばん外の半径（px）。操艦の紙の海図では helmfx.js が海図の大きさに合わせる */
 $('app').style.width=CW+'px';$('main').style.width=CW+'px';cv.width=CW;cv.style.width=CW+'px';
 let CH=500;let scr='design';
 // 3Dの部品を横から写した絵（1マス＝64ピクセル）。ok＝無傷 hit＝損傷 wreck＝大破。回す部品は22.5度ずつ16こま
@@ -2752,7 +2752,7 @@ cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over)return;if(bNoClick
   const B=roleBox();if(role!=='mech'&&B&&inBox(B,x,y)&&S.pc&&!auto[role]){const o=shipLayout(S.SH.D,B),[ux,uy]=rotPt(o,x,y,true);for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){pcGo(S,role,r.id);return}}return}
   if(role==='mech'){if(RM.open&&!auto.mech&&rmClick(x,y))return;RM.open=false;const o=shipLayout(S.SH.D,MECH_BOX),[ux,uy]=rotPt(o,x,y,true);
     for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){selRoom=r.id;if(!auto.mech)rmOpen(r.id,x,y)}}}
-  if(role==='helm'){const sc=MAPR/HV.range;let best=null,bd=30;for(const en of S.enemies){const px=MAP.cx+(en.x-S.ship.x)*sc,py=MAP.cy-(en.y-S.ship.y)*sc*(HV.c||1),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=en}}if(best){if(!atStation(S,'helm')){pcWarn();return}act.designate(S,best.id)}}});
+  if(role==='helm'){const sc=MAPR/HV.range,hp=typeof hfxPickXY==='function'?hfxPickXY(x,y):undefined;let best=null,bd=30;for(const en of S.enemies){const q=hp===undefined?{x:MAP.cx+(en.x-S.ship.x)*sc,y:MAP.cy-(en.y-S.ship.y)*sc*(HV.c||1)}:hp&&hp(en.x,en.y);if(!q)continue;const px=q.x,py=q.y,d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=en}}if(best){if(!atStation(S,'helm')){pcWarn();return}act.designate(S,best.id)}}});
 function setT(id,t){const e=$(id);if(e&&e.textContent!==t)e.textContent=t}
 function mark(sel,fn){document.querySelectorAll('#panel button.b').forEach(b=>{const a=b.dataset.act;const r=fn(a);b.classList.toggle('sel',r===1||r===3);b.classList.toggle('ord',r===2||r===3)})}
 function updatePanel(){const sh=S.ship,T=S.sel?S.tur[S.sel]:null,SH=S.SH;
