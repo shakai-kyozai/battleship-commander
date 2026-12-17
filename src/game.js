@@ -269,6 +269,9 @@ function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))
     const xi=i=>q.x+q.w*i/16,ys=i=>Math.min(bot,Math.max(q.y,yL(xi(i))+wv(i))),yR=i=>Math.min(bot,yL(xi(i))+wv(i));// ys＝部屋の中におさめた水面、yR＝天井をこえる所もそのまま
     const air=i=>yL(xi(i))>q.y+.5;// そこに空気が残っている（水面が見える）
     g.beginPath();g.moveTo(q.x,bot);for(let i=0;i<=16;i++)g.lineTo(xi(i),ys(i));g.lineTo(q.x+q.w,bot);g.closePath();g.fill();
+    // 水でいっぱいの区画（空気が残っていない）：水の中とわかる青い色と、ゆっくり上がる泡（先生 12/17「沈んでも水でいっぱいにならない」）
+    if(R.water>=97*r.nc&&!air(0)&&!air(8)&&!air(16)){g.fillStyle='rgba(18,78,118,.34)';g.fillRect(q.x,q.y,q.w,q.h);if(k>=12){g.fillStyle='rgba(210,240,255,.5)';const n=Math.min(10,2+Math.round(r.w*r.h*1.5));
+      for(let i=0;i<n;i++){const h1=Math.sin(i*127.1+r.c*31.7)*43758.5,hx=h1-Math.floor(h1),f=((t*.22+hx*3.7+i*.13)%1);g.beginPath();g.arc(q.x+q.w*(.08+.84*((hx*7.3+i*.37)%1))+Math.sin(t*2+i)*k*.03,bot-f*q.h,Math.max(1,k*.018*(1-.4*f)),0,7);g.fill()}}}
     // 水面にうく重油：黒い膜（にじんだ虹色のふち）
     if(R.oil>1){// 燃料・重油の膜：水面にのり、水面といっしょにゆれる。燃えているときは下から赤く照らす
       const th=Math.max(2.5,k*(.06+.08*Math.min(1,R.oil/8))),fb=Math.min(1,(R.fire||0)/60);
@@ -2395,7 +2398,7 @@ function drawDoorArt(x,yf,k,wd,key){if(typeof DOORART==='undefined')return false
 function drawLadderArt(x,y,k,ok){if(typeof DOORART==='undefined')return false;const im=doorImg('lad');if(!im)return false;const L=DOORART.lad,top=y-.3*k,bot=y+.97*k,h=bot-top,w=h*L.w/L.h*.8;
   g.save();if(!ok)g.globalAlpha=.45;g.drawImage(im,x-w/2,top,w,h);g.restore();
   g.fillStyle='#14202b';g.fillRect(x-.2*k,y-.03*k,.06*k,.06*k);g.fillRect(x+.14*k,y-.03*k,.06*k,.06*k);return true}
-// 隔壁（先生 12/17：隔壁とわかる見た目）：部屋の枠の柱より太い鋼板の壁。縦のふち・横の補強材・リベット、上下に黄色と黒の帯
+// 隔壁（先生 12/17：隔壁とわかる見た目）：部屋の枠の柱より太い鋼板の壁。縦のふち・横の補強材・リベット・斜め線の網掛け、上下に黄色と黒の帯
 const BHW={w:.26,band:.075};
 function drawBulkhead(x,y,k){const W=k*BHW.w,x0=x-W/2,H=k;g.save();
   const gr=g.createLinearGradient(x0,0,x0+W,0);gr.addColorStop(0,'#2f3a43');gr.addColorStop(.18,'#6c7b87');gr.addColorStop(.5,'#8a99a5');gr.addColorStop(.82,'#5f6d78');gr.addColorStop(1,'#29333b');
@@ -2404,8 +2407,9 @@ function drawBulkhead(x,y,k){const W=k*BHW.w,x0=x-W/2,H=k;g.save();
   if(k>=14){g.fillStyle='rgba(255,255,255,.18)';g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=Math.max(1,k*.006);for(const f of [.33,.66]){const yy=y+H*f;g.fillRect(x0+W*.12,yy-k*.012,W*.76,k*.024);g.beginPath();g.moveTo(x0+W*.12,yy+k*.014);g.lineTo(x0+W*.88,yy+k*.014);g.stroke()}}
   if(k>=22){const rr=Math.max(.8,k*.011);for(const fx of [.27,.73])for(let i=1;i<9;i++){const ry=y+H*(i/9);g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(x0+W*fx+rr*.35,ry+rr*.35,rr,0,7);g.fill();g.fillStyle='#b8c4cc';g.beginPath();g.arc(x0+W*fx,ry,rr,0,7);g.fill()}}
   const B=k*BHW.band;for(const by of [y,y+H-B]){g.save();g.beginPath();g.rect(x0,by,W,B);g.clip();g.fillStyle='#e2b318';g.fillRect(x0,by,W,B);g.fillStyle='#1a1a1a';const st=Math.max(3,B*.9);for(let sx=x0-B*2;sx<x0+W+B;sx+=st*2){g.beginPath();g.moveTo(sx,by+B);g.lineTo(sx+st,by+B);g.lineTo(sx+st+B,by);g.lineTo(sx+B,by);g.closePath();g.fill()}g.restore()}
-  if(k>=34){const pw=W*.72,ph=k*.2,px=x-pw/2,py=y+k*.13;g.fillStyle='#8c1d18';g.fillRect(px,py,pw,ph);g.strokeStyle='#e9e2d0';g.lineWidth=Math.max(1,k*.006);g.strokeRect(px+1.5,py+1.5,pw-3,ph-3);
-    const fz=Math.min(pw*.62,ph*.42);g.fillStyle='#f4efe2';g.font='bold '+fz+'px '+FONT;g.textAlign='center';g.textBaseline='middle';const en=typeof LANG!=='undefined'&&LANG==='en';g.fillText(en?'W':'隔',x,py+ph*.28);g.fillText(en?'T':'壁',x,py+ph*.72);g.textBaseline='alphabetic'}
+  // 斜め線の網掛け（先生 12/17：文字ではなく網掛けで隔壁とわかるように）
+  {const B=k*BHW.band;g.save();g.beginPath();g.rect(x0+W*.1,y+B,W*.8,H-2*B);g.clip();g.strokeStyle='rgba(20,28,34,.55)';g.lineWidth=Math.max(1,k*.012);const st=Math.max(4,k*.06);g.beginPath();
+    for(let d=-W;d<H+W;d+=st){g.moveTo(x0,y+d);g.lineTo(x0+W,y+d-W)}g.stroke();g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=Math.max(.8,k*.005);g.beginPath();for(let d=-W;d<H+W;d+=st){g.moveTo(x0,y+d+g.lineWidth*1.5);g.lineTo(x0+W,y+d-W+g.lineWidth*1.5)}g.stroke();g.restore()}
   g.strokeStyle='#161d22';g.lineWidth=Math.max(1,k*.01);g.strokeRect(x0,y,W,H);g.restore()}
 function drawDoorsWalls(D,o){const k=o.cs,m=occMap(D),nb=walkGraph(D),hs=hatchSet(D);
   for(const w of D.walls||[]){const x=o.x+w.c*k,y=o.y+w.r*k;if(offV(x-k*.2,y,k*.4,k))continue;drawBulkhead(x,y,k)}
