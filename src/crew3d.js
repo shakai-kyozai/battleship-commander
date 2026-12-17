@@ -19,6 +19,9 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   blendLoco:.5,             // 歩き・走り・階段などの切りかえのつなぎ（足の運びをそろえる）
   blendOnce:.25,            // 倒れる・はしごののぼり始めなど、1回だけの動きへのつなぎ
   loco:{walk:1,run:1,run1:1,stairs:1,hurtRun:1,box:1,wbWalk:1,wbWalk1:1},  // 足で進む動き（つなぎを短く）
+  swim:{on:true,tread:.4,swim:.12,edge:.3},  // 泳ぐ：足もとを水面から下へ（体の高さに対して）。立ち泳ぎ・泳ぐ・上がる
+  flipClip:{climb:1},       // 取り出した向きが逆の動き（読みこみのときに半回転する）
+  turnLad:18,               // はしごへ向き直る速さ（背中を見せるまでを速く）
   side:.5,                  // 横向きのとき、こちらへ少し向ける角度（ラジアン）
   turn:6,                   // 向きを変える速さ
   ink:.012,                 // 輪郭の太さ（体の高さに対して）。0 でなし
@@ -26,7 +29,7 @@ const C3D={on:false,ok:false,fail:false,busy:false,
   alt:14,                   // 同じ場面に動きが2つ以上あるとき、何秒ごとに入れかえるか
   loopMix:.35,              // 切り出した動き（cut）をくり返すときの、つなぎ目をまぜる秒
   role:true,                // マゼンタの印を班の色にかえる
-  face:{y:.36,w:1,h:.7,ey:.36,z:.004},  // 顔の板：頭（帽子をふくむ）の高さの下から y（目の高さ）、幅はその高さの頭の幅の w、高さは幅の h、絵の目の高さ（上から）ey、前へ z（体の高さに対して）
+  face:{y:.36,w:.62,h:.7,ey:.36,z:.004},  // 顔の板：頭（帽子をふくむ）の高さの下から y（目の高さ）、幅はその高さの頭の幅の w、高さは幅の h、絵の目の高さ（上から）ey、前へ z（体の高さに対して）
   faceOn:true,              // 先生の顔の絵（data/CREW3DX.js）を貼る。表情は動きと状態で切りかえる（c3dEx）
   blink:4.1,                // まばたき（秒ごと）
   // 仕事（2Dの動きの名前）→ 3Dの動き。'動き' か {c:動き, a:はじめ, b:おわり, once}
@@ -37,7 +40,7 @@ const C3D={on:false,ok:false,fail:false,busy:false,
     mo_walk:['walk'],mo_wipe:['wipe'],mo_stretch:['stretch'],mo_lookA:['lookA'],mo_talk:['talk','talk1','talk2','secret'],mo_crouch:['kneel','kneelPt'],mo_drink:['idle'],
     _work:['button','push2']},
   // 仕事のほかの場面
-  st:{walk:['walk'],run:['run1','run'],climb:['climb','climb','climbW'],climbIn:[{c:'climbIn',a:.1,once:1}],climbTop:[{c:'climbTop',a:.9,once:1}],stairs:['stairs'],
+  st:{walk:['walk'],run:['run1','run'],climb:['climb','climb','climbW'],climbIn:[{c:'climbIn',a:.1,once:1}],climbTop:[{c:'climbTop',a:.9,once:1}],stairs:['stairs'],swim:['swim'],tread:['tread'],swimEdge:[{c:'swimEdge',a:.4,once:1}],
     cart:['wbWalk','wbWalk1'],cartIdle:['wbIdle'],carry:['box'],flee:['hurtRun'],cower:['hurtIdle'],
     fall:[{c:'hitFall',once:1}],swept:[{c:'hitCar',a:2.6,once:1}],tilt:[{c:'hitLeg',once:1}],hurt:[{c:'hitFall',once:1}],lay:['lay'],dead:[{c:'dying',once:1},{c:'dying1',once:1}],
     idle:['idle','idle','lookA','stretch'],talk:['talk1','talk','talk2','secret'],yell:['yell'],stop:[{c:'stop',a:1.1,once:1}]},
@@ -90,6 +93,11 @@ function c3dSetup(T,R,sc,cv,root){
   const V=Hm/C3D.fill,bot=box.min.y-V*(1-C3D.foot),cam=new T.OrthographicCamera(-V/2,V/2,bot+V,bot,.1,40);cam.position.set(0,0,10);cam.lookAt(0,0,0);
   // 動きの表をほどく（x・y・z は Int16、w は計算）
   const clips={};for(const k in CREW3D.clips){const c=CREW3D.clips[k];const dq=new Int16Array(Uint8Array.from(atob(c.q),x=>x.charCodeAt(0)).buffer),dy=new Int16Array(Uint8Array.from(atob(c.y),x=>x.charCodeAt(0)).buffer);clips[k]={n:c.n,d:c.d,cut:!!c.cut,q:dq,y:dy}}
+  // 向きが逆の動き（Climbing Ladder は体が奥を向いて取り出されていた）は、腰の回転を上向きの軸のまわりに半回転してそろえる（C3D.flipClip）
+  {const u=up.clone().normalize(),nb=CREW3D.bones.length,hi=CREW3D.bones.indexOf('Hips');
+    for(const k in C3D.flipClip){const C=clips[k];if(!C||hi<0)continue;for(let i=0;i<C.n;i++){const o=(i*nb+hi)*3,bx=C.q[o]/32767,by=C.q[o+1]/32767,bz=C.q[o+2]/32767,bw=Math.sqrt(Math.max(0,1-bx*bx-by*by-bz*bz));
+      let x=u.x*bw+u.y*bz-u.z*by,y=-u.x*bz+u.y*bw+u.z*bx,z=u.x*by-u.y*bx+u.z*bw,w=-(u.x*bx+u.y*by+u.z*bz);if(w<0){x=-x;y=-y;z=-z}
+      C.q[o]=Math.round(x*32767);C.q[o+1]=Math.round(y*32767);C.q[o+2]=Math.round(z*32767)}}}
   const BL=CREW3D.bones.map(k=>bones[k]||null);
   // つなぎで姿勢をくらべる骨（指・先のはしは見ない）と、はじめとおわりが合わない動きの印（くり返すときにつなぎ目をまぜる）
   C3D.bw=CREW3D.bones.map(k=>/Hand[A-Z]|Thumb|Index|Middle|Ring|Pinky|HeadTop|Toe_End/.test(k)?0:1);C3D.nb=BL.length;
@@ -114,8 +122,8 @@ function c3dInj(key){if(!key||!C3D.injT||typeof GORE_ON!=='undefined'&&!GORE_ON)
   if(key.p){const p=key.p,hp=p.hp==null?100:p.hp,so=p.dirt&&p.dirt.soot?p.dirt.soot.a:0;if(hp>=80)return null;if(so>.5&&hp<60)return 'B';return hp<25?'H':hp<50?'M':'L'}
   if('alive' in key){const B=key.dirt&&key.dirt.blood;return B&&B.a>.55?'L':null}
   if(key.cause!=null)return burn(key.cause)?'B':'H';return null}
-// 表情（CREW3DX.face.exp の段）：0 ふつう・1 集中・2 話す・3 さけぶ・4 おどろく・5 ひと息（目を閉じる）・6 おびえる
-const C3EX={yell:3,talk:2,talk1:2,talk2:2,secret:2,hitFall:4,hitCar:4,hitLeg:4,dying:4,dying1:4,hurtIdle:6,hurtRun:6,wipe:5,stretch:5,lay:5,
+// 表情（CREW3DX.face.exp の段）：0 ふつう・1 集中・2 話す・3 さけぶ・4 おどろく・5 ひと息（目を閉じる）・6 おびえる・7 泳ぐ（息をこらえる）
+const C3EX={swim:7,tread:7,swimEdge:1,yell:3,talk:2,talk1:2,talk2:2,secret:2,hitFall:4,hitCar:4,hitLeg:4,dying:4,dying1:4,hurtIdle:6,hurtRun:6,wipe:5,stretch:5,lay:5,
   button:1,push:1,push1:1,push2:1,sumo:1,point:1,point1:1,pointF:1,kneel:1,kneelPt:1,wbIdle:1,wbDump:1,wbWalk:1,wbWalk1:1,plant:1,run:1,run1:1,box:1,climb:1,climbW:1,climbIn:1,climbTop:1,stairs:1};
 // 顔の絵のこま（段×16＋列。列＝人ごとに決まった顔）。-1＝貼らない
 function c3dEx(key,sp){if(!C3D.fa||!key)return -1;const id=key.id!=null?key.id:0,col=((id%C3D.fa.n)+C3D.fa.n)%C3D.fa.n;let r=C3EX[sp.c];if(r==null)r=0;
@@ -274,6 +282,25 @@ function c3dPcPose(pose,h,col){const c=C3D.pcCur,p=c.p,key=c3dPcKey(c.i);key.p=p
     if(age>=C3D.hurtT){g.fillStyle=GORE_ON?GORE.blood:'rgba(0,0,0,.22)';g.beginPath();g.ellipse(x-dir*h*.35,yf-1,h*(H.sev==='H'?.5:.3),h*.07,0,0,7);g.fill()}
     if(c3dFig(H,x,yf,h,H.col||DATA.crewCol.dc,sp,age<C3D.hurtT?age:c3dT(H),-dir)){mine.push(H);if(age>=C3D.hurtT)medCross(x,yf-h*.95+Math.sin(S.t*3+H.id)*k*.03,k*(H.sev==='H'?.08:.06))}}
   for(const H of mine)H.by=-7;try{return _dh.apply(this,arguments)}finally{for(const H of mine)if(H.by===-7)H.by=null}}}
+// ===== 泳ぐ（swimPose を包む。先生 2026-12-17「泳ぐアニメーションを3種類」）：艦内の水の中の水兵・士官と、海に出た人。
+//   動いている＝泳ぐ（Swimming）、止まっている＝立ち泳ぎ（Treading Water）、水のない所へ上がる一歩＝泳いで上がる（Swimming To Edge）。
+//   水面より上はそのまま、下はうすく（今までの2Dと同じ）。足もとの深さ C3D.swim（体の高さに対して）。顔は「泳ぐ・おぼれる」の表情
+{const _sf=swimFig;swimFig=function(o,rid,x,m){C3D.swM=m;try{return _sf.apply(this,arguments)}finally{C3D.swM=null}}}
+{const _ds=drawSwimmers;drawSwimmers=function(o){C3D.swO=o;try{return _ds.apply(this,arguments)}finally{C3D.swO=null}}}
+function c3dSwimKey(id,cost){const m=C3D.swM;
+  if(m){if(cost===CA_OFF&&!Array.isArray(m.path)&&S.pc){const r=ROLES[m.id],p=r&&S.pc[r];if(!p)return null;const k=c3dPcKey(m.id);k.p=p;return [k,p.c,p.d,Math.abs(p.vx||0)>.01,null]}
+    return [m,m.c,m.d,m.path&&m.path.length>0,m.path&&m.path[0]]}
+  const q=S.swim&&S.swim.find(q=>q.id===id);if(!q)return null;const st=c3dSt(q);if(st.qx==null||Math.abs(q.x-st.qx)>1e-4){st.qmv=S.t;st.qx=q.x}
+  let k=q;if(q.pc){const i=ROLES.indexOf(q.pc);k=c3dPcKey(i);k.p=S.pc&&S.pc[q.pc]}return [k,null,null,S.t-(st.qmv||-9)<.4,null,1]}
+{const _sp=swimPose;swimPose=function(x,sy,h,cost,col,skin,face,dir,id,t){
+  const o=C3D.swM?C3D.o:C3D.swO,K=c3dReady(o)&&C3D.swim.on?c3dSwimKey(id,cost):null;
+  if(!K||(K[5]?C3D.scope==='eng':!c3dIn(Math.round(K[1]),Math.round(K[2]))))return _sp.apply(this,arguments);
+  const [key,c,d,mv,nx]=K,st=c3dSt(key);let spec,tt=c3dT(key),dp=C3D.swim.tread;
+  if(mv&&nx&&!nx.lad&&!swimAt(S,nx.c,nx.d)){if(st.edT==null)st.edT=S.t;spec=C3D.st.swimEdge[0];tt=S.t-st.edT;dp=C3D.swim.edge}else{st.edT=null;if(mv){spec=C3D.st.swim[0];dp=C3D.swim.swim}else spec=C3D.st.tread[0]}
+  st.sw=S.t;const hb=h*C3D.size,yf=sy+hb*dp,f=dir<0?-1:1;
+  g.save();g.beginPath();g.rect(x-h*1.6,sy-h*1.6,h*3.2,h*1.6);g.clip();const ok=c3dFig(key,x,yf,h,col,spec,tt,f);g.restore();
+  if(!ok)return _sp.apply(this,arguments);
+  g.save();g.beginPath();g.rect(x-h*1.6,sy,h*3.2,h*1.4);g.clip();g.globalAlpha=.4;c3dFig(key,x,yf,h,col,spec,tt,f);g.restore();g.globalAlpha=1}}
 // ===== 戦死する（deadC を包む）：はじめの数秒だけ倒れる動き、そのあとは今までの絵（血など） =====
 {const _dd=deadC;deadC=function(D,o,k,big,h){const age=S.t-D.t;
   if(big&&c3dReady(o)&&!D.role&&!D.out&&!(GORE_ON&&D.cause==='shell')&&D.cause!=='drown'&&c3dIn(D.c,D.d)){const sp=c3dPick(C3D.st.dead,D),C=C3D.clips[sp.c];
@@ -310,7 +337,7 @@ function c3dFlush(){const L=C3D.q;if(!L.length||!C3D.ok)return;const t0=performa
     for(let k=0;k<nb;k++){const b=B[k];if(b)b.quaternion.set(P[k*4],P[k*4+1],P[k*4+2],P[k*4+3])}
     C3D.H.position.copy(C3D.lp).addScaledVector(C3D.up,P[nb*4]);
     const dt=Math.max(0,Math.min(.1,S.t-(st.lt==null?S.t:st.lt)));st.lt=S.t;
-    const want=it.f===-1?-Math.PI/2+C3D.side:it.f===1?Math.PI/2-C3D.side:it.f===2?Math.PI:0;/* 模型は +Z（こちら）が前 */if(st.yaw==null)st.yaw=want;else{let d=want-st.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));st.yaw+=d*Math.min(1,(dt||1/60)*C3D.turn)}
+    const want=it.f===-1?-Math.PI/2+C3D.side:it.f===1?Math.PI/2-C3D.side:it.f===2?Math.PI:0;/* 模型は +Z（こちら）が前 */if(st.yaw==null)st.yaw=want;else{let d=want-st.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));st.yaw+=d*Math.min(1,(dt||1/60)*(it.f===2||st.lf===2?C3D.turnLad:C3D.turn))}st.lf=it.f;
     C3D.piv.rotation.y=st.yaw;
     if(C3D.mat){const tx=(it.inj&&C3D.injT&&C3D.injT[it.inj])||C3D.tex0;if(tx&&C3D.mat.map!==tx)C3D.mat.map=tx}
     if(C3D.fa&&C3D.faceM){const F=C3D.faceM,e=it.ex;F.visible=e>=0;if(e>=0){const A=C3D.fa;F.material.map.offset.set((e&15)/A.n,1-((e>>4)+1)/A.exp.length)}}
