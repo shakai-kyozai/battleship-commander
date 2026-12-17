@@ -247,9 +247,9 @@ const wMix=(A,B,f,a)=>'rgba('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+'
 // 船が傾いたときの艦内の水面：海と同じ向き（画面の上で水平）にする。WTILT＝船の絵の座標で見た水面の傾き（ラジアン、drawShip が決める）
 let WTILT=0;
 // 区画の水面の高さ（画面の y）を x の所で。傾きも入れる
-function wTopY(r,o,x){const q=roomRect(r,o),sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));return o.y+wSurf(S,r)*o.cs+sl*(x-(q.x+q.w/2))}
+function wTopY(r,o,x){const q=roomRect(r,o),sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));return o.y+wAt(S,r,r.c+r.w/2)*o.cs+sl*(x-(q.x+q.w/2))}
 function drawWater(o,mode){const k=o.cs,t=S.t;if(!(mode==='full'||mode==='eng'))return;const sl=Math.tan(Math.max(-1.2,Math.min(1.2,WTILT||0)));
-  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wSurf(S,r)*k,cx=q.x+q.w/2,bot=q.y+q.h;
+  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.water<=.5)continue;const q=roomRect(r,o),sy=o.y+wAt(S,r,r.c+r.w/2)*k,cx=q.x+q.w/2,bot=q.y+q.h;// まん中の水面は計算の傾いた水面（沈んだ側にたまる）
     // 傾いた水面（水の量は同じ：部屋のまん中の高さは今までと同じ）
     const yL=x=>sy+sl*(x-cx),yMin=Math.min(yL(q.x),yL(q.x+q.w));if(yMin>=bot-1)continue;
     const top=Math.max(q.y,yMin),gr=g.createLinearGradient(0,top,0,bot);const rd=GORE_ON&&R.bl&&R.water>0?Math.min(1,R.bl/R.water/.18):0;gr.addColorStop(0,wMix([170,215,228],[165,28,24],rd,.09+.3*rd));gr.addColorStop(1,wMix([70,125,150],[95,12,14],rd,.24+.3*rd));g.fillStyle=gr;// 水はほぼ透明（うすい色だけ）。中の人や装置がそのまま見える

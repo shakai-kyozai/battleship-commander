@@ -1442,10 +1442,25 @@ function postKill(S,id,i,cause){const P=S.aap&&S.aap[id];if(!P||!P[i]||P[i].m===
 // ===== 水の計算 =====
 // 部屋の水面の高さ（段。上が小さい）＝部屋の床 − 水の量÷(100×はば)。cellWet＝マス(c,d)が水につかっている割合（0〜1）
 const wSurf=(S,r)=>r.d+r.h-S.rooms[r.id].water/(100*r.w);
-function cellWet(S,c,d){const id=roomAt(S,c,d);if(!id)return 0;const r=S.SH.byId[id];return Math.max(0,Math.min(1,d+1-wSurf(S,r)))}
+// 傾いた船の水面（先生 2026-12-17）：水は海と同じく水平を保つので、船の中では斜めになり、沈んだ側にたまる。
+// 区画の水面の段 y(x)＝s・x−H（s＝傾きの sin、x は列）。水の量が同じになる H を二分法で求める（水の量と傾きが変わったときだけ）。天井にとどいた所は満水、床より下の所は水がない
+function wTilt(S,r){const R=S.rooms[r.id],s=Math.sin(trimRad(S));if(Math.abs(s)<1e-4)return{s:0,H:-wSurf(S,r)};
+  const C=WTC.get(R);if(C&&C.w===R.water&&C.s===s&&C.d===r.d)return C;const x0=r.c,x1=r.c+r.w,lo=Math.min(s*x0,s*x1),hi=Math.max(s*x0,s*x1),top=r.d,bot=r.d+r.h,V=R.water/100;let H;
+  if(V>=r.w*r.h-1e-6)H=lo-top;else if(V<=1e-6)H=hi-bot;else{const vol=H=>{let v=0;const n=Math.max(6,r.w*6),dx=r.w/n;for(let i=0;i<n;i++){const y=s*(x0+(i+.5)*dx)-H;v+=Math.max(0,Math.min(r.h,bot-y))*dx}return v};
+    let a=hi-bot,b=lo-top;for(let i=0;i<22;i++){const m=(a+b)/2;if(vol(m)<V)a=m;else b=m}H=(a+b)/2}
+  const T={w:R.water,s,H,d:r.d};WTC.set(R,T);return T}
+const WTC=new WeakMap();// wTilt の覚え（S には入れない。通信で送らないため）
+// 列 x での区画の水面の段（天井・床でおさえない）
+const wAt=(S,r,x)=>{const T=wTilt(S,r);return T.s*x-T.H};
+// 満水の区画にさらに入る水は、開いたはしご口・穴から上の区画へふきこぼれる（上の区画の水面が海面に届くまで）
+function wAdd(S,r,q){let rr=r;S.rooms[r.id].water+=q;for(let k=0;k<4;k++){const RR=S.rooms[rr.id],cap=100*rr.nc;if(RR.water<=cap)return;const ex=RR.water-cap;RR.water=cap;
+  const up=openOps(S).find(o=>o.k==='v'&&o.b===rr.id);if(!up)return;const ur=S.SH.byId[up.a];if(wSurf(S,ur)<=seaAt(S,ur.c+ur.w/2)+.02)return;S.rooms[ur.id].water+=ex;rr=ur}}
+function cellWet(S,c,d){const id=roomAt(S,c,d);if(!id)return 0;const r=S.SH.byId[id];return Math.max(0,Math.min(1,d+1-wAt(S,r,c+.5)))}
 // 泳いでいる（体が水につかった）か。部屋に残っている空気の層（マス）
 const swimAt=(S,c,d)=>cellWet(S,c,d)>DATA.crew.swimAt,swimming=(S,m)=>swimAt(S,m.c,m.d);
 const roomAir=(S,id)=>{const r=S.SH.byId[id];return r?wSurf(S,r)-r.d:9};
+// 列 c の所の空気の層の高さ（傾いた水面で）
+const airAt=(S,c,d)=>{const id=roomAt(S,c,d),r=id&&S.SH.byId[id];return r?Math.max(0,Math.min(r.h,wAt(S,r,c+.5)-r.d)):9};
 // 開いた口を通って水が流れる（横の扉：水面の高さの差、縦のはしご口・砲弾の穴：上の部屋の水が下へ落ちる）。強い流れは人を流す
 function waterFlow(S,dt){const SH=S.SH,W=DATA.water,flows=[];S.wo=S.wo||{};
   // 血：水につかった遺体から血が水にまざる（R.bl＝水の中の血の量。水といっしょに流れる。見た目だけで、勝ち負けには関係しない）
@@ -1454,11 +1469,11 @@ function waterFlow(S,dt){const SH=S.SH,W=DATA.water,flows=[];S.wo=S.wo||{};
   const ops=openOps(S);
   for(const o of ops){const A=SH.byId[o.a],B=SH.byId[o.b],RA=S.rooms[o.a],RB=S.rooms[o.b];if(!RA.water&&!RB.water)continue;let x=0;
     if(o.k==='h'){if(o.wall&&!(S.wo[o.c+','+o.d]>S.t))continue;// 防水扉が閉まっている
-      const y1=o.d+1,hA=Math.max(0,y1-wSurf(S,A)),hB=Math.max(0,y1-wSurf(S,B));if(Math.abs(hA-hB)<.003)continue;
+      const y1=o.d+1,hA=Math.max(0,y1-wAt(S,A,o.c)),hB=Math.max(0,y1-wAt(S,B,o.c));// 扉の所の水面（傾くと、沈んだ側へ流れる）if(Math.abs(hA-hB)<.003)continue;
       const eq=(hA-hB)*100/(1/A.w+1/B.w);x=Math.sign(eq)*Math.min(Math.abs(eq)*.5,W.door*(o.hole?.5:1)*(o.g!==undefined?o.g*DATA.flood.gap:1)*Math.sqrt(Math.abs(hA-hB))*dt);}
     else{// 上 A → 下 B
-      const free=100*B.nc-RB.water,depA=Math.max(0,A.d+A.h-wSurf(S,A));
-      if(RA.water>0&&free>0)x=Math.min(RA.water,free,(o.hole?W.hole:W.hatch)*(o.g!==undefined?o.g*DATA.flood.gap*2:1)*Math.min(1,.25+depA)*dt);
+      const free=100*B.nc-RB.water,depA=Math.max(0,Math.min(A.h,A.d+A.h-wAt(S,A,o.c+.5)));// はしご口の所の深さ（傾くと、高い側の口からは落ちない）
+      if(RA.water>0&&free>0&&depA>.005)x=Math.min(RA.water,free,(o.hole?W.hole:W.hatch)*(o.g!==undefined?o.g*DATA.flood.gap*2:1)*Math.min(1,.25+depA)*dt);
       else if(free<=0&&RB.water>100*B.nc)x=-(RB.water-100*B.nc)}
     if(!x)continue;
     if(x>0){x=Math.min(x,RA.water);mvB(RA,RB,x);RA.water-=x;RB.water+=x}else{x=Math.max(x,-RB.water);mvB(RB,RA,-x);RB.water+=x;RA.water-=x}
@@ -1622,7 +1637,7 @@ const sinkF=S=>S.sink?Math.min(1,S.sink.f||0):0;
 // 海面の高さ（段）：沈むほど上がる
 const seaRow=S=>DES.deck+1-(S.SH.draft||0)-sinkLevel(S);
 // 士官が水に潜っているか（泳いでいて、部屋に息をする空気の層がない）
-const pcUnder=(S,p)=>!!(p.alive&&swimAt(S,p.c,p.d)&&roomAir(S,roomAt(S,p.c,p.d))<DATA.crew.air);
+const pcUnder=(S,p)=>!!(p.alive&&swimAt(S,p.c,p.d)&&airAt(S,p.c,p.d)<DATA.crew.air);
 // 沈めた敵艦を艦種ごとに数える（名声の点。空母は cv）
 function killCnt(S,e){const k=e.cv?'cv':e.cls;S.killC=S.killC||{};S.killC[k]=(S.killC[k]||0)+1}
 // 燃料がもれている区画（もれたタンク・こわれた燃料管）
@@ -2428,9 +2443,9 @@ function step(S,dt){
       if(R.flood>50&&!fuelFire(S,r))R.fire=0;
       for(const q of r.nb){const hot=r.t==='engine'&&S.SH.hotMags&&S.SH.hotMags.includes(q);if(R.fire>=DATA.fire.spreadAt*(hot?.5:1)&&S.rooms[q].fire===0&&S.rng()<DATA.fire.spread*(hot?DES.adj.magHot.spread:1)*dt){S.rooms[q].fire=15;say(S,'sys','火災が'+SH.byId[q].n+'に広がりました。')}}}
     // 穴から海水が入る（部屋の水面が喫水線に届くまで）
-    const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)R.water=Math.min(100*r.nc,R.water+DATA.flood.leak*(R.leakK||1)*firstC(S,r.id)*dt);
+    const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)wAdd(S,r,DATA.flood.leak*(R.leakK||1)*firstC(S,r.id)*dt);
     // 傷ついた区画の外板から：耐久力に応じて（0で最大）、海面より下に沈んだ分だけ
-    if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));R.water=Math.min(100*r.nc,R.water+q*dt);R.seep=q}else R.seep=0}else R.seep=0;
+    if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));wAdd(S,r,q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
     deckInflow(S,r,dt);fuelOil(S,r,R,dt);
     if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length))}
