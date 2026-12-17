@@ -1768,7 +1768,9 @@ function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=sco
     scopeShip(V,{id:w.id,cls:w.cls,x:w.x,y:w.y,hdg:w.hdg,kind:'ship'});g.restore()}
   // 煙と火
   const sm=Lpx*.06,sy=P.y-Lpx*.08+f*Lpx*.3;if(f<.8&&sy<P.y){const r=sm*(1.4+.3*Math.sin(S.t*9+w.id)),gr=g.createRadialGradient(P.x,sy,0,P.x,sy,r);gr.addColorStop(0,'rgba(255,220,140,.85)');gr.addColorStop(.5,'rgba(255,120,30,.5)');gr.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,sy,r,0,7);g.fill()}
-  if(w.boom&&a<2){const r=Lpx*(.2+a*.5),al=Math.max(0,1-a/2);const gr=g.createRadialGradient(P.x,P.y-r*.3,0,P.x,P.y-r*.3,r);gr.addColorStop(0,'rgba(255,245,200,'+al+')');gr.addColorStop(.45,'rgba(255,150,50,'+al*.85+')');gr.addColorStop(1,'rgba(90,30,10,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,P.y-r*.3,r,0,7);g.fill()}}}
+  if(w.boom&&typeof sinkboomOk==='function'&&sinkboomOk('a')){// 先生の轟沈の動画：手前へ来る水面の波動 → 火の玉ときのこ雲 → 奥の爆発の光と火のすそ（lighter）
+    const Ls=Math.max(Lpx,36),fa=1-scopeHaze(P.D)*.5;sinkboomDraw('w',P.x,P.y+1,Ls*2.8,a-.5,.9*fa);sinkboomDraw('a',P.x,P.y+Ls*.03,Ls*2.2,a,fa);sinkboomDraw('e',P.x,P.y+Ls*.02,Ls*1.6,a,.85*fa,true)}
+  else if(w.boom&&a<2){const r=Lpx*(.2+a*.5),al=Math.max(0,1-a/2);const gr=g.createRadialGradient(P.x,P.y-r*.3,0,P.x,P.y-r*.3,r);gr.addColorStop(0,'rgba(255,245,200,'+al+')');gr.addColorStop(.45,'rgba(255,150,50,'+al*.85+')');gr.addColorStop(1,'rgba(90,30,10,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,P.y-r*.3,r,0,7);g.fill()}}}
 function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=ecls(e),pl=SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
   const Lpx=(SCOPE.len[kind]||150)/P.D*180/Math.PI*V.px;
   // 向き：0＝艦尾がこちら、90＝艦首が右、180＝艦首がこちら（右と左は反転）
