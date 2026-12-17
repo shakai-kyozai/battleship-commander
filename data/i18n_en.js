@@ -4329,5 +4329,10 @@ const I18N_EN={
 "応急班を速める効き目が半分になる":"Damage-control bonus is halved",
 "水兵をひるませない効き目がなくなる":"Loses its morale bonus",
 "次発装填を速める効き目が半分になる":"Torpedo-reload bonus is halved",
+"の排水口が海面より下になりました。水を船の外へ捨てられません。":"'s drain outlet is below the sea. Water can't be pumped overboard.",
+"{0}の排水口が海面より下になりました。水を船の外へ捨てられません。":"{0}'s drain outlet is below the sea. Water can't be pumped overboard.",
+"排水口が海面の下：水を捨てられません":"Outlet under water: can't pump out",
+"排水中 毎分約{0}トン":"Pumping out about {0} t/min",
+"排水ポンプ（くむ水なし）":"Drain pump (no water to pump)",
 "速力を上げる効き目が半分になる":"Speed bonus is halved"
 };

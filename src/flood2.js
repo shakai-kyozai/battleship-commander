@@ -44,7 +44,7 @@ function fl2Draw(o,box){const k=o.cs;if(!k||k<FL2.minK)return;const SH=S.SH,P=(c
   const poly=(pts,fill,st,w)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=w||1;g.stroke()}};
   const fs=Math.round(Math.max(10,Math.min(15,k*.075)));
   const pill=(x,y,tx,bg,fg)=>{g.font='bold '+fs+'px '+FONT;const w=g.measureText(tx).width+fs*.9;g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(x-w/2,y-fs*.85,w,fs*1.5,5):g.rect(x-w/2,y-fs*.85,w,fs*1.5);g.fill();g.fillStyle=fg;g.textAlign='center';g.fillText(tx,x,y+fs*.35)};
-  fl2Flows(o,P,k);fl2Beacon(o,P,k,fs,pill);
+  fl2Flows(o,P,k);fl2Beacon(o,P,k,fs,pill);fl2Drain(o,P,k,fs,pill,ln);
   // 穴ふさぎ
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(R.weld&&!(R.leak&&R.hole&&R.hole.c===R.weld.c&&R.hole.d===R.weld.d)){const u=Math.min(k,110),[wc,wd]=holeXY(R.weld),[hx,hy]=P(wc,wd),hot=Math.max(0,1-(t-R.weld.t)/8);fl2Frame(o,hx,hy,R.weld.s);
@@ -84,5 +84,26 @@ function fl2Draw(o,box){const k=o.cs;if(!k||k<FL2.minK)return;const SH=S.SH,P=(c
     if(b.door){g.fillStyle='#c9a227';g.beginPath();g.arc(0,0,Math.max(2,w*.45),0,7);g.fill()}g.restore();g.globalAlpha=1}
   if(box&&typeof roleBox==='function'&&box===roleBox()&&typeof pcLocked==='function'&&pcLocked())fl2Edge(o,P,box);
   g.restore();g.textAlign='left'}
+// 排水（先生 12/17）：ポンプ室から最上甲板の排水口へ上がる管（くみ上げている間は青い流れ）、排水口から船の外へ落ちる水、
+// 水をすい上げている区画の床のすいこみ口。排水口が海面より下なら赤い×。札はマウスを合わせるか士官が近いときだけ
+function fl2Drain(o,P,k,fs,pill,ln){if(!S.pumpOut)return;const SH=S.SH,u=Math.min(k,110),t=S.t;
+  for(const r of SH.rooms){const R=S.rooms[r.id];if(!(R.pumpQ>.05)||k<14||r.t==='pump')continue;const [x,y]=P(r.c+r.w/2,r.d+r.h-.05),rr=u*.07;
+    g.fillStyle='#1d262d';g.beginPath();g.ellipse(x,y,rr*1.4,rr*.45,0,0,7);g.fill();
+    g.strokeStyle='rgba(170,225,255,.85)';g.lineWidth=Math.max(1,u*.012);for(let i=0;i<3;i++){const a=t*4+i*2.1,s=rr*(1.1+.5*((t*1.5+i/3)%1));g.beginPath();g.ellipse(x,y-rr*.3,s*1.4,s*.45,0,a,a+1.6);g.stroke()}}
+  for(const id in S.pumpOut){const Q=S.pumpOut[id],r=SH.byId[id];if(!r||Q.x===undefined)continue;
+    const dk=Q.y+DATA.drain.out,X0=Q.x0===undefined?Q.x:Q.x0,on=Q.q>.02,pts=[P(X0,r.d+.3),P(X0,dk+.12),P(Q.x,dk+.12),P(Q.x,Q.y)];
+    // 管：ポンプ室から上へ、甲板の下を横へ、甲板の上の口まで
+    const pl=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
+    g.lineJoin='round';pl(Math.max(3,u*.05),'#2a333a');pl(Math.max(1.5,u*.028),on?'#4f6f86':'#5c656c');
+    if(on){g.save();g.setLineDash([u*.06,u*.08]);g.lineDashOffset=-t*u*.9;pl(Math.max(1.2,u*.02),'rgba(140,215,255,.95)');g.restore()}
+    // 甲板の上の口（曲がった管の先）
+    const [ox,oy]=P(Q.x,Q.y),dir=Q.x>=X0?1:-1;g.fillStyle='#2a333a';g.beginPath();g.arc(ox,oy,u*.04,0,7);g.fill();g.fillStyle='#11171b';g.beginPath();g.arc(ox+dir*u*.02,oy,u*.022,0,7);g.fill();
+    if(Q.sub){g.strokeStyle='#ff4a3a';g.lineWidth=Math.max(2,u*.025);const e=u*.06;g.beginPath();g.moveTo(ox-e,oy-e);g.lineTo(ox+e,oy+e);g.moveTo(ox+e,oy-e);g.lineTo(ox-e,oy+e);g.stroke()}
+    else if(on){const I=Math.min(1,.35+Q.q/6),L=u*(.55+.35*I),hgt=u*.22;// 口から弧をえがいてふき出し、船の外へ（手前へ）落ちていく水
+      g.save();g.lineCap='round';for(let j=0;j<3;j++){g.strokeStyle=j?'rgba(225,245,255,'+(.55-j*.15)+')':'rgba(120,190,230,.75)';g.lineWidth=Math.max(1.5,u*(.05-j*.013))*(.7+.5*I);g.beginPath();
+        for(let i=0;i<=12;i++){const f=i/12,x=ox+dir*f*L,y=oy-hgt*4*f*(1-f)+f*f*u*.25+Math.sin(t*9+f*6+j)*u*.008;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+      g.fillStyle='rgba(215,240,255,.85)';for(let i=0;i<10;i++){const f=(t*1.3+i/10)%1,x=ox+dir*(.55+f*.6)*L,y=oy+f*f*u*.6+Math.sin(i*3.1)*u*.05;g.globalAlpha=(1-f)*.85;g.beginPath();g.arc(x,y,Math.max(1,u*.018*(1-f*.5)),0,7);g.fill()}g.restore()}
+    if(fl2Show(ox,oy,Q.x,Q.y,u*.6)||fl2Show(pts[0][0],pts[0][1],X0,r.d+.5,u*.5)){const tx=Q.sub?'排水口が海面の下：水を捨てられません':on?'排水中 毎分約'+Math.max(1,Math.round(Q.q*60*FL2.ton()))+'トン':'排水ポンプ（くむ水なし）';
+      pill(ox,oy-u*.2,tx,Q.sub?'rgba(140,20,20,.9)':'rgba(20,40,60,.88)',Q.sub?'#ffe0e0':'#bfe8ff')}}}
 function fl2Hatch(){if(typeof HATCHFLY==='undefined')return null;if(!fl2Hatch.im){fl2Hatch.im=new Image();fl2Hatch.im.src=HATCHFLY.src}return fl2Hatch.im.complete&&fl2Hatch.im.naturalWidth?fl2Hatch.im:null}
 {const _d=drawShip;drawShip=function(box,mode){const o=_d(box,mode);try{if(o&&S&&S.SH&&!S.sink&&typeof plugSt==='function')fl2Draw(o,box)}catch(e){console.error('fl2Draw '+e.message)}return o}}

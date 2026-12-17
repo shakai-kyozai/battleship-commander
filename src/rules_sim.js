@@ -532,7 +532,7 @@ const DATA={
   // noReturn（200＝予備浮力の限界、rules.js buoyOf）をこえる（または傾きが trim.max をこえる）と沈没が避けられなくなる。退艦の命令は船長（操艦）が出す（botAfter＝自動の操艦が命じるまでの秒）
   sinkX:{settleAt:60,noReturn:200,botAfter:4},
   // durMin〜durMax＝沈みきるまでの秒（浸水が速いと durMin、おそいと durMax に近づく）・full＝船の中の水がこの割合になると最も速く沈む・pow＝速まり方・seep＝深く沈んだ部屋に水圧でしみこむ水（1秒・1マスはば・深さ1段あたり）・seepAt＝海面よりこの段数だけ下から・seepSeal＝閉鎖した部屋のしみこみの割合
-  sink:{dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
+  sink:{fireOut:.3,dur:70,durMin:90,durMax:260,full:.8,pow:1.3,seep:1.0,seepAt:.8,seepSeal:.35,inflow:30,fall:.9,swim:.55,pcSwim:.9,pull:1.2,pullR:4,pullAt:.6,drown:.35,safe:3,vAt:.05,vFull:.5,vR:9,vPull:1.5,vDown:.9,vCore:.45,out:10,esc:6,wait:5,abWait:8},  // out＝人が動かす士官が全員、船のはしからこのマスより遠くへ泳いだ（か死んだ）ら、のこりを esc 秒ほどで沈める。wait＝船が海面の下に沈みきってから結果を出すまでの秒（先生 2026-12-16）  // vAt〜vCore＝渦：沈みはじめ（vAt 以降。先生 2026-12-16「沈んでいる段階から」）にできる渦の半径の広がり（マス）・引きこむ速さ・沈める速さ・中心部の割合
   // 沈没：沈むまでの秒・海面より下の部屋に入る水（1秒）・飛びこむ秒・泳ぐ速さ（マス/秒、士官）・引きこむ力と届く遠さ・引きこみが始まる割合・船の上で引きこまれておぼれる確率（1秒）・助かったとみなす遠さ
   // 敵の弾：撃った船の種類（口径）で決まる。pen＝貫ける装甲の厚さ（mm、近いほど強い）・dmg＝被害の大きさ（巡洋艦の20cm砲弾＝1）。heK＝榴弾が貫ける割合
   shells:{dd:{n:'12cm砲弾',pen:65,dmg:.65},cr:{n:'20cm砲弾',pen:160,dmg:1},bb:{n:'36cm砲弾',pen:340,dmg:1.7},bomb:{n:'250kg爆弾',pen:90,dmg:1.3},heK:.3,near:1.15,far:.35,farD:9000},
@@ -1735,6 +1735,9 @@ function settleOf(S){if(S._soT===S.t&&S._soV!==undefined)return S._soV;S._soT=S.
 function settleOf0(S){const B=S.SH.buoy,cells=floodTotal(S)/200*B.nr;return Math.min(B.fb,cells/B.Lwl)}
 function sinkLevel(S){if(!S.sink)return settleOf(S);const f=sinkF(S),b0=S.sink.base||0;if(!f)return b0;const [a,b]=shipSpan(S);return b0+f*(S.SH.D.hull.length+2.5+Math.abs(Math.sin(trimRad(S)))*(b-a)/2)}
 // 列 c での海面の高さ（段）。艦首が下がると艦首側の海面が高くなる
+// ポンプ室の排水口：ポンプ室にいちばん近い、上に建物のない最上甲板の上の管の口（x＝列のまん中、y＝段の単位）。x0＝ポンプ室のまん中
+function pumpOutlet(S,id){const r=S.SH.byId[id],H=S.SH.D.hull,dk=DES.deck,c0=Math.floor(r.c+r.w/2),open=c=>H[dk]&&H[dk][c]==='#'&&!(H[dk-1]&&H[dk-1][c]==='#');
+  let c=c0;for(let n=0;n<40;n++){if(open(c0-n)){c=c0-n;break}if(open(c0+n)){c=c0+n;break}}return{x:c+.5,y:dk-DATA.drain.out,top:dk,x0:c0+.5}}
 function seaAt(S,c){const [a,b]=shipSpan(S);return DES.deck+1-(S.SH.draft||0)-sinkLevel(S)+Math.sin(trimRad(S))*(c-(a+b)/2)}
 function trimStep(S,dt){const T=DATA.trim;if(S.trim===undefined)S.trim=0;
   if(!S.sink){S.trim+=(trimTarget(S)-S.trim)*Math.min(1,dt*T.rate);return}
@@ -1755,7 +1758,10 @@ function pcEscapeBot(S,r){const p=S.pc[r],sw=S.swim&&S.swim.find(z=>z.pc===r&&z.
 // 渦の中心（低く沈む側へ寄る）・半径（マス）・強さ f（0〜1）。沈みかけるまでは null
 function vortexOf(S){const K=DATA.sink,f=sinkF(S);if(!S.sink||f<K.vAt)return null;const vf=(f-K.vAt)/(1-K.vAt),[a,b]=shipSpan(S),mid=(a+b)/2,half=(b-a)/2,t=S.trim||0;
   return{x:mid-Math.sign(t)*half*.5*Math.min(1,Math.abs(t)/20),r:half*.6+K.vR*vf,f:vf,w:Math.min(1,f/(K.vFull||.5))}}// w＝引きこむ強さ（沈みはじめは弱く、vFull で前と同じ強さ）
+// 沈んでいく船で、上のふちが海面より下になった区画（中は海水でいっぱい）。そこの火は消える（先生 12/17）
+function roomSunk(S,r){if(!S.sink)return false;return r.d+DATA.sink.fireOut>seaAt(S,r.c+r.w/2)}
 function sinkStep(S,dt){const K=DATA.sink,SK=S.sink,[a,b]=shipSpan(S),mid=(a+b)/2;
+  for(const r of S.SH.rooms){const R=S.rooms[r.id];if(R.fire>0&&roomSunk(S,r)){R.fire=0}}
   // 沈む速さは浸水の状況で決まる：船の中の水がふえるほど速く沈む（穴や開いた口が多いと速く、閉鎖した区画が多いとおそい）
   {let w=0,cap=0;for(const r of S.SH.rooms){w+=S.rooms[r.id].water;cap+=100*r.nc}const ff=w/Math.max(1,cap);if(SK.w0===undefined)SK.w0=ff;
     const q=Math.max(0,Math.min(1,(ff-SK.w0)/Math.max(.05,K.full-SK.w0)));SK.rate=1/K.durMax+(1/K.durMin-1/K.durMax)*Math.pow(q,K.pow);SK.f=Math.min(1,(SK.f||0)+(SK.esc!==undefined?Math.max(SK.rate,1/K.esc):SK.rate)*dt);SK.ff=ff}
@@ -1899,6 +1905,7 @@ const turN=(S,k)=>S.SH.byId[k].n;
 // ===== F キーで、近くの人の手当て・部屋の設備にふれる（先生 2026-12-15） =====
 // pcOpts(S,r)：いま士官 r ができること（近い順・大事な順）。act.interact で始め、p.job に時間をためて、終わると効きめが出る。歩くと取りやめ。
 // 数は DATA.inter：treat＝水兵の手当て、treatPc＝士官の手当て（体力 hp もどる）、ext＝消火器（火 fire へる）、fix＝装置の応急修理（dev ふえる）。t＝かかる秒
+DATA.drain={out:.3,free:.05};  // 排水口：最上甲板から上の管の口の高さ（マス）・海面からこれだけ上にないと捨てられない
 DATA.inter={near:1.2,treat:{t:4},treatPc:{t:3,hp:35},ext:{t:2,fire:30,cd:6},fix:{t:3,dev:15},rep:{t:3,hp:10},magflood:{t:1.5},bal:{t:1},plug:{t:3,w:11},shore:{t:3,w:10},
   med:{t:.8},food:{t:.8},shell:{t:.3},give:{t:.2},put:{t:.2},hose:{t:.2,len:10},drop:{t:.2},pick:{t:3},
   // spray＝ホースの放水（スペースをおしている間）。jet＝棒状：向いている方へ jetR マス先まで届き、いちばん手前の火を fire/秒 で消す。fog＝霧状：fogR マス先までの区画すべての火を fog/秒 で消し、温度と煙を大きく下げる
@@ -2519,7 +2526,10 @@ function step(S,dt){
     const AI=DATA.air,TT=DATA.temp,gK=upF(S,'gas'),pg=((R.o2<AI.hypo?(AI.hypo-R.o2)*.03:0)+(R.co>AI.co*gK?(R.co-AI.co*gK)/25000:0))/gK,ph=R.temp>TT.burn?(R.temp-TT.burn)/700*(m.hose?.35:1)/upF(S,'tough'):0;
     if(pg>0&&S.rng()<pg)killCrew(S,m,'gas');else if(ph>0&&S.rng()<ph){if(R.temp<TT.die)woundCrew(S,m,'fire');else killCrew(S,m,'fire')}}}
   // 火災と浸水（水の量は「1マスいっぱい＝100」。区画の浸水％＝水の量÷喫水線より下のマスの数）
-  let pumpK=0;for(const id of SH.pumps)if(roomOk(S,id))pumpK+=devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump');const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
+  // 排水（先生 12/17：ポンプでくみ上げ、甲板の排水口から船外へ捨てる）。排水口が海面より下になったポンプは水を捨てられない
+  let pumpK=0;S.pumpOut=S.pumpOut||{};for(const id of SH.pumps){let k=roomOk(S,id)?devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump'):0;const o=pumpOutlet(S,id),sub=o.y>seaAt(S,o.x)-DATA.drain.free;
+    const P=S.pumpOut[id]||(S.pumpOut[id]={});if(sub&&k>0&&!P.sub&&!S.sink)say(S,'mech',SH.byId[id].n+'の排水口が海面より下になりました。水を船の外へ捨てられません。');P.sub=sub;P.x=o.x;P.y=o.y;P.x0=o.x0;P.k=sub?0:k;P.q=0;pumpK+=P.k}
+  let pumped=0;const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(r.part&&R.fire)R.fire=0;
     if(R.fire>0)fireWet(S,r,R,dt);
@@ -2532,7 +2542,8 @@ function step(S,dt){
     if(r.sea.length&&R.hp<100&&wSurf(S,r)>wl+.02){let sub=0;for(const [c,d] of r.sea)sub=Math.max(sub,Math.min(1,d+1-seaAt(S,c+.5)));if(sub>0){const q=DATA.flood.hull*nvK(S,'flood')*Math.pow(1-Math.max(0,R.hp)/100,DATA.flood.hullP)*sub*Math.sqrt(Math.min(3,r.sea.length));wAdd(S,r,q*dt);R.seep=q}else R.seep=0}else R.seep=0;
     // 傾く・沈みこむなどで外への口が海面より下になった部屋：その口から海水が入る（deckInflow）
     deckInflow(S,r,dt);fuelOil(S,r,R,dt);
-    if(R.water>0&&pumpK)R.water=Math.max(0,R.water-DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length))}
+    R.pumpQ=0;if(R.water>0&&pumpK){const a=Math.min(R.water,DATA.flood.pump*pw.pf*pumpK*nvK(S,'pump')*dt/Math.max(1,wet.length));R.water-=a;pumped+=a;R.pumpQ=a/dt}}
+  if(pumpK&&dt>0)for(const id of SH.pumps){const P=S.pumpOut[id];P.q=pumped/dt*P.k/pumpK}
   // バラストタンクの注水・排水（弁の操作なので人は行かなくてよい。排水はポンプの力で）
   const BA=DATA.ballast;for(const id in S.bal){const b=S.bal[id],r=SH.byId[id],cap=100*r.nc;if(!b.mode)continue;if(S.rooms[id].hp<=0){b.mode=0;say(S,'mech',r.n+'の弁がこわれ、動かせません。');continue}
     if(b.mode>0){b.w=Math.min(cap,b.w+BA.fill*dt);if(b.w>=cap){b.mode=0;say(S,'mech',r.n+'がいっぱいになりました。')}}
