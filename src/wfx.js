@@ -158,7 +158,7 @@ function wsSurf(r,R,q,top,yAt,ag,o,t){const k=o.cs;if(k<12||(typeof offV==='func
   for(const p of WSA.in[r.id]||[]){const px=o.x+p.x*k;if(px<q.x-k||px>q.x+q.w+k)continue;const w=k*L(K.churnW[0],K.churnW[1])*(.6+.6*p.I),a=L(K.churnA[0],K.churnA[1])*(.5+.5*p.I);
     if(!flvChurn(px,yAt(px),w,a,p.x)&&F.length)for(let i=0;i<4&&wfxSpr();i++){const u=(t*.6+i/4)%1,s=w*(.4+u*.6);wfxImg(F[(i*3+2)%F.length],px-s/2+(i%2?1:-1)*u*w*.3,yAt(px)-s*.3,s,s*.5,(1-u)*.7)}}
   // 4) 水の中の穴：わき上がる泡の列と、真上の水面の泡立ち
-  if(R.leak&&R.hole&&wSurf(S,r)<R.hole.d+.9){const hx=o.x+(R.hole.c+.5)*k,hy=o.y+(R.hole.d+.92)*k,sy=yAt(hx),dep=hy-sy,lk=Math.min(1.5,R.leakK||1);
+  if(R.leak&&R.hole&&wSurf(S,r)<R.hole.d+.9){const hxy=holeXY(R.hole),hx=o.x+hxy[0]*k,hy=o.y+Math.min(hxy[1],R.hole.d+.92)*k,sy=yAt(hx),dep=hy-sy,lk=Math.min(1.5,R.leakK||1);
     if(dep>4){const n=Math.round(K.holeBub*(.6+.4*lk)*M);for(let i=0;i<n&&wfxSpr();i++){const u=(t*(.5+.3*wfxH(i,r.c+11))+i/n)%1,s=k*(.08+.12*u)*(.7+wfxH(i,r.c+12)*.6),xx=hx+Math.sin(u*9+i*2+t*3)*k*.12*u+(wfxH(i,r.c+13)-.5)*k*.2;
         wfxImg(WFX.bub[(i+r.c)%8],xx-s/2,hy-dep*u-s/2,s,s,.85*Math.min(1,(1-u)*3))}
       if(!flvChurn(hx,sy,k*(.6+.4*lk),.3+.15*lk,R.hole.c)&&F.length)wfxImg(F[(r.c*3)%F.length],hx-k*.4,sy-k*.12,k*.8,k*.25,.6)}}
