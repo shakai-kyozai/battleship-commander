@@ -63,6 +63,7 @@
 - `data/PLFIRE.js` … 先生のエンジンが火を噴く動画（160×82・47こま。エンジンの筒は切りおとした。`python3 tools/plane_fire.py <動画>`）。かくのは `firevid.js` の `plfireDraw`（艦内の図の火を噴いて落ちる敵機の炎の尾、`drawAir`）。撃墜した機は `rules_sim.js` が `S.downs` に10秒とっておき、`drawAir` が落ちる絵をかく（前は撃墜の次の計算で消えて、落ちる絵が出ていなかった）。船のうしろに落ちた水柱はかかない
 - `data/BLDS.js` … 先生の血痕の素材（体につく血：飛び散り sp・にじみ so・したたり dr・こすれ sm、あわせて36こ。白をぬいて色を血の色にそろえた 64px の WebP）。`python3 tools/blood_stamps.py 種類=元の絵…` で作る（元の絵はリポジトリに入れない）。かくのは `game.js` の `bldTex`（焼いた絵。キャラの絵の形で切りぬく）と `rgDraw`（近くで見た体。胴の形で切りぬく）、ならびは `bldLay`。血の濃さ `m.dirt.blood.a` を6段に分け、段ごとにスタンプが増える。
 - `data/BLDW.js` … 先生の血痕の素材（床と壁：床の血だまり po・引きずった跡 dg・壁の飛び散り ws・壁をつたう跡 wd・手のあと hd、あわせて31こ。壁と床に「かけ合わせ」で重ねるので、体用より明るい赤）。`python3 tools/blood_stamps.py --wall 種類=元の絵…` で作る。かくのは `game.js` の `bmDraw`（`S.dead` の記録から倒れた所の壁と床に置く `bmScan`、部屋ごとに1枚に焼く `bmRender`。遺体が運ばれたあとも残る。担架の道すじにうすい引きずった跡。見た目だけ）。甲板の血だまり・引きずった跡は `bmPool`・`bmDrag`
+- 砲塔の部屋（先生の決定）：上の段＝タレットリングの見える砲室（絵のキーは `turret_low`）と装置3つ、下の段＝給弾室（`turret_top`）。`game.js` の `roomArtParts`・`DEVLAY.turret`。上の段の床に弾薬ラック（2列×3段、`turRack`、数は `TRACK`）：すぐ撃てる弾 `S.tur[id].stock` を弾の底の丸でかく（撃つと減り、補充で増える）。砲塔がこわれたら棚ごとかかず、部屋が使えない（`roomOk` でない）ときは弾をかかず「使えません」。前の黄色い四角はやめた
 - 負傷者の表情：倒れた負傷者・担架の上・医務室の患者は苦しい顔になる（`game.js` の `hurtFace`・`hurtBody`。顔の番号に 2×表情 を足して絵のキーにする。1 こらえる＝軽い傷・2 うめく＝もがく間とときどき・3 ぐったり＝重い傷。顔の絵は `navy_look.js` の `nlPain`。見た目だけ）
 - 流血・欠損の表現（`GORE_ON`、localStorage `bsc_gore`）：はじめは入。切りかえは設定の画面と、メニューのはじめの画面の右下のボタン `#mGore`（`escmenu.js` の `goreBtn`。どちらも `goreSet`）
 - `lib/` … PixiJS・three.js・matter-js・Firebase（esbuild でまとめた FBNET）
