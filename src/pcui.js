@@ -45,7 +45,7 @@ function pcuiPill(lines,y,col){g.save();g.font='bold 15px '+FONT;let w=0;for(con
 function pcuiMg(p,y){const J=p.job,M=J.mg,I=DATA.inter.mg,W=520,H=150,x=CW/2-W/2,t=S.t-M.resT,fl=t>=0&&t<.6?M.res:'';PCUI.mgBox={x,y,w:W,h:H};g.save();
   const sh=fl==='miss'?Math.sin(t*60)*6*(1-t/.6):0;g.translate(sh,0);
   g.fillStyle='rgba(8,16,26,.9)';g.beginPath();g.roundRect(x,y,W,H,10);g.fill();g.strokeStyle=fl==='miss'?'#e05a48':fl?'#7fd06a':'#e0a93b';g.lineWidth=fl?3:1.5;g.stroke();
-  const name=J.k==='fix'?((typeof DEVN!=='undefined'&&DEVN[J.tg])||'装置')+'の応急修理':'区画の修理';g.textAlign='left';g.font='bold 16px '+FONT;g.fillStyle='#f4e6c8';g.fillText(name,x+16,y+26);
+  const name=J.k==='fix'?((typeof DEVN!=='undefined'&&DEVN[J.tg])||'装置')+'の応急修理':J.k==='plug'?'穴ふさぎ（'+['木の栓','板と当て物','鋼板の溶接'][Math.min(2,plugSt(S.rooms[J.rid]))]+'）':J.k==='shore'?'隔壁のつっかい棒':'区画の修理';g.textAlign='left';g.font='bold 16px '+FONT;g.fillStyle='#f4e6c8';g.fillText(name,x+16,y+26);
   g.font='13px '+FONT;g.fillStyle='#cfe0ee';g.textAlign='right';g.fillText('歩くと、修理をやめます',x+W-16,y+26);g.textAlign='left';
   // 修理ゲージ
   const gx=x+16,gw=W-32,gy=y+38;g.fillStyle='#16242f';g.fillRect(gx,gy,gw,16);g.fillStyle='#4aa3d8';g.fillRect(gx,gy,gw*Math.min(1,M.g/100),16);g.strokeStyle='#5d7386';g.lineWidth=1;g.strokeRect(gx+.5,gy+.5,gw-1,15);
@@ -151,6 +151,8 @@ function pcuiTarget(o,p,op){const k=o.cs,SH=S.SH,P=(c,d)=>rotPt(o,o.x+c*k,o.y+d*
     case 'fix':{if(!rm)return null;const a=phyDevX(rm,op.tg);return box(a[0],Math.min(a[1],rm.d+rm.h-.36),.42,.62)}
     case 'shell':{if(!rm)return null;if(rm.h>rm.w)return room(rm);const L=typeof DEVLAY!=='undefined'&&DEVLAY[rm.t],a=L&&L[0]?phyDevX(rm,L[0][0]):[rm.c+rm.w/2,rm.d+rm.h-.4];return box(a[0],rm.d+rm.h-.34,.6,.6)}
     case 'hose':{const a=String(op.tg).split(',').map(Number);return box(a[0]+.17,a[1]+.7,.36,.6)}
+    case 'plug':{if(!rm)return null;const R=S.rooms[rm.id],h=R&&R.hole;return h&&R.leak?box(h.c+.5,h.d+.7,.6,.6):room(rm)}
+    case 'shore':{if(!rm)return null;const q=bhNeed(S,rm.id)[0];if(!q)return room(rm);const dx=q.a===rm.id?q.X-.25:q.X+.25;return box(dx,(q.d0+q.d1+1)/2,.5,(q.d1-q.d0+1)*.9)}
     case 'drop':return p.hose?box(p.hose[0]+.17,p.hose[1]+.7,.36,.6):null;
     default:return room(SH.byId[op.tg]||rm)}}
 // F の相手が絵のある装置（消火栓も）なら {dev,q}（game.js の dvhDraw がかいた絵と同じ組）。絵がない相手は null（今までどおり枠でかこむ）
