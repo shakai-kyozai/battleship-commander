@@ -16,7 +16,7 @@ const DSV={t:0,ok:true,sig:''};
 // 英語のときは艦名が長くなるので20字まで
 const SHIPNM={max:(typeof I18!=='undefined'&&I18.on)?20:12};
 // 英語のとき：日本語の艦名（DATA.shipNames）を英語の艦名（DATA.shipNamesEn）に訳す。文の途中の置きかえには使わない（「最上」→「最上甲板」などをこわさないため）
-if(typeof I18!=='undefined'&&I18.on&&DATA.shipNamesEn){const J=DATA.shipNames||{},E=DATA.shipNamesEn;for(const n in J)for(const c in J[n])(J[n][c]||[]).forEach((v,i)=>{const e=E[n]&&E[n][c]&&E[n][c][i];if(e&&!I18.map.has(v))I18.map.set(v,e)})}
+if(typeof I18!=='undefined'&&I18.on&&DATA.shipNamesEn){const J=DATA.shipNames||{},E=DATA.shipNamesEn;for(const n in J)for(const c in J[n])(J[n][c]||[]).forEach((v,i)=>{const e=E[n]&&E[n][c]&&E[n][c][i];const kk=trNorm(v)[0];if(e&&!I18.map.has(kk))I18.map.set(kk,e)})}
 function shipNmClean(v){const t=String(v==null?'':v).replace(/[\u0000-\u001f\u007f-\u009f<>&"'`\\]/g,'').replace(/\s+/g,' ').trim();return Array.from(t).slice(0,SHIPNM.max).join('').trim()}
 const shipNm=D=>D&&D.name?shipNmClean(D.name):'';
 // 「名前」（駆逐艦 A型）／ 駆逐艦 A型
