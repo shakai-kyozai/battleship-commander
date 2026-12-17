@@ -490,7 +490,8 @@ const DATA={
   // 煙幕：time 秒のあいだ船の後ろに煙を出す（every 秒ごとに1つ）。煙は life 秒残り、半径 r m。
   // 煙をはさんで撃つと、敵も味方もばらつき×disp、敵はねらいをやり直す。使うたびに燃料 fuel を使い、cool 秒は使えない
   screen:{time:25,every:1.5,life:80,r:320,disp:3,fuel:6,cool:30,drift:1.2},   // 1番タンクは30、ほかのタンクは100から始まる
-  fire:{grow:2.0,dmg:0.04,spreadAt:60,spread:0.03,fight:14},
+  // wet＝水が入った区画の火：水の深さが区画の高さの at をこえると、1秒に rate ずつ弱まってすぐ消える。燃料（もれたタンク・燃料管・水にうく重油 oil 以上）で燃える火は消えない（区画が full まで水でうまったときだけ消える）
+  fire:{grow:2.0,dmg:0.04,spreadAt:60,spread:0.03,fight:14,wet:{at:.04,rate:40,oil:1,full:.95}},
   smoke:{make:9,door:.45,hatch:.8,hole:.35,out:.18,fade:.4,slow:.35,pc:2,show:3},  // 煙：火から出る量（1秒）・扉／はしご口／穴を通る速さ・外へぬける速さ・自然に消える量・作業がおそくなる割合（煙100で）・士官のけが（煙50をこえた分）・絵に出す流れ
   // 浸水：水の量は「1マスいっぱい＝100」。穴1つで1秒に leak ずつ入る。水の合計が、喫水線より下のマスの sinkFrac をこえると沈む
   // 通風塔とエアダクト：機関室までつながると eng＝機関の力の増え方（1つの機関室ごと）・air＝つながった区画の外気の入れかえ・vent＝艦内の換気の増え方（通風塔1つごと）
@@ -1487,7 +1488,7 @@ function airStep(S,dt){const SH=S.SH,A=DATA.air,T=DATA.temp,SL=S.seal||{};S.wo=S
       R.temp+=T.heat*(R.fire/100)*dt/Math.sqrt(r.nc);
       if(R.o2<A.fireMin){R.fire=Math.max(0,R.fire-10*dt*(1+(A.fireMin-R.o2)/3));if(R.fire<=0){R.smother=true;say(S,'mech',r.n+'の酸素がなくなり、火が消えました。まだ熱く、くすぶっています。')}}}
     // 燃料がもれている部屋：熱いと燃料の蒸気がたまる
-    const fuelSrc=(r.t==='tank'&&S.ship.tanks.some(t=>t.room===r.id&&t.leak&&t.fuel>0))||(S.fpipe&&S.fpipe[r.id]);
+    const fuelSrc=fuelLeak(S,r);
     if(fuelSrc&&(R.fire>0||R.smother||R.temp>90))R.fuelV=Math.min(100,(R.fuelV||0)+A.fuelV*dt);else if(R.fuelV)R.fuelV=Math.max(0,R.fuelV-.5*dt);
     // 冷める（換気・水で早く）
     const ck=T.cool+(SL[r.id]?0:vk/A.vent*T.ventCool*.5)+(R.water>0?T.water*Math.min(1,R.flood/30):0);R.temp-=(R.temp-T.air)*Math.min(1,ck*dt);
@@ -1610,6 +1611,14 @@ function shipSpan(S){const SH=S.SH;if(SH.span)return SH.span;const D=SH.D;let a=
 const sinkF=S=>S.sink?Math.min(1,S.sink.f||0):0;
 // 海面の高さ（段）：沈むほど上がる
 const seaRow=S=>DES.deck+1-(S.SH.draft||0)-sinkLevel(S);
+// 燃料がもれている区画（もれたタンク・こわれた燃料管）
+const fuelLeak=(S,r)=>!!((r.t==='tank'&&S.ship.tanks.some(t=>t.room===r.id&&t.leak&&t.fuel>0))||(S.fpipe&&S.fpipe[r.id]));
+// 燃料で燃える火か（燃料がもれている・水に重油がういている）
+const fuelFire=(S,r)=>fuelLeak(S,r)||(S.rooms[r.id].oil||0)>=DATA.fire.wet.oil;
+// 水が入った区画の火はすぐ消える（燃料の火は消えない。水でうまったときだけ）
+function fireWet(S,r,R,dt){const W=DATA.fire.wet;if(!(R.water>0))return;const dep=R.water/(100*r.w)/r.h;if(dep<W.at)return;
+  if(fuelFire(S,r)&&R.water<100*r.nc*W.full)return;
+  R.fire=Math.max(0,R.fire-W.rate*dt);if(R.fire<=0){R.fire=0;R.smother=false;R.fought=false;say(S,'mech',r.n+'に水が入り、火が消えました。')}}
 // 前後の傾き（トリム）：浸水した水の量が艦首側・艦尾側のどちらにかたよっているかで決まる。S.trim は度（＋＝艦首が下がる）
 function trimTarget(S){const SH=S.SH,[a,b]=shipSpan(S),mid=(a+b)/2,half=(b-a)/2;if(!SH.wmax)SH.wmax=SH.rooms.reduce((t,r)=>t+100*r.nc,0);
   let M=0;for(const r of SH.rooms){const w=S.rooms[r.id].water+(S.bal&&S.bal[r.id]?S.bal[r.id].w:0);if(w>0)M+=w*(mid-(r.c+r.w/2))}return (SH.trimBase||0)+DATA.trim.k*M/(SH.wmax*half)}
@@ -2398,8 +2407,9 @@ function step(S,dt){
   let pumpK=0;for(const id of SH.pumps)if(roomOk(S,id))pumpK+=devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump');const wet=SH.rooms.filter(r=>S.rooms[r.id].water>0);
   for(const r of SH.rooms){const R=S.rooms[r.id];
     if(r.part&&R.fire)R.fire=0;
+    if(R.fire>0)fireWet(S,r,R,dt);
     if(R.fire>0&&!R.fought){R.fire=Math.min(100,R.fire+DATA.fire.grow*nvK(S,'fire')*firstC(S,r.id)*dt/(r.t==='mag'?devK(S,r.id,'mag_powder')/nvK(S,'magFire'):1));dmgRoom(S,r.id,R.fire*DATA.fire.dmg*dt,'all');
-      if(R.flood>50)R.fire=0;
+      if(R.flood>50&&!fuelFire(S,r))R.fire=0;
       for(const q of r.nb){const hot=r.t==='engine'&&S.SH.hotMags&&S.SH.hotMags.includes(q);if(R.fire>=DATA.fire.spreadAt*(hot?.5:1)&&S.rooms[q].fire===0&&S.rng()<DATA.fire.spread*(hot?DES.adj.magHot.spread:1)*dt){S.rooms[q].fire=15;say(S,'sys','火災が'+SH.byId[q].n+'に広がりました。')}}}
     // 穴から海水が入る（部屋の水面が喫水線に届くまで）
     const wl=seaAt(S,r.c+r.w/2);if(R.leak&&wSurf(S,r)>wl+.02)R.water=Math.min(100*r.nc,R.water+DATA.flood.leak*(R.leakK||1)*firstC(S,r.id)*dt);
