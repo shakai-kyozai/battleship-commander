@@ -2812,6 +2812,8 @@ const I18N_EN={
 "高速タービン":"High-speed turbine",
 "駆逐艦の機関。軽くて力が強い":"A destroyer engine. Light and powerful",
 "台座式の機関砲":"Pedestal autocannon",
+"三連装の機関砲":"Triple autocannon",
+"三連装の機関砲の模型":"Triple autocannon model",
 "四連装発射管":"Quadruple tubes",
 "連装発射管":"Twin tubes",
 "単装発射管":"Single tube",

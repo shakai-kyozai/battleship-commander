@@ -230,18 +230,25 @@ function workProp(x,y,h,w){if(!w.prop)return;const s=h/120,X=px=>x+(px-50)*s,Y=p
 
 // 対空砲座の外の射撃要員（ポンポン砲の周り）と、単装砲の外の射撃員（砲のうしろ：照準手・装填手・給弾手）。交代の水兵は中から上がってくる
 const GPA=['lay','load','pass'],GPS={};
+// 座席のある機関砲（先生 2026-12-17）：照準手・旋回手（持ち場の2・3番め）は砲の左右の座席に座って操作する。
+// 座席の位置は絵の元の3Dからはかった値（マス）：b＝砲身のうしろへ、l＝左右へ、h＝甲板からの座面の高さ。絵のキー（ART の形）ごと
+const AASEAT={aa_tri:{b:.145,l:.38,h:.16,who:[1,2],ld:.6}};  // ld＝座席のある砲で、ほかの持ち場（装填手）が立つ所（砲の中心から左右へ）
+// その砲座の座席（なければ null）。i＝持ち場の番号。x＝ユニットの左はしからのマス、far＝砲の向こう側の座席
+function aaSeat(id,i){if(typeof aaGunArt!=='function')return null;const A=aaGunArt(S.SH.D,id);if(!A)return null;const s=AASEAT[A.key];if(!s)return null;const j=s.who.indexOf(i);
+  const b=A.bq*Math.PI/180,u=A.u;if(j<0)return{x:u.c+.5+(i<1?-1:1)*s.ld,stand:1};const sd=j?1:-1;return{x:u.c+.5+s.b*Math.cos(b)+sd*s.l*Math.sin(b),h:s.h,far:sd*Math.cos(b)<0}}
 function drawAAPosts(o){const k=o.cs;if(k<40||!S.SH.aas)return;const h=k*.4,t=S.t,busy=S.aaFire!==undefined&&t-S.aaFire<1.5;
   for(const id of postIds(S)){if(!S.aap||!S.aap[id])aaPosts(S,id);if(unitCovered(S.SH.D,id))continue;const R=S.SH.byId[id],gp=isGunPost(S.SH,id),deck=o.y+R.d*k-1,floor=o.y+(R.d+1)*k-3,V=S.SH.divs[id],col=V?V.col:'#ffa726',climb=gp?DATA.gunPost.climb:DATA.aaPost.climb;
     S.aap[id].forEach((p,i)=>{if(p.m===null)return;const m=S.crew.find(q=>q.id===p.m);if(!m||!m.alive)return;const ph=(m.id*.731)%1;
       // 単装砲は砲が回ると反対側へ歩いて回りこむ
-      let want=R.c+postX(S,id,i),key=id+':'+i,cur=GPS[key];if(cur===undefined||Math.abs(cur-want)>3)cur=want;const mv=want-cur,walk=Math.abs(mv)>.03;if(walk)cur+=Math.sign(mv)*Math.min(Math.abs(mv),.025);GPS[key]=cur;
+      const seat=gp?null:aaSeat(id,i);let want=seat?seat.x:R.c+postX(S,id,i),key=id+':'+i,cur=GPS[key];if(cur===undefined||Math.abs(cur-want)>3)cur=want;const mv=want-cur,walk=Math.abs(mv)>.03;if(walk)cur+=Math.sign(mv)*Math.min(Math.abs(mv),.025);GPS[key]=cur;
       let x=o.x+cur*k,y=deck,w;
       if(t<p.up){const f=1-(p.up-t)/climb,lad=o.x+(R.c+.12)*k;if(f<.6){x=lad;y=floor+(deck-floor)*(f/.6);w={pose:Math.floor(t*5)%2?'k1':'k2'}}else{x=lad+(x-lad)*((f-.6)/.4);w={pose:Math.floor(t*6)%2?'w1':'w2'}}}
       else if(walk)w={pose:Math.floor(t*6+ph*5)%2?'w1':'w2'};
       else if(gp){w=workAct(m,GPA[i],id,o);if(w.dx)x+=w.dx*k*.6;const T=S.tur[id],fa=T&&T.fT!==undefined?t-T.fT:9;if(fa>=0&&fa<.25&&w.pose!=='wh1'&&w.pose!=='wh2')w={pose:'k1'}}// 発砲の瞬間は身をかがめる
       else if(busy)w=i===1||i===2?{pose:((t/.3)+ph)%1<.5?'wh1':'wh2',prop:'wheel',spin:5}:(((t/1.2)+ph)%1<.5?{pose:'up',prop:'clipUp'}:{pose:'hold',prop:'clip'});
       else w=i===1?{pose:'bino',prop:'bino'}:{pose:'st'};
-      g.save();if(gp&&o.x+(R.c+R.w/2)*k<x){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}// 砲の方を向く
+      const sit=seat&&!seat.stand&&t>=p.up&&!walk;if(sit){y=deck-seat.h*k+h*.158-(seat.far?k*.03:0);if(!busy)w=i===1?{pose:'bino',prop:'bino'}:{pose:'wh1',prop:'wheel',spin:0}}// 座席に座る：腰（絵の 98/120）を座面に
+      g.save();if(sit){g.beginPath();g.rect(x-h,y-h*1.2,h*2,h*1.2-h*.13);g.clip()}// 座っている人は、腰から下（座席の前に出た脚）をかかないif(gp&&o.x+(R.c+R.w/2)*k<x){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}// 砲の方を向く
       workProp(x,y,h,w);CADIRT=m.dirt||null;caDraw(x,y,h,caCost(gp?'turret':'aa'),col,m.id%3,m.id%2,w.pose);CADIRT=null;g.restore()})}}
 const onPost=m=>{if(!S.aap)return false;const P=S.aap[m.div];return !!P&&P.some(p=>p.m===m.id)};
 // ===== 艦内の水：水面（ゆれる）・扉やはしご口を流れる水・穴からふき出す水・流される人 =====

@@ -177,13 +177,13 @@ DES.partType={
 // 完全におおわれた砲（砲室・円筒）は外の砲員をかかない。盾だけの銃座（aa_dd・aa_dd2・aa_dd3・aa_cr2・aa_cr7・aa_cr8・aa_cr9）と開いた砲には人を載せる
 DES.partCover=['aa_cr','aa_bb','aa_cr3','aa_cr4','aa_cr6','aa_bb4','aa_bb6','aa_dd3','aa_dd7','aa_cr10','tur_dd','tur_dd7','tur_dd8','tur_cr3','tur_cr8'];
 // 対空砲の種類：ha＝高角砲・両用砲（遠くまで届く）、mg＝機関砲（近くだけ）
-DES.aaMG=['aa_ped','aa_dd','aa_dd8','aa_dd2','aa_dd3','aa_dd7','aa_cr2','aa_cr7','aa_cr9'];
+DES.aaMG=['aa_ped','aa_tri','aa_dd','aa_dd8','aa_dd2','aa_dd3','aa_dd7','aa_cr2','aa_cr7','aa_cr9'];
 const aaKindOf=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return u&&DES.aaMG.includes(partKey(u.t,D.cls,u.v))?'mg':'ha'};
 const unitCovered=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return !!u&&DES.partCover.includes(partKey(u.t,D.cls,u.v))};
 DES.typeDef={turret:{dd:'qf',cr:'tw',bb:'tw'},engine:{dd:'ddt',cr:'early',bb:'early'}};
 // 形の一覧（ひな型の順に <頭>_<ひな型>、<頭>_<ひな型>_2…）。絵（ART）がなくても DES.partType で同じ順になる
 // どの船にも付けられる追加の形（ひな型の形のあとに並ぶ）。n＝設計の画面の名前
-DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
+DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'},{k:'aa_tri',n:'三連装の機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
 const _hasPart=k=>DES.partType[k]!==undefined||!!_PX[k]||(typeof ART!=='undefined'&&!!ART[k]);
 function partKeys(p,kind){const L=[];for(const c of DES.tpls[kind]||[kind]){if(_hasPart(p+'_'+c))L.push({k:p+'_'+c,c,i:1});for(let i=2;i<9;i++)if(_hasPart(p+'_'+c+'_'+i))L.push({k:p+'_'+c+'_'+i,c,i})}for(const e of DES.partExtra[p]||[])L.push({k:e.k,c:null,i:1,x:e.n});return L}
 const _PKM={};function partKey(t,cls,v){const k=t+'|'+cls+'|'+(v||0);if(k in _PKM)return _PKM[k];const r=partKey0(t,cls,v);if(typeof ART!=='undefined')_PKM[k]=r;return r}
