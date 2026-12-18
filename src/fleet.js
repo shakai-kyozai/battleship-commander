@@ -24,7 +24,7 @@ function tick(){requestAnimationFrame(tick);
     if(q==='focus')act.allyOrder(S,'focus',S.des.id);else act.allyOrder(S,q)})}
 requestAnimationFrame(tick);
 // 「ここへ移動」をおしたあとの海図のクリック（game.js のキャンバスのクリックから呼ぶ。x・y は #app の中の位置）
-window.fleetPick=function(x,y){if(!FLEET.pick||!usable())return false;const sc=MAPR/HV.range;if(Math.hypot(x-MAP.cx,y-MAP.cy)>MAPR*1.9)return false;
+window.fleetPick=function(x,y){if(!FLEET.pick||!usable())return false;if(typeof HFX!=='undefined'&&HFX.chart){const q=hfxToSea(x,y);if(!q)return false;FLEET.pick=false;key='';act.allyOrder(S,'move',Math.round(q.x),Math.round(q.y));return true}const sc=MAPR/HV.range;if(Math.hypot(x-MAP.cx,y-MAP.cy)>MAPR*1.9)return false;
   FLEET.pick=false;key='';act.allyOrder(S,'move',Math.round(S.ship.x+(x-MAP.cx)/sc),Math.round(S.ship.y-(y-MAP.cy)/(sc*(HV.c||1))));return true};
 // 海図の印：移動の行き先（旗）と、集中攻撃の目標（二重の輪）。mapAllies から呼ぶ
 window.fleetMarks=function(W2S){const O=S.fleetOrd;if(!O||!S.allies||!S.allies.some(a=>!a.dead))return;const paper=typeof HFX!=='undefined'&&HFX.chart,col=paper?'#1f4f8a':'#8fd0ff';g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.5;
