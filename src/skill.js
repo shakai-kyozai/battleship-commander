@@ -99,7 +99,7 @@ function skForBattle(){const mine=skList(skLoad());if(typeof NET==='undefined'||
 function skIcon(k,cls){const I=typeof SKICON!=='undefined'&&SKICON.i[k];return I?`<svg class="${cls||'ic'}" viewBox="0 0 ${SKICON.vb} ${SKICON.vb}" aria-hidden="true">${I}</svg>`:''}
 // 乗員全員の基礎訓練（前の「乗員を鍛える」。名声ポイントで買う DATA.fame.ups。計算は今までどおり upF）
 function skBaseHTML(f){const U=DATA.fame.ups;
-  return`<div class="base"><div class="bh">${skIcon('all','ich')}<b>乗員全員の基礎訓練</b><span>名声ポイント <em>${f.pts}点</em>　目標を達成すると貯まります。造船所の艦の入手・強化にも使います。</span><button id="fmReset"${Object.keys(f.lv||{}).length?'':' disabled'}>鍛えた分をもどす</button></div>
+  return`<div class="base"><div class="bh">${skIcon('all','ich')}<b>乗員全員の基礎訓練</b><span>名声ポイント <em>${f.pts}点</em>　目標を達成すると貯まります。造船所の艦の改装にも使います。</span><button id="fmReset"${Object.keys(f.lv||{}).length?'':' disabled'}>鍛えた分をもどす</button></div>
     <div class="bl">${U.map(u=>{const L=f.lv[u.k]||0,c=upCost(u,L);return`<div class="bu${L?' own':''}" title="${u.d}">${skIcon('u_'+u.k)}<div class="bt2"><b>${u.n}</b><i>${'■'.repeat(L)}${'□'.repeat(u.max-L)}</i><small>${L?upEff(u,L):'まだ鍛えていません'}</small>
       <button data-up="${u.k}"${c===null||c>f.pts?' disabled':''}>${c===null?'最高まで':'鍛える '+c+'点'}</button></div></div>`}).join('')}</div></div>`}
 // 上の帯：司令官（あなた）の階級と経験（DATA.admiral。物語の戦いで勝ち・負け・旗艦の撃退と撃沈でたまる）
