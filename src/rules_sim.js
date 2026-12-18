@@ -252,6 +252,56 @@ function yardPlan(cls){if(_YP[cls])return _YP[cls];const Y=DES.yard,U=DES.classe
 function yardFresh(cls,lv){const N=yardMax();if(lv===undefined||lv>=N){const D=fresh(cls);D.lv=N;return D}const D=yardCut(cls,yardPlan(cls).rm[lv]);D.lv=lv;return D}
 // 段 lv でまだ使えないマス
 function yardLock(cls,lv){if(lv>=yardMax())return[];return yardCut(cls,yardPlan(cls).rm[lv]).lock||[]}
+// ===== 研究のツリー（先生 2026-12-18：経験で艦を研究する・名声で艦を改装する。WoT のような形） =====
+// Word：バトルシップコマンダー_艦艇の研究ツリーと海軍ごとの方向性_第1版.docx（先生の決定：研究だけで手に入る・今まで買った艦は残す・艦ごとの経験＋自由経験・海軍専用の改型は作らない）
+// tier＝艦の段（Ⅰ〜Ⅵ、排水量で決めた）。xp＝段ごとの研究に要る経験（いちばん左は使わない）。xpK＝1戦の経験＝その戦いの名声ポイント×xpK（士官の経歴の分はのぞく）、
+//   lose＝負けても最低これだけ。free＝得た経験のうち自由経験にもなる割合（どの艦の研究にも使える）。notOwn＝持っていない艦（協力プレイでほかの人の艦）で戦ったときは、経験×この割合を自由経験に
+// tree[海軍]＝{start 最初の艦, xpK 研究の経験の倍率, nodes [[型,列,行(0駆逐艦 1巡洋艦 2戦艦)]…]＝画面の図の場所, edges [[元,先]…]＝元の艦の経験で先の艦を研究できる}
+DES.yard.tier={dd:1,dd6:1,dd2:1,dd4:2,dd3:2,dd7:2,dd8:3,dd5:3,cr8:3,cr9:3,cr2:3,cr5:4,cr3:4,bb5:4,cr:4,cr7:4,bb4:4,cr10:5,cr4:5,cr6:5,bb2:5,bb:5,bb7:5,bb6:6,bb3:6};
+DES.yard.xp=[0,200,400,1000,2200,4000,7000];
+Object.assign(DES.yard,{xpK:6,xpLose:30,free:.05,notOwn:.5});
+DES.yard.tree={
+  wald:{start:'dd2',nodes:[['dd2',0,0],['dd3',1,0],['cr2',2,1],['cr',3,1],['cr10',4,1],['bb4',3,2],['bb2',4,2],['bb7',5,2],['bb6',6,2]],
+    edges:[['dd2','dd3'],['dd3','cr2'],['cr2','cr'],['cr','cr10'],['cr','bb4'],['bb4','bb2'],['bb2','bb7'],['bb7','bb6'],['cr10','bb6']]},
+  albe:{start:'dd',nodes:[['dd',0,0],['dd6',1,0],['dd5',2,0],['cr8',2,1],['cr5',3,1],['cr',4,1],['cr6',5,1],['bb4',4,2],['bb',5,2],['bb3',6,2]],
+    edges:[['dd','dd6'],['dd6','dd5'],['dd6','cr8'],['cr8','cr5'],['cr5','cr'],['cr','cr6'],['cr5','bb4'],['bb4','bb'],['bb','bb3'],['cr6','bb3']]},
+  vest:{start:'dd',xpK:.9,nodes:[['dd',0,0],['dd3',1,0],['dd8',2,0],['cr2',2,1],['cr',3,1],['cr10',4,1],['bb2',4,2],['bb7',5,2]],
+    edges:[['dd','dd3'],['dd3','dd8'],['dd3','cr2'],['cr2','cr'],['cr','cr10'],['cr','bb2'],['bb2','bb7'],['cr10','bb7']]},
+  volg:{start:'dd6',nodes:[['dd6',0,0],['dd4',1,0],['cr9',2,1],['cr3',3,1],['cr6',4,1],['bb5',3,2],['bb',4,2]],
+    edges:[['dd6','dd4'],['dd4','cr9'],['cr9','cr3'],['cr3','cr6'],['cr9','bb5'],['bb5','bb'],['cr3','bb']]},
+  hino:{start:'dd',nodes:[['dd',0,0],['dd7',1,0],['dd5',2,0],['dd8',3,0],['cr2',2,1],['cr',3,1],['cr4',4,1],['bb2',4,2],['bb3',5,2]],
+    edges:[['dd','dd7'],['dd7','dd5'],['dd5','dd8'],['dd7','cr2'],['cr2','cr'],['cr','cr4'],['cr','bb2'],['bb2','bb3']]},
+  lute:{start:'dd',nodes:[['dd',0,0],['dd4',1,0],['dd8',2,0],['cr2',2,1],['cr7',3,1],['cr4',4,1],['bb',4,2],['bb6',5,2]],
+    edges:[['dd','dd4'],['dd4','dd8'],['dd4','cr2'],['cr2','cr7'],['cr7','cr4'],['cr7','bb'],['bb','bb6'],['cr4','bb6']]}};
+// 名声ポイントで行う改装（艦ごと）。items＝{k,n,d,max 段の数,fx 1段の効き目（nvK の項目の倍率。1段ごとに 1＋(fx−1)×段）}。disp＝排水量の増加（今の強化＝使えるマスが広がる。段の数は space で決まる）
+// price＝艦の段（Ⅰ〜Ⅵ）ごとの1段めの値段、step＝段ごとの倍率（2段め・3段め）。good＝海軍の得意な改装（値段×goodK）、cheap＝海軍の全部の改装の値段の倍率
+// sp＝海軍の特別な改装（1段だけ。段 spTier より上の艦。値段＝その艦の1段めの値段×spK）
+DES.yard.mod={
+  items:[{k:'eng',n:'機関（エンジンの部品）',d:'速力と舵の効きが上がります。',max:3,fx:{speed:1.03,turn:1.03}},
+    {k:'arm',n:'装甲',d:'装甲が徹甲弾を止めやすくなり、被弾したときの被害が減ります。',max:3,fx:{armor:1.1,hullDmg:.96}},
+    {k:'fcs',n:'射撃指揮装置',d:'主砲の弾のちらばりが小さくなります。',max:3,fx:{disp:.96}},
+    {k:'disp',n:'排水量の増加',d:'ユニットを置けるマス（モジュールスペース）が広がります。'}],
+  price:[0,5,10,20,35,55,80],step:[1,1.6,2.4],goodK:.7,spTier:3,spK:3,
+  good:{wald:['arm','fcs'],albe:['disp'],vest:['arm'],volg:[],hino:['fcs'],lute:['eng']},cheap:{volg:.8},
+  sp:{wald:{n:'立体測距儀',d:'主砲の弾のちらばり −8%',fx:{disp:.92}},albe:{n:'速射の揚弾機',d:'主砲の装填 ＋8%',fx:{gun:1.08}},
+    vest:{n:'対空射撃指揮装置',d:'対空砲の撃墜 ＋15%',fx:{aa:1.15}},volg:{n:'厚い船殻',d:'被弾の被害 −8%',fx:{hullDmg:.92}},
+    hino:{n:'酸素魚雷',d:'魚雷の威力 ＋15%・次の魚雷の装填 ＋15%',fx:{torp:1.15,torpLoad:1.15}},lute:{n:'高圧ボイラー',d:'速力 ＋5%（機関の熱は10%たまりやすい）',fx:{speed:1.05,heat:1.1}}}};
+const treeOf=nv=>DES.yard.tree[nv]||DES.yard.tree[Object.keys(DES.yard.tree)[0]];
+const tierOf=cls=>DES.yard.tier[cls]||1;
+// 研究に要る経験（海軍 nv のツリーで）
+const treeXp=(cls,nv)=>Math.round(DES.yard.xp[tierOf(cls)]*(treeOf(nv).xpK||1)/10)*10;
+// cls を研究できる元の艦（ツリーの矢印の元）
+const treeFrom=(cls,nv)=>treeOf(nv).edges.filter(e=>e[1]===cls).map(e=>e[0]);
+const treeHas=(cls,nv)=>treeOf(nv).nodes.some(n=>n[0]===cls);
+// 改装の値段（lv＝いまの段。もう上がらないときは null）
+function modCost(cls,k,lv,nv){const M=DES.yard.mod;let base=M.price[tierOf(cls)]||M.price[1];
+  if(k==='sp'){if(lv>=1||!M.sp[nv]||tierOf(cls)<M.spTier)return null;base*=M.spK}
+  else{const it=M.items.find(i=>i.k===k),mx=k==='disp'?yardMax():it.max;if(!it||lv>=mx)return null;base*=M.step[Math.min(lv,M.step.length-1)];if((M.good[nv]||[]).includes(k))base*=M.goodK}
+  return Math.max(1,Math.round(base*(M.cheap[nv]||1)))}
+// 戦闘の中の改装の倍率（S.SH.D.mod＝{eng,arm,fcs,sp}。設計といっしょに出撃の画面・協力の部屋で配る）
+function modK(S,k){const D=S&&S.SH&&S.SH.D,m=D&&D.mod;if(!m)return 1;const M=DES.yard.mod;let v=1;
+  for(const it of M.items){const L=m[it.k]||0;if(L&&it.fx&&it.fx[k])v*=1+(it.fx[k]-1)*L}
+  if(m.sp&&S.nv&&M.sp[S.nv]&&M.sp[S.nv].fx[k])v*=M.sp[S.nv].fx[k];return v}
 // 隣接ボーナス（となり合わせ方で性能が変わる）。数はここで変えられます
 // mess：食堂と居住区がとなり合うと、乗員の歩く秒×walk（1つごと、max まで）
 // pipe：燃料タンクととなり合わない機関室には、間の区画を通る燃料管で燃料を送る。管の通る区画に弾が当たると p の割合で裂け、
@@ -1149,7 +1199,7 @@ Object.assign(DES.units,{
   nv_lute:{n:'高圧補機室',w:1,h:1,col:'#c79a4a',weight:40,crew:0,max:1,cond:['hull'],navy:'lute',nvb:{speed:1.04},desc:'フランキア共和国海軍だけのユニット。高い圧力の蒸気をつくるボイラーの送風機と給水ポンプです。こわれていないあいだ、速力がさらに4%上がります。甲板より下に置きます。1隻に1つまで。'}});
 const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===DATA.navy.def)||DATA.navy.list[0];
 // 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
-function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
+function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k)*modK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
   if(!SH._nvR)SH._nvR=SH.rooms.filter(r=>DES.units[r.t]&&DES.units[r.t].nvb&&navyAllows(DES.units[r.t],S.nv)).map(r=>({id:r.id,b:DES.units[r.t].nvb}));
   for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=1+(m-1)*nvDevF(S,r.id)}return v}
 // 海軍のユニットの装置：働く装置（絵だけでないもの）のうち、こわれていない（50以上）割合。全部こわれると効き目なし
@@ -2291,7 +2341,7 @@ function hitShip(S,src){if(S.calm)return;S.hits++;const SH=S.SH;let tot=0;for(co
   // 装甲：徹甲弾は、通る部屋の装甲に止められることがある（敵の弾が大きいほど止めにくい）。止まった所で爆発する
   // 弾の大きさ（口径）：撃った船の種類で決まる。遠くから来た弾ほど貫く力が弱い
   const SHL=DATA.shells,cal=bomb?SHL.bomb:(SHL[src&&src.cls?src.cls:'cr']||SHL.cr);let pen=cal.pen;if(src&&src.x0!==undefined){const dd=Math.hypot(src.x0-S.ship.x,src.y0-S.ship.y);pen*=SHL.near-SHL.far*Math.min(1,dd/SHL.farD)}
-  const stopP=mm=>{if(!mm)return 0;const q=pen/mm;return q<=.8?.97:q>=1.5?.03:.97-(q-.8)/.7*.94};
+  const stopP=mm=>{if(!mm)return 0;const q=pen/(mm*nvK(S,'armor'));return q<=.8?.97:q>=1.5?.03:.97-(q-.8)/.7*.94};
   // 部屋に入った面（上・下・艦首側・艦尾側）。その面に装甲がないときは装甲なしと同じ
   const faceAt=i=>{if(i<=0)return 't';const [x0,y0]=pts[i-1],[x1,y1]=pts[i],c0=Math.floor(x0),d0=Math.floor(y0),c1=Math.floor(x1),d1=Math.floor(y1);if(d0<d1)return 't';if(d0>d1)return 'b';return c0<c1?'l':'r'};
   const faceLv=(rm,i)=>{const lv=rm.ar||0;return lv&&(rm.af||'tblr').includes(faceAt(i))?lv:0};
@@ -2319,7 +2369,7 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
   const pd=new Set();for(const [c,d] of h.path||[]){const id=roomAt(S,c,d);if(!id)continue;if(!pd.has(id)){pd.add(id);dmgRoom(S,id,DATA.boom.penDmg,'hit')}
     for(const m of S.crew)if(m.alive&&m.c===c&&m.d===d&&!m.path.length&&!posted(S,m)&&S.rng()<DATA.boom.penKill)killCrew(S,m,'shell');
     if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&p.c===c&&p.d===d&&S.rng()<DATA.boom.penKill)pcHurt(S,p,70,'徹甲弾')}}S.booms=S.booms.filter(b=>S.t-b.t<DATA.boom.keep);
-  const R=S.rooms[r.id],dm=h.dmg||1,arK=(h.arK===undefined?1-DES.armor.red[r.ar||0]:h.arK),K=arK*dm;const dv=dmgRoom(S,r.id,(30+S.rng()*12)*K,'hit');let what=[];if(h.cal)what.push(h.cal);if(dv)what.push(DEVN[dv]+'が損傷');if(h.stop)what.push('装甲が徹甲弾を止めた');if(h.nopen)what.push('装甲を貫けず');if(pipeHit(S,r.id))what.push('燃料管が裂けた');if(hoseHit(S,[r.id,...pd]))what.push('ホースがちぎれた');for(const q of pd)if(q!==r.id)pipeHit(S,q);
+  const R=S.rooms[r.id],dm=h.dmg||1,arK=(h.arK===undefined?1-DES.armor.red[r.ar||0]:h.arK),K=arK*dm*nvK(S,'hullDmg');const dv=dmgRoom(S,r.id,(30+S.rng()*12)*K,'hit');let what=[];if(h.cal)what.push(h.cal);if(dv)what.push(DEVN[dv]+'が損傷');if(h.stop)what.push('装甲が徹甲弾を止めた');if(h.nopen)what.push('装甲を貫けず');if(pipeHit(S,r.id))what.push('燃料管が裂けた');if(hoseHit(S,[r.id,...pd]))what.push('ホースがちぎれた');for(const q of pd)if(q!==r.id)pipeHit(S,q);
   if(S.rng()<Math.min(.85,.55*Math.sqrt(dm)*(.4+.6*arK))){R.fire=Math.max(R.fire,35);what.push('火災')}
   if(r.lowN&&S.rng()<Math.min(.9,.55*K)){R.leak=true;R.leakK=1;R.patch=0;R.hole=holeAt(S,r,Math.min(r.c+r.w-1,Math.max(r.c,Math.floor(h.P.x))));what.push('浸水')}
   if(r.t==='tank'&&S.rng()<(R.dev&&R.dev.tank_body<50?.9:.45)){const t=S.ship.tanks.find(t=>t.room===r.id);if(t){t.leak=true;t.fix=0;what.push('燃料もれ')}}
@@ -2776,6 +2826,9 @@ function fameOf(S){const F=DATA.fame,M=S.ms;if(!M||M.calm)return{pts:0,parts:[]}
   {const a=Math.floor((S.aaKills||0)/F.plane);if(a>0)P.push(['敵機の撃墜 '+S.aaKills+'機（'+F.plane+'機で1点）',a])}
   {const sum=P.reduce((a,p)=>a+p[1],0);if(S.dk&&S.dk.fame!==1&&sum>0)P.push(['難しさ「'+S.dk.n+'」×'+S.dk.fame,Math.round(sum*(S.dk.fame-1))])}
   if(S.xfer){const t=P.reduce((a,p)=>a+p[1],0),c=Math.round(t*DATA.flagMove.fame)-t;if(c)P.push(['旗艦を乗り換えた',c])}return{pts:P.reduce((a,p)=>a+p[1],0),parts:P}}
+// 研究の経験（この戦闘で得た経験）＝名声ポイント（士官の経歴の分をのぞく。career.js が fameOf を包む前の形）×DES.yard.xpK。練習では0
+const fameBase=fameOf;
+function xpOf(S){const M=S&&S.ms;if(!M||M.calm)return 0;const Y=DES.yard;return Math.max(S.over&&S.over.win?0:Y.xpLose,Math.round(fameBase(S).pts*Y.xpK))}
 // ----- 自動操作（1人で試すとき、ほかの役をまかせます。試験にも使います） -----
 function makeBots(){const B=makeBots0();const W={};W.raw=B;for(const r of ROLES)W[r]=S=>{if(S.sink){if(r==='helm'&&!S.sink.order&&S.t-S.sink.t0>=DATA.sinkX.botAfter)abandonShip(S);if(S.pc&&S.sink.order)pcEscapeBot(S,r);return}if(!S.pc)return B[r](S);const p=S.pc[r];if(!p.alive)return;
     // 自動の士官は持ち場にもどって操作する

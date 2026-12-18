@@ -133,7 +133,7 @@ addEventListener('click',e=>{if(!window.Snd||!Snd.on)return;const b=e.target.clo
 // 設計：ユニットを置く・外す（数が1〜2こ変わったとき）
 if(typeof changed==='function'){const o=changed;changed=function(){const r=o.apply(this,arguments);try{const n=DSG&&DSG.units?DSG.units.length:0;if(scr==='design'&&window.Snd&&SN2.du!=null&&n!==SN2.du&&Math.abs(n-SN2.du)<=2)Snd.cueEvery(n>SN2.du?'place':'remove',.08);SN2.du=n}catch(e){}return r}}
 // 造船所：艦を手に入れた・強化した
-for(const nm of['yardBuy','yardUp'])if(typeof window[nm]==='function'){const o=window[nm];window[nm]=function(){const r=o.apply(this,arguments);if(r&&window.Snd)Snd.cue('yard');return r}}
+for(const nm of['yardBuy','yardUp','yardMod'])if(typeof window[nm]==='function'){const o=window[nm];window[nm]=function(){const r=o.apply(this,arguments);if(r&&window.Snd)Snd.cue('yard');return r}}
 // 物語の海図をひらく
 if(typeof window.showStory==='function'){const o=window.showStory;window.showStory=function(){if(window.Snd)Snd.cue('chart');return o.apply(this,arguments)}}
 // 顔の血をぬぐう
