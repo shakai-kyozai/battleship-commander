@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id),cv=$('cv');let g=cv.getContext('2d');
 const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';// 画面の幅：高さ768に合わせて縮めたとき、窓の横の長さに合わせて広げる（1366〜2048）。開いたときに決める
 // スマホ（タッチの画面で短い辺が TRAIL.max 以下）は、左右に大きなボタンのレール（touch.js）を置くので、その分をあけ、高さは全画面のとき（画面の短い辺）で決める。?touch で入、?touch=0 で切
 const TRAIL=(()=>{const off={on:false,l:0,r:0,max:520};try{const q=location.search;if(/[?&]touch=0/.test(q))return off;const sw=Math.min(screen.width,screen.height);
-  const on=/[?&]touch(&|=1|$)/.test(q)||(matchMedia('(pointer:coarse)').matches&&sw>0&&sw<=off.max);return on?{on:true,l:66,r:124,max:off.max,h:Math.max(innerHeight,Math.min(sw,innerHeight*1.35))}:off}catch(e){return off}})();
+  const on=/[?&]touch(&|=1|$)/.test(q)||(matchMedia('(pointer:coarse)').matches&&sw>0&&sw<=off.max);/* 16:9 に近いスマホ（iPhone SE など）は横はばで縮むので、レールを細く */const lg=Math.max(screen.width,screen.height),thin=sw>0&&lg/sw<1.95;
+  return on?{on:true,l:thin?56:66,r:thin?104:124,max:off.max,h:Math.max(innerHeight,Math.min(sw,innerHeight*1.35))}:off}catch(e){return off}})();
 const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
 $('app').style.width=CW+'px';$('main').style.width=CW+'px';cv.width=CW;cv.style.width=CW+'px';
 let CH=500;let scr='design';
