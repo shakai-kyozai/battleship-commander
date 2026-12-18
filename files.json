@@ -83,5 +83,6 @@
  "src/touch.js",
  "src/lang.js",
  "src/pwa.js",
+ "src/mobile.js",
  "src/bgm.js"
 ]
