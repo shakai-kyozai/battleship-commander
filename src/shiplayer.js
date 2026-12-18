@@ -5,7 +5,8 @@
 //   cv の上の文字・ボタン・盤は今までどおり毎こま。計算は毎こま。かきなおさないこまは、艦内の図の動き（水兵・火・水）が止まって見える。
 // 設定「艦内の図をかく回数」（localStorage bsc_shl：'1' 毎こま・'2'・'3'。はじめは毎こま）。GPU でかく・焼いて貼るが入のときは使わない。
 const SHL={n:1,c:null,x:null,cnt:0,ret:null,shown:false,last:0};
-try{const v=localStorage.getItem('bsc_shl');if(v)SHL.n=Math.max(1,Math.min(4,+v||1))}catch(e){}
+// はじめの値：Chromebook は3こまに1回（先生の学校 Chromebook、きれいな画質：毎こま 3.8・2こまに1回 11.8・3こまに1回 20.3コマ。3こまに1回でも艦内の図のかきなおしは1秒に約7回で、2こまに1回（約6回）と同じかそれ以上）。ほかは毎こま
+try{const v=localStorage.getItem('bsc_shl');if(v)SHL.n=Math.max(1,Math.min(4,+v||1));else if(typeof QL_CROS!=='undefined'&&QL_CROS)SHL.n=3}catch(e){}
 function shlSet(n,save){SHL.n=Math.max(1,Math.min(4,+n||1));SHL.ret=null;if(save!==false)try{localStorage.setItem('bsc_shl',String(SHL.n))}catch(e){}}
 function shlShow(on){if(SHL.shown===on)return;SHL.shown=on;if(SHL.c)SHL.c.style.visibility=on?'':'hidden';if(!on)SHL.ret=null}
 function shlMake(){if(SHL.c)return;const M=$('main'),c=document.createElement('canvas');c.width=CW;c.height=CH;
