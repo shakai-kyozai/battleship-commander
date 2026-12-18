@@ -132,8 +132,7 @@ function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16
   const O=DATA.orders,N=O.length,lab=O.map(o=>o.n).reverse(),idx=N-1-sh.order,th=N-1-sh.th;
   mkLever(HL.lv,y0+22,160,'ord',lab,idx,O.map((o,i)=>'ord:'+(N-1-i)),th,{title:'速力 ↑ ↓',cols:lab.map(n=>/後進/.test(n)?'#ff9a8a':'#c9d6d0')});
   g.font='11px '+FONT;g.fillStyle='#9fb2aa';g.fillText(HL.nar?'黄＝機関の出力':'黄の印＝機関の出力',HL.lv+(HL.nar?30:48),y0+186);
-  // 海図の広さのつまみ
-  const R=[3000,6000,9000];mkKnob(HL.kn,y0+92,26,'zoom',['3km','6km','9km'],R.indexOf(HV.range),R.map(r=>'zoom:'+r),{title:'海図の広さ'});
+  // 海図の広さは、海図の中の＋・−（helmfx.js の拡大鏡。先生 2026-12-17 につまみをやめた）
   // 艦内の小さな図（枠の内側）と、艦橋の班
   {const B=MINI_BOX;g.fillStyle='#7fb2d6';g.fillRect(B.x,B.y,B.w,B.h);g.save();g.beginPath();g.rect(B.x,B.y,B.w,B.h);g.clip();drawShip(B,'lamps');g.restore();g.strokeStyle=BRASS.md;g.lineWidth=2;g.strokeRect(B.x,B.y,B.w,B.h);
    if(typeof crewPic==='function'){const o={rh:26,gap:3},sh=supH('helm',o),ph=152-sh-4;crewPic(X+W-HL.pw-8,y0+28,HL.pw,ph,HL.nar?'艦橋':'艦橋の班',['bridge']);supRows(X+W-HL.pw-8,y0+28+ph+4,HL.pw,'helm',o)}}}
@@ -143,4 +142,4 @@ function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16
 // 操艦の艦内の小さな図は、操作盤の枠の内側（右）に置く（先生 2026-12-16）。その右に艦橋の班のピクトグラム
 {const _cs=conSync;conSync=function(){_cs();if(CON.on&&role==='helm'){const L=helmLay();MINI_BOX.w=L.mw;MINI_BOX.h=148;MINI_BOX.x=L.mx;MINI_BOX.y=CH-CON.bot-16+32}else{MINI_BOX.w=335;MINI_BOX.x=CW-340}}}
 // 盤の並び：幅がせまい窓（1366）では、舵輪・レバー・つまみを左へつめて、右に艦内の図と班の場所を作る
-function helmLay(){const X=8,W=CW-300-16,nar=W<1250,cx=X+(nar?440:470),lv=cx+(nar?198:230),kn=cx+(nar?338:400),pw=nar?118:150,left=kn+(nar?52:62),mw=Math.max(90,Math.min(360,X+W-pw-16-left));return{X,W,nar,cx,lv,kn,pw,mw,mx:X+W-pw-16-mw,lw:nar?272:300}}
+function helmLay(){const X=8,W=CW-300-16,nar=W<1250,cx=X+(nar?440:470),lv=cx+(nar?198:230),kn=cx+(nar?338:400),pw=nar?118:150,left=lv+(nar?120:150),mw=Math.max(90,Math.min(360,X+W-pw-16-left));return{X,W,nar,cx,lv,kn,pw,mw,mx:X+W-pw-16-mw,lw:nar?272:300}}

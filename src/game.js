@@ -5,7 +5,7 @@ const FONT='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';// 画面の幅：
 const TRAIL=(()=>{const off={on:false,l:0,r:0,max:520};try{const q=location.search;if(/[?&]touch=0/.test(q))return off;const sw=Math.min(screen.width,screen.height);
   const on=/[?&]touch(&|=1|$)/.test(q)||(matchMedia('(pointer:coarse)').matches&&sw>0&&sw<=off.max);/* 16:9 に近いスマホ（iPhone SE など）は横はばで縮むので、レールを細く */const lg=Math.max(screen.width,screen.height),thin=sw>0&&lg/sw<1.95;
   return on?{on:true,l:thin?56:66,r:thin?104:124,max:off.max,h:Math.max(innerHeight,Math.min(sw,innerHeight*1.35))}:off}catch(e){return off}})();
-const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})(),MAPR=235;
+const CW=(()=>{const W=Math.round((innerWidth-TRAIL.l-TRAIL.r)*768/Math.max(1,TRAIL.on?TRAIL.h:innerHeight));return Math.max(1366,Math.min(2048,W||1366))})();let MAPR=235;/* 海図の距離の輪のいちばん外の半径（px）。操艦の紙の海図では helmfx.js が海図の大きさに合わせる */
 $('app').style.width=CW+'px';$('main').style.width=CW+'px';cv.width=CW;cv.style.width=CW+'px';
 let CH=500;let scr='design';
 // 3Dの部品を横から写した絵（1マス＝64ピクセル）。ok＝無傷 hit＝損傷 wreck＝大破。回す部品は22.5度ずつ16こま
@@ -1680,7 +1680,7 @@ function mapColumns(W2S){for(const f of S.fx){if(f.k!=='splash')continue;const a
 function mapVortex(W2S,sc){const V=S&&vortexOf(S);if(!V)return;const p=W2S(S.ship.x,S.ship.y),t=S.t,R=Math.max(14,V.r*5*(sc||1));
   g.save();g.translate(p[0]!==undefined?p[0]:p.x,p[1]!==undefined?p[1]:p.y);const gr=g.createRadialGradient(0,0,2,0,0,R);gr.addColorStop(0,'rgba(2,14,26,.9)');gr.addColorStop(.6,'rgba(20,60,95,.45)');gr.addColorStop(1,'rgba(40,90,130,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill();
   g.strokeStyle='rgba(225,242,255,.7)';g.lineCap='round';for(let j=0;j<4;j++){g.lineWidth=1.5;g.beginPath();for(let i=0;i<=40;i++){const u=i/40,r=R*(1-u)*.95,a=j*Math.PI/2+u*5+t*2*(1+u);const x=Math.cos(a)*r,y=Math.sin(a)*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore()}
-const MAP={cx:683,cy:250};const HV={range:6000,trail:[],lastT:-1,tracers:[],trT:0};
+const MAP={cx:683,cy:250};const HV={range:9000,trail:[],lastT:-1,tracers:[],trT:0};
 function hash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
 function drawHelm(){const sh=S.ship,M=MAP,sc=MAPR/HV.range;HV.c=1;
   const W2S=(x,y)=>({x:M.cx+(x-sh.x)*sc,y:M.cy-(y-sh.y)*sc});
@@ -2759,7 +2759,7 @@ cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over)return;if(bNoClick
   const B=roleBox();if(role!=='mech'&&B&&inBox(B,x,y)&&S.pc&&!auto[role]){const o=shipLayout(S.SH.D,B),[ux,uy]=rotPt(o,x,y,true);for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){pcGo(S,role,r.id);return}}return}
   if(role==='mech'){if(RM.open&&!auto.mech&&rmClick(x,y))return;RM.open=false;const o=shipLayout(S.SH.D,MECH_BOX),[ux,uy]=rotPt(o,x,y,true);
     for(const r of S.SH.rooms){const q=roomRect(r,o);if(ux>=q.x&&ux<q.x+q.w&&uy>=q.y&&uy<q.y+q.h){selRoom=r.id;if(!auto.mech)rmOpen(r.id,x,y)}}}
-  if(role==='helm'){const sc=MAPR/HV.range;let best=null,bd=30;for(const en of S.enemies){const px=MAP.cx+(en.x-S.ship.x)*sc,py=MAP.cy-(en.y-S.ship.y)*sc*(HV.c||1),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=en}}if(best){if(!atStation(S,'helm')){pcWarn();return}act.designate(S,best.id)}}});
+  if(role==='helm'){const sc=MAPR/HV.range,hp=typeof hfxPickXY==='function'?hfxPickXY(x,y):undefined;let best=null,bd=30;for(const en of S.enemies){const q=hp===undefined?{x:MAP.cx+(en.x-S.ship.x)*sc,y:MAP.cy-(en.y-S.ship.y)*sc*(HV.c||1)}:hp&&hp(en.x,en.y);if(!q)continue;const px=q.x,py=q.y,d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=en}}if(best){if(!atStation(S,'helm')){pcWarn();return}act.designate(S,best.id)}}});
 function setT(id,t){const e=$(id);if(e&&e.textContent!==t)e.textContent=t}
 function mark(sel,fn){document.querySelectorAll('#panel button.b').forEach(b=>{const a=b.dataset.act;const r=fn(a);b.classList.toggle('sel',r===1||r===3);b.classList.toggle('ord',r===2||r===3)})}
 function updatePanel(){const sh=S.ship,T=S.sel?S.tur[S.sel]:null,SH=S.SH;
@@ -3946,7 +3946,7 @@ function tutSteps(r,S){const SH=S.SH,sh=S.ship,R=id=>S.rooms[id],N=id=>SH.byId[i
     {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙・空気がほかへ広がりません（中では作業できません）。閉鎖はどの役でもできます（操艦・戦闘は M で艦内の図に出たとき）。',setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true},ok:()=>!!(S.seal&&S.seal[B2])},
     {t:'弾薬庫の火災に注水する',h:N(MG)+'が燃えています。火が100になると誘爆して船が沈みます（練習では起きません）。赤い「注水する」をおします。弾薬庫の弾は使えなくなります。',setup:()=>{R(MG).fire=35},ok:()=>!!R(MG).wetMag}]}
 function startTut(r){SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');TUT={role:r,i:0,steps:tutSteps(r,S),key:''};
-  for(const k of ROLES)auto[k]=k!==r;if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}role=r;HV.range=6000;buildTabs();buildPanel();const s=TUT.steps[0];if(s.setup)s.setup();
+  for(const k of ROLES)auto[k]=k!==r;if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}role=r;HV.range=9000;buildTabs();buildPanel();const s=TUT.steps[0];if(s.setup)s.setup();
   say(S,'sys','練習：'+ROLE_N[r]+'。右下の指示のとおりに操作します。')}
 function reset(){if(TUT){startTut(TUT.role);return}startBattle(lastDesign)}
 function tutTick(){const el=$('tut');if(!TUT||scr!=='battle'||!S){window.TUTHIL=[];if(el.style.display!=='none')el.style.display='none';document.querySelectorAll('.tutHi').forEach(b=>b.classList.remove('tutHi'));return}

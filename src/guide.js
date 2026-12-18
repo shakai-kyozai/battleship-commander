@@ -44,7 +44,7 @@ function gdCard(k){const e=document.querySelector('#pal [data-k="'+k+'"]');if(e)
 // 海図の上の敵艦
 function gdEnemy(){const e=S&&S.enemies.find(e=>e.kind==='ship');if(!e)return null;const sc=MAPR/HV.range,px=MAP.cx+(e.x-S.ship.x)*sc,py=MAP.cy-(e.y-S.ship.y)*sc*(HV.c||1);return{x:px-24,y:py-24,w:48,h:48}}
 function gdNear(){const e=S.enemies.find(e=>e.kind==='ship');if(!e)return'';const q=relOf(S,e);return'（敵艦はいま '+brgText(Math.round(q.brg/5)*5)+'・'+(Math.round(q.dist/100)*100)+'m）'}
-// 操艦の画面：左の「近くの海」・右の紙の海図（位置は helmfx.js の HFX）
+// 操艦の画面：右の大きな「近くの海」・左下の小さな紙の海図（位置は helmfx.js の HFX）
 const gdLens=()=>({x:HFX.x-4,y:HFX.y-4,w:HFX.w+8,h:HFX.h+8});
 const gdChart=()=>({x:HFX.C.x-3,y:HFX.C.y-3,w:HFX.C.w+6,h:HFX.C.h+6});
 // 練習用の敵弾を1発撃たせる（まっすぐ進むと当たる所へ。練習の戦闘では当たっても被害は出ない）
@@ -65,8 +65,8 @@ const GD_LESSONS=[
   {t:'「機関」の画面に切りかえる',h:'キーボードの <kbd>2</kbd> を押すか、上の「機関」のタブをおします。',keys:['2'],tg:'dom:#tabs [data-r="eng"]',any:1,ok:()=>role==='eng'},
   {t:'「操艦」の画面にもどる',h:'役ごとに画面と操作盤が変わります。<kbd>1</kbd> を押すか、「操艦」のタブをおしてもどります。',keys:['1'],tg:'dom:#tabs [data-r="helm"]',any:1,ok:()=>role==='helm'},
   {see:1,t:'艦橋の計器',h:'左から、針路（船の向き）、舵の角度、速力、機関への指示です。操艦の役は、ここを見ながら船を動かします。',tg:'cv:8,4,502,172'},
-  {see:1,t:'近くの海',h:'左の青い窓は、自分の船のまわりを大きく見せます。白い航跡で、船が動いているのが分かります。<br>点線は、今の舵のまま進む先です。敵弾の水柱や爆発も、この窓に出ます。',tg:gdLens},
-  {see:1,t:'海図',h:'右の紙の海図は、遠くまでの全体を見る所です。まんなかがあなたの船で、北が上です。点線の輪は距離の目盛りです。<br>敵艦・敵の航空機・飛んでくる砲弾は、この海図に出ます。沈めた艦の位置には×の印が残ります。外が見えるのは操艦の役だけです。',tg:gdChart},
+  {see:1,t:'近くの海',h:'右の大きな青い窓は、自分の船のまわりを大きく見せます。白い航跡で、船が動いているのが分かります。<br>点線は、今の舵のまま進む先です。敵弾の水柱や爆発も、この窓に出ます。',tg:gdLens},
+  {see:1,t:'海図',h:'左下の小さな紙の海図は、遠くまでの全体を見る所です。まんなかがあなたの船で、北が上です。点線の輪は距離の目盛りです。<br>敵艦・敵の航空機・飛んでくる砲弾は、この海図に出ます。沈めた艦の位置には×の印が残ります。外が見えるのは操艦の役だけです。',tg:gdChart},
   {see:1,t:'操作盤',h:'下の段が操作盤です。役ごとにちがう盤が出ます。<br>舵輪・レバー・つまみ・ボタンは、マウス（タッチ）でおすか、キーで動かします。',tg:gdConsole},
   {see:1,t:'艦内の小さな図',h:'船を横から見た図です。火災の区画は赤、浸水の区画は青で出ます。<br>くわしく見るときは <kbd>M</kbd> で艦内の図に出ます（次の練習「士官を動かす」で行います）。',tg:()=>MINI_BOX},
   {see:1,t:'時間・目標・浸水・火災',h:'右上には、たった時間、いまの目標、浸水の割合、火災の数が出ます。<br>浸水が100%になると、沈没が避けられません。',tg:'dom:#info'},
@@ -94,16 +94,16 @@ const GD_LESSONS=[
   {see:1,t:'ほかのキー',h:'<kbd>V</kbd>：水兵が働いている部屋で激励します（作業が速くなります）。<br><kbd>1</kbd>〜<kbd>4</kbd>：役の切りかえ。<kbd>Esc</kbd>：メニュー。<br>持ち場をはなれているあいだは、その役の操作はできません。'}]}},
 
 {id:'helm',n:'操艦',sub:'舵・速力の指示・海図の広さ・目標を伝える',min:3,scr:'battle',role:'helm',steps:S=>{const sh=S.ship;return[
-  {see:1,t:'操艦の仕事',h:'操艦は、舵と速力で敵弾と魚雷をかわし、ねらう目標を決める役です。外（海）が見えるのは操艦だけなので、ほかの役に指示を出します。<br>海は2つの画面で見ます。左が「近くの海」、右が紙の海図です。',tg:()=>[gdLens(),gdChart()]},
+  {see:1,t:'操艦の仕事',h:'操艦は、舵と速力で敵弾と魚雷をかわし、ねらう目標を決める役です。外（海）が見えるのは操艦だけなので、ほかの役に指示を出します。<br>海は2つの画面で見ます。右が大きな「近くの海」、左下が小さな紙の海図です。',tg:()=>[gdLens(),gdChart()]},
   {see:1,t:'近くの海',h:'自分の船のまわり（およそ600m）を大きく見せる窓です。うしろにのびる白い線が航跡です。<br>前にのびる点線は、今の舵と速力のまま進む先で、5秒ごとに印があります。敵弾をかわすときは、この窓を見ます。',tg:gdLens},
   {see:1,t:'紙の海図',h:'遠くまでの全体を見る地図です。まんなかがあなたの船、点線の輪が距離の目盛り、左下がものさしです。<br>敵艦・航空機・味方の艦はここに出ます。どちらへ向かうか、どの敵をねらうかは、この海図で決めます。',tg:gdChart},
   {t:'舵を「右いっぱい」にする',h:'<kbd>→</kbd> を何回か押すか、舵輪の右がわ・「右いっぱい」をおします。船が右へ回りはじめ、「近くの海」の点線が右へ曲がります。',keys:['→'],tg:['act:rudd:0.25','act:rud:1'],ok:()=>sh.rudder>=1},
   {t:'舵を「中央」にもどす',h:'<kbd>←</kbd> か「中央」で舵をもどします。舵を切ったままだと、船は回りつづけます。',keys:['←'],tg:['act:rud:0','act:rudd:-0.25'],ok:()=>sh.rudder===0},
   {t:'速力の指示を「全速」にする',h:'<kbd>↑</kbd> を押すか、レバーの「全速」をおします。',keys:['↑'],tg:'acts:ord:',ok:()=>sh.order===4},
   {see:1,t:'指示と、じっさいの出力',h:'レバーは機関への「指示」です。機関の役がレバーを合わせると、船が速くなります。<br>黄色い印が、機関がいま出している出力です。速いほど、敵弾をかわしやすくなります。',tg:'acts:ord:'},
-  {t:'海図の広さを「3km」にする',h:'つまみの「3km」をおします。右の海図で近くが大きく見えます。遠くの敵艦は海図の外に出ます。左の「近くの海」の広さは変わりません。',tg:'acts:zoom:',ok:()=>HV.range===3000},
-  {t:'海図の広さを「9km」にもどす',h:'つまみの「9km」をおします。遠くの敵艦が見えます。',tg:'acts:zoom:',setup:()=>tutEnemy(S,50,6500),ok:()=>HV.range===9000},
-  {see:1,t:'飛んでくる砲弾と、落下点',h:'敵が撃つと、右の海図で、赤い砲弾が弧をえがいて飛んできます（味方の砲弾は紺色です）。海の上の影が、砲弾の真下です。<br>左の「近くの海」には、落下点に細長い形と、落ちるまでの秒数が出ます。赤は「このまま進むと当たる」、緑は「それる」です。',tg:()=>[gdLens(),gdChart()]},
+  {t:'海図を「3km」に拡大する',h:'海図の右下の「＋」を2回おします。左から拡大鏡が出てきて、船のまわりの3kmを大きく見せます。拡大鏡の外の海図は9kmのままです。右の「近くの海」の広さは変わりません。',tg:'acts:zoom:',ok:()=>HV.range===3000},
+  {t:'拡大鏡をしまう',h:'「－」を2回おします。拡大鏡が左へもどり、海図の全体（9km）が見えます。',tg:'acts:zoom:',setup:()=>tutEnemy(S,50,6500),ok:()=>HV.range===9000},
+  {see:1,t:'飛んでくる砲弾と、落下点',h:'敵が撃つと、左下の海図で、赤い砲弾が弧をえがいて飛んできます（味方の砲弾は紺色です）。海の上の影が、砲弾の真下です。<br>右の「近くの海」には、落下点に細長い形と、落ちるまでの秒数が出ます。赤は「このまま進むと当たる」、緑は「それる」です。',tg:()=>[gdLens(),gdChart()]},
   {t:'舵を切って、敵弾をかわす',h:()=>'練習用の敵弾が1発、飛んできます（当たっても被害は出ません）。<br><kbd>←</kbd> か <kbd>→</kbd> で舵をいっぱいに切り、落下点の形が赤から緑に変わるのを見てください。'+(TUT.miss?'<br><b>いまのは当たりました。もう1発来ます。早めに舵を切ります。</b>':TUT.sv&&!TUT.th?'<br><b>緑になりました。そのまま着弾を待ちます。</b>':''),keys:['←','→'],tg:['act:rud:1','act:rud:-1',gdLens],
     setup:()=>{TUT.dg=0;TUT.miss=0;gdSalvo()},keep:()=>{const v=S.salvos.find(s=>s.gd);if(v){TUT.th=hfxThreat(v);return}if(!TUT.sv)return;TUT.sv=0;if(TUT.th){TUT.miss=1;gdSalvo()}else TUT.dg=1},ok:()=>TUT.dg===1},
   {see:1,t:'敵は先を読んでくる',h:'いまのように、落下点からそれると「回避」に数えられます。回避と被弾の数は「近くの海」の右上に出ます。<br>敵は、同じ動きを続ける船の先を読んで撃ってきます。敵が撃った光を見てから舵を切ると、かわしやすくなります。',tg:gdLens,setup:()=>{if(sh.rudder)panelAct('rud:0')}},
@@ -294,7 +294,7 @@ function gdSampleOff(){if(!GD.bak)return;const b=GD.bak;GD.bak=null;try{localSto
 function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;GD.from=t.style.display==='none'&&scr==='design'?'design':'menu';gdPick(false);gdSampleOff();
   if(L.scr==='battle'){if(!GD.bak0)GD.bak0={auto:{...auto},role,range:HV.range};t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
     for(const k of ROLES){auto[k]=k!==r;shipView[k]=false}if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}
-    role=r;HV.range=6000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
+    role=r;HV.range=9000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
   else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();if(L.sample)gdSampleOn(L.sample);else if(dmode!=='build')setMode('build');TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   else{if(scr==='battle')toDesign();MENU_GRP=null;showMenu();TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}
   gdGo(0)}
