@@ -49,6 +49,7 @@
  "src/crewspr.js",
  "src/shellrun.js",
  "src/gpuship.js",
+ "src/rscale.js",
  "lib/fbnet.js",
  "src/net.js",
  "src/stats.js",
