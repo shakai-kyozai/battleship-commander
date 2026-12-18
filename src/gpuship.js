@@ -33,7 +33,9 @@ async function gpuInit(){if(GPUS.ok||GPUS.ing||GPUS.fail)return;const P=window.P
   catch(e){console.warn('GPU の艦内の図が使えないので、今までどおりかきます',e);GPUS.fail=true}finally{GPUS.ing=false}}
 function gpuOn(box){if(!GPUS.want||box!==MECH_BOX||!S||S.blow||scr!=='battle')return false;if(!GPUS.ok){gpuInit();return false}return true}
 function gpuShow(on){if(GPUS.shown===on)return;GPUS.shown=on;if(!on)gpuAtlas(false);for(const c of [GPUS.bc,GPUS.pc])if(c)c.style.visibility=on?'':'hidden'}
-function gpuHide(){if(!GPUS.ok)return;gpuShow(false);GPUS.bake=null}
+function gpuHide(){if(!GPUS.ok)return;gpuShow(false);GPUS.bake=null;gpuFree()}
+// GPU を切ったら、GPU に送った絵（テクスチャ）を全部はなす（先生の Chromebook で、切ったあと 2コマに落ちた。GPU のメモリーがいっぱいになるため）
+function gpuFree(){for(const e of GPUS.all||[]){for(const t of e.sub.values())try{t.destroy(false)}catch(x){}try{e.t.destroy(true)}catch(x){}}GPUS.all=[];GPUS.tex=new WeakMap();for(const sp of GPUS.pool||[])try{sp.texture=GPUS.P.Texture.EMPTY}catch(x){}}
 
 // drawShip のはじめ：g を下の2Dの層にする
 function gpuBegin(box,o){gpuCap(false);GPUS.used=true;gpuShow(true);gpuAtlas(true);GPUS.frame++;GPUS.n=0;GPUS.o=o;
@@ -111,7 +113,7 @@ function gpuCap(on){const P=CanvasRenderingContext2D.prototype;if(!!on===GPUS.ca
   else{const B=GPUS.cx;if(B){delete B.save;delete B.restore;delete B.clip;delete B.drawImage}GPUS.cx=null}}
 function gpuBase(im,iw,ih){let e=GPUS.tex.get(im);const now=performance.now();
   if(e&&(e.w!==iw||e.h!==ih)){try{e.t.destroy(true)}catch(x){}for(const t of e.sub.values())try{t.destroy(false)}catch(x){}e=null}
-  if(!e){let t;try{t=GPUS.P.Texture.from(im,true)}catch(x){return null}e={t,w:iw,h:ih,sub:new Map(),up:now,f:GPUS.frame,cv:im instanceof HTMLCanvasElement};GPUS.tex.set(im,e);return e}
+  if(!e){let t;try{t=GPUS.P.Texture.from(im,true)}catch(x){return null}e={t,w:iw,h:ih,sub:new Map(),up:now,f:GPUS.frame,cv:im instanceof HTMLCanvasElement};GPUS.tex.set(im,e);(GPUS.all||(GPUS.all=[])).push(e);return e}
   if(e.cv&&!GPUS.st.has(im)){   // 中身が変わるキャンバス：絵の束は変わったこまだけ、ほかはときどき GPU へ送りなおす
     if(typeof CSPR!=='undefined'&&im===CSPR.cv){if(GPUS.cspDirty&&e.f!==GPUS.frame&&now-e.up>=GPUS.cspUp){e.t.source.update();e.f=GPUS.frame;e.up=now;GPUS.cspDirty=false}}
     else if(now-e.up>GPUS.canvasUp){e.t.source.update();e.up=now}}

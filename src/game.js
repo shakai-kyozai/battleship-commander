@@ -2542,8 +2542,8 @@ let DRAWBOX=null,GPUFX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH
   for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o),T=r.t,art=artOf[r.id];if(offV(q.x,q.y,q.w,q.h))continue;
     const lit=mode==='full'||mode==='lamps'||mode===r.id||(mode==='eng'&&(T==='engine'||T==='tank'||T==='pump'||T==='gen'))||(mode==='gun'&&(T==='turret'||T==='aa'||T==='mag'||T==='torp'));
     const walk=T==='corridor';
-    if(art){g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=4}
-    if(k>=34&&!walk&&!r.part&&T!=='duct'&&T!=='vtower'){const fs=Math.round(Math.max(9,Math.min(12,k*.11+3)));g.font='bold '+fs+'px '+FONT;g.textAlign='left';g.fillStyle=lit?'rgba(232,238,244,.92)':'#5b6b7a';g.fillText(r.n,q.x+3,q.y+fs+2)}
+    // 絵の上の名前は、ぼかしの影（重い）ではなく黒いふちどりで読みやすくする（2026-12-18 Chromebook の重さ）
+    if(k>=34&&!walk&&!r.part&&T!=='duct'&&T!=='vtower'){const fs=Math.round(Math.max(9,Math.min(12,k*.11+3)));g.font='bold '+fs+'px '+FONT;g.textAlign='left';if(art){g.lineJoin='round';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(r.n,q.x+3,q.y+fs+2)}g.fillStyle=lit?'rgba(232,238,244,.92)':'#5b6b7a';g.fillText(r.n,q.x+3,q.y+fs+2)}
     g.shadowBlur=0;if(mode==='full'||mode==='eng'||(side&&k>=24))roomStatus(r,R,q,k,walk);
     g.shadowBlur=0;
   }
