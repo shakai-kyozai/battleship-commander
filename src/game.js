@@ -1313,7 +1313,7 @@ function pxIncoming(h,o){const k=o.cs,f=Math.max(0,Math.min(1,(S.t-h.t0)/(h.t-h.
 // 毎フレーム：drawShip が大きな図（艦内・整備・機関）をかいたら、その図に合わせて重ねる
 function pxRender(){if(!PXF.ok||!S)return;const o=PXF.o,box=PXF.box;PXF.o=null;
   const act=o&&((S.booms&&S.booms.some(b=>S.t-b.t<DATA.boom.keep))||(S.inc&&S.inc.length));
-  if(!act){if(PXF.drawn){for(const l in PXF.pool)for(const s of PXF.pool[l])s.visible=false;PXF.r.render(PXF.stage);PXF.drawn=false;PXF.r.canvas.style.visibility='hidden'}return}
+  if(!act){if(PXF.drawn){for(const l in PXF.pool)for(const s of PXF.pool[l])s.visible=false;PXF.r.render(PXF.stage);PXF.drawn=false;PXF.r.canvas.style.visibility='hidden'}else if(PXF.r.canvas.style.visibility!=='hidden')PXF.r.canvas.style.visibility='hidden';return}/* かいていない層は合成しない */
   PXF.r.canvas.style.visibility='';
   PXF.used={};PXF.mask.clear().rect(box.x,box.y,box.w,box.h).fill(0xffffff);
   {const R=shipRot(o);PXF.clip.pivot.set(R.px,R.py);PXF.clip.position.set(R.px,R.py);PXF.clip.rotation=R.a}// 船の傾きに合わせて回す
@@ -1533,7 +1533,7 @@ function pxbScope(f){const B=PXB;B.side.visible=false;B.mapC.visible=false;B.sco
 function pxbRender(){if(!PXB.ok)return;if(PXB.scopeF&&!PXB.scF)PXB.scopeF=null;const show=S&&(PXB.o||PXB.mapF||PXB.scopeF);
   // 船の中だけが画面に映っているとき（海も空も見えない）は、海をかかない（軽さ）
   const hid=show&&PXB.o&&PXB.hid&&!PXB.mapF&&!PXB.scopeF;
-  if(!show||hid){if(PXB.drawn){PXB.stage.visible=false;PXB.r.render(PXB.stage);PXB.drawn=false;PXB.r.canvas.style.visibility='hidden'}PXB.o=null;PXB.mapF=null;PXB.scopeF=null;return}
+  if(!show||hid){if(PXB.drawn){PXB.stage.visible=false;PXB.r.render(PXB.stage);PXB.drawn=false;PXB.r.canvas.style.visibility='hidden'}else if(PXB.r.canvas.style.visibility!=='hidden')PXB.r.canvas.style.visibility='hidden';PXB.o=null;PXB.mapF=null;PXB.scopeF=null;return}
   // 軽い画質：カメラが動いていなければ、海は 2こまに1回かく
   if(typeof QL!=='undefined'&&QL.lite&&PXB.o&&!PXB.mapF&&!PXB.scopeF&&PXB.drawn){const o=PXB.o,b=PXB.box,key=Math.round(o.x)+','+Math.round(o.y)+','+o.cs.toFixed(3)+','+b.x+','+b.y+','+b.w+','+b.h;PXB.fr=(PXB.fr||0)+1;
     if(key===PXB.lk&&PXB.fr%2){PXB.o=null;return}PXB.lk=key}
@@ -4147,7 +4147,7 @@ function pcScreenFx(box,o){if(!S||!S.pc||S.over)return;const p=S.pc[role];if(!p|
   if(typeof swimming==='function'&&S.swim&&S.swim.some(q=>q.pc===role))ko=Math.max(ko,.3);
   const kh=Math.max(0,Math.min(1,(70-p.hp)/60));PFX.o2+=(ko-PFX.o2)*.06;PFX.hp+=(kh-PFX.hp)*.08;const a=PFX.o2,b=PFX.hp;if(a<.02&&b<.02)return;
   const t=performance.now()/1000,{x,y,w,h}=box;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
-  if(a>=.02){const sc=cv.width/CW;if(!PFX.cv){PFX.cv=document.createElement('canvas');PFX.cx=PFX.cv.getContext('2d')}const cw=Math.max(2,Math.round(w*sc/2)),ch=Math.max(2,Math.round(h*sc/2));
+  if(a>=.02){const sc=(cv.__rk||1)*cv.width/CW;/* 描画の細かさ（rscale.js）の分 */if(!PFX.cv){PFX.cv=document.createElement('canvas');PFX.cx=PFX.cv.getContext('2d')}const cw=Math.max(2,Math.round(w*sc/2)),ch=Math.max(2,Math.round(h*sc/2));
     if(PFX.cv.width!==cw||PFX.cv.height!==ch){PFX.cv.width=cw;PFX.cv.height=ch}PFX.cx.drawImage(cv,x*sc,y*sc,w*sc,h*sc,0,0,cw,ch);
     const dx=Math.sin(t*1.7)*14*a,dy=Math.cos(t*1.3)*7*a,rot=Math.sin(t*.9)*.025*a;g.save();g.globalAlpha=.45*a;g.translate(x+w/2+dx,y+h/2+dy);g.rotate(rot);g.drawImage(PFX.cv,-w/2,-h/2,w,h);g.restore();
     g.fillStyle='rgba(80,30,110,'+(.14*a)+')';g.fillRect(x,y,w,h);
@@ -5589,7 +5589,7 @@ try{
     update(dt){if(!clip){if(drawn){R.setRenderTarget(null);R.setScissorTest(false);R.clear();drawn=false}return}
       tracers(dt);br.update(dt);
       // 何も出ていないときは、かかない（軽さ）。前にかいた物があれば1回だけ消す
-      if(!tr.some(t=>t.life>0)&&!puffQ.length&&!all.some(p=>p.particleNum>0)){if(drawn){R.setRenderTarget(null);R.setScissorTest(false);R.clear();drawn=false;cv.style.visibility='hidden'}return}
+      if(!tr.some(t=>t.life>0)&&!puffQ.length&&!all.some(p=>p.particleNum>0)){if(drawn){R.setRenderTarget(null);R.setScissorTest(false);R.clear();drawn=false}if(cv.style.visibility!=='hidden')cv.style.visibility='hidden';return}
       cv.style.visibility='';R.setRenderTarget(null);R.setScissorTest(false);R.setClearColor(0,0);R.clear();
       R.setScissor(clip.x,H-clip.y-clip.h,clip.w,clip.h);R.setScissorTest(true);R.render(SC,CAM);if(CFG.bloom.on)BL.run();R.setScissorTest(false);drawn=true;
       const now=performance.now();if(lastT){const ms=Math.min(200,now-lastT);avg=avg*.95+ms*.05;slowT=CFG.bloom.on&&avg>45?slowT+ms/1000:0;if(slowT>4){CFG.bloom.on=false;VFX.autoOff=true;slowT=0}}lastT=now}};
