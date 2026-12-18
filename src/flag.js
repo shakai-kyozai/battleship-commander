@@ -3,8 +3,8 @@
 const FLAGUI={open:false};
 function flagDesign(cls){ // 艦種（dd・cr・bb）→ 自分が設計した艦（出撃できる形のもの）。なければひな型
   try{const f=fameLoad(),own=Object.keys(DES.classes).filter(k=>DES.classes[k].kind===cls&&yardOwn(k));
-    for(const k of [...own].reverse()){const d=f.dsg&&f.dsg[k];if(d){try{const D=JSON.parse(JSON.stringify(d));if(analyze(D).ready)return{D,mine:true,k}}catch(e){}}}
-    if(own.length)return{D:yardFresh(own[0],yardLv(own[0])),mine:false,k:own[0]}}catch(e){}
+    for(const k of [...own].reverse()){const d=f.dsg&&f.dsg[k];if(d){try{const D=JSON.parse(JSON.stringify(d));if(analyze(D).ready){if(typeof modOf==='function')D.mod=modOf(k);return{D,mine:true,k}}}catch(e){}}}
+    if(own.length){const D=yardFresh(own[0],yardLv(own[0]));if(typeof modOf==='function')D.mod=modOf(own[0]);return{D,mine:false,k:own[0]}}}catch(e){}
   return{D:fresh(cls),mine:false,k:cls}}
 function flagShow(){FLAGUI.open=true;let el=document.getElementById('flagBox');if(!el){el=document.createElement('div');el.id='flagBox';el.style.cssText='position:absolute;inset:0;z-index:60;background:rgba(4,10,18,.78);display:flex;align-items:center;justify-content:center;font-family:"BIZ UDPGothic",sans-serif';document.getElementById('app').appendChild(el)}
   const L=S.allies.map((a,i)=>({a,i})).filter(o=>!o.a.dead);
