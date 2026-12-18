@@ -2,10 +2,10 @@
 // キャンバス（cv）は #app の大きさ（CW×CH、窓の高さ768の大きさ）でかき、それを窓に合わせて縮めて見せている。
 // 先生の窓（1366×598）では 0.78倍に縮むので、かいた点の4割は画面に出ないのに、毎こまかいて GPU に送っていた。
 // 細かさ RSC.k：キャンバスの点の数だけを k倍にし、かくときの座標（論理の座標 CW×CH）はそのまま（setTransform・getTransform を包む）。
-//   自動＝画面に出る点と同じ（#app の縮み×devicePixelRatio、1まで）。設定の「描画の細かさ」（localStorage bsc_rs：auto・1・0.6）。
+//   自動＝画面に出る点と同じ（#app の縮み×devicePixelRatio、1まで）。軽い画質のときは RSC.lite（60%）まで下げる（先生の Chromebook の「重さを調べる」で 100%→60% が 10.8→15.4コマ）。設定の「描画の細かさ」（localStorage bsc_rs：auto・1・0.6）。
 // GPU の艦内の図（gpuship.js）の下の層・PixiJS も同じ細かさにする。
 // 重さを調べる（コマ数の札の「重さを調べる」）：細かさ・艦内の図・水兵・計算を1つずつ変えて、それぞれ4秒のコマ数と処理の時間を表にする。
-const RSC={mode:'auto',k:1,list:[]};
+const RSC={mode:'auto',k:1,lite:.6,list:[]};// lite＝軽い画質の自動の細かさ（先生の Chromebook の表：100% 10.8コマ・60% 15.4コマ）
 {const PW=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,'width'),PH=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,'height'),P=CanvasRenderingContext2D.prototype;
   // c（キャンバス）の width・height を論理の大きさにし、点の数は k倍にする。2D の文脈の変換は論理の座標のまま
   window.rsCanvas=function(c){if(c.__rsW!==undefined)return c;let W=PW.get.call(c),H=PH.get.call(c);c.__rk=1;c.__rsW=W;const x=c.getContext('2d');
@@ -20,7 +20,8 @@ const RSC={mode:'auto',k:1,list:[]};
     RSC.list.push(c);if(RSC.k!==1)c.__rsSet(RSC.k);return c}}
 function rsWant(){const m=RSC.mode;if(m!=='auto')return Math.max(.4,Math.min(1,+m||1));
   let s=1;try{const t=getComputedStyle($('app')).transform;const q=/matrix\(([^,]+)/.exec(t);if(q)s=+q[1]}catch(e){}
-  return Math.max(.4,Math.min(1,Math.round(s*(devicePixelRatio||1)*100)/100))}
+  let k=Math.round(s*(devicePixelRatio||1)*100)/100;if(typeof QL!=='undefined'&&QL.lite)k=Math.min(k,RSC.lite);return Math.max(.4,Math.min(1,k))}
+if(typeof qlApply==='function'){const _q=qlApply;qlApply=function(l){const r=_q(l);try{rsUpdate()}catch(e){}return r}}
 function rsUpdate(){const k=rsWant();if(Math.abs(k-RSC.k)<.005)return;RSC.k=k;for(const c of RSC.list)c.__rsSet(k);
   if(typeof GPUS!=='undefined'&&GPUS.r){try{GPUS.r.resolution=k;GPUS.r.resize(CW,CH)}catch(e){}}}
 function rsSet(m,save){RSC.mode=m;if(save)try{localStorage.setItem('bsc_rs',m)}catch(e){}rsUpdate()}
@@ -35,7 +36,7 @@ if(typeof gpuBegin==='function'){const _gb=gpuBegin;gpuBegin=function(box,o){if(
 // 設定の画面に「描画の細かさ」
 (function(){if(typeof setPanel!=='function')return;const _sp=setPanel;setPanel=function(show){_sp(show);const P=$('setP');if(!P||$('setRsR'))return;
   const box=P.querySelector('.setc')||P.firstElementChild||P;const d=document.createElement('div');d.id='setRsR';
-  d.innerHTML='<div class="setr"><span><b>描画の細かさ</b><small>自動は画面に出る点の数に合わせます（見た目は同じで軽い）</small></span><select id="setRs" style="width:190px;flex:none"><option value="auto">自動</option><option value="1">細かい（100%）</option><option value="0.6">あらい（60%・いちばん軽い）</option></select></div>';
+  d.innerHTML='<div class="setr"><span><b>描画の細かさ</b><small>自動は画面に出る点の数に合わせます（見た目は同じで軽い）</small></span><select id="setRs" style="width:190px;flex:none"><option value="auto">自動（軽い画質は60%）</option><option value="1">細かい（100%）</option><option value="0.6">あらい（60%・いちばん軽い）</option></select></div>';
   const g0=$('setGpuC');const at=g0?g0.closest('.setr'):null;if(at&&at.parentNode)at.parentNode.insertBefore(d,at);else box.appendChild(d);
   const s=$('setRs');s.value=['auto','1','0.6'].includes(RSC.mode)?RSC.mode:'auto';s.onchange=e=>rsSet(e.target.value,true)}})();
 
@@ -70,3 +71,22 @@ async function rsDiag(out){if(DIAG.on)return;DIAG.on=true;const wait=ms=>new Pro
   if(GPUF.el&&GPUS.fps&&!GPUF.diag)gpuFps(true)}
 // 札の文に「細かさ」と「JS の外」を足す
 setInterval(()=>{if(!GPUS.fps||!GPUF.box||!window.gpuStat)return;GPUF.box.textContent+='　細かさ '+Math.round(RSC.k*100)+'%'},1000);
+
+// ----- 引きの図では縮めた絵をかく（先生 2026-12-18「引きにした場合は粗めに、近くにした時は詳細に」） -----
+// 部屋の背景・設備などの絵（img）を、画面の上で半分より小さくかくときは、前もって半分ずつ縮めた絵（MIP）を使う。
+// はかると、全体図では絵の点を平均4〜5倍（設備は最大約100倍）に縮めて毎こまかいていた。縮めた絵は1回だけ作って覚える。
+// 毎こま変わるキャンバス（水兵の絵の束・焼いた絵など）は対象にしない。RSC.mip＝false で切。
+RSC.mip=true;RSC.mipMin=48;
+{const P=CanvasRenderingContext2D.prototype,DI=P.drawImage,MIP=new WeakMap(),IMG=HTMLImageElement;
+  const lev=(im,L)=>{let a=MIP.get(im);if(!a){a=[im];MIP.set(im,a)}
+    for(let i=a.length;i<=L;i++){const s=a[i-1],w=Math.max(1,Math.ceil((s.naturalWidth||s.width)/2)),h=Math.max(1,Math.ceil((s.naturalHeight||s.height)/2));if(w<2||h<2)return a[i-1];
+      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';DI.call(x,s,0,0,w,h);a.push(c)}
+    return a[L]};
+  P.drawImage=function(im,a1,a2,a3,a4,a5,a6,a7,a8){const n=arguments.length;
+    if(!RSC.mip||!(im instanceof IMG)||!im.complete)return DI.apply(this,arguments);
+    const W=im.naturalWidth,H=im.naturalHeight;if(W<RSC.mipMin&&H<RSC.mipMin)return DI.apply(this,arguments);
+    const m=P.getTransform.call(this),k=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));
+    let sw,sh,dw,dh;if(n>=9){sw=a3;sh=a4;dw=a7;dh=a8}else if(n>=5){sw=W;sh=H;dw=a3;dh=a4}else{sw=W;sh=H;dw=W;dh=H}
+    const sc=Math.max(Math.abs(dw)*k/Math.max(1,sw),Math.abs(dh)*k/Math.max(1,sh));if(!(sc<.5))return DI.apply(this,arguments);
+    const L=Math.min(6,Math.floor(Math.log2(1/sc)));const c=lev(im,L);if(c===im)return DI.apply(this,arguments);const f=c.width/W,f2=c.height/H;
+    if(n>=9)return DI.call(this,c,a1*f,a2*f2,a3*f,a4*f2,a5,a6,a7,a8);if(n>=5)return DI.call(this,c,a1,a2,a3,a4);return DI.call(this,c,a1,a2,W,H)}}
