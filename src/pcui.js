@@ -74,7 +74,7 @@ function pcuiDraw(){PCUI.mgBox=null;if(!(performance.now()-(PCUI.pillT||0)<250))
   const ct=pcuiCoverTarget();if(ct)L.push('M：'+ROLE_N[ct]+'の持ち場を兼任する');
   else if(role!=='mech'&&atStation(S,role))L.push('M：持ち場につく（'+ROLE_N[role]+'の操作の画面へ）');
   if(p.job&&p.job.mg){if(L.length)pcuiPill(L,y);pcuiMg(p,y+(L.length?44:0));return}
-  if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',put:'砲弾を下ろし',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
+  if(p.job){const I=DATA.inter[p.job.k],n={treat:'手当て',treatPc:'手当て',ext:'消火',fix:'応急修理',rep:'修理',magflood:'注水',bal:'弁の操作',med:'受け取り',food:'受け取り',shell:'砲弾を受け取り',give:'砲弾を渡し',lift:'揚弾機に載せ',put:'砲弾を下ろし',hose:'ホースを取り',drop:'ホースをもどし',pick:'遺体を拾い',spray:'放水'}[p.job.k]||'作業';
     L.push(p.job.k==='spray'?'放水中（動くと止めます）':n+'中… '+Math.min(99,Math.round(p.job.t/Math.max(.01,I.t)*100))+'%')}
   // F でできることの札は、士官のそばに出す（pcuiFNear）
   // 閉鎖した区画の中にいる・ロックされた扉を通ろうとした
@@ -112,6 +112,11 @@ function sealLamps(o){if(!S||!S.seal)return;const k=o.cs;if(k<14)return;const t=
 
 // ===== 持ったものの行き先の案内：砲弾は砲塔へ、ホースは火災の区画へ（火がなければ消火栓へもどす）。黄色の点線・行き先の印・頭の上のキー =====
 function pcuiCarryGoal(p){if(!S||S.sink||!p||!p.alive)return null;const SH=S.SH;
+  // 砲弾は、はしごで別の段へ運べない（先生 2026-12-18）：同じ段の砲塔か、同じ段の揚弾機（そこから上げられる砲塔）へ
+  if(p.carry==='shell'&&typeof shellDest==='function'){const DS=shellDest(S,p.c,p.d);if(!DS.length)return{cells:[],say:'砲弾をかかえています：この段には砲塔も揚弾機もありません。はしごでは運べないので、F で下ろします'};
+    const room=q=>S.tur[q.to].stock+(S.tur[q.to].hq||0)<DATA.ammo.max;let L=DS.filter(room);const full=!L.length;if(full)L=DS;const ids=[...new Set(L.map(q=>q.id))],cells=[];for(const id of ids)for(const c of SH.byId[id].cells)cells.push(c);
+    const lift=L.some(q=>q.via),give=L.some(q=>!q.via);
+    return{cells,ids,label:give&&lift?'砲塔・揚弾機':lift?'揚弾機':'砲塔',at:give&&!lift?'F：砲弾を渡す':!give?'F：揚弾機に載せる':'F：渡す・載せる',say:full?'砲弾をかかえています：どの砲塔も弾がいっぱいです。砲塔の弾がへるまで待ちます':'砲弾をかかえています：黄色の点線の先の'+(lift?(give?'砲塔か揚弾機':'揚弾機'):'砲塔')+'へ運び、F で'+(lift?'渡します（揚弾機は砲塔へ上げます。はしごでは運べません）':'渡します')}}
   if(p.carry==='shell'){let ids=(SH.turrets||[]).filter(id=>S.tur[id]&&!S.tur[id].gone&&SH.byId[id]);const need=ids.filter(id=>S.tur[id].stock<DATA.ammo.max);
     if(!ids.length)return{cells:[],say:'砲弾をかかえています（渡せる砲塔がありません）'};const full=!need.length;if(!full)ids=need;const cells=[];for(const id of ids)for(const c of SH.byId[id].cells)cells.push(c);
     return{cells,ids,label:'砲塔',at:'F：砲弾を渡す',say:full?'砲弾をかかえています：どの砲塔も弾がいっぱいです。砲塔の弾がへるまで待ちます':'砲弾をかかえています：黄色の点線の先の砲塔へ運び、F で渡します'}}
@@ -168,6 +173,7 @@ function pcuiDevOf(p,op){const id=roomAt(S,p.c,p.d),R=id&&S.rooms[id],rm=id&&S.S
     case 'shell':return R&&R.dev&&!S.magN?{dev:R.dev,q:'mag_shell'}:null;
     case 'magflood':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'mag_flood'}:null}
     case 'give':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'tur_hoist'}:null}
+    case 'lift':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'hoist_cage'}:null}
     case 'put':return R&&R.dev&&rm?(rm.t==='mag'?(S.magN?null:{dev:R.dev,q:'mag_shell'}):rm.t==='turret'?{dev:R.dev,q:'tur_hoist'}:null):null;
     case 'med':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'sb_cab'}:null}
     case 'food':{const Q=S.rooms[op.tg];return Q&&Q.dev?{dev:Q.dev,q:'berth_table'}:null}
