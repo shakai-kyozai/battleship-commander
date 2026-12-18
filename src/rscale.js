@@ -42,7 +42,12 @@ if(typeof gpuBegin==='function'){const _gb=gpuBegin;gpuBegin=function(box,o){if(
 
 // ----- 重さを調べる -----
 // 4秒ずつ、1つだけ変えてはかる。艦内の図・水兵をかかないのは、はかる間だけ（DIAG）
-const DIAG={on:false,ship:false,crew:false};
+const DIAG={on:false,ship:false,crew:false,shd:false,art:false,wf:false};
+// 影（shadowBlur）を0にする・部屋と設備の絵をかかない・水と火をかかない（はかる間だけ）
+{const P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,'shadowBlur');if(d&&d.set)Object.defineProperty(P,'shadowBlur',{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,DIAG.shd?0:v)}})}
+{const _r=roomArt;roomArt=function(){if(DIAG.art)return true;return _r.apply(this,arguments)}}
+if(typeof roomFrame==='function'){const _f=roomFrame;roomFrame=function(){if(DIAG.art)return;return _f.apply(this,arguments)}}
+for(const nm of ['drawWater','drawFire','drawSmokeOut']){const f0=window[nm];if(typeof f0!=='function')continue;const w=function(){if(DIAG.wf)return;return f0.apply(this,arguments)};window[nm]=w}
 {const _d=drawShip;drawShip=function(box,mode){if(DIAG.ship&&box===MECH_BOX)return shipLayout(S.SH.D,box);return _d(box,mode)}}
 {const _c=drawCrew;drawCrew=function(o,mode){if(DIAG.crew)return;return _c(o,mode)}}
 // rAF の間隔（ほかの処理・GPU の待ちも入る）
@@ -50,23 +55,25 @@ const RSF={n:0,t:0,last:0,gn:0,gms:0};{const f0=frame;frame=function(ts){const b
 (function rf(ts){if(RSF.last){RSF.t+=ts-RSF.last;RSF.n++}RSF.last=ts;requestAnimationFrame(rf)})(0);
 async function rsDiag(out){if(DIAG.on)return;DIAG.on=true;const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const keep={mode:RSC.mode,paused:typeof paused!=='undefined'?paused:false,gpu:typeof GPUS!=='undefined'?GPUS.want:false};
-  const steps=[['いまの設定',()=>{}],['細かさ 自動（画面に合わせる）',()=>rsSet('auto')],['細かさ 100%',()=>rsSet('1')],['細かさ 60%',()=>rsSet('0.6')],
-    ['細かさ 60%・GPU '+(keep.gpu?'切':'入'),()=>{rsSet('0.6');if(typeof gpuSet==='function')gpuSet(!keep.gpu)}],
-    ['細かさ 60%・水兵をかかない',()=>{rsSet('0.6');if(typeof gpuSet==='function')gpuSet(keep.gpu);DIAG.crew=true}],
-    ['細かさ 60%・艦内の図をかかない',()=>{DIAG.crew=false;DIAG.ship=true}],
-    ['細かさ 60%・艦内の図なし・計算を止める',()=>{if(typeof paused!=='undefined')paused=true}]];
+  const steps=[['いまの設定',()=>{}],['細かさ 100%',()=>rsSet('1')],['細かさ 60%',()=>rsSet('0.6')],
+    ['いまの細かさ・影なし',()=>{rsSet(keep.mode);DIAG.shd=true}],
+    ['いまの細かさ・部屋と設備の絵なし',()=>{DIAG.shd=false;DIAG.art=true}],
+    ['いまの細かさ・水と火なし',()=>{DIAG.art=false;DIAG.wf=true}],
+    ['いまの細かさ・水兵なし',()=>{DIAG.wf=false;DIAG.crew=true}],
+    ['いまの細かさ・艦内の図なし',()=>{DIAG.crew=false;DIAG.ship=true}],
+    ['艦内の図なし・計算を止める',()=>{if(typeof paused!=='undefined')paused=true}]];
   const rows=[];const show=()=>{out.innerHTML='<b>重さを調べています（そのまま待ってください）</b><br>'+rows.map(r=>r).join('<br>')};
   const ua=((/\(([^)]*)\)/.exec(navigator.userAgent)||[])[1]||'').slice(0,40);
   try{for(const [nm,f] of steps){f();await wait(1500);const gn=RSF.gn,gms=RSF.gms,rn=RSF.n,rt=RSF.t,t0=performance.now();rows.push(nm+'：はかっています…');show();await wait(4000);
       const dt=(performance.now()-t0)/1000,n=RSF.gn-gn,pr=n?(RSF.gms-gms)/n:0;rows.pop();
       const raf=(RSF.n-rn)/dt,iv=(RSF.t-rt)/Math.max(1,RSF.n-rn);
       rows.push(nm+'：コマ数 '+(n/dt).toFixed(1)+'／秒　1こまの処理 '+pr.toFixed(1)+' ms　画面の書きかえ '+raf.toFixed(0)+'回／秒（間隔 '+iv.toFixed(0)+' ms）');show()}}
-  finally{DIAG.ship=DIAG.crew=false;if(typeof paused!=='undefined')paused=keep.paused;rsSet(keep.mode);if(typeof gpuSet==='function')gpuSet(keep.gpu);if(GPUF.lab)GPUF.lab();DIAG.on=false}
-  out.innerHTML='<b>重さを調べた結果</b>（細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua+'）<br>'+rows.join('<br>')+'<br><small>この表の写真を送ってください。外の所をおすと閉じます</small>'}
+  finally{DIAG.ship=DIAG.crew=DIAG.shd=DIAG.art=DIAG.wf=false;if(typeof paused!=='undefined')paused=keep.paused;rsSet(keep.mode);if(typeof gpuSet==='function')gpuSet(keep.gpu);if(GPUF.lab)GPUF.lab();DIAG.on=false}
+  out.innerHTML='<b>重さを調べた結果</b>（'+(typeof QL!=='undefined'&&QL.lite?'軽い画質':'きれいな画質')+(typeof GPUS!=='undefined'&&GPUS.want?'・GPU':'')+'・細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua+'）<br>'+rows.join('<br>')+'<br><small>この表の写真を送ってください。外の所をおすと閉じます</small>'}
 // コマ数の札に「重さを調べる」のボタン
 {const _f=gpuFps;gpuFps=function(on,save){_f(on,save);if(on&&GPUF.el&&!GPUF.diag){const st='position:fixed;right:8px;z-index:99999;font:13px "BIZ UDPGothic",sans-serif;';
     const out=document.createElement('div');out.style.cssText=st+'right:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92vw;background:rgba(8,16,28,.94);color:#ffe9a8;padding:12px 16px;border-radius:8px;border:1px solid #9fb6cb;line-height:1.7;display:none';
-    const b=document.createElement('button');b.textContent='重さを調べる（約45秒）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
+    const b=document.createElement('button');b.textContent='重さを調べる（約50秒）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
     b.onclick=()=>{out.style.display='';rsDiag(out)};out.onclick=()=>{if(!DIAG.on)out.style.display='none'};GPUF.el.appendChild(b);GPUF.el.appendChild(out);GPUF.diag=b}}
   if(GPUF.el&&GPUS.fps&&!GPUF.diag)gpuFps(true)}
 // 札の文に「細かさ」と「JS の外」を足す
@@ -78,15 +85,18 @@ setInterval(()=>{if(!GPUS.fps||!GPUF.box||!window.gpuStat)return;GPUF.box.textCo
 // 毎こま変わるキャンバス（水兵の絵の束・焼いた絵など）は対象にしない。RSC.mip＝false で切。
 RSC.mip=true;RSC.mipMin=48;
 {const P=CanvasRenderingContext2D.prototype,DI=P.drawImage,MIP=new WeakMap(),IMG=HTMLImageElement;
-  const lev=(im,L)=>{let a=MIP.get(im);if(!a){a=[im];MIP.set(im,a)}
-    for(let i=a.length;i<=L;i++){const s=a[i-1],w=Math.max(1,Math.ceil((s.naturalWidth||s.width)/2)),h=Math.max(1,Math.ceil((s.naturalHeight||s.height)/2));if(w<2||h<2)return a[i-1];
-      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';DI.call(x,s,0,0,w,h);a.push(c)}
-    return a[L]};
+  // 縮めた絵は ImageBitmap（キャンバスにしない）。キャンバスは GPU のメモリーに居つづけるので、数百枚作ると Chromebook で GPU のメモリーがあふれた（細かさを切りかえると 2コマ）。
+  // ImageBitmap はブラウザが作る（非同期）。できるまではもとの絵をかく。
+  RSC.mipN=0;
+  const lev=(im,L)=>{let a=MIP.get(im);if(!a){a=[];MIP.set(im,a)}const v=a[L];if(v)return v===1?null:v;a[L]=1;
+    const W=im.naturalWidth,H=im.naturalHeight,w=Math.max(1,Math.ceil(W/2**L)),h=Math.max(1,Math.ceil(H/2**L));
+    if(typeof createImageBitmap==='function')createImageBitmap(im,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}).then(b=>{a[L]=b;RSC.mipN++}).catch(()=>{});
+    return null};
   P.drawImage=function(im,a1,a2,a3,a4,a5,a6,a7,a8){const n=arguments.length;
     if(!RSC.mip||!(im instanceof IMG)||!im.complete)return DI.apply(this,arguments);
     const W=im.naturalWidth,H=im.naturalHeight;if(W<RSC.mipMin&&H<RSC.mipMin)return DI.apply(this,arguments);
     const m=P.getTransform.call(this),k=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));
     let sw,sh,dw,dh;if(n>=9){sw=a3;sh=a4;dw=a7;dh=a8}else if(n>=5){sw=W;sh=H;dw=a3;dh=a4}else{sw=W;sh=H;dw=W;dh=H}
     const sc=Math.max(Math.abs(dw)*k/Math.max(1,sw),Math.abs(dh)*k/Math.max(1,sh));if(!(sc<.5))return DI.apply(this,arguments);
-    const L=Math.min(6,Math.floor(Math.log2(1/sc)));const c=lev(im,L);if(c===im)return DI.apply(this,arguments);const f=c.width/W,f2=c.height/H;
+    const L=Math.min(6,Math.floor(Math.log2(1/sc)));const c=lev(im,L);if(!c)return DI.apply(this,arguments);const f=c.width/W,f2=c.height/H;
     if(n>=9)return DI.call(this,c,a1*f,a2*f2,a3*f,a4*f2,a5,a6,a7,a8);if(n>=5)return DI.call(this,c,a1,a2,a3,a4);return DI.call(this,c,a1,a2,W,H)}}
