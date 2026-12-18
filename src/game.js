@@ -2203,9 +2203,9 @@ function hullImg(key,x,yD,yB,bow){const m=typeof HULLART!=='undefined'&&HULLART[
 const PRI={};
 function drawHullEnds(D,o,hatch,D3){const sp=hullSpan(D);if(!sp)return null;const k=o.cs,xL=o.x+sp.L*k,xR=o.x+(sp.R+1)*k,yD=o.y+DES.deck*k,yB=o.y+(sp.bot+1)*k,cls=D.cls||'cr';
   const HF=typeof HULLFULL!=='undefined'&&HULLFULL[cls];if(HF){if(!HFI[cls]){HFI[cls]=new Image();HFI[cls].src=HF.img}const im=HFI[cls];const sc=k/HF.cell,x0=o.x+HF.c0*k,w=HF.fw*sc;
-    if(D3);else if(im.complete&&im.naturalWidth){const cut=HF.cut||0;if(cut)g.drawImage(im,0,cut*im.naturalHeight/HF.fh,im.naturalWidth,im.naturalHeight*(1-cut/HF.fh),x0,yD-(HF.deckPx-cut)*sc,w,(HF.fh-cut)*sc);else g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc)}else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
+    if(D3||GPUFX==='fx');else if(im.complete&&im.naturalWidth){const cut=HF.cut||0;if(cut)g.drawImage(im,0,cut*im.naturalHeight/HF.fh,im.naturalWidth,im.naturalHeight*(1-cut/HF.fh),x0,yD-(HF.deckPx-cut)*sc,w,(HF.fh-cut)*sc);else g.drawImage(im,x0,yD-HF.deckPx*sc,w,HF.fh*sc)}else{g.fillStyle='#55626e';g.fillRect(x0,yD,w,yB-yD)}
     // スクリュー（12コマ）
-    const PA=typeof PROPART!=='undefined'&&PROPART[cls];if(PA){if(!PRI[cls])PRI[cls]=PA.f.map(u=>{const q=new Image();q.src=u;return q});const fi=Math.floor(((S&&S.ship&&scr!=='design'?S.ship.propA||0:0)%360)/30)%12,pm=PRI[cls][fi];
+    const PA=GPUFX!=='bake'&&typeof PROPART!=='undefined'&&PROPART[cls];if(PA){if(!PRI[cls])PRI[cls]=PA.f.map(u=>{const q=new Image();q.src=u;return q});const fi=Math.floor(((S&&S.ship&&scr!=='design'?S.ship.propA||0:0)%360)/30)%12,pm=PRI[cls][fi];
       if(pm&&pm.complete&&pm.naturalWidth)g.drawImage(pm,x0+PA.x*sc,yD-HF.deckPx*sc+PA.y*sc,PA.w*sc,PA.h*sc)}
     return{xL,xR,yD,yB,sp,B:[0,0,0,0,0],tB:(xL-x0)/k,tS:(x0+w-xR)/k}}
   const B={dd:[2.8,.45,2.5,.2,.9],cr:[2.7,.4,2.3,.15,.7],bb:[2.2,.3,2.05,.2,.35]}[kindOf(cls)]||[2.7,.4,2.3,.15,.7];
@@ -2285,8 +2285,8 @@ const DEVPOS={pipe:{x:118,y:127},boiler:{x:194,y:127},panel:{x:236,y:250},turbin
 const devVar=(q,cls)=>q==='boiler'||q==='turbine'?q+'_'+(cls&&kindOf(cls)==='dd'?1:2):q;
 function drawDevs(x,y,w,h,cls,dev){const sx=w/256,sy=h/256,tm=performance.now()/1000;
   for(const q of ['pipe','boiler','panel','turbine']){const v=devVar(q,cls),m=typeof DEVMETA!=='undefined'&&DEVMETA[v],hp=dev?dev[q]:100,st=hpSt(hp),im=DEVI[v+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
-    const P=DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;{const di=hdPick('e',v+'_'+st,im,m.w*sx);g.drawImage(di,dx,dy,m.w*sx,m.h*sy);dvhDraw(di,dev,q,dx,dy,m.w*sx,m.h*sy)}if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y});
-    if(!dev||hp>=50)continue;const cx=x+P.x*sx;
+    const P=DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;{const di=hdPick('e',v+'_'+st,im,m.w*sx);if(GPUFX!=='fx')g.drawImage(di,dx,dy,m.w*sx,m.h*sy);if(GPUFX!=='bake')dvhDraw(di,dev,q,dx,dy,m.w*sx,m.h*sy)}if(GPUFX!=='bake'){if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y})}
+    if(!dev||hp>=50||GPUFX==='bake')continue;const cx=x+P.x*sx;
     if(q==='pipe'){// 蒸気がふき出す
       for(let i=0;i<5;i++){const u=(tm*.9+i/5)%1,r=(4+u*16)*sx;g.fillStyle='rgba(235,240,245,'+(.5*(1-u))+')';g.beginPath();g.arc(cx+(10+u*30)*sx,y+(P.y-60-u*14)*sy,r,0,7);g.fill()}}
     else if(q==='boiler'&&hp>0){// かまの火がもれる
@@ -2361,8 +2361,8 @@ function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==
   const half=w<rh*1.3&&!t.startsWith('nv_')&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
   for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=DEVALIAS[q]||q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;const rk=t==='mag'&&(q==='mag_shell'||q==='mag_powder')&&typeof S!=='undefined'&&S&&S.magN;
     const s2=rh/128,dw=m.w*s2,dh=m.h*s2,cx=x+px*sx;let by=y+(row||0)*rh+fl*rh-(up>0?up*s2:0);if(up===-1)by=y+(row||0)*rh+rh*.17+dh;
-    if(!rk){const di=hdPick('d',a+'_'+st,im,dw);g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(dev&&hp<100&&!rk)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y});
-    if(!dev||hp>=50)continue;
+    if(!rk){const di=hdPick('d',a+'_'+st,im,dw);if(GPUFX!=='fx')g.drawImage(di,cx-m.ax*s2,by-dh,dw,dh);if(GPUFX!=='bake')dvhDraw(di,dev,q,cx-m.ax*s2,by-dh,dw,dh)}if(GPUFX!=='bake'){if(dev&&hp<100&&!rk)devFlash(im,cx-m.ax*s2,by-dh,dw,dh,hp);if(dev&&hp<100&&!DEVMK.some(z=>z.q===q&&z.dev===dev))DEVMK.push({x:cx-m.ax*s2+dw/2,y:by-dh,hp,q,dev,top:y})}
+    if(!dev||hp>=50||GPUFX==='bake')continue;
     // こわれた装置：煙（0なら黒い煙と火花）
     const n=hp<=0?4:2;for(let i=0;i<n;i++){const u=(tm*.55+i/n+px*.013)%1;g.fillStyle=hp<=0?'rgba(30,30,34,'+(.5*(1-u))+')':'rgba(70,72,78,'+(.35*(1-u))+')';g.beginPath();g.arc(cx+(i-(n-1)/2)*8*s2+Math.sin(tm+i)*3*s2,by-dh-u*26*s2,(4+u*10)*s2,0,7);g.fill()}
     if(q==='pump_main'||q==='mag_flood'){for(let i=0;i<5;i++){const u=(tm*1.3+i/5)%1;g.fillStyle='rgba(170,210,235,'+(.6*(1-u))+')';g.beginPath();g.arc(cx+(6+u*22)*s2,by-dh*.55+u*u*30*s2,(1.5+u*2)*s2,0,7);g.fill()}}
@@ -2373,14 +2373,14 @@ function corArt(x,y,w,h,dim,hp){const im=typeof CORI!=='undefined'&&CORI[CORSEL]
   while(dx<w-.01){const take=Math.min(sW-sx,cw-dx*sH/h);g.drawImage(im,sx,0,take,sH,x+dx,y,take*h/sH,h);dx+=take*h/sH;sx=0}
   if(hp!==undefined&&hp<50){g.fillStyle=hp<=0?'rgba(25,12,6,.6)':'rgba(40,20,8,.32)';g.fillRect(x,y,w,h)}if(dim){g.fillStyle='rgba(8,14,22,'+dim+')';g.fillRect(x,y,w,h)}return true}
 function roomArt(t,x,y,w,h,dim,hp,cls,dev){if(t==='corridor'&&corArt(x,y,w,h,dim,hp))return true;const P=roomArtParts(t,w,h,cls);if(!P||!P.every(p=>rOk(p[0])))return false;
-  if(t==='bridge'){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#8fb0c8');gr.addColorStop(1,'#c9d8e2');g.fillStyle=gr;g.fillRect(x,y,w,h)}
+  if(t==='bridge'&&GPUFX!=='fx'){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#8fb0c8');gr.addColorStop(1,'#c9d8e2');g.fillStyle=gr;g.fillRect(x,y,w,h)}
   // 小さいユニット（2×1 の絵を 1×1 に）：絵の左半分だけを使う
   // RFX：入口が右の指揮所は、絵を左右反転（入口の側がわかるように）
-  for(const [k,a,b,pw,ph] of P){const im=hdPick('r',k,ROOMI[k],pw);if(RFX&&(t==='cic'||t==='dcc')){g.save();g.translate(2*x+w,0);g.scale(-1,1);g.drawImage(im,x+a,y+b,pw,ph);g.restore()}else if(im.naturalWidth>im.naturalHeight*1.6&&pw<ph*1.3)g.drawImage(im,0,0,im.naturalWidth/2,im.naturalHeight,x+a,y+b,pw,ph);else g.drawImage(im,x+a,y+b,pw,ph)}
-  if((t==='cic'||t==='dcc')&&typeof drawCmdBoard==='function')drawCmdBoard(t,x,y,w,h,RFX);
+  if(GPUFX!=='fx')for(const [k,a,b,pw,ph] of P){const im=hdPick('r',k,ROOMI[k],pw);if(RFX&&(t==='cic'||t==='dcc')){g.save();g.translate(2*x+w,0);g.scale(-1,1);g.drawImage(im,x+a,y+b,pw,ph);g.restore()}else if(im.naturalWidth>im.naturalHeight*1.6&&pw<ph*1.3)g.drawImage(im,0,0,im.naturalWidth/2,im.naturalHeight,x+a,y+b,pw,ph);else g.drawImage(im,x+a,y+b,pw,ph)}
+  if(GPUFX!=='bake'&&(t==='cic'||t==='dcc')&&typeof drawCmdBoard==='function')drawCmdBoard(t,x,y,w,h,RFX);
   FLQ=[];if(t==='engine')drawDevs(x,y,w,h,cls,dev);else drawDevs2(t,x,y,w,h,cls,dev);const fq=FLQ;FLQ=null;
-  if(hp!==undefined&&hp<50){g.fillStyle=hp<=0?'rgba(25,12,6,.6)':'rgba(40,20,8,.32)';g.fillRect(x,y,w,h)}
-  if(dim){g.fillStyle='rgba(8,14,22,'+dim+')';g.fillRect(x,y,w,h)}
+  if(GPUFX!=='fx'){if(hp!==undefined&&hp<50){g.fillStyle=hp<=0?'rgba(25,12,6,.6)':'rgba(40,20,8,.32)';g.fillRect(x,y,w,h)}
+  if(dim){g.fillStyle='rgba(8,14,22,'+dim+')';g.fillRect(x,y,w,h)}}
   for(const q of fq)devFlashNow(...q);
   return true}
 const yawFrame=b=>Math.round((((b%360)+360)%360)/22.5)%16;
@@ -2485,7 +2485,9 @@ function setVB(box,RT,m){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [cx,cy] of 
 function seaHid(D,o,box,RT){if(!S||S.blow||S.sink||(S.holes&&S.holes.length))return false;const k=o.cs,st=Math.max(8,k*.45),nx=Math.ceil(box.w/st),ny=Math.ceil(box.h/st);
   for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){let x=box.x+box.w*i/nx,y=box.y+box.h*j/ny;if(RT&&RT.a){const c=Math.cos(-RT.a),s=Math.sin(-RT.a),dx=x-RT.px,dy=y-RT.py;x=RT.px+dx*c-dy*s;y=RT.py+dx*s+dy*c}
     if(!inHull(D,Math.floor((x-o.x)/k),Math.floor((y-o.y)/k)))return false}return true}
-let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLayout(D,box),k=o.cs;hovBox(box,o);
+let DRAWBOX=null,GPUFX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLayout(D,box),k=o.cs;hovBox(box,o);
+  // GPU で艦内の図をかく試し（gpuship.js）：船体・部屋は1枚に焼いた絵、水兵は PixiJS。GP があるあいだ g は下の2Dの層（水兵の下）
+  const GP=typeof gpuOn==='function'&&gpuOn(box)?gpuBegin(box,o):null;
   // 整備の全体図：船の枠（MECH_BOX）は左の窓をよけて右へ寄ることがある（duty.js の mvBox）。空と海は枠ではなく画面の上から全部にかく（先生 2026-12-17「描画範囲がおかしい」）
   const BG=box===MECH_BOX?{x:0,y:0,w:CW,h:box.y+box.h}:box;g.save();g.beginPath();g.rect(BG.x,BG.y,BG.w,BG.h);g.clip();
   const VT=(box===MECH_BOX||box===ENG_BOX||box===IN_BOX)?vtRot(o):null;
@@ -2501,20 +2503,22 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   if(side&&!S.blow&&typeof drawStars==='function'){const y0=seaY(o);drawStars(BG,Math.max(box.y+box.h*.18,y0-k*1.1))}
   if(side&&!S.blow)drawFunnelSmoke(o);
   const D3=side&&typeof sd3Draw==='function'?sd3Draw(D,o,box,INF):null;
-  const E=drawHullEnds(D,o,false,D3);
+  const E=GP?gpuStatic(D,o,mode,D3):drawHullEnds(D,o,false,D3);
   drawTopParts(D,o,INF,D3);drawVentTops(D,o,i=>INF(i).st);drawFlyTur(o,D);
   // 沈むとき：船の外の海を、部屋より先にかく（艦内にはぬらない）。海は水平のままなので、船の傾きをもどしてからかく
   if(side&&S.sink&&!S.blow){g.save();if(RT&&RT.a){g.translate(RT.px,RT.py);g.rotate(-RT.a);g.translate(-RT.px,-RT.py)}if(VT)vtApply(VT);drawSinkSea(o,{x:box.x-box.w*.7,y:box.y-box.h*.7,w:box.w*2.4,h:box.h*2.4});g.restore()}
   // 空所（ユニットを置いていない船体のマス）：暗い鋼の区画に、骨組みの線
-  if(side){const SH=S.SH;if(!SH.voids){const oc=occMap(D);SH.voids=[];for(let r=0;r<D.hull.length;r++)for(let c=0;c<D.hull[r].length;c++)if(inHull(D,c,r)&&oc[c+','+r]===undefined)SH.voids.push([c,r])}
+  if(GP)gpuRooms(o);
+  if(side&&!GP){const SH=S.SH;if(!SH.voids){const oc=occMap(D);SH.voids=[];for(let r=0;r<D.hull.length;r++)for(let c=0;c<D.hull[r].length;c++)if(inHull(D,c,r)&&oc[c+','+r]===undefined)SH.voids.push([c,r])}
     for(const [c,r] of SH.voids){const q=roomRect({c,d:r,w:1,h:1},o);if(offV(q.x,q.y,q.w,q.h))continue;const gr=g.createLinearGradient(0,q.y,0,q.y+q.h);gr.addColorStop(0,'#1c242c');gr.addColorStop(1,'#0e1318');g.fillStyle=gr;g.fillRect(q.x,q.y,q.w,q.h);
       g.strokeStyle='rgba(120,135,150,.28)';g.lineWidth=Math.max(1,o.cs*.04);g.beginPath();g.moveTo(q.x+q.w*.5,q.y);g.lineTo(q.x+q.w*.5,q.y+q.h);g.moveTo(q.x,q.y+q.h*.5);g.lineTo(q.x+q.w,q.y+q.h*.5);g.stroke();
       g.strokeStyle='rgba(150,165,180,.45)';g.strokeRect(q.x+.5,q.y+.5,q.w-1,q.h-1)}}
   DEVMK.length=0;const artOf={};for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o),T=r.t;if(offV(q.x,q.y,q.w,q.h))continue;
     const lit=mode==='full'||mode==='lamps'||mode===r.id||(mode==='eng'&&(T==='engine'||T==='tank'||T==='pump'||T==='gen'))||(mode==='gun'&&(T==='turret'||T==='aa'||T==='mag'||T==='torp'));
     const walk=T==='corridor';
-    g.fillStyle=walk?(lit?'#33475a':'#1b2733'):lit?'#26384a':'#141d27';g.fillRect(q.x,q.y,q.w,q.h);
-    CORC=r.c;RFX=!!r.fx;const art=roomArt(T,q.x,q.y,q.w,q.h,lit?0:.55,R.hp,D.cls,R.dev);RFX=false;artOf[r.id]=art;if(!r.part&&T!=='duct'&&T!=='vtower')roomFrame(q.x,q.y,q.w,q.h,o.cs,r.c,!walk,lit?0:.55,R,r);
+    let art;if(GP){art=GP.art[r.id];if(!walk&&!r.part&&T!=='duct'&&T!=='vtower'){GPUFX='fx';CORC=r.c;RFX=!!r.fx;try{roomArt(T,q.x,q.y,q.w,q.h,lit?0:.55,R.hp,D.cls,R.dev)}finally{GPUFX=null;RFX=false}}}
+    else{g.fillStyle=walk?(lit?'#33475a':'#1b2733'):lit?'#26384a':'#141d27';g.fillRect(q.x,q.y,q.w,q.h);
+    CORC=r.c;RFX=!!r.fx;art=roomArt(T,q.x,q.y,q.w,q.h,lit?0:.55,R.hp,D.cls,R.dev);RFX=false;if(!r.part&&T!=='duct'&&T!=='vtower')roomFrame(q.x,q.y,q.w,q.h,o.cs,r.c,!walk,lit?0:.55,R,r)}artOf[r.id]=art;
     if(r.part||T==='duct'||T==='vtower'){const u=D.units[+r.id.slice(1)],dk=lit?0:.45;
       if(r.part){const wo=S.wo||{},op=Math.max(wo[r.c+','+r.d]||0,wo[(r.c+1)+','+r.d]||0)>S.t?1:0;r._op=(r._op||0)+(op-(r._op||0))*.2;drawPartCell(q.x,q.y,q.w,q.h,u,r._op,dk)}
       else{const SH=S.SH;SH.dnb=SH.dnb||{};const nb=SH.dnb[r.id]||(SH.dnb[r.id]=ductNb(D,u)),on=!!(S.vl&&S.vl.rooms[r.id]),tt=performance.now()/1000;CORC=r.c;(T==='duct'?drawDuctCell:drawVtowerCell)(q.x,q.y,q.w,q.h,nb,on,tt,dk)}}
@@ -2526,11 +2530,11 @@ let DRAWBOX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH.D,o=shipLa
   // 弾の穴：床・仕切りの鋼板をかく前の絵を写しておく（穴の所だけ、板を消してこの絵を見せる＝本当に穴があく）
   holeSnap(side&&S.holes&&S.holes.length);
   for(const r of S.SH.rooms){const R=S.rooms[r.id],q=roomRect(r,o);if(offV(q.x,q.y,q.w,q.h))continue;
-    g.strokeStyle='#9fb2c4';g.lineWidth=k>30?2:1;if(r.t==='corridor'){const cr=(c2)=>{const id=S.SH.cellRoom[c2+','+r.d];return id&&S.SH.byId[id].t==='corridor'};g.beginPath();g.moveTo(q.x,q.y+.5);g.lineTo(q.x+q.w,q.y+.5);g.moveTo(q.x,q.y+q.h-.5);g.lineTo(q.x+q.w,q.y+q.h-.5);if(!cr(r.c-1)){g.moveTo(q.x+.5,q.y);g.lineTo(q.x+.5,q.y+q.h)}if(!cr(r.c+1)){g.moveTo(q.x+q.w-.5,q.y);g.lineTo(q.x+q.w-.5,q.y+q.h)}g.stroke()}else g.strokeRect(q.x+.5,q.y+.5,q.w-1,q.h-1);if(r.ar)armorFrame(g,q.x,q.y,q.w,q.h,r.ar,k/56,r.af);
+    if(!GP){g.strokeStyle='#9fb2c4';g.lineWidth=k>30?2:1;if(r.t==='corridor'){const cr=(c2)=>{const id=S.SH.cellRoom[c2+','+r.d];return id&&S.SH.byId[id].t==='corridor'};g.beginPath();g.moveTo(q.x,q.y+.5);g.lineTo(q.x+q.w,q.y+.5);g.moveTo(q.x,q.y+q.h-.5);g.lineTo(q.x+q.w,q.y+q.h-.5);if(!cr(r.c-1)){g.moveTo(q.x+.5,q.y);g.lineTo(q.x+.5,q.y+q.h)}if(!cr(r.c+1)){g.moveTo(q.x+q.w-.5,q.y);g.lineTo(q.x+q.w-.5,q.y+q.h)}g.stroke()}else g.strokeRect(q.x+.5,q.y+.5,q.w-1,q.h-1);if(r.ar)armorFrame(g,q.x,q.y,q.w,q.h,r.ar,k/56,r.af)}
     if(mode==='lamps'&&(R.fire>0||R.flood>5||R.leak)&&Math.floor(S.t*3)%2){g.fillStyle=R.fire>0?'#ff7043':'#4fc3f7';g.beginPath();g.arc(q.x+q.w/2,q.y+q.h/2,Math.max(2.5,k*.18),0,7);g.fill()}}
   STAIRLATE=true;drawDoorsWalls(D,o);STAIRLATE=false;if(S.SH.A&&S.SH.A.adj&&o.cs>=12)drawAdjLinks(D,S.SH.A.adj,o,false,S);drawStairsAll(D,o);drawHoles(o);if(o.cs>=20){bmDraw(o);drawLiquid(o)}drawAirFx(o);drawDeckIn(o);drawHoses(o);drawHoistFx(o);if(typeof drawPhones==='function')drawPhones(o);
   if(side)phyStep();drawDead(o);phyDraw(o);drawHurt(o);
-  drawCrew(o,mode);drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
+  if(GP)gpuCap(true);try{drawCrew(o,mode)}finally{if(GP)gpuCap(false)}if(GP)gpuFront();drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
   drawFire(o);if(side)drawSmoke(o);drawBdText(o);
   if(S.elec===0)drawBlackout(o);
   if(typeof pcFog==='function')pcFog(o,box);

@@ -13,7 +13,7 @@ const CSPR={on:true,
   max:96,          // こまの大きさの上限（px）
   W:640,H:640,     // 絵をためるキャンバスの大きさ（足りないときは cspGrow が広げる）
   slow:60,         // 1こまがこれ（ms）より長い（1秒に約16こまより少ない）のが 4 秒続いたら、この戦いの間はやめる
-  n:0,ms:0,cw:0,owner:[],cv:null,x:null,off:false};
+  n:0,ms:0,cw:0,owner:[],cv:null,x:null,off:false,rr:0};
 const CSPS=new WeakMap();
 function cspSt(m){let s=CSPS.get(m);if(!s){s={cell:null,fi:-1,seen:0,ok:false,due:false,args:null};CSPS.set(m,s)}return s}
 function cspInit(cw){if(!CSPR.cv){CSPR.cv=document.createElement('canvas');CSPR.cv.width=CSPR.W;CSPR.cv.height=CSPR.H;CSPR.x=CSPR.cv.getContext('2d')}
@@ -32,7 +32,7 @@ function cspRender(st,_rt){const [q,o,rid,h,cost,col,s]=st.args,cw=CSPR.cw,[cx,c
   st.ok=ok;st.due=false;CSPR.ms+=performance.now()-t0;return ok}
 let CSPRT=null;
 {const _rt=rgTry;CSPRT=_rt;rgTry=function(q,o,rid,h,cost,col){
-  if(!CSPR.on||CSPR.off||!S||!o||typeof QL==='undefined'||!QL.lite||o.cs>=RIG.k||o.cs<CSPR.far||!q.w||q.w.rot||q.chunk)return _rt(q,o,rid,h,cost,col);
+  if(!CSPR.on||CSPR.off||!S||!o||typeof QL==='undefined'||!(QL.lite||(typeof GPUS!=='undefined'&&GPUS.cap))||o.cs>=RIG.k||o.cs<CSPR.far||!q.w||q.w.rot||q.chunk)return _rt(q,o,rid,h,cost,col);
   {const R=S.SH&&S.SH.byId[rid];if(!R||typeof CREWMO==='undefined'||!CREWMO.rooms[R.t])return _rt(q,o,rid,h,cost,col)}
   const m=q.m;if(!m||(m.scare&&m.scare.until>S.t)||(typeof hlOn==='function'&&hlOn(m.id)))return _rt(q,o,rid,h,cost,col);
   const B=g.getTransform(),s=Math.hypot(B.a,B.b)||1,cw=Math.min(CSPR.max,Math.max(16,Math.ceil(h*s*CSPR.size)));
@@ -42,7 +42,9 @@ let CSPRT=null;
   if(st.fi!==fi){st.fi=fi;st.due=true}                   // かきなおしは次の drawCrew のはじめに
   const [cx,cy]=cspXY(st),fy=cw*CSPR.foot;g.drawImage(CSPR.cv,cx,cy,cw,cw,q.x-cw/2/s,q.y-fy/s,cw/s,cw/s);return true}}
 {const _dc=drawCrew;drawCrew=function(o,mode){CSPR.n++;
-  if(CSPR.on&&CSPRT)for(const st of CSPR.owner)if(st&&st.due&&st.args&&st.cell!=null)cspRender(st,CSPRT);
+  // かきなおす人数の上限（GPU の試しのとき＝GPUS.cspMax）：こまがおそい端末で、かきなおしが1こまに集まって、さらにおそくなるのをふせぐ。順番に回す（CSPR.rr）
+  const mx=typeof GPUS!=='undefined'&&GPUS.cap?GPUS.cspMax:0;
+  if(CSPR.on&&CSPRT){const O=CSPR.owner,N=O.length;let n=0;for(let j=0;j<N;j++){const i=(CSPR.rr+j)%N,st=O[i];if(st&&st.due&&st.args&&st.cell!=null){if(mx&&n>=mx){CSPR.rr=i;break}cspRender(st,CSPRT);n++}}if(!mx||n<mx)CSPR.rr=0}
   return _dc.apply(this,arguments)}}
 // 重さの見張り：使っている間に、こまの間隔が CSPR.slow ms をこえるのが続いたらやめる（新しい戦いでもどす）
 (function(){let l=0,bad=0,S0=null;const f=t=>{const d=l?t-l:0;l=t;if(typeof S!=='undefined'&&S!==S0){S0=S;CSPR.off=false;bad=0}
