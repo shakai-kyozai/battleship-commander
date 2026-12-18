@@ -53,28 +53,45 @@ for(const nm of ['drawWater','drawFire','drawSmokeOut']){const f0=window[nm];if(
 // rAF の間隔（ほかの処理・GPU の待ちも入る）
 const RSF={n:0,t:0,last:0,gn:0,gms:0};{const f0=frame;frame=function(ts){const b=last,a=performance.now();const r=f0(ts);if(last!==b){RSF.gn++;RSF.gms+=performance.now()-a}return r}}
 (function rf(ts){if(RSF.last){RSF.t+=ts-RSF.last;RSF.n++}RSF.last=ts;requestAnimationFrame(rf)})(0);
-async function rsDiag(out){if(DIAG.on)return;DIAG.on=true;const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const keep={mode:RSC.mode,paused:typeof paused!=='undefined'?paused:false,gpu:typeof GPUS!=='undefined'?GPUS.want:false};
-  const steps=[['いまの設定',()=>{}],['細かさ 100%',()=>rsSet('1')],['細かさ 60%',()=>rsSet('0.6')],
-    ['いまの細かさ・影なし',()=>{rsSet(keep.mode);DIAG.shd=true}],
-    ['いまの細かさ・部屋と設備の絵なし',()=>{DIAG.shd=false;DIAG.art=true}],
-    ['いまの細かさ・水と火なし',()=>{DIAG.art=false;DIAG.wf=true}],
-    ['いまの細かさ・水兵なし',()=>{DIAG.wf=false;DIAG.crew=true}],
-    ['いまの細かさ・艦内の図なし',()=>{DIAG.crew=false;DIAG.ship=true}],
-    ['艦内の図なし・計算を止める',()=>{if(typeof paused!=='undefined')paused=true}]];
-  const rows=[];const show=()=>{out.innerHTML='<b>重さを調べています（そのまま待ってください）</b><br>'+rows.map(r=>r).join('<br>')};
+// 1行ごとにページを読みなおしてはかる（先生の Chromebook で、切りかえたあとの行が全部 2〜4コマに落ちた。切りかえの前の状態が残るので、
+//   1つの行のあとに別の行をはかると正しくくらべられない）。進み具合は localStorage bsc_diag。設定（bsc_rs・bsc_gpu・bsc_bake）は終わるともとにもどす
+const DIAGK=['bsc_rs','bsc_gpu','bsc_bake'];
+function rsDiagSteps(){return [['いまの設定',{}],['GPU 切・焼いて貼る 切',{bsc_gpu:'0',bsc_bake:'0'}],['GPU 切・焼いて貼る 入',{bsc_gpu:'0',bsc_bake:'1'}],
+  ['GPU 切・焼いて貼る 入・縮めた絵なし',{bsc_gpu:'0',bsc_bake:'1',mip:0}],['いまの設定・縮めた絵なし',{mip:0}],
+  ['いまの設定・細かさ 100%',{bsc_rs:'1'}],['いまの設定・細かさ 60%',{bsc_rs:'0.6'}],
+  ['いまの設定・影なし',{shd:1}],['いまの設定・部屋と設備の絵なし',{art:1}],['いまの設定・水と火なし',{wf:1}],['いまの設定・水兵なし',{crew:1}],
+  ['いまの設定・艦内の図なし',{ship:1}],['艦内の図なし・計算を止める',{ship:1,stop:1}]]}
+function rsDiagGet(){try{const v=JSON.parse(localStorage.getItem('bsc_diag')||'null');if(v&&Date.now()-v.t<15*60e3)return v}catch(e){}return null}
+function rsDiagPut(v){v.t=Date.now();try{localStorage.setItem('bsc_diag',JSON.stringify(v))}catch(e){}}
+function rsDiagGo(v){const st=rsDiagSteps();
+  if(v.i>=st.length){for(const k of DIAGK){if(v.keep[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,v.keep[k])}v.done=1}
+  else{const c=st[v.i][1];for(const k of DIAGK){const x=k in c?c[k]:v.keep[k];if(x==null)localStorage.removeItem(k);else localStorage.setItem(k,x)}}
+  rsDiagPut(v);location.reload()}
+function rsDiag(out){if(DIAG.on)return;const keep={};for(const k of DIAGK)keep[k]=localStorage.getItem(k);
   const ua=((/\(([^)]*)\)/.exec(navigator.userAgent)||[])[1]||'').slice(0,40);
-  try{for(const [nm,f] of steps){f();await wait(1500);const gn=RSF.gn,gms=RSF.gms,rn=RSF.n,rt=RSF.t,t0=performance.now();rows.push(nm+'：はかっています…');show();await wait(4000);
-      const dt=(performance.now()-t0)/1000,n=RSF.gn-gn,pr=n?(RSF.gms-gms)/n:0;rows.pop();
-      const raf=(RSF.n-rn)/dt,iv=(RSF.t-rt)/Math.max(1,RSF.n-rn);
-      rows.push(nm+'：コマ数 '+(n/dt).toFixed(1)+'／秒　1こまの処理 '+pr.toFixed(1)+' ms　画面の書きかえ '+raf.toFixed(0)+'回／秒（間隔 '+iv.toFixed(0)+' ms）');show()}}
-  finally{DIAG.ship=DIAG.crew=DIAG.shd=DIAG.art=DIAG.wf=false;if(typeof paused!=='undefined')paused=keep.paused;rsSet(keep.mode);if(typeof gpuSet==='function')gpuSet(keep.gpu);if(GPUF.lab)GPUF.lab();DIAG.on=false}
-  out.innerHTML='<b>重さを調べた結果</b>（'+(typeof QL!=='undefined'&&QL.lite?'軽い画質':'きれいな画質')+(typeof GPUS!=='undefined'&&GPUS.want?'・GPU':'')+'・細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua+'）<br>'+rows.join('<br>')+'<br><small>この表の写真を送ってください。外の所をおすと閉じます</small>'}
+  const head=(typeof QL!=='undefined'&&QL.lite?'軽い画質':'きれいな画質')+(typeof GPUS!=='undefined'&&GPUS.want?'・GPU':'')+(typeof GPUS!=='undefined'&&GPUS.b2d?'・焼いて貼る':'')+'・細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua;
+  out.innerHTML='<b>重さを調べます。1行ごとにページを読みなおします（約3分）。そのまま待ってください</b>';rsDiagPut({i:0,keep,rows:[],head});setTimeout(()=>rsDiagGo(rsDiagGet()),300)}
+// 読みなおしたあと：同じ場面で始めて、少し待ってから4秒はかる
+async function rsDiagRun(){const v=rsDiagGet();if(!v)return;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{if(typeof gpuFps==='function')gpuFps(true)}catch(e){}
+  const out=GPUF.diagOut;if(out)out.style.display='';
+  const show=x=>{if(out)out.innerHTML=x};
+  if(v.done){localStorage.removeItem('bsc_diag');show('<b>重さを調べた結果</b>（'+v.head+'）<br>'+v.rows.join('<br>')+'<br><small>1行ごとにページを読みなおしてはかりました。この表の写真を送ってください。外の所をおすと閉じます</small>');return}
+  const st=rsDiagSteps(),[nm,c]=st[v.i];DIAG.on=true;
+  show('<b>重さを調べています（'+(v.i+1)+'／'+st.length+'）。そのまま待ってください</b><br>'+v.rows.join('<br>')+'<br>'+nm+'：はかっています…');
+  if(c.mip===0)RSC.mip=false;
+  try{if(typeof gpuScene==='function')gpuScene()}catch(e){}
+  await wait(1500);DIAG.shd=!!c.shd;DIAG.art=!!c.art;DIAG.wf=!!c.wf;DIAG.crew=!!c.crew;DIAG.ship=!!c.ship;if(c.stop&&typeof paused!=='undefined')paused=true;
+  await wait(4500);const gn=RSF.gn,gms=RSF.gms,rn=RSF.n,rt=RSF.t,t0=performance.now();await wait(4000);
+  const dt=(performance.now()-t0)/1000,n=RSF.gn-gn,pr=n?(RSF.gms-gms)/n:0,raf=(RSF.n-rn)/dt,iv=(RSF.t-rt)/Math.max(1,RSF.n-rn);
+  v.rows.push(nm+'：コマ数 '+(n/dt).toFixed(1)+'／秒　1こまの処理 '+pr.toFixed(1)+' ms　画面の書きかえ '+raf.toFixed(0)+'回／秒（間隔 '+iv.toFixed(0)+' ms）');
+  v.i++;rsDiagGo(v)}
+window.addEventListener('load',()=>{if(rsDiagGet())setTimeout(rsDiagRun,2500)});
 // コマ数の札に「重さを調べる」のボタン
 {const _f=gpuFps;gpuFps=function(on,save){_f(on,save);if(on&&GPUF.el&&!GPUF.diag){const st='position:fixed;right:8px;z-index:99999;font:13px "BIZ UDPGothic",sans-serif;';
     const out=document.createElement('div');out.style.cssText=st+'right:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92vw;background:rgba(8,16,28,.94);color:#ffe9a8;padding:12px 16px;border-radius:8px;border:1px solid #9fb6cb;line-height:1.7;display:none';
-    const b=document.createElement('button');b.textContent='重さを調べる（約50秒）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
-    b.onclick=()=>{out.style.display='';rsDiag(out)};out.onclick=()=>{if(!DIAG.on)out.style.display='none'};GPUF.el.appendChild(b);GPUF.el.appendChild(out);GPUF.diag=b}}
+    const b=document.createElement('button');b.textContent='重さを調べる（約3分）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
+    b.onclick=()=>{out.style.display='';rsDiag(out)};out.onclick=()=>{if(!DIAG.on)out.style.display='none'};GPUF.el.appendChild(b);GPUF.el.appendChild(out);GPUF.diag=b;GPUF.diagOut=out}}
   if(GPUF.el&&GPUS.fps&&!GPUF.diag)gpuFps(true)}
 // 札の文に「細かさ」と「JS の外」を足す
 setInterval(()=>{if(!GPUS.fps||!GPUF.box||!window.gpuStat)return;GPUF.box.textContent+='　細かさ '+Math.round(RSC.k*100)+'%'},1000);
