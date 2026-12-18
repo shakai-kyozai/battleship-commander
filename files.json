@@ -50,6 +50,7 @@
  "src/shellrun.js",
  "src/gpuship.js",
  "src/rscale.js",
+ "src/shiplayer.js",
  "lib/fbnet.js",
  "src/net.js",
  "src/stats.js",
