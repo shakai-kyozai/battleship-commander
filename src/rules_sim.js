@@ -758,7 +758,9 @@ function skK(S,k){if(!S||!S.skN||!S.skN.length)return 1;if(!S._skF||S._skF.n!==S
 // 1戦でもらう役ごとの経験（hum＝人が担当した役 {役:true}）
 function skGain(S,hum){const G=DATA.skill.gain,st=S.stats||{},ok=!!(S.over&&S.over.win),b=ok?G.base.win:G.base.lose,bp=S.ship&&S.ship.bp;
   const deed={eng:(bp?bp.good:0)/G.deed.boil+(st.engRun||0)/G.deed.run,mech:((st.fireOut||0)+(st.patch||0))*G.deed.fix,gun:(st.gunHit||0)*G.deed.hit+(S.shipKills||0)*G.deed.kill,helm:(st.dodge||0)*G.deed.dodge},o={};
-  for(const r of DATA.skill.roles)o[r]=Math.round(Math.min(G.cap,b+deed[r])*(hum&&hum[r]?G.hum:1));return o}
+  // 役の経験は、その役の水兵の頭割り：生きのこった水兵の分だけもらう（先生 2026-12-18。名簿のない戦い・水兵のいない役はそのまま）
+  const HD=S.rsLine||(S.crew&&S.crew.some(m=>m.rn!=null))?crewHeads(S):null;
+  for(const r of DATA.skill.roles){const z=HD&&HD[r],sk=z&&z.n?z.ok/z.n:1;o[r]=Math.round(Math.min(G.cap,b+deed[r])*(hum&&hum[r]?G.hum:1)*sk)}return o}
 // ===== 士官の経歴（先生 2026-12-17）：あなた（司令官の士官）の 出身 o・前の職業 p・軍での経歴 c を1つずつえらぶ =====
 // xp＝戦いのあとにもらう役の経験（DATA.skill）の倍率（eng 機関・mech 整備・gun 戦闘・helm 操艦）。いくつかの項目の倍率は掛け合わせる
 // pts＝はじめにもらう役の経験（海軍ごとに最初の1回だけ。経歴を変えても返さない・もう一度はもらえない）
@@ -792,6 +794,60 @@ function cbParse(code){const s=String(code||'').split('.'),C=DATA.career;return[
 function cbFx(code){const o={xp:{eng:1,mech:1,gun:1,helm:1},pts:{eng:0,mech:0,gun:0,helm:0},g:{fame:1,crewFree:0,crewCost:1,hands:0,adm:1,ally:[],sup:0}};
   for(const it of cbParse(code)){if(!it)continue;for(const r in it.xp||{})o.xp[r]*=it.xp[r];for(const r in it.pts||{})o.pts[r]+=it.pts[r];
     for(const q in it.g||{}){const v=it.g[q];if(q==='ally')o.g.ally.push(v);else if(q==='crewFree'||q==='hands'||q==='sup')o.g[q]+=v;else o.g[q]*=v}}return o}
+// ===== 水兵の適性・トレイト・勲章（先生 2026-12-18）=====
+// 水兵は海軍ごとに名簿（f.crew）にのこり、戦いのたびに持ち場へ配る（medal.js の cmAssign）。戦いでは m.rn＝名簿の番号・m.nm＝名前・
+// m.ap＝適性（操艦・機関・戦闘・整備の順に★1〜5を4けたの文字で）・m.tr＝トレイト（前の職業など）・m.md＝勲章の数・m.vb＝戦った回数・m.pt＝今の戦いの働き
+// role＝持ち場の種類 → 役。apt＝★1つの差の働きの倍率（★3がふつう）。eff＝勲章1つの働きの倍率・surv＝勲章1つで戦死をまぬがれる割合（傷を負うか無事）。max＝数える勲章の数
+// per＝戦いのあとに役ごとに授ける勲章の数（勝ち・負け）。star＝新しい水兵の★1〜5の出やすさ。fCap＝持ち場の働きの上限（勲章・適性で1をこえる分）。cap＝名簿の人数の上限
+// traits：k＝キー（保存に使う）・n＝名前・d＝説明・a＝適性に足す★（役ごと）・eff＝働きの倍率（どの役でも）・surv＝戦死をまぬがれる割合に足す。w＝出やすさ
+DATA.crewMed={role:{bridge:'helm',engine:'eng',gen:'eng',vent:'eng',pump:'mech',dc:'mech',sickbay:'mech',mess:'mech',mag:'gun',turret:'gun',aa:'gun',torp:'gun'},
+  apt:.05,eff:.06,surv:.12,max:3,per:{win:2,lose:1},star:[.12,.26,.32,.2,.1],fCap:1.2,cap:240,
+  mn:['銅の勲章','銀の勲章','金の勲章'],
+  traits:[
+    {k:'fish',n:'漁師',d:'漁村の生まれで、舟の上で育ちました。波と風を読むのが得意です。',a:{helm:1},surv:.04,w:3},
+    {k:'lathe',n:'旋盤工',d:'工場で旋盤をあつかっていました。機械の修理が得意です。',a:{mech:1,eng:1},w:3},
+    {k:'farm',n:'農家の力持ち',d:'農家の三男で、重い物を運ぶのは苦になりません。',a:{gun:1},eff:1.04,w:3},
+    {k:'smith',n:'鍛冶屋',d:'鍛冶屋の息子で、手先が器用です。鉄板の溶接もこなします。',a:{mech:2},w:2},
+    {k:'clerk',n:'商業学校出',d:'商業学校を出て志願しました。計算が速く、計器の読みが正確です。',a:{helm:1,gun:1},a2:{mech:-1},w:2},
+    {k:'fire',n:'火災の経験者',d:'前の艦で火災を経験しています。おちついて動けます。',a:{mech:1},surv:.06,w:2},
+    {k:'sailor',n:'船乗りの家',d:'父も船乗りでした。船のことなら何でも少しずつわかります。',a:{helm:1,eng:1},w:2},
+    {k:'post',n:'郵便配達',d:'郵便配達をしていました。足が速く、休まず走れます。',eff:1.06,w:2},
+    {k:'carp',n:'大工の見習い',d:'大工の見習いでした。木の栓や板で穴をふさぐのが上手です。',a:{mech:1},w:2},
+    {k:'coal',n:'炭鉱夫',d:'炭鉱で働いていました。暑さと石炭の粉に強く、ボイラーの前でもへこたれません。',a:{eng:2},w:2},
+    {k:'rice',n:'米屋の店員',d:'米屋で米俵をかついでいました。砲弾を運ぶのが速いです。',a:{gun:1},a2:{helm:-1},w:2},
+    {k:'teach',n:'師範学校を中退',d:'師範学校を中退して志願しました。射撃の計算を覚えるのが早いです。',a:{gun:2},a2:{eng:-1},w:1},
+    {k:'hunt',n:'猟師',d:'山で猟をしていました。遠くの物を見つけてねらうのが得意です。',a:{gun:1,helm:1},w:1},
+    {k:'fireman',n:'機関車の火夫',d:'機関車の火夫でした。石炭のくべ方と火の加減を体で覚えています。',a:{eng:2},w:1},
+    {k:'medic',n:'薬屋の息子',d:'薬屋の息子で、傷の手当てを手伝っていました。',a:{mech:1},surv:.03,w:1},
+    {k:'sick',n:'船酔いしやすい',d:'町の生まれで、まだ船に慣れていません。艦橋の仕事は苦手です。',a:{gun:1},a2:{helm:-2},w:1}]};
+const CMR=['helm','eng','gun','mech'];
+const crewRole=t=>DATA.crewMed.role[t]||'mech';
+const crewTrait=k=>k?DATA.crewMed.traits.find(t=>t.k===k)||null:null;
+// 適性の★（1〜5）。名簿にない水兵は3
+function crewApt(m,r){const s=m&&m.ap;if(!s)return 3;const v=+String(s)[CMR.indexOf(r)];return v>=1&&v<=5?v:3}
+// 働きの倍率：いる持ち場の役の★・勲章・トレイト
+function crewEff(S,m){if(!m||(!m.ap&&!m.md&&!m.tr))return 1;const C=DATA.crewMed,r=crewRole(m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t),T=crewTrait(m.tr);
+  return(1+C.apt*(crewApt(m,r)-3))*(1+C.eff*Math.min(C.max,m.md||0))*(T&&T.eff||1)}
+// 戦死をまぬがれる割合
+function crewSurv(m){if(!m)return 0;const C=DATA.crewMed,T=crewTrait(m.tr);return C.surv*Math.min(C.max,m.md||0)+(T&&T.surv||0)}
+// 新しい水兵（補充はランダム）：r＝はじめの持ち場の役。rnd＝0〜1 の乱数を返す関数。返す値 {ap,tr}
+function crewNew(r,rnd){const C=DATA.crewMed,st=()=>{let x=rnd(),i=0;for(;i<C.star.length-1;i++){x-=C.star[i];if(x<0)break}return i+1};
+  const W=C.traits.reduce((a,t)=>a+(t.w||1),0);let x=rnd()*W,T=C.traits[0];for(const t of C.traits){x-=t.w||1;if(x<0){T=t;break}}
+  const a={};for(const q of CMR)a[q]=st();a[r]=Math.max(a[r],2);for(const q in T.a||{})a[q]+=T.a[q];for(const q in T.a2||{})a[q]+=T.a2[q];
+  return{ap:CMR.map(q=>Math.max(1,Math.min(5,a[q]))).join(''),tr:T.k}}
+// 戦いを生きのびたか（沈んだ・轟沈した船では、海を泳いでいる人だけ）
+function crewSurvived(S,m){if(m.promoted)return true;if((S.dead||[]).some(D=>D.id===m.id&&!D.role))return false;
+  const sw=(S.swim||[]).find(q=>q.id===m.id&&!q.pc);if(sw)return!!sw.alive;if(S.over&&(S.over.sunk||S.over.blow))return false;
+  return m.alive||!!(S.hurt||[]).some(h=>h.id===m.id)}
+// 役ごとに、はじめの水兵の数と生きのこった数（旗艦を乗り換えたときは、はじめの艦の乗員 S.rsLine）
+function crewHeads(S){const o={};for(const r of CMR)o[r]={n:0,ok:0};const L=S.rsLine||S.crew.map(m=>({r:crewRole(crewT(S,m.orig)),ok:crewSurvived(S,m)}));
+  for(const q of L){const z=o[q.r]||o.mech;z.n++;if(q.ok)z.ok++}return o}
+// 今の戦いの働き（0.5秒ごと）：持ち場で働いている・応急の仕事・運ぶ仕事。働きの倍率も掛ける
+function crewMerit(S,dt){S._mT=(S._mT||0)+dt;if(S._mT<.5)return;const d=S._mT;S._mT=0;const SH=S.SH,air=S.enemies.some(e=>e.kind==='plane'&&!e.dead),th=Math.abs(DATA.orders[S.ship.th].v);
+  for(const m of S.crew){if(!m.alive||swimming(S,m))continue;let k;
+    if(m.div==='dc'){const t=m.task;k=t&&t.room&&atRoom(S,m,t.room)?2:m.carry?1.5:t&&(t.pump||t.med||t.ammo||t.hyd||t.rewind)?1:.3}
+    else{const V=SH.divs[m.div];if(!V)k=.3;else if(atRoom(S,m,V.home)){const T=S.tur[m.div];k=V.t==='turret'?(T&&(T.reload>0||T.req)?1.6:.6):V.t==='engine'?.5+th:V.t==='aa'?(air?1.4:.4):m.carry?1.4:.9}else k=m.carry?1.4:.4}
+    m.pt=(m.pt||0)+k*d*crewEff(S,m)}}
 // ===== 海軍（先生 2026-12-14）：プレイヤーは6つの架空の海軍から1つをえらぶ。名声ポイント・鍛えた分・持っている艦は海軍ごとに別に保存する =====
 // k＝キー（保存に使うので変えない）、n＝名前、short＝短い名前、motif＝衣装と名前の手本（de・uk・us・su・jp・fr。画面には出さない）、col・col2＝旗の色、
 // motto＝標語、desc＝国と海軍の説明、style＝戦い方、buff＝長所と短所（倍率。1がふつう。項目は下の fx）、why＝その理由（画面の文）
@@ -1482,7 +1538,9 @@ function cmdF(S){if(S._cmT===S.t)return S._cmV;S._cmT=S.t;const L=S.SH.rooms.fil
 function cheerK(S,id){const c=S.cheer&&S.cheer[id];return c&&c>S.t?DATA.pc.cheer.k:1}
 function cheerWork(S,id){let n=0;for(const m of S.crew)if(m.alive&&!m.dep&&!swimming(S,m)&&roomAt(S,Math.round(m.c),Math.round(m.d))===id)n++;return n}
 function upF(S,k){const c=((k==='dcWork'||k==='gun')?cmdF(S):1)*nvK(S,k);const L=S.up&&S.up[k];if(!L)return c;const u=DATA.fame.ups.find(u=>u.k===k);return c*(u?1+L*u.per:1)}
-function killCrew(S,m,cause,noWound){if(typeof dirtSplash==='function'&&m.alive&&(cause==='shell'||cause==='blast'||cause==='shot'))dirtSplash(S,roomAt(S,m.c,m.d),[m.c,m.d],'blood',.55,.95,m);const W0=DATA.med.wound[cause]||0,W=W0?Math.min(.95,W0*upF(S,'tough')):0;if(!noWound&&!S.sink&&W&&S.rng()<W)return woundCrew(S,m,cause);m.alive=false;S.lost++;S.lostBy[m.orig]=(S.lostBy[m.orig]||0)+1;deadMark(S,m,cause,m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t||'bridge',null)}
+function killCrew(S,m,cause,noWound){// 勲章・トレイト：戦死をまぬがれる（傷を負うか、無事）
+  if(m.alive&&!noWound&&!S.sink&&!S.blow&&(m.md||m.tr)){const sv=crewSurv(m);if(sv>0&&S.rng()<sv){m.luck=(m.luck||0)+1;if(DATA.med.wound[cause])return woundCrew(S,m,cause);return}}
+  if(typeof dirtSplash==='function'&&m.alive&&(cause==='shell'||cause==='blast'||cause==='shot'))dirtSplash(S,roomAt(S,m.c,m.d),[m.c,m.d],'blood',.55,.95,m);const W0=DATA.med.wound[cause]||0,W=W0?Math.min(.95,W0*upF(S,'tough')):0;if(!noWound&&!S.sink&&W&&S.rng()<W)return woundCrew(S,m,cause);m.alive=false;S.lost++;S.lostBy[m.orig]=(S.lostBy[m.orig]||0)+1;deadMark(S,m,cause,m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t||'bridge',null)}
 // ===== 負傷者と遺体（医務室・遺体安置所） =====
 // 負傷した水兵は持ち場をはなれてその場に倒れる（alive＝false、S.hurt に記録）。応急班の担架係が医務室へ運び、手当てを受けるともどる
 function woundCrew(S,m,cause){if(typeof dirtSplash==='function'&&cause!=='gas'&&cause!=='drown')dirtSplash(S,roomAt(S,m.c,m.d),[m.c,m.d],cause==='fire'||cause==='steam'?'soot':'blood',.3,.8,m);const M=DATA.med;m.alive=false;m.path=[];m.task=null;m.carry=0;S.lost++;S.lostBy[m.orig]=(S.lostBy[m.orig]||0)+1;
@@ -1985,8 +2043,8 @@ function supDst(S,to){const T=DATA.xfer.role[to];if(!T)return null;const SH=S.SH
   return supDivs(S,T).sort((a,b)=>(need(b)-here(b))-(need(a)-here(a)))[0]||null}
 // 役 fr の人で、いま役 to の持ち場にいる（生きている）人
 function supOut0(S,fr,to){const X=DATA.xfer,F=X.role[fr],T=X.role[to];if(!F||!T)return [];return S.crew.filter(m=>m.alive&&!m.dep&&!m.promoted&&m.div!==m.orig&&F.includes(crewT(S,m.orig))&&T.includes(crewT(S,m.div)))}
-function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m))n+=m.orig===dv||crewT(S,m.orig)===V.t?1:DATA.xfer.k;return Math.min(1,n/V.need)}
-const dcWorkers=(S,id)=>{let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc'&&m.task&&m.task.room===id&&atRoom(S,m,id)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(n,DATA.crew.cap)};
+function crewF(S,dv){const V=S.SH.divs[dv];if(!V)return 0;let n=0,w=0;for(const m of S.crew)if(m.alive&&m.div===dv&&atRoom(S,m,V.home)&&!swimming(S,m)&&!scared(S,m)){const q=m.orig===dv||crewT(S,m.orig)===V.t?1:DATA.xfer.k;n+=q;w+=q*crewEff(S,m)}return n>0?Math.min(DATA.crewMed.fCap,Math.min(1,n/V.need)*w/n):0}
+const dcWorkers=(S,id)=>{let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc'&&m.task&&m.task.room===id&&atRoom(S,m,id)&&!swimming(S,m)&&!scared(S,m))n+=crewEff(S,m);return Math.min(n,DATA.crew.cap)};
 // 区画 id へ歩く道。区画の中のマスは、水兵ごとに散らばる
 function pathTo(S,m,id){const SH=S.SH,r=SH.byId[id];if(!r)return;const cell=r.cells[m.id%r.nc],dm=SH.dmap(cell[0]+','+cell[1],[cell]);
   let c=m.path.length?m.path[0].c:m.c,d=m.path.length?m.path[0].d:m.d;const path=m.path.length?[m.path[0]]:[];
@@ -2511,7 +2569,7 @@ function step(S,dt){
       S.over={win:false,blow:true,why:SH.byId[B.id].n+'が誘爆し、船は真っ二つに折れて轟沈しました。'}}return}
   // 操縦台がこわれていると、レバーが機関に伝わるのがおそい
   if(sh.thE===undefined)sh.thE=sh.th;if(sh.thE!==sh.th){sh.thLag=(sh.thLag||0)+dt;const bad=SH.engines.some(id=>S.rooms[id].dev&&S.rooms[id].dev.panel<50)||(S.rooms[SH.bridge]&&S.rooms[SH.bridge].dev&&S.rooms[SH.bridge].dev.br_tele<50);if(!bad||sh.thLag>=DATA.dev.lag){sh.thE=sh.th;sh.thLag=0}}else sh.thLag=0;
-  const pw=power(S);
+  const pw=power(S);crewMerit(S,dt);
   // 敵の出現
   while(S.wave<S.ms.W.length&&S.ms.W[S.wave].t<=S.t){const w=S.ms.W[S.wave++];
     for(let i=0;i<(w.n||1);i++){const isP=w.kind==='plane',G=DATA.enemy.grp,gi=Math.floor(i/G),j=i%G,ng=Math.ceil((w.n||1)/G);// 航空機は5機ずつの編隊。編隊は少しずつ向きと距離をずらす
