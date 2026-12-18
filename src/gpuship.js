@@ -23,7 +23,8 @@ const GPUS={want:false,ok:false,ing:false,fail:false,
 try{const q=location.search.match(/[?&]gpu(=([^&]*))?/);if(q)GPUS.want=q[2]!=='0';else GPUS.want=localStorage.getItem('bsc_gpu')==='1'}catch(e){}
 // 焼いて貼る（2D）（先生 2026-12-18「抜本的な高速化」）：PixiJS を使わず、焼いた船体・部屋の絵（画面の点の細かさ）を Canvas 2D で毎こま1枚ずつ貼るだけ。水兵・水・火・文字は今までどおり。
 //   GPUS.b2d（localStorage bsc_bake：'1' 入・'0' 切、?bake・?bake=0）。GPU（PixiJS）が入のときはそちらが先。GPUS.m2＝今このこまが2Dの焼きで動いている
-GPUS.b2d=false;GPUS.m2=false;try{const q=location.search.match(/[?&]bake(=([^&]*))?/);if(q)GPUS.b2d=q[2]!=='0';else{const v=localStorage.getItem('bsc_bake');GPUS.b2d=v==='1'}}catch(e){}
+// 先生の Chromebook（2026-12-18、1行ごとに読みなおした表）では 1.2コマに落ちた（2D の drawImage で大きな焼いた絵を貼るのが重い）ので、設定の画面からは外した（?bake だけ）
+GPUS.b2d=false;GPUS.m2=false;try{const q=location.search.match(/[?&]bake(=([^&]*))?/);if(q)GPUS.b2d=q[2]!=='0';}catch(e){}
 function bakeSet(on,save){GPUS.b2d=!!on;if(save!==false)try{localStorage.setItem('bsc_bake',on?'1':'0')}catch(e){}GPUS.bake=null}
 function gpuSet(on){GPUS.want=!!on;try{localStorage.setItem('bsc_gpu',on?'1':'0')}catch(e){}if(!on)gpuHide();GPUS.bake=null}
 
@@ -155,9 +156,8 @@ if(typeof cspRender==='function'){const _cr=cspRender;cspRender=function(){GPUS.
 (function(){if(typeof setPanel!=='function')return;const _sp=setPanel;setPanel=function(show){_sp(show);const P=$('setP');
   if(P&&!$('setGpu')&&$('setX')){const box=P.querySelector('.setb'),x=$('setX').parentNode;if(!box)return;const d=document.createElement('div');d.id='setGpu';d.style.marginTop='12px';
     d.innerHTML='<label class="setr sw"><input type="checkbox" id="setGpuC"><span><b>艦内の図を GPU でかく（試し）</b><small id="setGpuS">整備の艦内の図で、船体・部屋を1枚の絵にまとめ、水兵を GPU（WebGL）でかきます。重い端末で軽くなるかを試すためのものです</small></span></label>'
-      +'<label class="setr sw"><input type="checkbox" id="setBakeC"><span><b>船体と部屋を焼いて貼る（軽くする）</b><small>整備の艦内の図で、動かない船体・部屋・設備を1枚の絵にしておき、毎こまはその絵を貼るだけにします。こわれたときだけかきなおします（GPU でかくが入のときはそちらを使います）</small></span></label>'
       +'<label class="setr sw"><input type="checkbox" id="setFpsC"><span><b>コマ数を出す</b><small>右下に1秒のこま数と1こまの処理の時間を出します（くらべるため）</small></span></label>';
-    box.insertBefore(d,x.parentNode===box?x:box.lastChild);$('setGpuC').onchange=e=>gpuSet(e.target.checked);$('setFpsC').onchange=e=>gpuFps(e.target.checked,true);$('setBakeC').onchange=e=>{bakeSet(e.target.checked);if(GPUF.lab)GPUF.lab()}}
+    box.insertBefore(d,x.parentNode===box?x:box.lastChild);$('setGpuC').onchange=e=>gpuSet(e.target.checked);$('setFpsC').onchange=e=>gpuFps(e.target.checked,true)}
   const c=$('setGpuC');if(c){c.checked=GPUS.want;const n=$('setGpuS');if(n&&GPUS.fail)n.textContent='この端末では使えません（WebGL がありません）'}const f=$('setFpsC');if(f)f.checked=!!GPUS.fps;const b=$('setBakeC');if(b)b.checked=GPUS.b2d}})();
 // 同じ場面（巡洋艦・整備）で始める（コマ数の札のボタン・重さを調べる）
 function gpuScene(){const t=$('title');if(t)t.style.display='none';for(const id of ['menu','navy','mission'])if($(id))$(id).style.display='none';SAIL=fresh('cr2');goBattle('survive');setTimeout(()=>{role='mech';buildTabs();buildPanel()},400)}
@@ -170,7 +170,7 @@ function gpuFps(on,save){GPUS.fps=!!on;if(save)try{localStorage.setItem('bsc_fps
     const box=document.createElement('div');box.style.cssText=st+'bottom:6px;background:rgba(0,0,0,.72);color:#ffe38a;padding:3px 8px;border-radius:4px;pointer-events:none';E.appendChild(box);GPUF.box=box;
     const bt=(t,b,f)=>{const e=document.createElement('button');e.textContent=t;e.style.cssText=st+'bottom:'+b+'px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#1d3a52;color:#fff;cursor:pointer';e.onclick=f;E.appendChild(e);return e};
     const go=bt('同じ場面で始める（巡洋艦・整備）',64,()=>{try{gpuScene()}catch(e){go.textContent='始められませんでした：'+e.message}});
-    const sw=bt('',32,()=>{gpuSet(!GPUS.want);lab();const c=$('setGpuC');if(c)c.checked=GPUS.want}),bk=bt('',128,()=>{bakeSet(!GPUS.b2d);lab();const c=$('setBakeC');if(c)c.checked=GPUS.b2d}),lab=()=>{sw.textContent='GPU でかく：'+(GPUS.want?'入（押すと切）':'切（押すと入）');bk.textContent='焼いて貼る：'+(GPUS.b2d?'入（押すと切）':'切（押すと入）')};GPUF.lab=lab;
+    const sw=bt('',32,()=>{gpuSet(!GPUS.want);lab();const c=$('setGpuC');if(c)c.checked=GPUS.want}),bk={},lab=()=>{sw.textContent='GPU でかく：'+(GPUS.want?'入（押すと切）':'切（押すと入）');bk.textContent='焼いて貼る：'+(GPUS.b2d?'入（押すと切）':'切（押すと入）')};GPUF.lab=lab;
     document.body.appendChild(E)}
   if(GPUF.el){GPUF.el.style.display=on?'':'none';if(GPUF.lab)GPUF.lab()}}
 setInterval(()=>{const dt=(performance.now()-GPUF.t0)/1000,n=GPUF.n,fps=n/dt,p=n?GPUF.ms/n:0,q=n?GPUF.sm/n:0,on=GPUS.want&&GPUS.shown,on2=GPUS.m2&&!GPUS.want;

@@ -55,12 +55,10 @@ const RSF={n:0,t:0,last:0,gn:0,gms:0};{const f0=frame;frame=function(ts){const b
 (function rf(ts){if(RSF.last){RSF.t+=ts-RSF.last;RSF.n++}RSF.last=ts;requestAnimationFrame(rf)})(0);
 // 1行ごとにページを読みなおしてはかる（先生の Chromebook で、切りかえたあとの行が全部 2〜4コマに落ちた。切りかえの前の状態が残るので、
 //   1つの行のあとに別の行をはかると正しくくらべられない）。進み具合は localStorage bsc_diag。設定（bsc_rs・bsc_gpu・bsc_bake）は終わるともとにもどす
-const DIAGK=['bsc_rs','bsc_gpu','bsc_bake'];
-function rsDiagSteps(){return [['いまの設定',{}],['GPU 切・焼いて貼る 切',{bsc_gpu:'0',bsc_bake:'0'}],['GPU 切・焼いて貼る 入',{bsc_gpu:'0',bsc_bake:'1'}],
-  ['GPU 切・焼いて貼る 入・縮めた絵なし',{bsc_gpu:'0',bsc_bake:'1',mip:0}],['いまの設定・縮めた絵なし',{mip:0}],
-  ['いまの設定・細かさ 100%',{bsc_rs:'1'}],['いまの設定・細かさ 60%',{bsc_rs:'0.6'}],
-  ['いまの設定・影なし',{shd:1}],['いまの設定・部屋と設備の絵なし',{art:1}],['いまの設定・水と火なし',{wf:1}],['いまの設定・水兵なし',{crew:1}],
-  ['いまの設定・艦内の図なし',{ship:1}],['艦内の図なし・計算を止める',{ship:1,stop:1}]]}
+const DIAGK=['bsc_rs','bsc_gpu','bsc_bake','bsc_shl'];
+function rsDiagSteps(){const O={bsc_gpu:'0',bsc_bake:'0',bsc_shl:'1'};return [['いまの設定',{}],['今まで（GPU・焼いて貼る 切、毎こま）',O],
+  ['今まで・艦内の図は2こまに1回',{...O,bsc_shl:'2'}],['今まで・艦内の図は3こまに1回',{...O,bsc_shl:'3'}],
+  ['今まで・水兵なし',{...O,crew:1}],['今まで・艦内の図なし',{...O,ship:1}],['今まで・艦内の図なし・計算を止める',{...O,ship:1,stop:1}],['GPU でかく（PixiJS）',{...O,bsc_gpu:'1'}]]}
 function rsDiagGet(){try{const v=JSON.parse(localStorage.getItem('bsc_diag')||'null');if(v&&Date.now()-v.t<15*60e3)return v}catch(e){}return null}
 function rsDiagPut(v){v.t=Date.now();try{localStorage.setItem('bsc_diag',JSON.stringify(v))}catch(e){}}
 function rsDiagGo(v){const st=rsDiagSteps();
@@ -69,8 +67,8 @@ function rsDiagGo(v){const st=rsDiagSteps();
   rsDiagPut(v);location.reload()}
 function rsDiag(out){if(DIAG.on)return;const keep={};for(const k of DIAGK)keep[k]=localStorage.getItem(k);
   const ua=((/\(([^)]*)\)/.exec(navigator.userAgent)||[])[1]||'').slice(0,40);
-  const head=(typeof QL!=='undefined'&&QL.lite?'軽い画質':'きれいな画質')+(typeof GPUS!=='undefined'&&GPUS.want?'・GPU':'')+(typeof GPUS!=='undefined'&&GPUS.b2d?'・焼いて貼る':'')+'・細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua;
-  out.innerHTML='<b>重さを調べます。1行ごとにページを読みなおします（約3分）。そのまま待ってください</b>';rsDiagPut({i:0,keep,rows:[],head});setTimeout(()=>rsDiagGo(rsDiagGet()),300)}
+  const head=(typeof QL!=='undefined'&&QL.lite?'軽い画質':'きれいな画質')+(typeof GPUS!=='undefined'&&GPUS.want?'・GPU':'')+(typeof GPUS!=='undefined'&&GPUS.b2d?'・焼いて貼る':'')+(typeof SHL!=='undefined'&&SHL.n>1?'・艦内の図 '+SHL.n+'こまに1回':'')+'・細かさ '+RSC.k+'・窓 '+innerWidth+'×'+innerHeight+'・'+ua;
+  out.innerHTML='<b>重さを調べます。1行ごとにページを読みなおします（約2分）。そのまま待ってください</b>';rsDiagPut({i:0,keep,rows:[],head});setTimeout(()=>rsDiagGo(rsDiagGet()),300)}
 // 読みなおしたあと：同じ場面で始めて、少し待ってから4秒はかる
 async function rsDiagRun(){const v=rsDiagGet();if(!v)return;const wait=ms=>new Promise(r=>setTimeout(r,ms));
   try{if(typeof gpuFps==='function')gpuFps(true)}catch(e){}
@@ -90,7 +88,7 @@ window.addEventListener('load',()=>{if(rsDiagGet())setTimeout(rsDiagRun,2500)});
 // コマ数の札に「重さを調べる」のボタン
 {const _f=gpuFps;gpuFps=function(on,save){_f(on,save);if(on&&GPUF.el&&!GPUF.diag){const st='position:fixed;right:8px;z-index:99999;font:13px "BIZ UDPGothic",sans-serif;';
     const out=document.createElement('div');out.style.cssText=st+'right:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-width:92vw;background:rgba(8,16,28,.94);color:#ffe9a8;padding:12px 16px;border-radius:8px;border:1px solid #9fb6cb;line-height:1.7;display:none';
-    const b=document.createElement('button');b.textContent='重さを調べる（約3分）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
+    const b=document.createElement('button');b.textContent='重さを調べる（約2分）';b.style.cssText=st+'bottom:96px;padding:5px 10px;border-radius:6px;border:1px solid #9fb6cb;background:#3a2d12;color:#fff;cursor:pointer';
     b.onclick=()=>{out.style.display='';rsDiag(out)};out.onclick=()=>{if(!DIAG.on)out.style.display='none'};GPUF.el.appendChild(b);GPUF.el.appendChild(out);GPUF.diag=b;GPUF.diagOut=out}}
   if(GPUF.el&&GPUS.fps&&!GPUF.diag)gpuFps(true)}
 // 札の文に「細かさ」と「JS の外」を足す
