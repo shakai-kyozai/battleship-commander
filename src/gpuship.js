@@ -3,7 +3,8 @@
 //   ①船体・部屋の背景・装置・部屋の枠・仕切りの線は、1枚の絵（GPUS.bake）に焼いておき、毎こま1回貼るだけにする（こわれ方・見る範囲・ズームが変わったときだけ焼きなおす。
 //     装置の煙・蒸気・白い点滅・マウスの札は毎こまかく＝game.js の GPUFX が 'bake'／'fx' で分ける）。
 //   ②水兵（drawCrew の中で貼る絵＝crewspr.js の絵の束 CSPR.cv・焼いた水兵の絵 caSprite・運ぶ砲弾など）は PixiJS（WebGL）の Sprite にして、まとめて GPU でかく。
-//   重ねる順番：海と空（PXB、PixiJS）→ 下の2Dの層 GPUS.bc（空・煙突の煙・焼いた船・砲塔・扉・血・遺体…＝水兵より下の物）→ 水兵（PixiJS、GPUS.pc）→ 今までのキャンバス cv（水・火・煙・文字・札、上の UI）。
+//   重ねる順番：海と空（PXB、PixiJS）→ 下の2Dの層 GPUS.bc（軽い画質の海・星・煙突の煙など、船体より前にかく物）→ PixiJS の層 GPUS.pc（船体からかき終わった水兵までの drawImage の絵＝焼いた船・砲塔・扉・水兵…を、かいた順に）→ 今までのキャンバス cv（その間の線・ぬり（gpuSwap から）と、水・火・煙・文字・札、上の UI）。
+//   （学校の Chromebook で、大きな焼いた絵を Canvas 2D に毎こま貼ると重かった（12/18）。焼いた絵は GPU に1回送って PixiJS で貼る。）
 //   切りかえ：設定の「艦内の図を GPU でかく（試し）」・URL の ?gpu（入）?gpu=0（切）・localStorage bsc_gpu。はじめは切。設定の画面の行は setPanel を包んで足す。
 //   コマ数をくらべる：設定の「コマ数を出す」（または URL の ?fps）で、右下にコマ数・1こまの処理の時間（うち計算）と「GPU 入/切」「同じ場面で始める（巡洋艦・整備）」のボタン。
 //   使わないとき：WebGL がない・誘爆で船が折れるとき（blowSplit が cv の写しを使う）・整備の図でないとき。3Dモードの船体（sd3Draw）は今までどおり毎こま下の層にかく。
@@ -35,17 +36,18 @@ function gpuShow(on){if(GPUS.shown===on)return;GPUS.shown=on;if(!on)gpuAtlas(fal
 function gpuHide(){if(!GPUS.ok)return;gpuShow(false);GPUS.bake=null}
 
 // drawShip のはじめ：g を下の2Dの層にする
-function gpuBegin(box,o){GPUS.used=true;gpuShow(true);gpuAtlas(true);GPUS.frame++;GPUS.n=0;GPUS.o=o;
+function gpuBegin(box,o){gpuCap(false);GPUS.used=true;gpuShow(true);gpuAtlas(true);GPUS.frame++;GPUS.n=0;GPUS.o=o;
   const BG=box===MECH_BOX?{x:0,y:0,w:CW,h:box.y+box.h}:box;GPUS.bg=BG;
   const F=g;F.clearRect(BG.x,BG.y,BG.w,BG.h);GPUS.front=F;
   const B=GPUS.bx;B.setTransform(1,0,0,1,0,0);B.clearRect(0,0,CW,CH);B.globalAlpha=1;B.globalCompositeOperation='source-over';B.shadowBlur=0;B.filter='none';{const M=F.getTransform();B.setTransform(M)}
   if(typeof seaGL==='function'&&!seaGL()){B.fillStyle='#7fb2d6';B.fillRect(BG.x,BG.y,BG.w,BG.h)}   // 軽い画質の空の色（drawMech が cv にぬった色。cv のその所は消したので下の層にぬる）
   g=B;return GPUS}
 // 水兵をかき終わったら：PixiJS でかいて、g を今までのキャンバスにもどす（drawShip の save 2つ分の状態を写す）
-function gpuFront(){const L=GPUS.pool;for(let i=GPUS.n;i<L.length;i++)if(L[i].visible)L[i].visible=false;
-  try{GPUS.r.render(GPUS.stage)}catch(e){console.warn(e)}
-  const M=g.getTransform(),B=GPUS.bx;B.restore();B.restore();const F=GPUS.front,BG=GPUS.bg;g=F;
-  g.save();g.beginPath();g.rect(BG.x,BG.y,BG.w,BG.h);g.clip();g.save();g.setTransform(M)}
+function gpuFront(){gpuCap(false);const L=GPUS.pool;for(let i=GPUS.n;i<L.length;i++)if(L[i].visible)L[i].visible=false;
+  try{GPUS.r.render(GPUS.stage)}catch(e){console.warn(e)}}
+// 船体をかく前に：g を今までのキャンバス（cv）にもどし（drawShip の save 2つ分の状態を写す）、そこからの drawImage を PixiJS にうつす
+function gpuSwap(){if(g!==GPUS.bx)return;const M=g.getTransform(),B=GPUS.bx;B.restore();B.restore();const F=GPUS.front,BG=GPUS.bg;g=F;
+  g.save();g.beginPath();g.rect(BG.x,BG.y,BG.w,BG.h);g.clip();g.save();g.setTransform(M);gpuCap(true)}
 
 // ----- 船体・部屋を1枚に焼く -----
 // 焼いた絵は2枚：hv＝船体（砲塔・煙突より下）、cv＝空所・部屋・枠・境目の線（砲塔・煙突より上）。drawShip と同じ重なり
@@ -56,7 +58,7 @@ function gpuSig(D,mode){const T=typeof RFDMG!=='undefined'?RFDMG.hp:[75,50,25];l
   for(const r of S.SH.rooms){const R=S.rooms[r.id];if(!R)continue;const hp=R.hp==null?100:R.hp;s+=(hp<=0?0:hp<T[2]?1:hp<T[1]?2:hp<50?3:hp<T[0]?4:5);if(R.hole)s+='h'+(R.hole.s||'');
     const d=R.dev;if(d)for(const q in d){const v=d[q];s+=v<=0?'w':v<50?'h':'o'}s+=',' }
   return s}
-function gpuStatic(D,o,mode,D3){const k=o.cs,now=performance.now();let B=GPUS.bake;const sig=gpuSig(D,mode),V=VB||{x0:0,y0:0,x1:CW,y1:CH};
+function gpuStatic(D,o,mode,D3){gpuSwap();const k=o.cs,now=performance.now();let B=GPUS.bake;const sig=gpuSig(D,mode),V=VB||{x0:0,y0:0,x1:CW,y1:CH};
   let need=!B||B.SH!==S.SH||B.sig!==sig||now-B.t>GPUS.rebake;
   if(!need){const sc=k/B.cs,zm=Math.abs(sc-1)>GPUS.zoomTol;
     if(zm&&(Math.abs(Math.log(sc))>Math.log(2)||B.lk===k))need=true;   // ズームが止まった（2こま同じ大きさ）か、大きく変わった
@@ -96,16 +98,17 @@ function gpuBake(D,o,mode,sig,V){const t0=performance.now(),k=o.cs;
   catch(e){console.warn('gpuBake',e)}
   finally{g=g0;VB=VB0;GPUFX=null;RFX=false;DEVMK.length=MK}
   Object.assign(B,{SH:S.SH,sig,t:performance.now(),cs:k,lk:k,art,g:[(x0-o.x)/k,(y0-o.y)/k,(x1-o.x)/k,(y1-o.y)/k]});GPUS.bake=B;
+  for(const c of [B.cv,B.hv]){GPUS.st.add(c);const e=GPUS.tex.get(c);if(e&&e.w===c.width&&e.h===c.height)e.t.source.update()}   // 焼きなおした絵は GPU へ送りなおす（毎こまは送らない）
   GPUS.stat.bakes++;GPUS.stat.bakeMs=performance.now()-t0;return B}
 
 // ----- 水兵の絵を PixiJS の Sprite にする -----
-function gpuCap(on){const B=GPUS.bx,P=CanvasRenderingContext2D.prototype;GPUS.cap=on;
-  if(on){GPUS.dep=0;GPUS.clipD=Infinity;
+function gpuCap(on){const P=CanvasRenderingContext2D.prototype;if(!!on===GPUS.cap)return;GPUS.cap=!!on;
+  if(on){const B=GPUS.cx=g;GPUS.dep=0;GPUS.clipD=Infinity;
     B.save=function(){GPUS.dep++;P.save.call(this)};
     B.restore=function(){GPUS.dep--;if(GPUS.dep<GPUS.clipD)GPUS.clipD=Infinity;P.restore.call(this)};
     B.clip=function(){if(GPUS.clipD===Infinity)GPUS.clipD=GPUS.dep;return P.clip.apply(this,arguments)};
-    B.drawImage=function(){if(!gpuPut(this,arguments)){GPUS.stat.fwd++;return P.drawImage.apply(this,arguments)}}}
-  else{delete B.save;delete B.restore;delete B.clip;delete B.drawImage}}
+    B.drawImage=function(){if(!GPUS.cap||!gpuPut(this,arguments)){GPUS.stat.fwd++;return P.drawImage.apply(this,arguments)}}}
+  else{const B=GPUS.cx;if(B){delete B.save;delete B.restore;delete B.clip;delete B.drawImage}GPUS.cx=null}}
 function gpuBase(im,iw,ih){let e=GPUS.tex.get(im);const now=performance.now();
   if(e&&(e.w!==iw||e.h!==ih)){try{e.t.destroy(true)}catch(x){}for(const t of e.sub.values())try{t.destroy(false)}catch(x){}e=null}
   if(!e){let t;try{t=GPUS.P.Texture.from(im,true)}catch(x){return null}e={t,w:iw,h:ih,sub:new Map(),up:now,f:GPUS.frame,cv:im instanceof HTMLCanvasElement};GPUS.tex.set(im,e);return e}

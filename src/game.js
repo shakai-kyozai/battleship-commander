@@ -2534,7 +2534,7 @@ let DRAWBOX=null,GPUFX=null;function drawShip(box,mode){DRAWBOX=box;const D=S.SH
     if(mode==='lamps'&&(R.fire>0||R.flood>5||R.leak)&&Math.floor(S.t*3)%2){g.fillStyle=R.fire>0?'#ff7043':'#4fc3f7';g.beginPath();g.arc(q.x+q.w/2,q.y+q.h/2,Math.max(2.5,k*.18),0,7);g.fill()}}
   STAIRLATE=true;drawDoorsWalls(D,o);STAIRLATE=false;if(S.SH.A&&S.SH.A.adj&&o.cs>=12)drawAdjLinks(D,S.SH.A.adj,o,false,S);drawStairsAll(D,o);drawHoles(o);if(o.cs>=20){bmDraw(o);drawLiquid(o)}drawAirFx(o);drawDeckIn(o);drawHoses(o);drawHoistFx(o);if(typeof drawPhones==='function')drawPhones(o);
   if(side)phyStep();drawDead(o);phyDraw(o);drawHurt(o);
-  if(GP)gpuCap(true);try{drawCrew(o,mode)}finally{if(GP)gpuCap(false)}if(GP)gpuFront();drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
+  if(GP)gpuCap(true);try{drawCrew(o,mode)}finally{if(GP)gpuFront()}drawOfficerBodies(o);if(typeof pcuiCarryShell==='function')pcuiCarryShell(o);if(typeof drawPhoneCalls==='function')drawPhoneCalls(o);drawWater(o,mode);drawSwimRings();
   drawFire(o);if(side)drawSmoke(o);drawBdText(o);
   if(S.elec===0)drawBlackout(o);
   if(typeof pcFog==='function')pcFog(o,box);
