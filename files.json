@@ -93,6 +93,7 @@
  "src/flag.js",
  "src/crewmedal.js",
  "src/snd2.js",
+ "src/gains.js",
  "src/escmenu.js",
  "src/titlefx.js",
  "src/touch.js",
