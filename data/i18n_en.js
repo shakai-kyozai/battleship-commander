@@ -5240,7 +5240,12 @@ const I18N_EN={
 "設計は、変えるたびに自動で保存されます。保存できていると、ここに ✓ が出ます。":"The design is saved automatically on every change. When saved, a ✓ appears here.",
 "まちがえたときは、上の左向きの矢印（1つもどす）で1手前にもどせます。おして、対空砲座をもどします。":"If you make a mistake, the left arrow at the top (Undo) goes back one step. Press it to undo the AA mount.",
 "装甲を付ける面：":"Armored faces:",
-"押すと付ける・外すが入れかわります。面を減らすと軽くなります":"Click to add or remove; fewer faces is lighter"
+"押すと付ける・外すが入れかわります。面を減らすと軽くなります":"Click to add or remove; fewer faces is lighter",
+"目標の指示":"Target designation",
+"応援をたのむ":"Ask for help",
+"ポンプに動力":"Power to pumps",
+"自動（水兵）":"Auto (crew)",
+"自動：その役はコンピューターが動かします":"Auto: the computer plays this role"
 };
 // 数だけが入るキー（{0} を数としてさがす。名前などの文が {0} に入りこまないように）
 const I18N_NUM=["ほか{0}","準備{0}","水{0}%","ユニット{0}こ","撃沈{0}隻","左{0}度/秒","右{0}度/秒","強化{0}","乗員{0}","負傷{0}","戦死{0}","のこり{0}","浸水{0}%","次の階級まで あと{0}","{0}人送る","ほかに {0}人"];

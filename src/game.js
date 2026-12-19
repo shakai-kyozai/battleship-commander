@@ -2731,7 +2731,7 @@ function drawGun(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);if(!S.sel){g.fill
   g.fillStyle='#6f7d82';g.beginPath();g.moveTo(cx,cy-50);g.quadraticCurveTo(cx+11,cy-20,cx+11,cy+30);g.lineTo(cx+7,cy+46);g.lineTo(cx-7,cy+46);g.lineTo(cx-11,cy+30);g.quadraticCurveTo(cx-11,cy-20,cx,cy-50);g.fill();
   const oy=-S.SH.off(S.sel)*80/S.SH.hullLen,ln=(b,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(cx,cy+oy);g.lineTo(cx+Math.sin(rad(b))*R,cy-Math.cos(rad(b))*R);g.stroke()};
   g.setLineDash([6,4]);ln(dirRel(S),'#2f63c8',2);g.setLineDash([]);ln(T.want,'#b3261e',2);ln(T.brg,'#1d1a14',4);brHub(cx,cy+oy,7);brGlass(cx,cy,R);brTag(cx-62,cy-R-40,'砲塔の向き',13);
-  g.fillStyle='#a9bccd';g.font='13px '+FONT;g.textAlign='center';g.fillText('上が船の正面　黒＝砲　赤＝ねらい　青の点線＝照準器',cx,cy+R+34);
+  g.fillStyle='#a9bccd';g.font='13px '+FONT;g.textAlign='center';/* 見方の文は消した（先生 2026-12-19 文字を減らす） */
   g.textAlign='left';g.font='bold 16px '+FONT;g.fillStyle='#e8eef4';
   if(typeof HUD2!=='undefined'&&HUD2.on)drawGunLoad(S,CW-512,CH-224-10,500);else drawGunLoad(S,452,CH-12,500);
   roleFaults(20,322,['主砲の旋回','主砲のねらい','主砲の弾','対空砲火','魚雷','電気']);drawShip(MINI_BOX,'gun')}
@@ -2748,7 +2748,7 @@ function pcHud(){if(!S.pc)return;const p=S.pc[role];g.font='bold 15px '+FONT;g.t
   g.fillStyle=PCCOL[role];g.fillText('あなた（'+ROLE_N[role]+'の士官）',24,CH-42);g.fillStyle='#0a1520';g.fillRect(190,CH-53,120,12);g.fillStyle=p.hp<35?'#ff5252':'#66bb6a';g.fillRect(190,CH-53,120*p.hp/100,12);
   g.fillStyle='#e8eef4';g.fillText(p.alive?'体力 '+Math.ceil(p.hp):S.swim&&S.swim.some(q=>q.pc===role&&q.alive)?'泳いでいる':'倒れた',320,CH-42);g.fillStyle='#a9bccd';g.font='13px '+FONT;g.fillText(pcText(),24,CH-22)}
 function pcText(){const p=S.pc[role];const st=S.sink&&swimText();if(st)return st;if(!S.sink&&S.depS&&S.depS[role]&&S.depS[role].on)return '持ち場の指揮は、准士官の'+depName(depM(S,role))+'に任せています';if(S.sink&&!S.sink.order&&p.alive)return role==='helm'?'沈没は避けられません。総員退艦を命じるかどうかは、あなた（船長）が決めます':'船長の総員退艦の命令を待っています';if(S.sink&&p.alive&&!p.path.length)return isExit(S,p.c,p.d)?'出口です。W で海へ飛びこめます':'出口へ急いでください（WASD）';if(!p.alive)return'交代の士官を待っています（あと'+Math.max(0,Math.ceil(DATA.pc.next-(S.t-p.downT)))+'秒）';if(p.path.length)return'歩いています：'+(S.SH.byId[pcGoal(p)]||{n:''}).n;
-  const id=roomAt(S,p.c,p.d),n=S.SH.byId[id]?S.SH.byId[id].n:'';const R=S.rooms[id],job=R&&(R.fire>0||R.leak||R.hp<100);return atStation(S,role)?'持ち場（'+n+'）で操作しています':p.working&&job?n+'で作業しています（持ち場の操作はできません）':n+'にいます（持ち場の操作はできません）'}
+  const id=roomAt(S,p.c,p.d),n=S.SH.byId[id]?S.SH.byId[id].n:'';const R=S.rooms[id],job=R&&(R.fire>0||R.leak||R.hp<100);return atStation(S,role)?'':p.working&&job?n+'で作業しています（持ち場の操作はできません）':n+'にいます（持ち場の操作はできません）'}
 const pcGoal=p=>{const l=p.path[p.path.length-1];return l?roomAt(S,l.c,l.d):null};
 let pcWarnT=-9;function pcWarn(){pcWarnT=performance.now()}
 function drawMech(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);const o=drawShip(MECH_BOX,'full');
@@ -3501,7 +3501,7 @@ cv.addEventListener('pointercancel',e=>{PTR.delete(e.pointerId);pinch=null;pan=n
 // ===== UI v2：上のバーの船の状態・大事な知らせ・役のタブ・知らせの一覧・タイトル・結果 =====
 const ROLE_C={helm:'#e0a93b',eng:'#5fcf7f',gun:'#e04a3a',mech:'#4fc3f7',sys:'#8fa8bf'};
 // 役のタブ：番号のキー・役の名前・急ぎの印（赤い点）・自動のスイッチ
-function buildTabs(){$('tabs').innerHTML=ROLES.map((r,i)=>`<button class="tab ${r===role?'on':''}" data-r="${r}"><span class="key">${i+1}</span>${ROLE_N[r]}<span class="dot" id="dot_${r}"></span></button><label class="auto" title="自動にすると、その役はコンピューターが動かします"><input type="checkbox" data-a="${r}" ${auto[r]?'checked':''}>自動</label>`).join('')}
+function buildTabs(){$('tabs').innerHTML=ROLES.map((r,i)=>`<button class="tab ${r===role?'on':''}" data-r="${r}"><span class="key">${i+1}</span>${ROLE_N[r]}<span class="dot" id="dot_${r}"></span></button><label class="auto" data-tip="自動：その役はコンピューターが動かします"><input type="checkbox" data-a="${r}" ${auto[r]?'checked':''}><span class="aA">A</span></label>`).join('')}
 // 役ごとの急ぎ：操艦＝退艦の判断・魚雷、機関＝過熱、戦闘＝弾切れ、整備＝火災・浸水
 function roleHot(r){if(!S||S.over)return false;const sh=S.ship;
   if(r==='helm')return !!(S.sink&&!S.sink.order)||(S.torps||[]).some(t=>!t.done&&!t.own&&Math.hypot(t.x-sh.x,t.y-sh.y)<1500);
@@ -3569,7 +3569,6 @@ function drawMech(){g.fillStyle='#7fb2d6';g.fillRect(0,0,CW,CH);drawShip(MECH_BO
   const ft=floodTotal(S),NR=DATA.sinkX.noReturn,fp=ft/NR,x=12,y=10,w=430;let h=108;const st=!S.sink&&settleOf(S)>.02;if(st)h+=20;
   hudCard(x,y,w,h,'艦内の図　被害の状況（左が艦首）','#4fc3f7');g.font='12px '+FONT;g.textAlign='left';
   g.fillStyle='#8fa8bf';g.fillText('浸水',x+14,y+42);hudBar(x+50,y+33,220,11,fp,fp>DATA.sinkX.settleAt/NR?'#e04a3a':'#4fc3f7',DATA.sinkX.settleAt/NR);g.font='bold 13px '+FONT;g.fillStyle='#e6eef6';g.fillText(Math.round(fp*100)+'%',x+278,y+43);
-  g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText('100%で沈没が避けられない',x+314,y+43);
   const tr=S.trim||0;g.font='12px '+FONT;g.fillStyle='#8fa8bf';g.fillText('傾き',x+14,y+64);
   // 傾きの絵：小さな船の形を傾ける
   g.save();g.translate(x+80,y+60);g.rotate(-tr*Math.PI/180*2);g.fillStyle=Math.abs(tr)>DATA.trim.max*.6?'#e04a3a':'#c9d6e2';g.beginPath();g.moveTo(-26,-3);g.lineTo(24,-3);g.lineTo(28,-6);g.lineTo(22,4);g.lineTo(-24,4);g.closePath();g.fill();g.restore();
@@ -3790,7 +3789,6 @@ function drawMech(){if(typeof pcCamera==='function')pcCamera(MECH_BOX);g.fillSty
   g.textAlign='left';const X=x+140;g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('浸水',X,y+46);
   brSight(X+36,y+36,200,13,fp,fp>DATA.sinkX.settleAt/NR?'#d8402e':'#3fa9de',DATA.sinkX.settleAt/NR);
   g.font='bold 14px '+FONT;g.fillStyle=fp>DATA.sinkX.settleAt/NR?'#ff8a7a':'#e8eef4';g.fillText(Math.round(fp*100)+'%',X+246,y+48);
-  g.font='11px '+FONT;g.fillStyle='#9fb2aa';g.fillText('100%で沈没が避けられない　'+DATA.trim.max+'度の傾きで沈没',X,y+66);
   const dc=S.crew.filter(m=>m.alive&&m.div==='dc').length,all=S.crew.filter(m=>m.alive).length;
   g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('水兵',X,y+88);g.font='bold 13px '+FONT;g.fillStyle='#e8eef4';g.fillText(all+'人',X+36,y+88);g.font='12px '+FONT;g.fillStyle='#c9d6d0';g.fillText('死傷 '+S.lost+'　応急班 '+dc+'人'+(S.magN&&S.SH.mags.length?'　弾薬庫 '+magSum(S)+'発':''),X+86,y+88);
   g.fillText('弾',X,y+110);let bx=X+36;for(const k of S.SH.turrets){const T=S.tur[k];g.fillStyle='#c9d6d0';g.font='11px '+FONT;const n=turN(S,k).replace('砲塔','');g.fillText(n,bx,y+110);bx+=g.measureText(n).width+4;
@@ -4162,8 +4160,8 @@ cv.addEventListener('click',e=>{if(scr==='battle'&&TPAD.R.length){const [x,y]=bP
 addEventListener('touchstart',()=>{TPAD.on=true},{passive:true,once:true});
 // 画面の上の説明
 function pcViewNote(B){if(!S||!S.pc||S.over)return;const lock=pcLocked();let t;
-  if(role==='mech')t=lock?(auto.mech?'自動：士官は持ち場へ向かいます':'←→ 歩く・Shift 走る・↑↓ はしご・V 激励｜'+pcStName()+'の盤の前で止まると全体図'):'全体図（'+pcStName()+'の盤）：区画をおして命令。歩きだすと、まわりの図にもどります';
-  else return;g.save();g.font='bold 13px '+FONT;const w=g.measureText(t).width+24,x=B.x+B.w-w-10,y=B.y+6;g.fillStyle='rgba(10,21,32,.8)';g.beginPath();g.roundRect(x,y,w,26,8);g.fill();g.fillStyle=lock?'#ffe9a0':'#9fe0b0';g.textAlign='left';g.fillText(t,x+12,y+18);g.restore()}
+  if(role==='mech')t=lock?(auto.mech?'自動：士官は持ち場へ向かいます':'←→ 歩く・Shift 走る・↑↓ はしご・V 激励｜'+pcStName()+'の盤の前で止まると全体図'):'';
+  else return;if(!t)return;g.save();g.font='bold 13px '+FONT;const w=g.measureText(t).width+24,x=B.x+B.w-w-10,y=B.y+6;g.fillStyle='rgba(10,21,32,.8)';g.beginPath();g.roundRect(x,y,w,26,8);g.fill();g.fillStyle=lock?'#ffe9a0':'#9fe0b0';g.textAlign='left';g.fillText(t,x+12,y+18);g.restore()}
 function pcStName(){const L=stationRooms(S.SH,role);return L.length?S.SH.byId[L[0]].n.replace(/[①-⑳]/g,''):'艦橋'}
 
 // ===== 士官の画面の効果（先生 2026-12-13） =====
@@ -4422,7 +4420,7 @@ addEventListener('keydown',e=>{if(typeof scr==='undefined'||scr!=='battle'||!ite
 #pcbox .pcr span{width:56px;color:#c9d6e2}#pcbox .pcr b{width:34px;text-align:right;font-size:12px}
 #pcbox .bar{flex:1;height:10px;background:#1b2a39;border-radius:5px;overflow:hidden}#pcbox .bar i{display:block;height:100%;border-radius:5px}
 #pcbox .pct{font-size:11.5px;color:#9fb6cb;margin:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pcbox .pcis{display:flex;gap:4px}
+#pcbox .pcis{display:flex;gap:4px;margin-top:3px}#pcbox .chv{display:inline-flex;align-items:center;gap:3px;font-weight:normal}#pcbox .chv .uic{width:15px;height:15px}#pcbox .chv b{color:#f2c14e}
 #pcbox .pci{position:relative;flex:1;height:44px;background:rgba(24,35,28,.86);border:1px solid rgba(239,232,214,.45);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-size:10.5px;color:#f6f0de}
 #pcbox .pci svg{width:20px;height:20px}#pcbox .pci .no{position:absolute;left:3px;top:1px;font-size:10px;color:#f2c14e;font-weight:bold}
 #pcbox .pci.none{opacity:.4}#pcbox .pci.on{border-color:#f2c14e}#pcbox .pci .pg{position:absolute;left:0;bottom:0;height:3px;background:#f2c14e}`;document.head.appendChild(st);
@@ -4432,15 +4430,17 @@ function pcBoxUi(){const B=$('pcbox');if(!B)return;const on=typeof scr!=='undefi
   const p=S.pc[role],C=DATA.pc.cheer,hp=p.alive?p.hp:0,stv=p.st==null?100:p.st,cl=p.chT?Math.max(0,C.cd-(S.t-p.chT)):0,rid=p.alive?roomAt(S,p.c,p.d):null,ch=rid&&S.cheer&&S.cheer[rid]>S.t;
   const hpc=hp<35?'#e04a3a':hp<60?'#e0a93b':'#5fcf7f',stc=p.tired||stv<25?'#e86a9a':p.running?'#e0a93b':'#5fcf7f';
   const cheer=ch?'この部屋 士気↑ '+Math.ceil(S.cheer[rid]-S.t)+'秒':cl>0?'V 激励 あと'+Math.ceil(cl)+'秒':stv<C.st?'V 激励 スタミナ不足':'V 激励 使える';
+  // 文字を減らす（先生 2026-12-19）：激励はメガホンのアイコン＋V＋のこり秒。説明は札へ
+  const chS=ch?'↑'+Math.ceil(S.cheer[rid]-S.t)+'s':cl>0?Math.ceil(cl)+'s':stv<C.st?'×':'',chC=ch?'#ffe9a0':cl>0?'#8fa8bf':stv<C.st?'#ff9ec0':'#5fcf7f';
   const hpT=p.alive?String(Math.ceil(hp)):S.swim&&S.swim.some(q=>q.pc===role&&q.alive)?'泳ぐ':'倒れた';
   const BM=DATA.pc.breath.max,av=p.air==null?BM:p.air,und=typeof pcUnder==='function'&&pcUnder(S,p),showA=p.alive&&(und||av<BM-.5),avc=av<25?'#e04a3a':av<50?'#e0a93b':'#6ec8f0';
   const sig=[role,Math.ceil(hp),Math.round(stv),hpc,stc,cheer,hpT,p.tired?1:0,pcText(),showA?Math.ceil(av)+(und?'u':''):''].join('|');
   if(sig!==PCB.sig){PCB.sig=sig;
-    B.innerHTML=`<div class="pch"><span style="color:${PCCOL[role]}">あなた（${ROLE_N[role]}の士官）</span><span style="color:#f2c14e;font-weight:normal">${cheer}</span></div>`
+    B.innerHTML=`<div class="pch"><span style="color:${PCCOL[role]}">あなた（${ROLE_N[role]}の士官）</span><span class="chv" style="color:${chC}" data-tip="${cheer}">${gIc('u_cheer')}<b>V</b>${chS}</span></div>`
       +`<div class="pcr"><span>体力</span><div class="bar"><i style="width:${hp}%;background:${hpc}"></i></div><b>${hpT}</b></div>`
       +`<div class="pcr"><span>スタミナ</span><div class="bar"><i style="width:${stv}%;background:${stc}"></i></div><b style="color:${p.tired?'#ff9ec0':'inherit'}">${p.tired?'息切れ':Math.round(stv)}</b></div>`
       +(showA?`<div class="pcr"><span>酸素</span><div class="bar"><i style="width:${av/BM*100}%;background:${avc}"></i></div><b style="color:${av<25?'#ff8a7a':'inherit'}">${av<=0?'おぼれる':und?'潜水':Math.ceil(av)}</b></div>`:'')
-      +`<div class="pct">${pcText()}</div><div class="pcis" id="pcis"></div>`;PCB.isig=''}
+      +(pcText()?`<div class="pct">${pcText()}</div>`:'')+`<div class="pcis" id="pcis"></div>`;PCB.isig=''}
   // 持ち物
   const inv=itemInv(p),am=itemMode(),isig=JSON.stringify(inv)+'|'+(p.use&&p.use.k)+'|'+am,box=$('pcis');
   if(box&&isig!==PCB.isig){PCB.isig=isig;box.innerHTML=DATA.items.list.map((d,i)=>{const n=inv[d.k],u=p.use&&p.use.k===d.k;
@@ -4534,7 +4534,7 @@ function drawEngPlan(X,Y,W,H,top,bot){const SH=S.SH,sh=S.ship,pw=power(S),t=S.t;
   // 青図の紙（画面いっぱい。上に計器盤が重なる）
   g.fillStyle='#173f63';g.fillRect(X,Y,W,H);g.strokeStyle='rgba(160,210,255,.10)';g.lineWidth=1;g.beginPath();for(let x=X;x<X+W;x+=20){g.moveTo(x+.5,Y);g.lineTo(x+.5,Y+H)}for(let y=Y;y<Y+H;y+=20){g.moveTo(X,y+.5);g.lineTo(X+W,y+.5)}g.stroke();
   const x0=X+8,y0=top,w=W-16,h=(bot||Y+H)-top-4;ENGTK.length=0;
-  g.strokeStyle='rgba(191,230,255,.6)';g.lineWidth=1.5;g.strokeRect(x0+.5,y0+.5,w-1,h-1);g.font='bold 12px '+FONT;g.fillStyle='#bfe6ff';g.textAlign='left';g.fillText('機関系統図　燃料タンク → ボイラー → タービン → 推進軸　／　発電機 → 配電盤',x0+10,y0+17);
+  g.strokeStyle='rgba(191,230,255,.6)';g.lineWidth=1.5;g.strokeRect(x0+.5,y0+.5,w-1,h-1);g.font='bold 12px '+FONT;g.fillStyle='#bfe6ff';g.textAlign='left';g.fillText('機関系統図',x0+10,y0+17);
   const E=SH.engines,T=sh.tanks,G=SH.gens||[],top2=y0+26,hh=h-32,thr=Math.abs(pw.th||0);
   // 燃料タンク（左）
   const tw=112,th=Math.min(34,(hh-4*(T.length-1))/Math.max(1,T.length)),tx=x0+10;const tY=i=>top2+i*(th+4);
@@ -4648,7 +4648,7 @@ function gunCon(){const SH=S.SH,T=S.tur[S.sel];g.fillStyle='#101a24';g.fillRect(
   g.fillStyle='#6f7d82';g.beginPath();g.moveTo(cx,cy-50);g.quadraticCurveTo(cx+11,cy-20,cx+11,cy+30);g.lineTo(cx+7,cy+46);g.lineTo(cx-7,cy+46);g.lineTo(cx-11,cy+30);g.quadraticCurveTo(cx-11,cy-20,cx,cy-50);g.fill();
   const oy=-SH.off(S.sel)*80/SH.hullLen,ln=(b,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(cx,cy+oy);g.lineTo(cx+Math.sin(rad(b))*R,cy-Math.cos(rad(b))*R);g.stroke()};
   g.setLineDash([6,4]);ln(dirRel(S),'#2f63c8',2);g.setLineDash([]);ln(T.want,'#b3261e',2);ln(T.brg,'#1d1a14',4);brHub(cx,cy+oy,7);brGlass(cx,cy,R);brTag(cx-60,Y-30,'砲塔の向き（'+turN(S,S.sel)+'）',12);
-  g.fillStyle='#a9bccd';g.font='12px '+FONT;g.textAlign='center';g.fillText('上が船の正面　黒＝砲　赤＝ねらい　青の点線＝照準器',cx,cy+R+30);g.textAlign='left';
+  g.fillStyle='#a9bccd';g.font='12px '+FONT;g.textAlign='center';/* 見方の文は消した */g.textAlign='left';
   const ry=cy+R+44;if(!drawReport(CW-16-RW,ry,RW-8,'gun'))roleFaults(CW-16-RW+4,ry+16,['主砲の旋回','主砲のねらい','主砲の弾','対空砲火','魚雷','電気']);
   gunConsole()}
 // ---- 砲術の操作盤（下の段） ----
