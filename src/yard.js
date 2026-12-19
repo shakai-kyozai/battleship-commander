@@ -11,7 +11,8 @@ const YARD_ALL=/[?&]all\b/.test(location.search);
 const yardNv=()=>typeof navyKey==='function'?navyKey():DATA.navy.def;
 const yardStart=()=>(treeOf(yardNv())||{}).start||DES.yard.start;
 function yardGet(){const f=fameLoad();if(!f.ships)f.ships={};const st=yardStart();if(!f.ships[st])f.ships[st]={lv:0};if(!f.dsg)f.dsg={};if(!f.xp)f.xp={};f.fxp=f.fxp||0;return f}
-const yardOwn=cls=>YARD_ALL||!!yardGet().ships[cls];
+// 外した艦（DES.tpls にない艦）は持っていても使えない（tplOn）
+const yardOwn=cls=>tplOn(cls)&&(YARD_ALL||!!yardGet().ships[cls]);
 const yardLv=cls=>{if(YARD_ALL)return yardMax();const s=yardGet().ships[cls];return s?Math.max(0,Math.min(yardMax(),s.lv||0)):0};
 const yardKinds=()=>Object.keys(DES.tpls);
 // navyOff＝いまの海軍では使えない艦（src/navy.js が印をつける）は一覧に出さない

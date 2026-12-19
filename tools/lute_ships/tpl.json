@@ -1,0 +1,188 @@
+{
+"ddfa": {
+"src": "dd_A",
+"deck": 14,
+"keel": -59,
+"rows": 2,
+"br": [
+-440,
+-395
+],
+"fun": [
+-320,
+-265
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 36.5,
+"ppu": 1.7534246575342465,
+"brClip": 50.5,
+"funClip": 14,
+"hullTop": 22.03
+},
+"ddfd": {
+"src": "dd_D",
+"deck": 15,
+"keel": -59,
+"rows": 2,
+"br": [
+-435,
+-385
+],
+"fun": [
+-386,
+-338
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 37.0,
+"ppu": 1.7297297297297298,
+"brClip": 52.0,
+"funClip": 15,
+"hullTop": 23.14
+},
+"ddfh": {
+"src": "dd_H",
+"deck": 28,
+"keel": -59,
+"rows": 2,
+"br": [
+-445,
+-400
+],
+"fun": [
+-395,
+-350
+],
+"tur": "Dual_Purpose_Gun_3",
+"aa": "Quad_Pom_Pom_Gun_1",
+"type": "dp",
+"eng": "ddt",
+"cell": 43.5,
+"ppu": 1.471264367816092,
+"brClip": 71.5,
+"funClip": 28,
+"hullTop": 37.57
+},
+"crfb": {
+"src": "cl_B",
+"deck": 13,
+"keel": -59,
+"rows": 3,
+"br": [
+-470,
+-394
+],
+"fun": [
+-370,
+-315
+],
+"tur": "Naval_Gun_Double_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 24.0,
+"ppu": 2.6666666666666665,
+"brClip": 37.0,
+"funClip": 37.0,
+"hullTop": 18.28
+},
+"crfd": {
+"src": "cl_D",
+"deck": 23,
+"keel": -59,
+"rows": 3,
+"br": [
+-462,
+-412
+],
+"fun": [
+-378,
+-298
+],
+"tur": "Naval_Gun_Double_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 27.333333333333332,
+"ppu": 2.3414634146341466,
+"brClip": 50.33333333333333,
+"funClip": 50.33333333333333,
+"hullTop": 29.013333333333332
+},
+"crfg": {
+"src": "cl_G",
+"deck": 7,
+"keel": -59,
+"rows": 3,
+"br": [
+-472,
+-425
+],
+"fun": [
+-388,
+-340
+],
+"tur": "Naval_Gun_Double_0",
+"aa": "Quad_Pom_Pom_Gun_1",
+"type": "tw",
+"eng": "mod",
+"cell": 22.0,
+"ppu": 2.909090909090909,
+"brClip": 29.0,
+"funClip": 29.0,
+"hullTop": 11.84
+},
+"bbfa": {
+"src": "bb_A",
+"deck": 20,
+"keel": -80,
+"rows": 4,
+"br": [
+-600,
+-500
+],
+"fun": [
+-490,
+-430
+],
+"tur": "Naval_Gun_Double_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"aa2": "Dual_Purpose_Gun_2",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 45.0,
+"funClip": 45.0,
+"hullTop": 25.5
+},
+"bbff": {
+"src": "bb_F",
+"deck": 15,
+"keel": -80,
+"rows": 4,
+"br": [
+-582,
+-458
+],
+"fun": [
+-460,
+-330
+],
+"tur": "Naval_Gun_Double_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"aa2": "Dual_Purpose_Gun_2",
+"type": "tw",
+"eng": "mod",
+"cell": 23.75,
+"ppu": 2.694736842105263,
+"brClip": 38.75,
+"funClip": 38.75,
+"hullTop": 20.225
+}
+}

@@ -1,0 +1,11 @@
+フランキアの8隻（駆逐艦 A・D・H型、巡洋艦 B・D・G型、戦艦 A・F型）を ShipShaper の GLB からゲームに入れた道具（2026-12-19）
+元の GLB はリポジトリに入れない（/mnt/project-files/lute_*.glb.gz）。ノード名に実在の艦名があるので、キー・画面・データに使わない。
+
+1. isl.py        … 船体のメッシュを頂点のつながりで島に分ける（<src>_comp.npy・_P.npy・_C.npy）
+2. lab.py        … 島にラベル（5 船体・1/2 艦橋の下/上・3 煙突）。煙突は暗い色で、主な煙突の横幅の中だけ
+3. tpl.json      … ひな型ごとの数（src＝模型・deck＝甲板の高さ・keel・rows＝甲板から下の段・艦橋/煙突の z の範囲・主砲/対空のノード名・主砲と機関の型）
+4. exp.js＋ssexp.html … playwright で部品の絵（主砲・艦橋・煙突・対空 16方向×無傷・損傷・大破）と船体の絵を書き出す（python3 -m http.server 8766 の上で）
+5. pack.py       … data/ART_lute.js（ART・HULLFULL）と外形のマス・煙突の口
+6. lay/lay.js    … 文字の図 lay/<キー>.txt → 配置の JSON（R 艦橋・T 主砲塔・A 対空・M 弾薬庫・m 小さい弾薬庫・E 機関室・K 燃料タンク・P ポンプ室・S 工作室・B 居住区・b 小さい居住区・c 通路・H 揚弾機・Y 医務室・Z 遺体安置所・G 発電機室・F 食堂・C 戦闘指揮所・D 応急班の詰所・X 換気室・a/d 対空の別の形。hatch 列,段）
+7. sa.js＋sa.html … 照準器の敵艦の絵（9方向・長さ 300px・水線より上）→ data/SHIPART.js と SHIPMETA2
+8. slim.mjs      … 照準器の3Dの模型（旗・UV・名前を消して meshopt）→ data/S3DM.js（dd＝駆逐艦A型・cr＝巡洋艦B型・bb＝戦艦A型）

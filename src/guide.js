@@ -287,12 +287,12 @@ function gdScale(){const a=document.getElementById('app');return a?Math.max(.7,M
 
 // ===== 練習を始める・進める・やめる =====
 // 練習用の船にする前の、自分の設計をとっておく（端末にも残し、練習の途中でページを閉じても次に開いたときにもどす）
-function gdSampleOn(k){if(!GD.bak){GD.bak=JSON.stringify(DSG);try{localStorage.setItem('bsc_tut_bak',GD.bak)}catch(e){}}DSG=fresh(k);sel=-1;hold=null;if(dmode!=='build')setMode('build');changed()}
+function gdSampleOn(k){k=tplLive(k);if(!GD.bak){GD.bak=JSON.stringify(DSG);try{localStorage.setItem('bsc_tut_bak',GD.bak)}catch(e){}}DSG=fresh(k);sel=-1;hold=null;if(dmode!=='build')setMode('build');changed()}
 function gdSampleOff(){if(!GD.bak)return;const b=GD.bak;GD.bak=null;try{localStorage.removeItem('bsc_tut_bak')}catch(e){}
   try{DSG=JSON.parse(b)}catch(e){return}sel=-1;hold=null;undoS.length=0;if(dmode!=='build')setMode('build');changed();drawMid()}
 (function(){let b=null;try{b=localStorage.getItem('bsc_tut_bak')}catch(e){}if(!b)return;try{const d=JSON.parse(b);if(d&&d.hull&&d.units){localStorage.setItem(DKEY,b);DSG=dLoad();changed()}}catch(e){}try{localStorage.removeItem('bsc_tut_bak')}catch(e){}})();
 function gdStart(id){const L=GD_LESSONS.find(l=>l.id===id)||GD_LESSONS[0],t=$('title');GD.key='';GD.okT=0;GD.from=t.style.display==='none'&&scr==='design'?'design':'menu';gdPick(false);gdSampleOff();
-  if(L.scr==='battle'){if(!GD.bak0)GD.bak0={auto:{...auto},role,range:HV.range};t.style.display='none';SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
+  if(L.scr==='battle'){if(!GD.bak0)GD.bak0={auto:{...auto},role,range:HV.range};t.style.display='none';SAIL=fresh(tplLive('cr'));MENU_BACK=false;goBattle('practice');const r=L.role;TUT={id:L.id,role:r,i:-1,L,steps:[],key:''};
     for(const k of ROLES){auto[k]=k!==r;shipView[k]=false}if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}
     role=r;HV.range=9000;PCF.on=true;buildTabs();buildPanel();TUT.steps=L.steps(S);say(S,'sys','練習：'+L.n+'。光っている所と、そばの説明のとおりに操作します。')}
   else if(L.scr==='design'){t.style.display='none';if(scr==='battle')toDesign();if(L.sample)gdSampleOn(L.sample);else if(dmode!=='build')setMode('build');TUT={id:L.id,role:null,i:-1,L,steps:L.steps(),key:''}}

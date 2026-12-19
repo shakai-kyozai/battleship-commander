@@ -21,6 +21,8 @@ const DEVMETA2={"br_helm": {"w": 72, "h": 90, "ax": 32.0}, "br_tele": {"w": 47, 
 // 海軍のユニットの絵（data/NVART.js）：背景・床の高さ・装置の大きさを足す
 if(typeof NVART!=='undefined'){Object.assign(ROOMART,NVART.room);Object.assign(ROOMFLOOR,NVART.floor);Object.assign(DEVMETA2,NVART.meta)}
 const SHIPMETA={"dd": {"w": 297, "h": 84, "ax": 150.0, "ay": 77.7, "len": 300}, "dd3": {"w": 290, "h": 106, "ax": 139.8, "ay": 97.5, "len": 300}, "dd4": {"w": 300, "h": 115, "ax": 150.0, "ay": 108.3, "len": 300}, "cr": {"w": 300, "h": 108, "ax": 150.0, "ay": 101.4, "len": 300}, "cr2": {"w": 294, "h": 80, "ax": 148.5, "ay": 71.3, "len": 300}, "cr4": {"w": 300, "h": 70, "ax": 150.2, "ay": 63.0, "len": 300}, "cr7": {"w": 300, "h": 88, "ax": 150.0, "ay": 81.2, "len": 300}, "bb": {"w": 299, "h": 64, "ax": 150.0, "ay": 58.3, "len": 300}, "bb3": {"w": 293, "h": 69, "ax": 148.0, "ay": 62.4, "len": 300}, "bb4": {"w": 292, "h": 133, "ax": 149.0, "ay": 126.5, "len": 300}, "bb6": {"w": 299, "h": 80, "ax": 150.0, "ay": 72.7, "len": 300}, "cv": {"w": 299, "h": 48, "ax": 149.8, "ay": 34.3, "len": 300}};
+// フランキアの8隻の照準器の絵（data/SHIPART.js の SHIPMETA2）
+if(typeof SHIPMETA2!=='undefined')Object.assign(SHIPMETA,SHIPMETA2);
 // ===== 水兵と士官の絵 =====
 // 体のつくり（大きな頭・丸い胴・短い手足、100×120 の座標、腕は肩・脚は腰を軸に回す）はトレイルランナーの登山者と同じ。
 // 衣装はこのゲーム用：水兵の作業服（班の色の作業帽・ネッカチーフ）、機関班のつなぎ、砲員・応急班の鉄かぶと、士官の制服と制帽。
@@ -1768,7 +1770,7 @@ function scopeSplash(x,y,a,hit,sk){const SP=FXS.spr;if(!SP)return;
   g.globalAlpha=al*.6;g.drawImage(SP.spray,x-22-a*8,y-8,44+a*16,14);g.globalAlpha=1}
 // ===== 照準の望遠鏡：空と海（pxsea.js の SCOPE_FS）の上に、敵艦の3Dの絵（shipart.js）・航空機・水柱をかく =====
 // 船の長さ（m）と、敵の種類ごとの絵（こちらのひな型と同じ形。敵の番号で決まる）
-const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['dd','dd3','dd4'],cr:['cr','cr2','cr4','cr7'],bb:['bb','bb3','bb4','bb6'],cv:['cv']}}
+const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['ddfa','ddfd','ddfh'],cr:['crfd','crfg','crfb'],bb:['bbff','bbfa'],cv:['cv']}}
 // 絵のキー：敵の空母（艦種は戦艦のまま e.cv）は空母の絵・模型
 const ecls=e=>e&&e.cv?'cv':e&&e.cls;;
 const SHIPI={};if(typeof SHIPART!=='undefined')for(const k in SHIPART)SHIPI[k]=SHIPART[k].map(u=>{const im=new Image();im.src=u;return im});
@@ -1823,7 +1825,7 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
   // 向き：0＝艦尾がこちら、90＝艦首が右、180＝艦首がこちら（右と左は反転）
   const rel=n180(e.hdg-(V.brg+P.d)),i=Math.min(8,Math.round(Math.abs(rel)/22.5)),flip=rel<0,hz=scopeHaze(P.D),sp=(DATA.enemy.ships[e.cls]||{spd:8}).spd,sr=Math.abs(Math.sin(rad(rel)));
   g.save();
-  if(V.d3){const k3={dd:'dd3',cr:'cr',bb:'bb',cv:'cv'}[kind]||'cr';g.translate(P.x,P.y);if(flip)g.scale(-1,1);if(m)scopeShipSmoke(k3,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
+  if(V.d3){const k3=(S3DKEY[kind]||'crfb');g.translate(P.x,P.y);if(flip)g.scale(-1,1);if(m)scopeShipSmoke(k3,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
   else if(m&&fr&&fr[i].complete&&fr[i].naturalWidth){const sc=Lpx/m.len;g.filter='saturate('+(1-hz*.7).toFixed(2)+') brightness('+(1+hz*.45).toFixed(2)+') contrast('+(1-hz*.6).toFixed(2)+')';
     g.translate(P.x,P.y);if(flip)g.scale(-1,1);g.drawImage(fr[i],-m.ax*sc,-m.ay*sc,m.w*sc,m.h*sc);g.filter='none';scopeShipSmoke(key,Lpx,Math.max(.12,sr),sp,hz,e.id);g.setTransform(1,0,0,1,0,0)}
   else{const s=Lpx/2;g.fillStyle='#3a4048';g.fillRect(P.x-s*Math.max(.2,sr),P.y-s*.12,2*s*Math.max(.2,sr),s*.12)}
@@ -1848,7 +1850,7 @@ function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)r
       else if(Lpx>30&&fglBegin(P.x-bw/2,P.y-bh,bw,bh+2)){const nF=hf<.15?3:2;for(let j=0;j<nF;j++){const ox=(j-(nF-1)/2)*Lpx*.08+Math.sin(e.id*7.3+j)*Lpx*.03,H=Lpx*(.035+.025*((j*.37+e.id*.11)%1))*(hf<.15?1.3:1);fglFlame(P.x+ox,P.y-Lpx*.035,H*.75,H,.85*fa,e.id*5.3+j*3.1)}fglEnd()}
       else{const f=.6+.4*Math.sin(tm*13+e.id);g.fillStyle='rgba(255,140,40,'+(.75*f).toFixed(2)+')';g.beginPath();g.arc(P.x,P.y-Lpx*.05,Lpx*.035,0,7);g.fill()}}}
   // 発砲の光：先生の射撃炎の動画（GSMK）を、ひな型の主砲塔の所から出す。砲はこちら（ねらう所）を向くので、炎はねらう向きの横の分だけのばし、少し上へ向ける
-  const gA=e.flash!==undefined?S.t-e.flash:99,gK=V.d3?({dd:'dd3',cr:'cr',bb:'bb',cv:'cv'}[kind]||'cr'):key;
+  const gA=e.flash!==undefined?S.t-e.flash:99,gK=V.d3?((S3DKEY[kind]||'crfb')):key;
   if(gA<4&&Lpx>EGUNK.min&&typeof gsmkDraw==='function'&&typeof WCI!=='undefined'&&wciOk(WCI.gun)&&enemyGuns(gK).length){
     const sv=S.salvos.concat(S.alIn||[]).find(q=>q.tFire===e.flash&&q.x0!==undefined&&Math.hypot(q.x0-e.x,q.y0-e.y)<800),sh=S.ship,lx=(sv?(sv.ax!==undefined?sv.ax:sv.x):sh.x)-e.x,ly=(sv?(sv.ay!==undefined?sv.ay:sv.y):sh.y)-e.y,
       // ねらう向きと、こちらから敵を見る向きの差（横の分）。0 のときは艦首の側へ少しだけ
@@ -3262,7 +3264,7 @@ function zoomBtns(by){for(const b of ZB){g.fillStyle='rgba(10,21,32,.82)';g.begi
 function zoomBtnAt(x,y,by){for(const b of ZB)if(x>=b.x&&x<=b.x+(b.k==='all'?58:36)&&y>=by&&y<=by+30)return b.k;return null}
 const DKEY='bsc_design_v3';
 let DSG=dLoad(),DA=analyze(DSG),dmode='build',hold=null,sel=-1,hov=null,undoS=[],drag=null,msgT=0;
-function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return hullTrim(s)}}catch(e){}return fresh('cr')}
+function dLoad(){try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&s.hull&&s.units&&s.cls&&DES.classes[s.cls]&&tplOn(s.cls)){s.walls=s.walls||[];s.hatches=s.hatches||[];s.units=s.units.filter(u=>u.t!=='part');if(s.units.some(u=>!DES.units[u.t]))return fresh(s.cls);const C=DES.classes[s.cls];if(C.long&&s.hull[0].length!==C.hull[0].length)return fresh(s.cls);if((C.hv||0)!==(s.hv||0))return fresh(s.cls);return hullTrim(s)}}catch(e){}return fresh(tplLive(DES.yard.start))}
 // hv：船体の版（模型を差しかえたら rules.js で上げる。古い版の保存は最初の船にもどす）
 function dSave(){try{const C=DES.classes[DSG.cls];DSG.hv=C&&C.hv||0;localStorage.setItem(DKEY,JSON.stringify(DSG))}catch(e){}}
 function push(){undoS.push(JSON.stringify(DSG));if(undoS.length>60)undoS.shift()}
@@ -3945,7 +3947,7 @@ function tutSteps(r,S){const SH=S.SH,sh=S.ship,R=id=>S.rooms[id],N=id=>SH.byId[i
     {t:'こわれた装置を直す（↑→↓←）',h:N(BR)+'の舵輪がこわれました。'+N(BR)+'をおして応急班を送ると、修理している水兵から報告が来ます。右上の札の矢印を同じ順に打ちます。',hi:['dco:5'],setup:()=>{R(BR).dev.br_helm=0},ok:()=>R(BR).dev.br_helm>=50},
     {t:'浸水した区画を閉鎖する',h:N(B2)+'に水が入っています。区画の右上の小さな「閉鎖」をおすと、扉とはしご口が閉まり、水・煙・空気がほかへ広がりません（中では作業できません）。閉鎖はどの役でもできます（操艦・戦闘は M で艦内の図に出たとき）。',setup:()=>{const r=SH.byId[B2];R(B2).water=100*r.nc*.55;R(B2).leak=true},ok:()=>!!(S.seal&&S.seal[B2])},
     {t:'弾薬庫の火災に注水する',h:N(MG)+'が燃えています。火が100になると誘爆して船が沈みます（練習では起きません）。赤い「注水する」をおします。弾薬庫の弾は使えなくなります。',setup:()=>{R(MG).fire=35},ok:()=>!!R(MG).wetMag}]}
-function startTut(r){SAIL=fresh('cr');MENU_BACK=false;goBattle('practice');TUT={role:r,i:0,steps:tutSteps(r,S),key:''};
+function startTut(r){SAIL=fresh(tplLive('cr'));MENU_BACK=false;goBattle('practice');TUT={role:r,i:0,steps:tutSteps(r,S),key:''};
   for(const k of ROLES)auto[k]=k!==r;if(r==='eng'){const hb=bots.helm;bots.helm=S=>{const o=S.ship.order;hb(S);S.ship.order=o}}role=r;HV.range=9000;buildTabs();buildPanel();const s=TUT.steps[0];if(s.setup)s.setup();
   say(S,'sys','練習：'+ROLE_N[r]+'。右下の指示のとおりに操作します。')}
 function reset(){if(TUT){startTut(TUT.role);return}startBattle(lastDesign)}
@@ -5219,7 +5221,9 @@ function rgClimb(x,y,h,cost,col,m,tw,down){const a=tw*5.5+(m.id%5),s=Math.sin(a)
 // 上のバーの「3D」で切りかえ（localStorage bsc_3d）。WebGL が使えないときは今までの絵のまま
 // S3D は scopeview.js で作る（on・ready）。模型は ship3d.js の S3DM（駆逐艦・巡洋艦・戦艦の3つ）
 // wl＝模型の喫水線の高さ（模型の単位）。船体の赤い船底塗料の上のふち（2026-12-13 先生「もう少し浮いている」で合わせた）
-const S3DK={fogFar:20000,sky:0xcfdbe3,wl:-2,wlm:{dd:-17.8,cr:-19.4,bb:-18.7,cv:-15}};
+const S3DK={fogFar:20000,sky:0xcfdbe3,wl:-2,wlm:{dd:-19.6,cr:-1.4,bb:-4.5,cv:-15}};
+// 3D の模型（S3DM の dd・cr・bb）のもとのひな型（煙突・主砲の位置に使う）。フランキアの駆逐艦A型・巡洋艦B型・戦艦A型
+const S3DKEY={dd:'ddfa',cr:'crfb',bb:'bbfa',cv:'cv'};
 function s3dInit(){if(S3D.R||S3D.fail)return;try{const T=window.T3;const cvs=document.createElement('canvas');
     const R=new T.WebGLRenderer({canvas:cvs,antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});R.setClearColor(0,0);R.outputColorSpace=T.SRGBColorSpace;R.localClippingEnabled=true;R.setPixelRatio(1);
     const sc=new T.Scene();sc.fog=new T.Fog(S3DK.sky,0,S3DK.fogFar);sc.add(new T.HemisphereLight(0xdfe8f0,0x4a5560,1.7));

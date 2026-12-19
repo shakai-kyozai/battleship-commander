@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head>
+<body style="margin:0"><script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.outputColorSpace=THREE.SRGBColorSpace;R.localClippingEnabled=true;document.body.appendChild(R.domElement);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xdde6ef,0x3a3f46,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.0);dl.position.set(-3,4,2);sc.add(dl);
+let G=null,L=0;
+window.load=async(url,wl)=>{if(G)sc.remove(G);G=(await new GLTFLoader().loadAsync(url)).scene;const clip=[new THREE.Plane(new THREE.Vector3(0,1,0),0)];
+ G.traverse(o=>{if(/^Flag/i.test(o.name))o.visible=false;if(o.isMesh){const m=o.material.clone();if(m.metalness!==undefined){m.metalness=0;m.roughness=.85}m.side=THREE.DoubleSide;m.clippingPlanes=clip;o.material=m}});
+ G.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(G);G.position.set(-(b.min.x+b.max.x)/2,-wl,-(b.min.z+b.max.z)/2);L=b.max.z-b.min.z;sc.add(G);return {L,top:b.max.y-wl}};
+window.shot=(W,H,ay,len,rel,el)=>{R.setSize(W,H);const ppu=len/L,hw=W/2/ppu,hh=H/2/ppu;const cy=(ay-H/2)/ppu;
+ const cam=new THREE.OrthographicCamera(-hw,hw,hh,-hh,1,5000);const a=rel*Math.PI/180,e=el*Math.PI/180,D=2000;
+ cam.position.set(Math.sin(a)*Math.cos(e)*D,Math.sin(e)*D,Math.cos(a)*Math.cos(e)*D);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+ // 目の中心を水線より cy だけ上にずらす
+ cam.position.y+=cy;cam.updateMatrixWorld();cam.lookAt(0,cy,0);R.render(sc,cam);return R.domElement.toDataURL('image/png')};
+window.ready=true;
+</script></body></html>
