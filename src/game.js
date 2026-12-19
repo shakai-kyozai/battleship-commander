@@ -2286,8 +2286,9 @@ function devFlashNow(im,x,y,w,h,hp){if(typeof S==='undefined'||!S)return;const t
 const DEVPOS={pipe:{x:118,y:127},boiler:{x:194,y:127},panel:{x:236,y:250},turbine:{x:160,y:250}};
 const devVar=(q,cls)=>q==='boiler'||q==='turbine'?q+'_'+(cls&&kindOf(cls)==='dd'?1:2):q;
 function drawDevs(x,y,w,h,cls,dev){const sx=w/256,sy=h/256,tm=performance.now()/1000;
-  for(const q of ['pipe','boiler','panel','turbine']){const v=devVar(q,cls),m=typeof DEVMETA!=='undefined'&&DEVMETA[v],hp=dev?dev[q]:100,st=hpSt(hp),im=DEVI[v+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;
-    const P=DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;{const di=hdPick('e',v+'_'+st,im,m.w*sx);if(GPUFX!=='fx')g.drawImage(di,dx,dy,m.w*sx,m.h*sy);if(GPUFX!=='bake')dvhDraw(di,dev,q,dx,dy,m.w*sx,m.h*sy)}if(GPUFX!=='bake'){if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y})}
+  for(const q of ['pipe','boiler','panel','turbine']){const v=devVar(q,cls),hp=dev?dev[q]:100,st=hpSt(hp),se=q==='turbine'&&typeof seFrame==='function'&&seFrame(dev,hp);// 蒸気機関（steameng.js）は動く絵なので毎こまかく（GPU の焼いた絵には入れない）
+    const m=se?se.m:typeof DEVMETA!=='undefined'&&DEVMETA[v],im=se?se.im:DEVI[v+'_'+st];if(!m||!im||!se&&(!im.complete||!im.naturalWidth))continue;
+    const P=se?SEK:DEVPOS[q],dx=x+(P.x-m.ax)*sx,dy=y+(P.y-m.h)*sy;{const di=se?im:hdPick('e',v+'_'+st,im,m.w*sx);if(se?GPUFX!=='bake':GPUFX!=='fx')g.drawImage(di,dx,dy,m.w*sx,m.h*sy);if(GPUFX!=='bake')dvhDraw(di,dev,q,dx,dy,m.w*sx,m.h*sy)}if(GPUFX!=='bake'){if(dev&&hp<100)devFlash(im,dx,dy,m.w*sx,m.h*sy,hp);if(dev&&hp<100)DEVMK.push({x:x+P.x*sx,y:dy,hp,q,top:y})}
     if(!dev||hp>=50||GPUFX==='bake')continue;const cx=x+P.x*sx;
     if(q==='pipe'){// 蒸気がふき出す
       for(let i=0;i<5;i++){const u=(tm*.9+i/5)%1,r=(4+u*16)*sx;g.fillStyle='rgba(235,240,245,'+(.5*(1-u))+')';g.beginPath();g.arc(cx+(10+u*30)*sx,y+(P.y-60-u*14)*sy,r,0,7);g.fill()}}
