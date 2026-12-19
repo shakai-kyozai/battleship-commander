@@ -14,7 +14,7 @@ const RN={eng:'機関',mech:'整備',gun:'戦闘',helm:'操艦'};
 const roles=()=>(DATA.skill&&DATA.skill.roles)||['eng','mech','gun','helm'];
 const rcol=r=>typeof PCCOL!=='undefined'&&PCCOL[r]||'#9fe0b0';
 const GC={fame:'#ffd27a',sx:'#8cc8ff',fx:'#7fe0cf',rx:'#9fe0b0',adm:'#d0b3ff'};
-// アイコン（data/SKICON.js＝game-icons.net。g_fame 名声・g_sx 艦の経験・g_fx 自由経験・g_rx 役の経験・adm 司令官・r_<役>・g_res 研究・g_train 鍛える・g_medal 勲章・g_help 見方）
+// アイコン（data/SKICON.js＝game-icons.net。g_fame 名声・g_sx 艦の経験（★＋艦）・g_fx 自由経験（★）・g_rx 役の経験（★＋人）・adm 司令官・r_<役>・g_res 研究・g_train 鍛える・g_medal 勲章・g_help 見方）
 const IC=(k,c,cls)=>`<span class="gnI${cls?' '+cls:''}" style="--c:${c}">${typeof skIcon==='function'?skIcon(k,'gnSv'):''}</span>`;
 const svg=k=>typeof skIcon==='function'?skIcon(k,'gnSv'):'';
 // いまの持ち物（海軍ごと）と、使えるものがあるか

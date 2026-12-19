@@ -142,4 +142,4 @@ function sailShipsHTML(ships,pick){const N=yardMax(),st=ships.filter(s=>s[0]!=='
 function sailShipsBind(t){const cv=t.querySelector('canvas[data-th="mine"]');if(cv)dsgThumb(cv,DSG);
   const e=t.querySelector('#mnEdit');if(e)e.onclick=()=>{t.style.display='none';toDesign()}}
 // 目標をえらぶ画面の上の1行
-function sailNowHTML(){return SAIL?`<b class="tp">${uiIc('g_sx')} ひな型の「${clsName(SAIL.cls)}」</b>`:`<b class="mn">${uiIc('g_sx')} ${shipQ(DSG)}</b>`}
+function sailNowHTML(){return SAIL?`<b class="tp">${uiIc('u_ship')} ひな型の「${clsName(SAIL.cls)}」</b>`:`<b class="mn">${uiIc('u_ship')} ${shipQ(DSG)}</b>`}
