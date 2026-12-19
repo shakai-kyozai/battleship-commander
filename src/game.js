@@ -3282,11 +3282,24 @@ function markCls(){const kd=kindOf(DSG.cls);document.querySelectorAll('#dtop [da
 // --- 下の欄 ---
 // 必須のユニット（1つも置いていないと出撃できない）：赤い枠と「必須」。1つ置けば枠は消える
 function palNeed(k){const c=DA.cnt||{};if(k==='bridge'||k==='engine'||k==='tank')return !c[k];if(k==='mag')return !!c.turret&&!c.mag;if(k==='berth')return DA.beds<DA.bedReq;return false}
+// アイコン（uitip.js は game.js のあとに読むので、読みこみ中に呼ばれても止まらないように）
+const gIc=(...a)=>typeof uiIc==='function'?uiIc(...a):'';
+// ユニットの札の小さな図：マスの形（w×h）と置ける所の印（▲上が空いた所・━ 甲板の線・▁ いちばん下の段）
+function palMini(T,k){const c=8,w=T.w*c,h=T.h*c,C=T.cond||[],W=Math.max(w+8,22),H=h+12,x0=(W-w)/2,y0=6,L=[];
+  for(let i=0;i<T.w;i++)for(let j=0;j<T.h;j++)L.push(`<rect x="${x0+i*c+.5}" y="${y0+j*c+.5}" width="${c-1}" height="${c-1}" rx="1" fill="${T.col}"/>`);
+  if(C.includes('sky'))L.push(`<path d="M${W/2-4} 5 L${W/2} 0 L${W/2+4} 5Z" fill="#7fd1ff"/>`);
+  if(C.includes('hull'))L.push(`<line x1="0" y1="${y0-2}" x2="${W}" y2="${y0-2}" stroke="#e8c98a" stroke-width="1.6"/>`);
+  if(C.includes('super'))L.push(`<line x1="0" y1="${y0+h+2}" x2="${W}" y2="${y0+h+2}" stroke="#e8c98a" stroke-width="1.6"/>`);
+  if(C.includes('bottom'))L.push(`<rect x="0" y="${y0+h+2}" width="${W}" height="3" fill="#7a8a9a"/>`);
+  return `<svg class="pmini" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${L.join('')}</svg>`}
 function buildPal(){const p=$('pal');const hc=h=>DSG.units.filter(u=>u.t==='part').reduce((a,u)=>a+partHalves(u).filter(x=>x===h).length,0);p.innerHTML=Object.entries(DES.units).filter(([k,T])=>!T.hide).map(([k,T])=>{
   const cd=(T.only?T.only.map(c=>DES.classes[c].n).join('・')+'だけ・':'')+(T.cond.length?T.cond.map(c=>COND_N[c]).join('・'):'どこでも');const no=T.only&&!T.only.includes(kindOf(DSG.cls));
   const ex=T.crew?'水兵'+T.crew+'人':T.beds?'寝床'+T.beds+'人':T.walk?'歩く道':'';
   const full=!!(T.max&&DA.cnt[k]>=T.max),need=palNeed(k);
-  return `<div class="card${hold&&hold.t===k?' on':''}${need?' need':''}${full?' full':''}" data-k="${k}"${no?' style="opacity:.4"':''} title="${need?'必須：1つは置いてください':full?'1隻に'+T.max+'つまで（もう置けません）':''}"><span class="sw" style="background:${T.col}"></span><span class="nm">${T.n}</span>${need?'<span class="needtag">必須</span>':''}<div class="cd">${T.w}×${T.h}マス${DES.small.units.includes(k)?'（1×1も）':''}・${cd}<br>${T.weight}t ${ex}</div><span class="ct">${T.half?hc(T.half):DA.cnt[k]}${T.max?'/'+T.max:''}</span></div>`}).join('')
+  // 文字を減らす（先生 2026-12-19）：札はマスの形の小さな図・重さ・人数のアイコンだけ。文は data-tip の札へ
+  const tip=[T.desc,`${T.w}×${T.h}マス${DES.small.units.includes(k)?'（1×1も）':''}・${cd}`,`${T.weight}t ${ex}`,need?'必須：1つは置いてください':full?'1隻に'+T.max+'つまで（もう置けません）':''].filter(Boolean).join('\n').replace(/"/g,'&quot;');
+  const ic=T.crew?gIc('u_solo')+T.crew:T.beds?gIc('u_bed')+T.beds:T.walk?gIc('u_walk'):'';
+  return `<div class="card${hold&&hold.t===k?' on':''}${need?' need':''}${full?' full':''}" data-k="${k}"${no?' style="opacity:.4"':''} data-tip="${tip}"><span class="sw" style="background:${T.col}"></span><span class="nm">${T.n}</span>${need?'<span class="needtag">必須</span>':''}<div class="cd cdi">${palMini(T,k)}<span>${gIc('u_weight')}${T.weight}t</span>${ic?'<span>'+ic+'</span>':''}${T.only?'<span class="on1">'+T.only.map(c=>DES.classes[c].n).join('・')+'</span>':''}</div><span class="ct">${T.half?hc(T.half):DA.cnt[k]}${T.max?'/'+T.max:''}</span></div>`}).join('')
   +`<div class="card${dmode==='wall'?' on':''}" data-k="_wall"><span class="sw" style="background:#14202b"></span><span class="nm">隔壁</span><div class="cd">マスの境目・${DES.wall.weight}t<br>浸水と火災を止める</div><span class="ct">${DA.walls}</span></div>`
   +`<div class="card${dmode==='hatch'?' on':''}" data-k="_hatch"><span class="sw" style="background:#d7c38a"></span><span class="nm">はしご</span><div class="cd">上下のマスの境目・${DES.hatch.weight}t<br>上と下の部屋を行き来する</div><span class="ct">${DA.hatches}</span></div>`}
 $('pal').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const k=c.dataset.k;
@@ -3308,23 +3321,26 @@ const shapeBtns=(t,cur,a)=>{const S=DES.shapeOf[t],L=shapeList(t,kindOf(DSG.cls)
 function typeLine(u,cls){const y=utype(u,cls);if(!y)return '';const wt=uWeight(u,cls),cr=uCrew(u,cls);
   if(u.t==='turret')return `<div class="note"><b>${y.n}</b>：1回に${y.bar}発・装填${y.rl}秒・届く距離${y.rng/1000}km・重さ${wt}t・砲員${cr}人。${y.s}。</div>`;
   return `<div class="note"><b>${y.n}</b>：力${y.pow}倍・重さ${wt}t・機関員${cr}人。${y.s}。</div>`}
-function armorBtns(u){const A=DES.armor,mx=armorMax(DSG.cls),a=u.ar||0,d=dims(u),n=d.w*d.h;let h='<div class="note" style="margin-top:4px">装甲（仕切りの太さ）：厚いほど弾を止めますが、重くなり速力が落ちます。'+clsName(DSG.cls)+'は「'+A.n[mx]+'」まで。</div><div>';
+function armorBtns(u){const A=DES.armor,mx=armorMax(DSG.cls),a=u.ar||0,d=dims(u),n=d.w*d.h;let h='<div class="note dq" style="margin-top:4px" data-tip="'+('装甲（仕切りの太さ）：厚いほど弾を止めますが、重くなり速力が落ちます。'+clsName(DSG.cls)+'は「'+A.n[mx]+'」まで。').replace(/"/g,'&quot;')+'">'+gIc('md_armor')+' 装甲 <span class="yq">?</span></div><div>';
   for(let i=0;i<A.n.length;i++){const ng=i>mx;h+=`<button class="b${i===a?' on':''}" data-a="ar" data-v="${i}" ${ng?'disabled':''} style="${i===a?'outline:3px solid #f2c14e;':''}">${A.n[i]}${i?'（+'+A.perCell[i]*n+'t）':''}</button>`}
-  h+='</div>';if(a){const f=afOf(u),N={t:'上',b:'下',l:'艦首側（左）',r:'艦尾側（右）'};h+='<div class="note" style="margin-top:4px">装甲を付ける面（押すと付ける・外すが入れかわります。面を減らすと軽くなります）：</div><div>';
+  h+='</div>';if(a){const f=afOf(u),N={t:'上',b:'下',l:'艦首側（左）',r:'艦尾側（右）'};h+='<div class="note" style="margin-top:4px" data-tip="押すと付ける・外すが入れかわります。面を減らすと軽くなります">装甲を付ける面：</div><div>';
     for(const k of 'tblr'){const on=f.includes(k);h+=`<button class="b${on?' on':''}" data-a="af" data-v="${k}" style="${on?'outline:3px solid #f2c14e;':''}">${N[k]}</button>`}h+=`</div><div class="note">いまの装甲の重さ ${armorW(u,DSG.cls)}t`}
   return h+(a?'</div>':'')}
 function drawMid(){const m=$('mid');let h='';
   if(dmode==='hull'){h=`<h3>外形を作る（先生用）</h3><div class="note">マスをクリック（またはなぞる）すると、置ける所と置けない所が入れかわります。甲板（太い線）より上が上部構造、下が船体です。ユニットがあるマスは消せません。</div><div><button class="b" data-a="hullreset">外形を最初にもどす</button></div>`}
   else if(dmode==='hatch'){h=`<h3>はしごを置く</h3><div class="note">${DES.hatch.desc}</div><div class="note">上下のマスの境目（よこの線）をクリックすると、はしごを置く・外すが入れかわります。</div><div><button class="b" data-a="wallend">はしごをやめる（Esc）</button></div>`}
   else if(dmode==='wall'){h=`<h3>隔壁を立てる</h3><div class="note">${DES.wall.desc}</div><div class="note">マスの境目（たての線）をクリックすると、隔壁を立てる・外すが入れかわります。1つのユニットの中には立てられません。</div><div><button class="b" data-a="wallend">隔壁をやめる（Esc）</button></div>`}
-  else if(hold){const T=DES.units[hold.t];h=`<h3>${T.n} を置く${hold.from?'（動かし中）':''}</h3><div class="note">${T.desc}</div><div class="note">図のマスをクリックして置きます。続けて置けます。</div>${shapeBtns(hold.t,hold.v,'vhold')}${sizeBtns(hold,'shold')}<div>${T.rot&&!isSmall(hold)?'<button class="b" data-a="rot">回す（R）</button>':''}${T.door1?`<button class="b" data-a="fx">入口を${hold.fx?'左':'右'}へ（反転 F）</button>`:''}<button class="b" data-a="cancel">${hold.from?'元にもどす':'やめる'}（Esc）</button></div>`}
+  else if(hold){const T=DES.units[hold.t];h=`<h3 class="dq" data-tip="${(T.desc+'\n図のマスをクリックして置きます。続けて置けます。').replace(/"/g,'&quot;')}">${T.n} を置く${hold.from?'（動かし中）':''} <span class="yq">?</span></h3>${shapeBtns(hold.t,hold.v,'vhold')}${sizeBtns(hold,'shold')}<div>${T.rot&&!isSmall(hold)?'<button class="b" data-a="rot">回す（R）</button>':''}${T.door1?`<button class="b" data-a="fx">入口を${hold.fx?'左':'右'}へ（反転 F）</button>`:''}<button class="b" data-a="cancel">${hold.from?'元にもどす':'やめる'}（Esc）</button></div>`}
   else if(sel>=0&&DSG.units[sel]){const u=DSG.units[sel],T=DES.units[u.t],t=DA.tur[sel];
-    h=`<h3>${uName(u)}</h3><div class="note">${T.desc}</div><div>重さ ${uWeight(u,DSG.cls)}t${T.crew?'　水兵 '+uCrew(u,DSG.cls)+'人':''}${T.beds?'　寝床 '+uBeds(u)+'人':''}</div>`
+    h=`<h3 class="dq" data-tip="${String(T.desc).replace(/"/g,'&quot;')}">${uName(u)} <span class="yq">?</span></h3><div class="cdi2">${gIc('u_weight')} ${uWeight(u,DSG.cls)}t${T.crew?'　'+gIc('u_solo')+' '+uCrew(u,DSG.cls):''}${T.beds?'　'+gIc('u_bed')+' '+uBeds(u):''}</div>`
      +(u.t==='part'?['L','R'].map(sd=>`<div>${sd==='L'?'左':'右'}の半分：${[['w','隔壁'],['d','水密扉'],['','空き']].map(([v,n])=>`<button class="b${(u[sd]||'')===v?' on':''}" data-a="ph" data-s="${sd}" data-v="${v}">${n}</button>`).join('')}</div>`).join(''):'')+armorBtns(u)+sizeBtns(u,'ssel')+shapeBtns(u.t,u.v,'vsel')+(t?`<div>射界：${t.n}<br>弾薬庫から ${t.ammo===null?'行けません':t.ammo+'マス'}</div>`:'')
      +(DA.reach[sel]?'':'<div class="ng">艦橋から歩いて行けません</div>')
      +`<div><button class="b" data-a="move">動かす</button>${T.rot&&!isSmall(u)?'<button class="b" data-a="rotsel">回す</button>':''}${T.door1?`<button class="b" data-a="fxsel">入口を${u.fx?'左':'右'}へ（反転）</button>`:''}<button class="b" data-a="del">外す（Delete）</button></div>`}
-  else h=`<h3>使い方</h3><div class="note">① 左のユニットをえらび、赤い線の内側のマスをクリックして置きます。<br>② 水兵は、扉（黄色い戸）が向かい合う所でとなりのユニットへ通れます。上下は、境目に置く「はしご」で行き来します。<br>③ 置いたユニットはドラッグで動かせます。右クリックで外せます。<br>④ 右のチェックがすべて緑になれば出撃できます。</div>`;
-  h+=`<div style="margin-top:4px"><button class="b go" id="go" ${DA.ready?'':'disabled'}>この船で出撃</button>${DA.ready?'':'<span class="note">　赤い✗をなくすと出撃できます</span>'}</div>`;
+  // 文字を減らす（先生 2026-12-19）：使い方の4行は「？」の札へ
+  else h=`<h3 class="dq" data-tip="① 左のユニットをえらび、赤い線の内側のマスをクリックして置きます。\n② 水兵は、扉（黄色い戸）が向かい合う所でとなりのユニットへ通れます。上下は、境目に置く「はしご」で行き来します。\n③ 置いたユニットはドラッグで動かせます。右クリックで外せます。\n④ 右のチェックがすべて緑になれば出撃できます。">${gIc('m_build')} 使い方 <span class="yq">?</span></h3>`
+    +'<div class="plg">'+[['sky','上が空いた所'],['hull','甲板より下'],['super','甲板より上'],['bottom','いちばん下の段']].map(([c,n])=>`<span>${palMini({w:1,h:1,cond:[c],col:'#9fb3c6'})}${COND_N[c]}</span>`).join('')
+    +`<span>${gIc('u_weight')}重さ</span><span>${gIc('u_solo')}水兵</span><span>${gIc('u_bed')}寝床</span></div>`;
+  h+=`<div style="margin-top:4px"${DA.ready?'':' data-tip="赤い✗をなくすと出撃できます"'}><button class="b go" id="go" ${DA.ready?'':'disabled'}>${gIc('m_go')} この船で出撃</button>${DA.ready?'':' <span class="ng">✗</span>'}</div>`;
   m.innerHTML=h}
 $('mid').addEventListener('click',e=>{if(e.target.id==='go'){if(DA.ready)toBattle();return}const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   if(a==='af'&&sel>=0){const u=DSG.units[sel],k=e.target.dataset.v;let f=afOf(u);f=f.includes(k)?f.replace(k,''):'tblr'.split('').filter(x=>x===k||f.includes(x)).join('');if(!f){dSay('装甲の面を全部外すときは「なし」を選んでください');return}push();if(f==='tblr')delete u.af;else u.af=f;changed();drawMid();return}
@@ -3595,7 +3611,7 @@ function drawStats(){const x=10,y=10,w=400,h=200;hudCard(x,y,w,h,clsName(DSG.cls
     ['積める残り',fr>=0?fr+' t':(-fr)+' t 重すぎ',fr<0],['装甲',DA.arW+' t（'+DES.armor.n[armorMax(DSG.cls)]+'まで）'],['前後の釣り合い',tr,Math.abs(DA.trim)>=.8],['重心',lo,DA.low<-.45],
     ['喫水',dr>.6?'深い':dr>.15?'やや深い':dr<-.2?'浅い':'ふつう',dr>.6],['隔壁・はしご',DA.walls+'・'+DA.hatches]];
   L.forEach(([k,v,bad],i)=>{const cx=x+14+(i%2)*196,cy=y+70+Math.floor(i/2)*22;g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText(k,cx,cy);g.font='bold 13px '+FONT;g.fillStyle=bad?'#ff8a7a':'#e6eef6';g.fillText(v,cx+82,cy)});
-  g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText('予備浮力 約'+B.resT+' t：浸水が約'+B.nrT+' t をこえると沈没が避けられません',x+14,y+h-12);
+  g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText('予備浮力 約'+B.resT+' t',x+14,y+h-12);   // 説明は消した（先生 2026-12-19 文字を減らす）
   if(performance.now()-msgT>4000)$('msg').textContent=''}
 // ===== 目標（出撃の前にえらぶ・戦闘中の表示・結果の評価） =====
 const MS_ORDER=['survive','escort','breakout','destroy','intercept','airdef','rescue','rearguard','fleet'];
