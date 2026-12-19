@@ -1,6 +1,22 @@
 // 英語の表（日本語の文 → 英語）。数は {0}{1}… にして書く。{0|単数|複数} も使える。src/i18n.js が使う。
 // 表にない文は日本語のまま出る（コンソールで trMissing() を見ると、出たのに訳がなかった文の一覧）。
 const I18N_EN={
+"はじめて遊ぶ人は、ここから始めてください（画面の見かた・4つの役・船の設計を順に練習します）。":"New here? Start here (practice the screens, the 4 roles and ship design step by step).",
+"▶ チュートリアルから始める":"▶ Start with the tutorial",
+"前回のつづき":"Pick up where you left off",
+"続きから":"Continue",
+"前回の記録はありません":"No record of your last battle",
+"前回：{0}で 物語の第{1}章":"Last time: {0}, story chapter {1}",
+"前回：{0}で 自由に出撃（{1}）":"Last time: {0}, free sortie ({1})",
+"物語を進める：第{0}章「{1}」":"Continue the story: Chapter {0} \"{1}\"",
+"物語をすべて終えました":"You have finished the story",
+"自由に出撃：前回と同じ艦をえらびます":"Free sortie: the same ship as last time is selected",
+"名声ポイント {0}点（合計 {1}点）・物語 {2}/{3}章":"Fame {0} pts (total {1}) · Story {2}/{3} chapters",
+"タイトル画面の背景":"Title screen background",
+"止めた絵":"Still image",
+"自動（いまは動かす）":"Auto (now: animated)",
+"自動（いまは止めた絵）":"Auto (now: still image)",
+"夕方の海を旗艦が横切る背景です。「止めた絵」にすると、動きを止めて軽くします。「自動」では、学校の Chromebook と画質「軽い」のときに止めた絵になります。":"The flagship crosses the evening sea. \"Still image\" stops the animation to save power. \"Auto\" uses the still image on school Chromebooks and with the \"Light\" quality setting.",
 "経験で艦を研究する・名声ポイントで改装する":"Research ships with XP and refit them with fame points",
 "造船所　研究ツリー":"Shipyard — Research Tree",
 "自由経験 {0}":"Free XP {0}",
