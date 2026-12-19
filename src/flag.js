@@ -16,5 +16,5 @@ function flagShow(){FLAGUI.open=true;let el=document.getElementById('flagBox');i
 function flagHide(){FLAGUI.open=false;const el=document.getElementById('flagBox');if(el)el.style.display='none'}
 function flagGo(i){const a=S.allies[i];if(!a||a.dead)return;const d=flagDesign(a.cls),hum=S.hum,N=flagMove(S,JSON.parse(JSON.stringify(d.D)),i,Math.floor(Math.random()*1e9),lastMission);if(!N)return;
   flagHide();S=N;if(hum)S.hum=hum;lastDesign=JSON.parse(JSON.stringify(d.D));bots=makeBots();BVIEW.clear();bFocus(ENG_BOX,S.SH.rooms.filter(r=>r.t==="engine"||r.t==="tank"||r.t==="pump").map(r=>r.id));
-  selRoom=S.SH.engines[0]||S.SH.rooms[0].id;document.getElementById('over').style.display='none';paused=false;FXS.P=[];HV.trail=[];RM.open=false;buildTabs();buildPanel()}
+  selRoom=null;/* 整備：はじめはどの区画もえらばない（先生 2026-12-19） */document.getElementById('over').style.display='none';paused=false;FXS.P=[];HV.trail=[];RM.open=false;buildTabs();buildPanel()}
 {const so=showOver;showOver=function(){if(S&&S.over&&!S.over.noFlag&&!FLAGUI.open&&!(typeof NET!=='undefined'&&NET.on)&&flagCan(S)){flagShow();return}if(FLAGUI.open)return;so.apply(this,arguments)}}

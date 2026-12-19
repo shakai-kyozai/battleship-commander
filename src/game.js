@@ -3176,7 +3176,7 @@ function drawHosePhys(o){if(!S||!(S.SH.hyd||S.SH.pumps&&S.SH.pumps.length))retur
 let selRoom=null,S=null,bots=null,role='helm',paused=false,auto={helm:true,eng:true,gun:true,mech:true},lastDesign=null,lastMission='survive';
 function aaNote(){const c={ha:0,mg:0};for(const id of S.SH.aas)c[aaKindOf(S.SH.D,id)]++;const K=DATA.aa.kinds;return [c.ha?K.ha.n+c.ha+'基（'+K.ha.range/1000+'kmから）':'',c.mg?K.mg.n+c.mg+'基（'+K.mg.range/1000+'kmから）':''].filter(Boolean).join('・')+'。よく当たるのは'+DATA.aa.near+'m以内'}
 function startBattle(D,mid){lastDesign=JSON.parse(JSON.stringify(D));if(mid)lastMission=mid;S=newGame(Math.floor(Math.random()*1e9),JSON.parse(JSON.stringify(D)),lastMission);bots=makeBots();BVIEW.clear();bFocus(ENG_BOX,S.SH.rooms.filter(r=>r.t==="engine"||r.t==="tank"||r.t==="pump").map(r=>r.id));
-  selRoom=S.SH.engines[0]||S.SH.rooms[0].id;$('over').style.display='none';paused=false;$('pause').textContent='一時停止';FXS.P=[];HV.trail=[];RM.open=false;buildTabs();buildPanel()}
+  selRoom=null;/* 整備：はじめはどの区画もえらばない（先生 2026-12-19） */$('over').style.display='none';paused=false;$('pause').textContent='一時停止';FXS.P=[];HV.trail=[];RM.open=false;buildTabs();buildPanel()}
 function reset(){startBattle(lastDesign)}
 function buildTabs(){$('tabs').innerHTML=ROLES.map((r,i)=>`<button class="tab ${r===role?'on':''}" data-r="${r}">${i+1} ${ROLE_N[r]}</button><label class="auto"><input type="checkbox" data-a="${r}" ${auto[r]?'checked':''}>自動</label>`).join('')}
 $('tabs').addEventListener('click',e=>{const tb=e.target.closest&&e.target.closest('[data-r]'),r=tb&&tb.dataset.r;if(r){role=r;buildTabs();buildPanel()}});

@@ -12,7 +12,7 @@ const DES={
   // 喫水：重さ÷浮かべられる重さ が ref のとき喫水線は甲板の1段下。重いほど上がる（1あたり rows 段）
   draft:{ref:.8,rows:2.5,min:-.5,max:.7},  // 喫水：重さ÷積める重さが ref より重いと海面が上がる（マス）。 速力＝base＋k×√(機関の力の合計×perEngine÷排水量)。機関の力は種類で変わる（DES.engTypes）
   hatch:{n:'はしご',weight:5,desc:'上下のマスの境目に置く、ハッチとはしご。上と下のユニットの間を水兵が行き来できます。1つのユニットの中には置けません（大きなユニットの中には、決まった所に階段があります）。'},
-  wall:{n:'隔壁',weight:30,door:.8,desc:'マスの境目に立てる壁。浸水と火災がとなりへ広がるのを止めます。通路の所には防水扉があり、水兵は通れますが少し時間がかかります。'},
+  wall:{n:'隔壁',weight:30,door:.8,desc:'マスの境目に立てる壁。扉はなく、水と火を通しません（気密）。人は通れないので、はしご口で上か下の段から回ります。'},
   // 船の種類。外形：#＝ユニットを置けるマス　.＝置けない。floatW＝甲板より下の1マスあたりで浮かべられる重さ（t）
   classes:{
     dd:{n:'駆逐艦',floatW:200,hull:[
@@ -305,7 +305,7 @@ const uCrew=(u,cls)=>{const T=DES.units[u.t],y=utype(u,cls);return Math.round(T.
 const kindOf=c=>(DES.classes[c||'cr']&&DES.classes[c||'cr'].kind)||c||'cr';
 const clsName=c=>{const C=DES.classes[c||'cr'];return C.n+(C.tn?' '+C.tn:'')};
 const clsOf=D=>DES.classes[D.cls||'cr'];
-function fresh(cls){cls=cls||'cr';const C=DES.classes[cls];return{cls,pv:2,hull:C.hull.slice(),units:C.start.map(u=>{const o=Object.assign({},u);if(o.t==='aa'&&DES.aaOnly)delete o.v;return o}),walls:(C.walls||[]).map(w=>Object.assign({},w)),hatches:(C.hatches||[]).map(w=>Object.assign({},w))}}
+function fresh(cls){cls=cls||'cr';tplFit(cls);const C=DES.classes[cls];return{cls,pv:2,wh:1,hull:C.hull.slice(),units:C.start.map(u=>{const o=Object.assign({},u);if(o.t==='aa'&&DES.aaOnly)delete o.v;return o}),walls:(C.walls||[]).map(w=>Object.assign({},w)),hatches:(C.hatches||[]).map(w=>Object.assign({},w))}}
 // ===== 造船所の計算（DES.yard） =====
 // 強化で開くマス：D.lock＝['列,段',…]（まだ使えないマス）。船体・重さ・浮力は変えず、ユニットを置けないだけ
 function lockSet(D){const L=D.lock;if(!L||!L.length)return null;if(D._lkA!==L){D._lkA=L;Object.defineProperty(D,'_lkS',{value:new Set(L),writable:true,enumerable:false,configurable:true})}return D._lkS}
@@ -320,7 +320,7 @@ function yardCut(cls,rm){const D=fresh(cls);if(!rm.length)return D;const R=new S
   D.walls=D.walls.filter(w=>!L.has(w.c+','+w.r)&&!L.has((w.c-1)+','+w.r));D.hatches=D.hatches.filter(h=>!L.has(h.c+','+h.r)&&!L.has(h.c+','+(h.r-1)));return D}
 // 外す順（重い計算）：出撃できる形（艦橋から歩ける・寝床が足りる・主砲に弾が届く）を保ったまま、まん中から遠い物から外す。
 // 先に作った data/YARDPLAN.js（tools/yard_plan.js）が今の表と合っていれば、それを使う
-function yardHash(cls){const C=DES.classes[cls],Y=DES.yard,t=JSON.stringify([C.start,C.hull,C.walls||[],C.hatches||[],Y.space[0],Y.keep,Y.order]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h}
+function yardHash(cls){tplFit(cls);const C=DES.classes[cls],Y=DES.yard,t=JSON.stringify([C.start,C.hull,C.walls||[],C.hatches||[],Y.space[0],Y.keep,Y.order]);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h}
 function yardOrder(cls){const k='o_'+cls;if(_YP[k])return _YP[k];const hs=yardHash(cls);
   if(typeof YARDPLAN!=='undefined'&&YARDPLAN[cls]&&YARDPLAN[cls].h===hs)return _YP[k]=YARDPLAN[cls].rm;
   const Y=DES.yard,D0=fresh(cls),A0=analyze(D0),U=D0.units;let cells=0;for(const row of D0.hull)for(const ch of row)if(ch==='#')cells++;
@@ -449,7 +449,7 @@ function partMig(D){if(!D||D.pv===2||!D.units)return D;const kind=kindOf(D.cls||
   for(const u of D.units){if(!u.v)continue;const S=DES.shapeOf[u.t];if(!S){continue}if(S.p==='aa'){delete u.v;continue}
     const o=partKeys(S.p,kind)[u.v-1],i=o?partKeys(S.p,kind,D.cls).findIndex(e=>e.k===o.k):-1;if(i>=0)u.v=i+1;else delete u.v}
   D.pv=2;return D}
-function hullTrim(D){partMig(D);const C=D&&DES.classes[D.cls];if(!C||!C.hull||!D.hull)return D;const cut=new Set();
+function hullTrim(D){partMig(D);if(D&&!D.wh&&D.units){wallHatch(D);D.wh=1}const C=D&&DES.classes[D.cls];if(!C||!C.hull||!D.hull)return D;const cut=new Set();
   D.hull=D.hull.map((row,r)=>row.split('').map((ch,c)=>{if(ch==='#'&&!(C.hull[r]&&C.hull[r][c]==='#')){cut.add(c+','+r);return '.'}return ch}).join(''));if(!cut.size)return D;
   const hit=u=>{const d=dims(u);for(let c=u.c;c<u.c+d.w;c++)for(let r=u.r;r<u.r+d.h;r++)if(cut.has(c+','+r))return true;return false};
   D.units=D.units.filter(u=>!hit(u));D.hatches=(D.hatches||[]).filter(h=>!cut.has(h.c+','+h.r));D.walls=(D.walls||[]).filter(h=>!cut.has(h.c+','+h.r));return D}
@@ -505,7 +505,9 @@ function walkGraph(D){const m=occMap(D),ws=wallSet(D),hs=hatchSet(D),U=D.units;
   return (c,r)=>{const n=[],i=m[c+','+r];if(i===undefined)return n;
     for(const dc of [1,-1]){const C=c+dc,j=m[C+','+r];if(j===undefined)continue;
       if(i===j){n.push([C,r,false]);continue}
-      if(doorRow(D,i,r,dc)&&doorRow(D,j,r,-dc))n.push([C,r,ws.has((dc>0?C:c)+','+r)||U[i].t==='part'||U[j].t==='part'])}
+      // 隔壁を立てた境目には扉を置かない（先生 2026-12-19：気密を保つ。通れるのは上下のはしご口だけ）
+      if(ws.has((dc>0?C:c)+','+r))continue;
+      if(doorRow(D,i,r,dc)&&doorRow(D,j,r,-dc))n.push([C,r,U[i].t==='part'||U[j].t==='part'])}
     for(const dr of [1,-1]){const R=r+dr,j=m[c+','+R];if(j===undefined)continue;
       if(i===j){const T=DES.units[U[i].t];if(c-U[i].c===(T.stairs||0))n.push([c,R,false]);continue}
       if(hs.has(c+','+(dr>0?R:r))&&!DES.units[U[i].t].noLadder&&!DES.units[U[j].t].noLadder)n.push([c,R,false])}
@@ -515,6 +517,19 @@ function hoistFed(D,i){const m=occMap(D),U=D.units,seen=new Set(),q=[];
   const nbU=j=>{const s=new Set();for(const [c,r] of cellsOf(U[j]))for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=m[(c+dc)+','+(r+dr)];if(k!==undefined&&k!==j)s.add(k)}return [...s]};
   for(const j of nbU(i)){if(U[j].t==='mag')return true;if(U[j].t==='hoist'){seen.add(j);q.push(j)}}
   while(q.length){const j=q.shift();for(const k of nbU(j)){if(U[k].t==='mag')return true;if(U[k].t==='hoist'&&!seen.has(k)){seen.add(k);q.push(k)}}}return false}
+// 隔壁には扉がない（先生 2026-12-19）。隔壁で区切られて艦橋から行けなくなったユニットに、となりの段の行けるユニットとの間のはしご口を足す
+// （ひな型と、前に保存した設計を1回だけ。D.wh＝1 は済み）
+function wallHatch(D){if(!D||!D.units||!(D.walls&&D.walls.length))return D;D.hatches=D.hatches||[];const U=DES.units;
+  for(let it=0;it<40;it++){const br=D.units.find(u=>u.t==='bridge');if(!br)return D;const nb=walkGraph(D),m=occMap(D);
+    // 0-1 の幅優先：今の道は 0、新しいはしご口は 1
+    const cost={},prev={},dq=[];for(const [c,r] of cellsOf(br)){cost[c+','+r]=0;dq.push([c,r])}
+    while(dq.length){const [c,r]=dq.shift(),k=c+','+r,c0=cost[k];
+      const go=(C,R,w,h)=>{const K=C+','+R;if(m[K]===undefined)return;if(cost[K]===undefined||c0+w<cost[K]){cost[K]=c0+w;prev[K]=[k,h];if(w)dq.push([C,R]);else dq.unshift([C,R])}};
+      for(const [C,R] of nb(c,r))go(C,R,0,null);
+      for(const dr of [-1,1]){const R=r+dr,K=c+','+R,j=m[K];if(j===undefined||j===m[k])continue;const hr=dr<0?r:R;if(D.hatches.some(h=>h.c===c&&h.r===hr)||hatchOk(D,c,hr,m))continue;go(c,R,1,{c,r:hr})}}
+    let best=null;for(const u of D.units){const T=U[u.t];if(T.sealed||T.noReach)continue;const cs=cellsOf(u);if(cs.some(([c,r])=>cost[c+','+r]===0))continue;
+      for(const [c,r] of cs){const v=cost[c+','+r];if(v!==undefined&&(!best||v<best.v))best={v,k:c+','+r}}}
+    if(!best)return D;let k=best.k;while(prev[k]){const [pk,h]=prev[k];if(h&&!D.hatches.some(q=>q.c===h.c&&q.r===h.r))D.hatches.push(h);k=pk}}return D}
 function bfs(D,starts){const nb=walkGraph(D),dist={},q=[];for(const [c,r] of starts){dist[c+','+r]=0;q.push([c,r])}
   while(q.length){const [c,r]=q.shift(),d0=dist[c+','+r];for(const [C,R] of nb(c,r)){const k=C+','+R;if(dist[k]===undefined){dist[k]=d0+1;q.push([C,R])}}}return dist}
 // 主砲塔の射界：砲塔（上の段のさらに上）と同じ高さか、それより高い物が前・後ろにあると、その向きは撃てない
@@ -1491,7 +1506,7 @@ function buildShip(D){const A=analyze(D),U=DES.units,deck=DES.deck;
   for(const r of rooms){const s=new Set();for(const [c,d] of r.cells)for(const [dc,dd] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=cellRoom[(c+dc)+','+(d+dd)];if(!q||q===r.id)continue;if(dc&&ws.has((dc>0?c+1:c)+','+d))continue;if(r.part||byId[q].part)continue;s.add(q)}r.nb=[...s]}
   // 水が通る口：横＝両方の部屋に扉がある辺（隔壁の防水扉は、人が通る間だけ開く）、縦＝はしご口（あとで砲弾の穴も足す）
   const hsx=hatchSet(D),open=[];for(const r of rooms){const iA=+r.id.slice(1);for(const [c,d] of r.cells){
-    const q=cellRoom[(c+1)+','+d];if(q&&q!==r.id&&doorRow(D,iA,d,1)&&doorRow(D,+q.slice(1),d,-1))open.push({a:r.id,b:q,k:'h',c:c+1,d,wall:ws.has((c+1)+','+d)||!!(r.part&&r.part.d)||!!(byId[q].part&&byId[q].part.d)});
+    const q=cellRoom[(c+1)+','+d];if(q&&q!==r.id&&doorRow(D,iA,d,1)&&doorRow(D,+q.slice(1),d,-1))!ws.has((c+1)+','+d)&&open.push({a:r.id,b:q,k:'h',c:c+1,d,wall:!!(r.part&&r.part.d)||!!(byId[q].part&&byId[q].part.d)});
     const u=cellRoom[c+','+(d+1)];if(u&&u!==r.id&&hsx.has(c+','+(d+1))&&!U[r.t].noLadder&&!U[byId[u].t].noLadder)open.push({a:r.id,b:u,k:'v',c,d:d+1})}}
   // 区画の境目（扉・はしご口のない所）：両側の区画が傷つくと、傷の小さいほうの分だけすき間があき、水がもれる（Barotrauma のように）。隔壁のある境目は止まる
   const edges=[];for(const r of rooms){if(r.part)continue;for(const [c,d] of r.cells){const q=cellRoom[(c+1)+','+d];if(q&&q!==r.id&&!byId[q].part&&!ws.has((c+1)+','+d)&&!open.some(o=>o.k==='h'&&o.c===c+1&&o.d===d))edges.push({a:r.id,b:q,k:'h',c:c+1,d});
@@ -3215,6 +3230,15 @@ function tplWalls(C){const D={hull:C.hull,units:C.start},m=occMap(D),X=new Set()
   const out=[];for(const c of [...X].sort((a,b)=>a-b))for(let r=DES.deck;r<C.hull.length;r++){if(!inHull(D,c-1,r)||!inHull(D,c,r))continue;const a=m[(c-1)+','+r],b=m[c+','+r];if(a!==undefined&&a===b)continue;out.push({c,r})}return out}
 DES.tplWallT=['engine','mag'];
 for(const k in DES.classes){const C=DES.classes[k];if((C.kind||k.replace(/\d+$/,''))==='dd'||(C.walls&&C.walls.length)||!C.start)continue;C.walls=tplWalls(C)}
+// 艦橋から行けないユニットの数（はしご口を足したあと）
+function lostN(D){const br=D.units.find(u=>u.t==='bridge');if(!br)return 0;const dist=bfs(D,cellsOf(br));return D.units.filter(u=>!DES.units[u.t].sealed&&!DES.units[u.t].noReach&&!cellsOf(u).some(([c,r])=>dist[c+','+r]!==undefined)).length}
+// ひな型の隔壁（扉なし）：下の段から1枚ずつ立て、はしご口を足しても行けないユニットが出る所・重すぎる所には立てない
+// 重いので、その艦を初めて使うとき（fresh・yardHash）に1回だけ
+function tplFit(k){const C=DES.classes[k];if(!C||!C.start||!(C.walls&&C.walls.length)||C.wfit===C.walls)return;
+  const D={cls:k,hull:C.hull,units:C.start,walls:[],hatches:(C.hatches||[]).map(h=>Object.assign({},h))},A0=analyze(D),lost0=lostN(D),h0=D.hatches.length;
+  for(const w of C.walls.slice().sort((a,b)=>b.r-a.r||a.c-b.c)){const T={cls:k,hull:C.hull,units:C.start,walls:D.walls.concat([w]),hatches:D.hatches.map(h=>Object.assign({},h))};if(lostN(T)>lost0)wallHatch(T);
+    if(lostN(T)>lost0)continue;if(A0.W<=A0.maxW&&A0.W+DES.wall.weight*T.walls.length+DES.hatch.weight*(T.hatches.length-h0)>A0.maxW)continue;D.walls=T.walls;D.hatches=T.hatches}
+  C.walls=C.wfit=D.walls;C.hatches=D.hatches}
 // ===== 艦長（先生 2026-12-19）：ガチャ・戦いの成果で手に入れる。艦長室のある艦に配属すると、戦いでは艦橋に立ち、乗組員全体に効く =====
 // rar＝レアリティ（w＝出る重み、sk＝技の数、lead＝乗組員全体の働きの上がり方（crewEff に掛ける）、pow＝技の強さの倍率、col＝色）
 // sk＝技の表（k＝nvK の項目、n＝名前、v＝ふつうの強さ。low の項目は小さいほど有利なのでマイナス）。強さは v×pow×(0.85〜1.15)
