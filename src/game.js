@@ -2332,15 +2332,32 @@ function rackDraw(x,y,W,H,cols,rows,cap,n,ammo,label,lc){const fr=Math.max(1.5,M
   g.fillStyle='#8996a2';for(const [px,py] of [[x+fr*.8,y+fr*.8],[x+W-fr*.8,y+fr*.8],[x+fr*.8,y+H-fr*.8],[x+W-fr*.8,y+H-fr*.8]]){g.beginPath();g.arc(px,py,fr*.45,0,7);g.fill()}
   if(label&&H>=40){const fs=Math.round(Math.max(9,Math.min(15,H*.12)));g.font='bold '+fs+'px '+FONT;g.textAlign='left';const tw=g.measureText(label).width+fs*.8;return{fs,tw,draw:(tx,ty)=>{g.fillStyle='rgba(8,12,16,.78)';g.beginPath();g.roundRect(tx,ty-fs*.95,tw,fs*1.3,fs*.3);g.fill();g.fillStyle=lc;g.fillText(label,tx+fs*.4,ty)}}}return null}
 // 弾薬庫の大きな弾薬ラック（先生の注文。前の砲弾・装薬の3Dの絵のかわり）：弾薬庫の弾 S.magN[id]（いっぱい S.magCap）を1発ずつかく。補給艇から積むと増える
-// 場所は区画のマス（c・d・w・h）で返す（F の相手の枠にも使う）。横長の区画は左から 18〜200（1マス＝128）、縦長の区画はいっぱい
+// 場所は区画のマス（c・d・w・h）で返す（F の相手の枠にも使う。ラックはこの中に magRackList でならべる）。横長の区画は左から 18〜200（1マス＝128）、縦長の区画はいっぱい
 function magRackRect(r){if(r.h>r.w)return{c:r.c+.08,d:r.d+.14,w:r.w-.16,h:r.h-.28};const rh=r.h,u=r.w/Math.max(1,Math.round(r.w/rh))/128,half=r.w<rh*1.3,fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR.mag)||.92;
   const x0=half?8:18,x1=half?118:200;return{c:r.c+x0*u,d:r.d+fl*rh-.74*rh,w:(x1-x0)*u,h:.7*rh}}
-function magRack(q,k,r,lit){if(!S||!S.magN||!(r.id in S.magN))return;const R=magRackRect(r),x=q.x+(R.c-r.c)*k,y=q.y+(R.d-r.d)*k,W=R.w*k,H=R.h*k;if(W<12||H<10)return;
-  const cap=Math.max(1,S.magCap|0),n=Math.max(0,Math.min(cap,S.magN[r.id]|0)),ok=typeof magOk!=='function'||magOk(S,r.id);
-  let cols=Math.max(1,Math.round(Math.sqrt(cap*W/H))),rows=Math.ceil(cap/cols);while(cols*(rows-1)>=cap)rows--;
+// 弾薬ラック（先生 2026-12-19）：1マスに DATA.magAmmo.rack.per 列（砲塔と同じ、砲弾を横にして縦に vis 段）。ラックごとに榴弾か徹甲弾（S.magR[id]）、
+// 1つのラックに c 発（12）で、絵の弾は vis 発（6）。c÷vis 発（2発）出すごとに絵の弾が1つ消える。ラックの上にのこりの数
+function magRackList(r){const R=magRackRect(r),L=(S&&S.magR&&S.magR[r.id])||[],n=L.length;if(!n)return[];
+  const rows=r.h>r.w?Math.max(1,Math.round(r.h)):1,per=Math.ceil(n/rows),gap=.18,cw=R.w/(per+gap*(per-1)),rh=R.h/rows,out=[];
+  for(let i=0;i<n;i++){const row=Math.floor(i/per),j=i%per;out.push({R:L[i],c:R.c+j*cw*(1+gap),d:R.d+row*rh+(rows>1?rh*.18:0),w:cw,h:rows>1?rh*.76:R.h})}return out}
+function magRack(q,k,r,lit){if(!S||!S.magN||!(r.id in S.magN))return;const RR=magRackRect(r);if(RR.w*k<12||RR.h*k<10)return;
+  const ok=typeof magOk!=='function'||magOk(S,r.id),C=DATA.magAmmo.rack,vis=C.vis||6,dd=typeof srCls==='function'&&srCls()==='dd',L=magRackList(r);
   g.save();if(!lit)g.globalAlpha=.55;const wet=S.rooms[r.id]&&S.rooms[r.id].wetMag;
-  const lb=rackDraw(x,y,W,H,cols,rows,cap,ok?n:0,'HE',!ok?(wet?'注水したので使えません':'使えません'):n<=0?'弾なし':n+' / '+cap+'発',!ok||n<=0?'#ff8a7a':n<=cap*.25?'#ffd27a':'#dfe8f0');
-  if(lb&&k>=34)lb.draw(x+W-lb.tw,y-lb.fs*.35);g.restore()}
+  for(const o of L){const x=q.x+(o.c-r.c)*k,y=q.y+(o.d-r.d)*k,W=o.w*k,H=o.h*k,A=o.R,on=ok?Math.ceil(Math.max(0,A.n)*vis/Math.max(1,A.c)):0;
+    const fr=Math.max(1.2,Math.min(W,H)*.035);if(W-fr*3.2<3||H-fr*3.2<3)continue;
+    g.fillStyle='rgba(10,14,18,.55)';g.fillRect(x+fr,y+fr,W,H);
+    const gr=g.createLinearGradient(x,0,x+W,0);gr.addColorStop(0,'#3d4a56');gr.addColorStop(.5,'#56636f');gr.addColorStop(1,'#33404b');g.fillStyle=gr;g.fillRect(x,y,W,H);g.fillStyle='#2b3743';g.fillRect(x+fr*1.6,y+fr*1.6,W-fr*3.2,H-fr*3.2);
+    // 種類の色の帯（徹甲弾＝灰青・榴弾＝赤）
+    g.fillStyle=A.t==='AP'?'#8b97a3':'#c0503a';g.fillRect(x+fr*1.6,y+fr*1.6,W-fr*3.2,Math.max(1.5,fr*.9));
+    const cw=W-fr*3.2,ch=(H-fr*3.2)/vis,kind=dd?'fix':A.t==='HE'?'he':'ap';
+    for(let i=0;i<vis;i++){const cx=x+fr*1.6+cw/2,cy=y+fr*1.6+ch*(vis-1-i+.5);if(typeof srCell==='function')srCell(cx,cy,cw,ch,i<on,kind);else rackCell(cx,cy,Math.min(cw,ch)*.38,i<on,A.t)}
+    g.fillStyle='#6b7884';for(let j=1;j<vis;j++)g.fillRect(x+fr,y+fr*1.6+ch*j-fr*.4,W-fr*2,fr*.8);
+    // のこりの数（ラックごと）
+    if(k>=30&&W>=14){const fs=Math.round(Math.max(8,Math.min(13,W*.36))),t=ok?String(Math.max(0,A.n)):'×';g.font='bold '+fs+'px '+FONT;g.textAlign='center';const tw=Math.max(g.measureText(t).width+fs*.9,fs*1.6),tx=x+W/2,ty=y-fs*.25;
+      g.fillStyle='rgba(8,12,16,.8)';g.beginPath();g.roundRect(tx-tw/2,ty-fs*.95,tw,fs*1.25,fs*.3);g.fill();g.fillStyle=A.t==='AP'?'#8b97a3':'#c0503a';g.fillRect(tx-tw/2+fs*.15,ty-fs*.8,fs*.22,fs*.95);
+      g.fillStyle=!ok||A.n<=0?'#ff8a7a':A.n<=A.c*.25?'#ffd27a':'#dfe8f0';g.fillText(t,tx+fs*.12,ty);g.textAlign='left'}}
+  if(!ok&&k>=34){const t=wet?'注水したので使えません':'使えません',fs=Math.round(Math.max(9,Math.min(14,k*.13)));g.font='bold '+fs+'px '+FONT;const tw=g.measureText(t).width+fs*.8,tx=q.x+(RR.c-r.c)*k,ty=q.y+(RR.d-r.d)*k+RR.h*k*.5;g.fillStyle='rgba(8,12,16,.85)';g.beginPath();g.roundRect(tx,ty-fs*.95,tw,fs*1.3,fs*.3);g.fill();g.fillStyle='#ff8a7a';g.fillText(t,tx+fs*.4,ty)}
+  g.restore()}
 // 砲塔の弾薬ラック（先生の注文）：上の段（砲室）の床に置く 2列×3段の棚。すぐ撃てる弾（S.tur[id].stock、DATA.ammo.max＝6発）を1発ずつ弾の底の丸でかき、撃つと減り、揚弾機・弾運びで足すと増える。
 // 砲塔がこわれた（gone）ときは棚ごとかかない。部屋が使えない（roomOk でない：火災・浸水・大破）ときは弾をかかず「使えません」の札（撃てないのに弾が見えて「なぜ撃てない」とならないように）
 const TRACK={w:.36,h:.66,x:.06};
@@ -2631,6 +2648,8 @@ function drawCart(x,y,h,shell,mv){const w=h*.5,t=S.t*(mv?9:0);g.fillStyle='#3d4a
   g.beginPath();g.moveTo(x-w/2*(mv&&mv.dir<0?-1:1),y-h*.16);g.lineTo(x-w/2*(mv&&mv.dir<0?-1:1)-(mv&&mv.dir||1)*h*.12,y-h*.42);g.stroke();
   for(const wx of [x-w*.33,x+w*.33]){g.fillStyle='#1c1f22';g.beginPath();g.arc(wx,y-h*.065,h*.065,0,7);g.fill();g.strokeStyle='#777';g.lineWidth=1;g.beginPath();g.moveTo(wx,y-h*.065);g.lineTo(wx+Math.cos(t)*h*.05,y-h*.065+Math.sin(t)*h*.05);g.stroke()}
   if(shell)drawShell(x,y-h*.27,h,0)}
+// 1マスに人が多いときのうしろの列（drawCrew の big）：横の間 gap マス・1列ごとに上へ dy マス・rows 列より奥は同じ高さ
+const CROWD={gap:.105,dy:.055,rows:5};
 function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};CARRYQ.length=0;if(typeof cartLeads==='function')cartLeads();if(typeof CREWPP!=='undefined'&&(typeof DRAWBOX==='undefined'||!DRAWBOX||DRAWBOX===roleBox())){CREWPP=PP;PP._o=o}
   for(const m of S.crew){if(!m.alive||m.path.length||(big&&onPost(m)))continue;const key=m.c+','+m.d;(st[key]=st[key]||[]).push(m)}
   // 水兵の絵（crewart.js、体のつくりはトレイルランナーと同じ）。小さいときは色の棒だけ
@@ -2653,20 +2672,24 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
     if(m.carry===1&&typeof srCarry==='function'&&srCarry(x,y,h,m,mv))return;
     if(m.carry===1){const bx=typeof c3dBoxed==='function'&&c3dBoxed(m);/* 3Dの水兵は砲弾をかかえて運ぶ（先生「Jogging With Box は砲弾の運搬」） */if(bx&&!(mv&&mv.lad)){const d=mv?(mv.dir||1):bx;drawShell(x+d*h*.2,y-h*.5,h,0,typeof shKind==='function'?shKind(m):undefined)}else if(mv&&!mv.lad)drawCart(x+(mv.dir||1)*h*.5,y,h,true,mv);else drawShell(x+h*.18,y-h*.72,h,-.9,typeof shKind==='function'?shKind(m):undefined)}};
   for(const key in st){const [c,d]=key.split(',').map(Number),L=st[key].sort((a,b)=>a.id-b.id),qx=o.x+c*k,qy=o.y+d*k;
-    if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[];let si=0,oi=0;
+    if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[],EX=[];let si=0,oi=0;
       for(const m of L){if(typeof SRHIDE!=='undefined'&&SRHIDE.has(m.id))continue;if(m.pk!=null){const pf=pickFig(m,o);if(pf){out.push(pf);continue}}const dcw=m.div==='dc'&&m.task&&m.task.room===rid&&job;let w,x,rep=0;
         if(dcw){w=dcAct(m,rid);x=.15+((oi++*.29)%0.75)}
-        else if(sp&&(m.div!=='dc'?(homeOf(S,m)===rid||!m.task||!m.task.room):(R.t==='shop'||(m.task&&m.task.ammo)))){const s0=sp[si%sp.length];rep=Math.floor(si/sp.length);si++;if(rep>(sp.length<2?1:0))continue;
+        else if(sp&&(m.div!=='dc'?(homeOf(S,m)===rid||!m.task||!m.task.room):(R.t==='shop'||(m.task&&m.task.ammo)))){const s0=sp[si%sp.length];rep=Math.floor(si/sp.length);si++;if(rep>(sp.length<2?1:0)){EX.push(m);continue}
           w=workAct(m,m.task&&m.task.ammo?'pass':s0.a,rid,o);x=s0.x+(rep?(rep%2?.13:-.13):0)}
-        else{w={pose:'st'};x=.15+((oi++*.29)%0.75);if(oi>4)continue}
+        else{if(oi>=4){EX.push(m);continue}w={pose:'st'};x=.15+((oi++*.29)%0.75)}
         const sw=sweptPose(m);if(sw){w={pose:'w1',rot:sw.rot};x=.5+sw.dx}
         if(swimAt(S,c,d)){swimFig(o,rid,qx+(.15+((m.id*.29)%.75))*k,m);continue}
         out.push({m,w,x:qx+(x+(w.dx||0))*k,y:qy+k-3-(rep?k*.05:0),rep,dcw:!!dcw,fire:!!(RS&&RS.fire>0)})}
+      // 持ち場・立ち位置からあふれた人（応急班の詰所の待機など）も消さずに、うしろの列に並べる（先生 2026-12-19「水兵の数のわりに見える人が少ない」）
+      if(EX.length){const per=Math.max(4,Math.round(.8/CROWD.gap));EX.forEach((m,i)=>{const row=1+Math.floor(i/per),cl=i%per,jx=Math.sin(m.id*1.7+S.t*.5)*.01;
+        if(swimAt(S,c,d)){swimFig(o,rid,qx+(.15+((m.id*.29)%.75))*k,m);return}
+        out.push({m,w:{pose:'st'},x:qx+(.1+((cl+(row%2)*.5)%per)*CROWD.gap+jx)*k,y:qy+k-3-Math.min(row,CROWD.rows)*k*CROWD.dy,rep:row+1,dcw:false,ex:1,fire:!!(RS&&RS.fire>0)})})}
       let cq=null;out.sort((a,b)=>b.rep-a.rep);for(const q of out){hovCrew(q.m,q.x,q.y,k*.4,o);PP[q.m.id]={x:q.x,y:q.y,lad:false,cx:(q.x-o.x)/k,cy:(q.y-o.y)/k,hh:.18,hp:k*.4};if(typeof FOL!=='undefined'&&FOL.id===q.m.id)folMark(q.x,q.y,k*.4);const V=S.SH.divs[q.m.div],col=V?V.col:DATA.crewCol.dc,h=k*.4,t=q.m.dep?'wo':q.m.div==='dc'?'dc':V?V.t:'bridge';
         if(offV(q.x-h*1.2,q.y-h*1.5,h*2.4,h*1.7))continue;
         {const FL=fallOf(q.m,o,false);if(FL){q.x+=FL.dx;g.save();g.translate(q.x,q.y);g.rotate(FL.rot);caDraw(0,0,h,caCost(t),col,q.m.id%3,q.m.id%2,FL.pose);g.restore();continue}}
         if(q.chunk){caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);if(q.chunk>0){g.fillStyle=GORE_ON?'#6d1010':'#6b7378';g.beginPath();g.ellipse(q.x+h*.16,q.y-h*.5,h*.09,h*.06,.4,0,7);g.fill();if(GORE_ON){g.fillStyle='#c9a28c';g.fillRect(q.x+h*.12,q.y-h*.53,h*.07,h*.025)}}continue}
-        if(q.w.rot){g.save();g.translate(q.x,q.y-h*.45);g.rotate(q.w.rot);caDraw(0,h*.45,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);g.restore();continue}if(q.dcw&&CARTL.has(q.m.id))cq={x:qx+k*.16,y:q.y,h,b:q.fire?2:0};if(!(typeof rgTry==='function'&&rgTry(q,o,rid,h,caCost(t),col))){workProp(q.x,q.y,h,q.w);caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose)}if(q.dcw&&!q.fire&&typeof drawToolbox==='function')drawToolbox(q.x-h*.22,q.y-h*.36,h)}if(cq)drawToolCart(cq.x,cq.y,cq.h,cq.b);continue}
+        if(q.w.rot){g.save();g.translate(q.x,q.y-h*.45);g.rotate(q.w.rot);caDraw(0,h*.45,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);g.restore();continue}if(q.dcw&&CARTL.has(q.m.id))cq={x:qx+k*.16,y:q.y,h,b:q.fire?2:0};if(q.ex){caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,'st');continue}if(!(typeof rgTry==='function'&&rgTry(q,o,rid,h,caCost(t),col))){workProp(q.x,q.y,h,q.w);caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose)}if(q.dcw&&!q.fire&&typeof drawToolbox==='function')drawToolbox(q.x-h*.22,q.y-h*.36,h)}if(cq)drawToolCart(cq.x,cq.y,cq.h,cq.b);continue}
     const rid=roomAt(S,c,d),R=rid&&S.rooms[rid],job=R&&(R.fire>0||needPatch(S,rid)||R.hp<100);const per=Math.max(4,Math.floor((k-6)/(big?6:3))),sp=(k-8)/per;
     L.forEach((m,i)=>{const row=Math.floor(i/per),col=i%per,jx=Math.sin(m.id*1.7+S.t*(m.div==='dc'?1.4:.5))*(big?1.5:.4);
       const x=qx+5+col*sp+(row%2)*sp*.5+jx,y=qy+k-3-row*(big?k*.12:2.2);if(y<qy+k*.3)return;
