@@ -984,7 +984,7 @@ function phyRoomAt(x,y){return S.SH.byId[roomAt(S,Math.floor(x),Math.floor(y))]}
 function phySpawn(it){it.rot=it.rot||0;it.vr=it.vr||0;it.t0=S.t;PHY.items.push(it);if(PHY.items.length>PHY.max)PHY.items.shift()}
 // 装置がこわれたとき（50未満・0になったとき）、その装置の場所から部品が外れて落ちる
 function phyDevX(r,q){const L=typeof DEVLAY!=='undefined'&&DEVLAY[r.t];if(r.t==='engine'&&typeof DEVPOS!=='undefined'&&DEVPOS[q])return[r.c+DEVPOS[q].x/256*r.w,r.d+DEVPOS[q].y/256*r.h-.4];
-  const e=L&&L.find(z=>z[0]===q);if(!e)return[r.c+r.w/2,r.d+r.h-.5];const rows=r.t==='turret'?2:1,rh=r.h/rows;return[r.c+e[1]/128*(r.w/Math.max(1,Math.round(r.w/rh))),r.d+((e[2]||0)+.55)*rh]}
+  const e=L&&L.find(z=>z[0]===q);if(!e)return[r.c+r.w/2,r.d+r.h-.5];const rows=r.t==='turret'||r.t==='engine'?2:1,rh=r.h/rows;return[r.c+e[1]/128*(r.w/Math.max(1,Math.round(r.w/rh))),r.d+((e[2]||0)+.55)*rh]}
 function phyStep(){if(!S||!S.SH)return;if(PHY.S!==S)phyReset();const dt=Math.max(0,Math.min(.1,S.t-PHY.t));PHY.t=S.t;if(!dt)return;
   const a=typeof trimRad==='function'?trimRad(S):0,G=PHY.G,gx=-G*Math.sin(a),gy=G*Math.cos(a);
   // 新しい爆発：破片を飛ばし、近くの物をはじく
@@ -2300,7 +2300,7 @@ function drawDevs(x,y,w,h,cls,dev){const sx=w/256,sy=h/256,tm=performance.now()/
 // ほかの部屋の装置（先生の3D、art/devart2.js）。[装置, x（部屋の左から、1マス＝128）, 段（0＝上の段）, 床から上へのずれ]
 const DEVI2={};if(typeof DEVART2!=='undefined')for(const k in DEVART2){const im=new Image();im.src=DEVART2[k];DEVI2[k]=im}
 const DEVLAY={bridge:[['br_helm',70],['br_tele',128],['br_chart',192]],turret:[['tur_train',64],['tur_hoist',128],['tur_fcs',196]],aa:[['aa_rack',34],['aa_lift',100]],
-  mag:[['mag_shell',80],['mag_powder',178],['mag_flood',226]],tank:[['tank_body',54],['tank_valve',106]],pump:[['pump_main',42],['pump_board',97,0,14]],gen:[['gen_main',42],['gen_board',97,0,14]],shop:[['dc_rack',40],['dc_hose',99,0,6]],
+  mag:[['mag_shell',80],['mag_powder',178],['mag_flood',226]],tank:[['tank_body',54],['tank_valve',106]],pump:[['pump_main',84]],engine:[['pump_board',40,1,14]],gen:[['gen_main',42],['gen_board',97,0,14]],shop:[['dc_rack',40],['dc_hose',99,0,6]],
   berth:[['berth_bunk',54],['berth_table',128],['berth_bunk',202]],hoist:[['hoist_cage',64],['hoist_winch',64,0,-1]],torp:[['torp_spare',54],['torp_air',107]],
   sickbay:[['sb_table',52],['sb_cab',112],['sb_cot',168],['sb_cot',222]],morgue:[['mor_rack',58],['mor_str',108]],mess:[['berth_table',64]],cabin:[['cab_desk',54],['cab_chair',104]],
   nv_wald:[['nvw_rf',64]],nv_albe:[['nva_radio',106]],nv_vest:[['nvv_lathe',40],['nvv_weld',90]],nv_volg:[['nvs_pa',100],['nvs_desk',52]],nv_hino:[['nvh_feed',100],['nvh_spare',52]],nv_lute:[['nvl_pump',36],['nvl_blower',94]],vent:[['vent_fan',50],['vent_duct',106]]};
@@ -2360,7 +2360,7 @@ const DEVFL={turret:'turret_low',gen:'pump',mess:'berth',vent:'pump',nv_albe:'ci
 // 別の部屋の装置の絵をそのまま使う装置（海軍のユニット）
 const DEVALIAS={nvh_spare:'torp_spare',nvs_desk:'cab_desk',nvl_pump:'pump_main'};
 function drawDevs2(t,x,y,w,h,cls,dev){const L=DEVLAY[t];if(!L||typeof DEVMETA2==='undefined')return;if(t==='mag'&&h>w)return;const tm=performance.now()/1000;
-  const rows=t==='turret'?2:1,rh=h/rows,sx=w/(Math.round(w/rh)*128),fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR[DEVFL[t]||t])||.93;
+  const rows=t==='turret'||t==='engine'?2:1,rh=h/rows,sx=w/(Math.round(w/rh)*128),fl=(typeof ROOMFLOOR!=='undefined'&&ROOMFLOOR[DEVFL[t]||t])||.93;
   const half=w<rh*1.3&&!t.startsWith('nv_')&&t!=='hoist'&&t!=='aa'&&t!=='tank'&&t!=='pump'&&t!=='gen'&&t!=='vent'&&t!=='shop'&&t!=='torp'&&t!=='morgue';
   for(const [q,px,row,up] of L){if(half&&px>118)continue;let a=DEVALIAS[q]||q;if(q==='tur_hoist'&&cls&&kindOf(cls)==='bb')a='tur_hoist2';if(q==='gen_main')a='pump_main';if(q==='gen_board')a='pump_board';const m=DEVMETA2[a],hp=dev&&dev[q]!==undefined?dev[q]:100,st=hpSt(hp),im=DEVI2[a+'_'+st];if(!m||!im||!im.complete||!im.naturalWidth)continue;const rk=t==='mag'&&(q==='mag_shell'||q==='mag_powder')&&typeof S!=='undefined'&&S&&S.magN;
     const s2=rh/128,dw=m.w*s2,dh=m.h*s2,cx=x+px*sx;let by=y+(row||0)*rh+fl*rh-(up>0?up*s2:0);if(up===-1)by=y+(row||0)*rh+rh*.17+dh;
@@ -2381,7 +2381,7 @@ function roomArt(t,x,y,w,h,dim,hp,cls,dev){if(t==='corridor'&&corArt(x,y,w,h,dim
   // RFX：入口が右の指揮所は、絵を左右反転（入口の側がわかるように）
   if(GPUFX!=='fx')for(const [k,a,b,pw,ph] of P){const im=hdPick('r',k,ROOMI[k],pw);if(RFX&&(t==='cic'||t==='dcc')){g.save();g.translate(2*x+w,0);g.scale(-1,1);g.drawImage(im,x+a,y+b,pw,ph);g.restore()}else if(im.naturalWidth>im.naturalHeight*1.6&&pw<ph*1.3)g.drawImage(im,0,0,im.naturalWidth/2,im.naturalHeight,x+a,y+b,pw,ph);else g.drawImage(im,x+a,y+b,pw,ph)}
   if(GPUFX!=='bake'&&(t==='cic'||t==='dcc')&&typeof drawCmdBoard==='function')drawCmdBoard(t,x,y,w,h,RFX);
-  FLQ=[];if(t==='engine')drawDevs(x,y,w,h,cls,dev);else drawDevs2(t,x,y,w,h,cls,dev);const fq=FLQ;FLQ=null;
+  FLQ=[];if(t==='engine'){drawDevs(x,y,w,h,cls,dev);drawDevs2(t,x,y,w,h,cls,dev)}else drawDevs2(t,x,y,w,h,cls,dev);const fq=FLQ;FLQ=null;
   if(GPUFX!=='fx'){if(hp!==undefined&&hp<50){g.fillStyle=hp<=0?'rgba(25,12,6,.6)':'rgba(40,20,8,.32)';g.fillRect(x,y,w,h)}
   if(dim){g.fillStyle='rgba(8,14,22,'+dim+')';g.fillRect(x,y,w,h)}}
   for(const q of fq)devFlashNow(...q);
