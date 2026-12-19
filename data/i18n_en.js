@@ -1,6 +1,16 @@
 // 英語の表（日本語の文 → 英語）。数は {0}{1}… にして書く。{0|単数|複数} も使える。src/i18n.js が使う。
 // 表にない文は日本語のまま出る（コンソールで trMissing() を見ると、出たのに訳がなかった文の一覧）。
 const I18N_EN={
+"1人で4つの役を切りかえて戦います。":"Play alone, switching between the 4 roles.",
+"2〜4人で1隻を動かします。":"2–4 players run one ship together.",
+"物語・自由に出撃・部屋に入る":"Story, free sortie, join a room",
+"協力プレイで物語を進めます。":"Play the story in co-op.",
+"進み具合は、部屋を作る人の画面に保存されます。":"Progress is saved on the room creator's screen.",
+"船と目標をえらんで部屋を作り、2〜4人で1隻を動かします。":"Pick a ship and an objective, make a room, and run one ship with 2–4 players.",
+"友だちが作った部屋に、4けたの番号で入ります。":"Join a friend's room with its 4-digit number.",
+"シングル／マルチ":"Single / Multi",
+"1人で遊ぶか、2〜4人で1隻を動かすかをえらびます。":"Choose to play alone or run one ship with 2–4 players.",
+"船や乗員を整える所です。シングル・マルチのどちらからも入れます。":"Get your ship and crew ready. You can open it from both single and multiplayer.",
 "はじめて遊ぶ人は、ここから始めてください（画面の見かた・4つの役・船の設計を順に練習します）。":"New here? Start here (practice the screens, the 4 roles and ship design step by step).",
 "▶ チュートリアルから始める":"▶ Start with the tutorial",
 "前回のつづき":"Pick up where you left off",
