@@ -792,10 +792,20 @@ const DATA={
       waves:[{t:8,kind:'plane',brg:60,dist:9000,n:20},{t:70,kind:'plane',brg:200,dist:9000,n:25},{t:140,kind:'plane',brg:300,dist:9000,n:25},{t:150,kind:'dd',brg:30,dist:8000},{t:210,kind:'plane',brg:120,dist:9000,n:30},{t:270,kind:'plane',brg:0,dist:9000,n:30}]},
     rescue:{n:'救援',lv:2,sub:'動けなくなった味方の艦を守る',g:'止まった味方の戦艦を守る',txt:'機関がこわれて止まった味方の戦艦が、前方1.5kmにいます。そばへ行き、修理が終わる300秒のあいだ守りぬきます。味方の戦艦が沈むと失敗です。',time:300,allies:['bb'],stranded:true,bonus:'味方の無事',
       waves:[{t:10,kind:'fleet',ships:['dd','dd'],brg:40,dist:8000},{t:70,kind:'plane',brg:250,dist:9000,n:15},{t:130,kind:'fleet',ships:['cr','dd'],brg:-50,dist:8500},{t:220,kind:'fleet',ships:['bb'],brg:90,dist:9500}]},
+    // 腕試し（ウェーブ、弟さんの案 2026-12-19）：敵が波のように押しよせ、ウェーブごとに強くなる。数は下の DATA.waveMode。時間切れなし、沈むか帰港するまで続く
+    wave:{n:'腕試し',lv:3,sub:'押しよせる敵の波に、自分の船で何ウェーブたえられるか試す',g:'何ウェーブたえられるか',txt:'敵がウェーブ（波）ごとに押しよせ、だんだん数が増えて強くなります。ウェーブとウェーブのあいだの休みに、修理と補充ができます。休みのあいだは「帰港する」で戦いを終えられます。最後までしのぐと勝ちです。',time:0,waves:[],bonus:'ウェーブ'},
     // 練習（チュートリアル）：敵は撃ってこない（calm）、時間切れなし、誘爆なし。メニューの「目標をえらぶ」には出さない
     practice:{n:'練習',lv:1,sub:'役ごとの練習',g:'光る所を操作する',txt:'練習です。光っている所と、そばの説明のとおりに操作します。',time:0,waves:[],calm:true},
     escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',g:'輸送船を目的地まで守る',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
       waves:[{t:10,kind:'dd',brg:50,dist:7000},{t:70,kind:'plane',brg:260,dist:9000,n:15},{t:120,kind:'cr',brg:-40,dist:7500},{t:190,kind:'dd',brg:150,dist:7000},{t:250,kind:'plane',brg:90,dist:9000,n:15},{t:280,kind:'cr',brg:30,dist:7500}]}},
+  // ----- 腕試し（ウェーブ）の数。表を書きかえるだけで、ウェーブの数・増え方を変えられます（例：「1ウェーブごとに2隻ずつ増えて20ウェーブ」＝ n:20・ships の per:2・max:40）-----
+  // n＝ウェーブの数（全部しのぐと勝ち）、first＝最初のウェーブまでの秒、rest＝ウェーブのあいだの休み（秒）、dist＝敵があらわれる距離（m）、side＝敵が分かれて来る方向の数の上限
+  // ships＝敵艦の数（base＋per×(ウェーブ−1) を切りすて、max まで。難しさの「敵の数」も掛ける）、mix＝艦種の並び（from ウェーブから、k を順にくり返す）
+  // plane＝敵機の編隊（from ウェーブから every ごと。n＋per×(ウェーブ−1) 機、max まで）、big＝every ウェーブごとの主力艦隊（add の艦を足す）
+  // hp＝1ウェーブごとに敵艦の強さを足す割合、sup＝every ウェーブしのぐごとに補給艇をたのめる回数を1回足す、fame＝1ウェーブしのぐごとの名声 per・全部しのいだ分 clear
+  waveMode:{n:30,first:8,rest:30,dist:8500,side:3,ships:{base:1,per:.34,max:9},
+    mix:[{from:1,k:['dd']},{from:4,k:['dd','cr']},{from:9,k:['cr','dd','cr']},{from:14,k:['bb','cr','dd','dd']},{from:22,k:['bb','cr','bb','dd']}],
+    plane:{from:3,every:3,n:5,per:.6,max:30},big:{every:10,add:['bb']},hp:.04,sup:{every:5},fame:{per:3,clear:60}},
   // 司令官（プレイヤー）の階級：物語の戦いで経験をつむと上がる（海軍ごとに保存）。xp＝その階級になる経験、ally＝味方の艦の強さの倍率、extra＝物語の戦いで味方に1隻足す艦（味方のいる戦いだけ）
   // gain＝もらえる経験（win 勝ち・lose 負け・fled 旗艦を退かせた・sunk 旗艦を沈めた）
   admiral:{ranks:[{n:'少佐',xp:0,ally:1},{n:'中佐',xp:6,ally:1.05},{n:'大佐',xp:14,ally:1.1},{n:'少将',xp:26,ally:1.15,extra:'dd'},{n:'中将',xp:40,ally:1.2,extra:'dd'},{n:'大将',xp:60,ally:1.25,extra:'cr'}],gain:{win:2,lose:1,fled:2,sunk:4}},
@@ -2337,6 +2347,7 @@ function pcJobStep(S,dt){if(!S.pc)return;const I=DATA.inter;for(const r of ROLES
 function mgPos(M){const a=((M.ph%2)+2)%2;return a<=1?a:2-a}
 function mgZone(M){const f=Math.sin((M.n+1)*12.9898+M.seed)*43758.5453,u=f-Math.floor(f);return M.w/2+(1-M.w)*u}
 const act={
+  waveHome(S){return waveHome(S)},
   // 修理のミニゲームで F を押した：pos＝押した人の画面でのバーの位置（通信のおくれで結果が変わらないよう、押した画面の位置で決める）
   mgHit(S,r,pos){const p=S.pc&&S.pc[r],J=p&&p.job,M=J&&J.mg;if(!M||!p.alive)return null;if(S.t<M.cd)return null;const I=DATA.inter.mg;
     if(typeof pos!=='number'||!(pos>=0&&pos<=1))pos=mgPos(M);const d=Math.abs(pos-M.z);M.cd=S.t+I.cd;M.resT=S.t;M.resP=pos;
@@ -2699,7 +2710,7 @@ function step(S,dt){
   // 敵の出現
   while(S.wave<S.ms.W.length&&S.ms.W[S.wave].t<=S.t){const w=S.ms.W[S.wave++];
     for(let i=0;i<(w.n||1);i++){const isP=w.kind==='plane',G=DATA.enemy.grp,gi=Math.floor(i/G),j=i%G,ng=Math.ceil((w.n||1)/G);// 航空機は5機ずつの編隊。編隊は少しずつ向きと距離をずらす
-      const a=rad(sh.hdg+w.brg+(isP?(gi-(ng-1)/2)*12+(j-(G-1)/2)*1.2:i*4)),dd=w.dist+(isP?gi*700+Math.abs(j-(G-1)/2)*60:i*300);S.enemies.push({id:S.nextId++,kind:isP?'plane':'ship',cls:w.kind,x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,hdg:w.brg+180,hp:isP?1:DATA.enemy.ships[w.kind].hp*(S.dk?S.dk.hp:1),fireT:S.t+4+S.rng()*4,torpT:S.t+DATA.torp.enemy.first+S.rng()*20})}
+      const a=rad(sh.hdg+w.brg+(isP?(gi-(ng-1)/2)*12+(j-(G-1)/2)*1.2:i*4)),dd=w.dist+(isP?gi*700+Math.abs(j-(G-1)/2)*60:i*300);S.enemies.push({id:S.nextId++,kind:isP?'plane':'ship',cls:w.kind,x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,hdg:w.brg+180,hp:isP?1:DATA.enemy.ships[w.kind].hp*(S.dk?S.dk.hp:1)*(w.hpK||1),fireT:S.t+4+S.rng()*4,torpT:S.t+DATA.torp.enemy.first+S.rng()*20})}
     if(w.boss){bossInit(S,S.enemies[S.enemies.length-1]);continue}
     if(w.cv){carrierInit(S,S.enemies[S.enemies.length-1]);continue}
     say(S,'sys',w.kind==='plane'?'（操艦の画面に航空機'+(w.n||1)+'機の編隊があらわれました）':'（操艦の画面に'+DATA.enemy.ships[w.kind].n+'があらわれました）')}
@@ -2967,6 +2978,7 @@ function step(S,dt){
   else if(Math.abs(S.trim||0)>=DATA.trim.max)sinkStart(S,S.trim>0?'艦首が大きく沈みこみ、立て直せません。':'艦尾が大きく沈みこみ、立て直せません。');
   else{const o=missionEnd(S);if(o)S.over=o}
   if(S.over&&!S.over.g)S.over.g=gradeOf(S);
+  if(S.over&&S.wv&&S.over.wv==null){S.over.wv=S.wv.done;if(!S.over.home&&!S.over.win)S.over.why+='　しのいだウェーブ：'+S.wv.done+'／'+DATA.waveMode.n+'。'}
   // 1分ごとの仕事の数
   const mi=Math.floor(S.t/60);if(!S.perMin[mi])S.perMin[mi]={helm:0,eng:0,gun:0,mech:0,_b:Object.assign({},S.stats)};
   for(const r of ROLES)S.perMin[mi][r]=S.stats[r]-S.perMin[mi]._b[r];
@@ -2974,12 +2986,14 @@ function step(S,dt){
 // ----- 目標 -----
 function missionInit(S){const M=S.ms,sh=S.ship;say(S,'sys','目標「'+M.n+'」：'+M.txt);
   if(M.to){const k=kindOf(S.SH.D.cls),dd=typeof M.to.dist==='object'?M.to.dist[k]||M.to.dist.cr:M.to.dist,a=rad(sh.hdg+M.to.brg);S.goal={x:sh.x+Math.sin(a)*dd,y:sh.y+Math.cos(a)*dd,r:M.to.r,d0:dd}}
+  if(M.id==='wave')S.wv={k:0,done:0,st:'rest',t:S.t+DATA.waveMode.first,best:0};
   if(M.id==='escort'){const C=DATA.convoy;S.cv={x:sh.x+C.x,y:sh.y+C.y,hdg:sh.hdg,spd:C.spd,hp:C.hp,hp0:C.hp,run:0,dist:C.dist,hits:0}}}
 function cvHit(S,cls){const C=S.cv;if(!C||C.hp<=0)return;C.hp=Math.max(0,C.hp-(DATA.convoy.dmg[cls]||8));C.hits++;S.fx.push({t:S.t,k:'hitE',x:C.x,y:C.y,sunk:C.hp<=0});
   if(C.hp<=0){C.sunkT=S.t;say(S,'sys','輸送船が沈みました。')}else say(S,'sys','輸送船が被弾しました（のこり'+Math.round(C.hp/C.hp0*100)+'%）。')}
 function goalDist(S){return S.goal?Math.max(0,Math.hypot(S.goal.x-S.ship.x,S.goal.y-S.ship.y)-S.goal.r):0}
 // 目標ごとの終わりの判定（沈みかけている間は判定しない）
 function missionEnd(S){const M=S.ms,W=M.W;if(M.calm)return null;
+  if(M.id==='wave')return waveStep(S);
   if(M.id==='destroy'){if(fleetKills(S)>=M.need)return{win:true,why:'敵艦を'+M.need+'隻撃沈し、目標を達成しました。'};
     if(S.t>=M.time)return{win:false,why:'時間切れです。撃沈は'+fleetKills(S)+'隻で、目標の'+M.need+'隻にとどきませんでした。'}}
   else if(M.id==='breakout'){if(goalDist(S)<=0)return{win:true,why:'目的地にたどり着き、敵の海域を突破しました。'};
@@ -2993,19 +3007,44 @@ function missionEnd(S){const M=S.ms,W=M.W;if(M.calm)return null;
     if(S.t>=M.time)return{win:true,why:M.id==='rearguard'?'追ってくる敵を食いとめ、味方'+al.length+'隻を逃がしました。':M.id==='rescue'?'味方の戦艦の修理が終わるまで守りぬきました。':'空襲をしのぎ、味方の艦隊を守りました。'}}
   else if(S.t>=M.time||(S.wave>=W.length&&!S.enemies.length))return{win:true,why:'すべての敵をしのぎ、生きのびました。'};
   return null}
-// 評価：目標の達成＋乗員（生きのこった割合）＋船体（浸水の少なさ）＋目標ごとの項目
+// ----- 腕試し（ウェーブ）：S.wv＝{k 今のウェーブ, done しのいだ数, st 'fight'|'rest', t 休みが終わる時刻} -----
+// ウェーブ k の敵の出方（DATA.missions の waves と同じ形。t は今から）
+function waveGen(S,k){const V=DATA.waveMode,DK=S.dk||{en:1,plane:1},out=[],now=S.t;
+  let n=Math.min(V.ships.max,Math.floor(V.ships.base+V.ships.per*(k-1)));n=Math.max(1,Math.round(n*(DK.en||1)));
+  const mx=V.mix.filter(m=>k>=m.from).pop()||V.mix[0],L=[];for(let i=0;i<n;i++)L.push(mx.k[i%mx.k.length]);
+  if(V.big&&V.big.every&&k%V.big.every===0)L.unshift(...V.big.add);
+  const ns=Math.max(1,Math.min(V.side,Math.ceil(L.length/3))),b0=S.rng()*360,hpK=1+V.hp*(k-1);
+  const B=Array.from({length:ns},(_,i)=>b0+i*360/ns+(S.rng()-.5)*40);
+  L.forEach((c,i)=>{const gi=i%ns,j=Math.floor(i/ns),m=Math.ceil(L.length/ns);out.push({t:now+.5+j*.01,kind:c,brg:B[gi]+(j-(m-1)/2)*5,dist:V.dist+Math.abs(j-(m-1)/2)*350+S.rng()*400,hpK})});
+  const P=V.plane;if(P&&k>=P.from&&(k-P.from)%P.every===0)out.push({t:now+20,kind:'plane',brg:b0+180,dist:9000,n:Math.max(1,Math.round(Math.min(P.max,P.n+P.per*(k-1))*(DK.plane||1)))});
+  return out.sort((a,b)=>a.t-b.t)}
+function waveStep(S){const V=DATA.waveMode,W=S.wv,M=S.ms;if(!W)return null;
+  if(W.home&&W.st==='rest')return{win:W.done>0,home:true,why:W.done>0?'ウェーブ'+W.done+'までしのいで、港へ帰りました。':'1ウェーブもしのがずに港へ帰りました。'};
+  if(W.st==='fight'){if(S.wave>=M.W.length&&!S.enemies.some(e=>e.kind==='ship')){W.done=W.k;
+      if(W.done>=V.n)return{win:true,why:'ウェーブ'+V.n+'まで、すべての敵の波をしのぎました。'};
+      W.st='rest';W.t=S.t+V.rest;if(V.sup&&V.sup.every&&W.done%V.sup.every===0&&S.sup){S.sup.n++;say(S,'sys','補給艇をたのめる回数が1回ふえました。')}
+      say(S,'sys','ウェーブ'+W.done+'をしのぎました。次のウェーブまで'+V.rest+'秒です。修理と補充をいそぎます。')}}
+  else if(S.t>=W.t){W.k++;W.st='fight';const L=waveGen(S,W.k);M.W=M.W.concat(L);
+    const sh=L.filter(w=>w.kind!=='plane').length;say(S,'sys','ウェーブ'+W.k+'：敵艦'+sh+'隻が近づいてきます。'+(V.big&&W.k%V.big.every===0?'敵の主力艦隊です。':''))}
+  return null}
+// 帰港する：休みのあいだだけ戦いを終えられる（しのいだウェーブが記録になる）
+// （終わりは次の step の waveStep で決める。画面は step のあとに S.over を見て結果を出すため）
+function waveHome(S){const W=S.wv;if(!W||S.over||S.sink||W.st!=='rest')return false;W.home=1;return true}
+// 評価：目標の達成＋乗員（生きのこった割合）。腕試しは「目標の達成」もしのいだウェーブの割合＋船体（浸水の少なさ）＋目標ごとの項目
 function gradeOf(S){const G=DATA.grade,M=S.ms,ok=!!(S.over&&S.over.win),tot=S.crew.length||1;
   const ships=M.W.filter(w=>w.kind!=='plane').reduce((a,w)=>a+(w.n||1),0)||1;
   const crewF=Math.max(0,1-(S.lost||0)/tot),hullF=S.sink?0:Math.max(0,1-floodTotal(S)/DATA.sinkX.noReturn);
   let bF=0;if(M.bonus==='味方の無事')bF=allyHealth(S);else if(M.id==='survive'||M.id==='fleet')bF=Math.min(1,(M.id==='fleet'?fleetKills(S):S.shipKills)/ships);
   else if(M.id==='escort')bF=S.cv?S.cv.hp/S.cv.hp0:0;
+  else if(M.id==='wave')bF=S.wv?Math.min(1,S.wv.done/DATA.waveMode.n):0;
   else bF=ok?Math.min(1,(M.time-S.t)/(M.time*.5)):0;
-  const parts=[{n:'目標の達成',v:ok?G.goal:0,m:G.goal},{n:'乗員',v:Math.round(G.crew*crewF),m:G.crew},{n:'船体',v:Math.round(G.hull*hullF),m:G.hull},{n:M.bonus,v:Math.round(G.bonus*bF),m:G.bonus}];
+  const parts=[{n:'目標の達成',v:ok?(M.id==='wave'&&S.wv?Math.round(G.goal*Math.min(1,S.wv.done/DATA.waveMode.n)):G.goal):0,m:G.goal},{n:'乗員',v:Math.round(G.crew*crewF),m:G.crew},{n:'船体',v:Math.round(G.hull*hullF),m:G.hull},{n:M.bonus,v:Math.round(G.bonus*bF),m:G.bonus}];
   const sc=parts.reduce((a,p)=>a+p.v,0);let mk='D';if(ok)for(const [v,m] of G.marks)if(sc>=v){mk=m;break}
   return{score:sc,mark:mk,parts}}
 // 名声ポイント（この戦闘で得た点）
 function fameOf(S){const F=DATA.fame,M=S.ms;if(!M||M.calm)return{pts:0,parts:[]};const G=S.over&&S.over.g||gradeOf(S),ok=!!(S.over&&S.over.win),P=[];
-  if(ok)P.push(['目標「'+(M.n||M.id)+'」の達成（評価 '+G.mark+'）',Math.round((F.base[M.id]||10)*(F.mark[G.mark]||1))]);else P.push(['出撃した',F.lose]);
+  if(M.id==='wave'){const V=DATA.waveMode.fame,d=S.wv?S.wv.done:0;P.push(['しのいだウェーブ '+d,Math.max(F.lose,d*V.per)]);if(d>=DATA.waveMode.n)P.push(['すべてのウェーブをしのいだ',V.clear])}
+  else if(ok)P.push(['目標「'+(M.n||M.id)+'」の達成（評価 '+G.mark+'）',Math.round((F.base[M.id]||10)*(F.mark[G.mark]||1))]);else P.push(['出撃した',F.lose]);
   {const C=S.killC||{},K=F.kill;let n=0;for(const k in K)if(C[k]){P.push([(k==='cv'?'空母':DATA.enemy.ships[k]?DATA.enemy.ships[k].n:k)+'の撃沈 '+C[k]+'隻',C[k]*K[k]]);n+=C[k]}
     if(S.shipKills>n)P.push(['敵艦の撃沈 '+(S.shipKills-n)+'隻',(S.shipKills-n)*(K.dd||3)])}
   {const a=Math.floor((S.aaKills||0)/F.plane);if(a>0)P.push(['敵機の撃墜 '+S.aaKills+'機（'+F.plane+'機で1点）',a])}
