@@ -95,6 +95,7 @@
  "src/crewmedal.js",
  "src/snd2.js",
  "src/gains.js",
+ "src/wavemode.js",
  "src/captain.js",
  "src/escmenu.js",
  "src/titlefx.js",
