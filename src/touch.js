@@ -81,7 +81,7 @@ body.tui{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;ov
 .tuB.dn{background:#f2c14e;color:#10202e;border-color:#fff3c4;transform:scale(.96)}
 .tuB.fire{background:#8a1f14;border-color:#e8402a;font-size:18px}.tuB.fire.dn{background:#e8402a;color:#fff}
 .tuB.au{background:#123826;border-color:#3f9a6a}.tuB.off{opacity:.38}
-.tuB .ad{font-size:9px;font-weight:700;color:#7dfc9a}.tuB.on .ad{color:#1b5a30}
+.tuB .ad{font-size:9px;font-weight:700;color:#7dfc9a}.tuB .uic{width:20px;height:20px}.tuB.on .ad{color:#1b5a30}
 #tuR .gap{grid-column:1/3;height:14px}
 #tuAsk{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;background:rgba(3,8,14,.72);font-family:'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#e8eef4}
 #tuAsk .in{background:#132131;border:2px solid #e8402a;border-radius:10px;padding:16px 20px;max-width:86vw;text-align:center;font-size:16px}
@@ -110,17 +110,17 @@ function tuKey(key,code){const o={key,code,bubbles:true,cancelable:true};documen
 function tuOk(){return typeof scr!=='undefined'&&scr==='battle'&&typeof S!=='undefined'&&S&&!S.over}
 function tuWalk(){return tuOk()&&S.pc&&S.pc[role]&&S.pc[role].alive&&!auto[role]&&(S.sink||!atStation(S,role))}
 function tuLeft(){if(!tuOk())return[];const net=typeof NET!=='undefined'&&NET.live,pb=document.getElementById('pause');
-  const L=ROLES.map((r,i)=>({k:'r'+r,t:ROLE_N[r]+(auto[r]?'<span class="ad">自動</span>':''),cls:r===role?'on':'',a:()=>{const b=document.querySelector('#tabs [data-r="'+r+'"]');if(b)b.click();else{role=r;buildTabs();buildPanel()}}}));
-  L.push({k:'pause',t:(typeof paused!=='undefined'&&paused)?'▶<small>再開</small>':'Ⅱ<small>一時停止</small>',off:net||!pb||pb.style.display==='none',a:()=>pb&&pb.click()});
-  L.push({k:'menu',t:'☰<small>メニュー</small>',a:()=>{if(typeof escOpen==='function')escOpen()}});return L}
+  const L=ROLES.map((r,i)=>({k:'r'+r,t:uiIc('r_'+r)+ROLE_N[r]+(auto[r]?'<span class="ad">A</span>':''),cls:r===role?'on':'',a:()=>{const b=document.querySelector('#tabs [data-r="'+r+'"]');if(b)b.click();else{role=r;buildTabs();buildPanel()}}}));
+  L.push({k:'pause',t:(typeof paused!=='undefined'&&paused)?uiIc('u_play')+'<small>再開</small>':uiIc('u_pause')+'<small>一時停止</small>',off:net||!pb||pb.style.display==='none',a:()=>pb&&pb.click()});
+  L.push({k:'menu',t:uiIc('u_menu')+'<small>メニュー</small>',a:()=>{if(typeof escOpen==='function')escOpen()}});return L}
 function tuRight(){const R=[{k:'fs',t:tuFsLabel(),a:()=>tuFs()}];if(!tuOk())return R;
   const au=auto[role],cb=document.querySelector('#tabs input[data-a="'+role+'"]');
-  R.push({k:'auto',t:'自動<small>'+(au?'入':'切')+'</small>',cls:au?'au':'',off:!cb||cb.disabled,a:()=>{if(cb&&!cb.disabled)cb.click()}});
+  R.push({k:'auto',t:'A<small>'+(au?'自動 入':'自動 切')+'</small>',cls:au?'au':'',off:!cb||cb.disabled,a:()=>{if(cb&&!cb.disabled)cb.click()}});
   if(au){R.push({k:'note',t:'<small>自動で動いています</small>',cls:'w2',off:1});return R}
   const P=a=>()=>panelAct(a),sh=S.ship,mx=DATA.orders.length-1;
   if(tuWalk()){
     R.push({k:'f',t:'F<small>操作</small>',a:()=>tuKey('f','KeyF')},{k:'h',t:'持ち場<small>へもどる</small>',a:()=>tuKey('h','KeyH')});
-    R.push({k:'m',t:'M<small>持ち場</small>',a:()=>tuKey('m','KeyM')},{k:'v',t:'激励<small>V</small>',a:()=>tuKey('v','KeyV')});
+    R.push({k:'m',t:'M<small>持ち場</small>',a:()=>tuKey('m','KeyM')},{k:'v',t:uiIc('u_cheer')+'<small>激励 V</small>',a:()=>tuKey('v','KeyV')});
     return R}
   if(role!=='mech'&&shipView[role])R.push({k:'view',t:'持ち場<small>の画面へ</small>',cls:'w2',a:()=>tuKey('m','KeyM')});
   if(role==='helm'){
