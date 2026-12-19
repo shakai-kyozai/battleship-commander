@@ -3281,7 +3281,7 @@ function markCls(){const kd=kindOf(DSG.cls);document.querySelectorAll('#dtop [da
     const s=$('dtplSel');if(s){s.value=DSG.cls;s.onchange=()=>pickTpl(s.value)}}}
 // --- 下の欄 ---
 // 必須のユニット（1つも置いていないと出撃できない）：赤い枠と「必須」。1つ置けば枠は消える
-function palNeed(k){const c=DA.cnt||{};if(k==='bridge'||k==='engine'||k==='tank')return !c[k];if(k==='mag')return !!c.turret&&!c.mag;if(k==='berth')return DA.beds<DA.bedReq;return false}
+function palNeed(k){const c=DA.cnt||{};if(k==='bridge'||k==='engine'||k==='tank')return !c[k];if(k==='mag')return !!c.turret&&!c.mag;if(k==='shop')return !c.shop;if(k==='berth')return DA.beds<DA.bedReq;return false}
 // アイコン（uitip.js は game.js のあとに読むので、読みこみ中に呼ばれても止まらないように）
 const gIc=(...a)=>typeof uiIc==='function'?uiIc(...a):'';
 // ユニットの札の小さな図：マスの形（w×h）と置ける所の印（▲上が空いた所・━ 甲板の線・▁ いちばん下の段）

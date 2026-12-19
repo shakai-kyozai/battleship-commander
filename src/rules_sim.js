@@ -535,7 +535,7 @@ function analyze(D){const U=DES.units,cnt={};for(const k in U)cnt[k]=0;for(const
   const lost=D.units.filter((u,i)=>!reach[i]).map(u=>U[u.t].n);
   add(br&&!lost.length?'ok':'ng',!br?'艦橋がないので道を調べられません':lost.length?'艦橋から行けないユニット：'+[...new Set(lost)].join('、')+'（扉が向かい合うようにならべるか、はしごでつなぐ）':'すべてのユニットに艦橋から歩いて行けます');
   if(!cnt.pump)add('wa','ポンプ室がありません（浸水をくみ出せません）');
-  if(!cnt.shop)add('wa','応急班の詰所がありません（火事や穴に対応できません）');
+  if(!cnt.shop)add('ng','応急班の詰所がありません（火事や穴に対応できません）');
   if(!cnt.sickbay)add('wa','医務室がありません（重い傷の水兵が助かりません）');if(!cnt.morgue)add('wa','遺体安置所がありません（遺体は倒れた所に残ります）');if(!cnt.gen)add('wa','発電機室がありません（機関室の小さな発電機だけ。機関室がすべて使えなくなると停電します）');
   {const DI=ductInfo(D);for(const q of DI)add(q.engines.length?'ok':'wa',q.engines.length?'通風塔がエアダクトで機関室につながっています（換気と機関の吸気がよくなります）':'通風塔が機関室につながっていません（エアダクトをとなり合わせにならべて機関室まで引く）');
     if(cnt.duct&&!DI.length)add('wa','エアダクトがありますが、通風塔がありません');}

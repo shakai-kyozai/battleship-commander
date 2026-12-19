@@ -214,7 +214,7 @@ const GD_LESSONS=[
   {see:1,t:'つながり③　弾薬庫と機関室をとなりにしない',h:'弾薬庫と機関室をとなりにすると、火が広がる確率が'+A.magHot.spread+'倍です。あいだをあけます。',tg:both('mag','engine'),setup:C('mag')},
   {see:1,t:'居住区（寝床）',h:'水兵の寝床です。足りないと出撃できません。',tg:both('berth'),setup:C('berth')},
   {see:1,t:'つながり④　食堂は居住区のとなりに',h:'食堂を居住区のとなりに置くと、乗員の歩く速さが'+pct(A.mess.walk)+'%上がります。',tg:both('mess','berth'),setup:C('mess')},
-  {see:1,t:'応急班の詰所・ポンプ室',h:'詰所は応急班が待つ所です。前・まんなか・後ろに分けて置きます。<br>ポンプ室は、水をくみ出します。',tg:both('shop','pump'),setup:C('shop')},
+  {see:1,t:'応急班の詰所（必須）・ポンプ室',h:'詰所は応急班が待つ所です。1つは必ず置きます。前・まんなか・後ろに分けて置きます。<br>ポンプ室は、水をくみ出します。',tg:both('shop','pump'),setup:C('shop')},
   {see:1,t:'つながり⑤　医務室は詰所のとなりに',h:'医務室を詰所のとなりに置くと、担架で運ぶ速さが'+A.sick.carry+'倍です。',tg:both('sickbay','shop','morgue'),setup:C('sickbay')},
   {see:1,t:'発電機室・換気室',h:'発電機室がこわれると停電します。換気室は煙を外へ出します。',tg:both('gen','vent','vtower','duct'),setup:C('gen')},
   {see:1,t:'バラストタンク',h:'水を入れて傾きをもどすタンクです。前と後ろの両方に置きます。',tg:both('ballast'),setup:C('ballast')},
