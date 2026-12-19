@@ -2153,7 +2153,7 @@ const floodTotal0=S=>{let w=0;for(const id in S.rooms)w+=S.rooms[id].water;if(S.
 // 機関室の装置
 const DEVS=['boiler','turbine','pipe','panel'];
 // 部屋の型 → 装置（先生の3D）。区画の強さ＝装置の平均。居住区の装置は絵だけ（遊びには関係しない）
-const DEVSET={vent:['vent_fan','vent_duct'],engine:DEVS,bridge:['br_helm','br_tele','br_chart'],turret:['tur_hoist','tur_train','tur_fcs'],aa:['aa_rack','aa_lift'],mag:['mag_shell','mag_powder','mag_flood'],tank:['tank_body','tank_valve'],pump:['pump_main','pump_board'],shop:['dc_rack','dc_hose'],berth:['berth_bunk','berth_table'],hoist:['hoist_cage','hoist_winch'],torp:['torp_spare','torp_air'],sickbay:['sb_table','sb_cot','sb_cab'],morgue:['mor_rack','mor_str'],gen:['gen_main','gen_board'],
+const DEVSET={vent:['vent_fan','vent_duct'],engine:[...DEVS,'pump_board'],bridge:['br_helm','br_tele','br_chart'],turret:['tur_hoist','tur_train','tur_fcs'],aa:['aa_rack','aa_lift'],mag:['mag_shell','mag_powder','mag_flood'],tank:['tank_body','tank_valve'],pump:['pump_main'],shop:['dc_rack','dc_hose'],berth:['berth_bunk','berth_table'],hoist:['hoist_cage','hoist_winch'],torp:['torp_spare','torp_air'],sickbay:['sb_table','sb_cot','sb_cab'],morgue:['mor_rack','mor_str'],gen:['gen_main','gen_board'],
   // 海軍のユニット（先生の3D。机・予備の魚雷・給水ポンプはほかの部屋の絵を流用）
   nv_wald:['nvw_rf'],nv_albe:['nva_radio'],nv_vest:['nvv_lathe','nvv_weld'],nv_volg:['nvs_pa','nvs_desk'],nv_hino:['nvh_feed','nvh_spare'],nv_lute:['nvl_blower','nvl_pump']};
 const DEVN={vent_fan:'送風機',vent_duct:'通風ダクト',fline:'燃料管',boiler:'ボイラー',turbine:'タービン',pipe:'蒸気管',panel:'操縦台',br_helm:'舵輪',br_tele:'速力通信機',br_chart:'海図台',tur_hoist:'揚弾筒',tur_train:'旋回機',tur_fcs:'射撃盤',aa_rack:'弾の棚',aa_lift:'小さな揚弾機',mag_shell:'砲弾の棚',mag_powder:'装薬の棚',mag_flood:'注水弁',tank_body:'重油タンク',tank_valve:'移送ポンプ',pump_main:'排水ポンプ',pump_board:'配電盤',dc_rack:'応急資材の棚',dc_hose:'消火ホース',berth_bunk:'寝台',berth_table:'食卓',hoist_cage:'揚弾機のかご',hoist_winch:'巻き上げ機',torp_spare:'予備の魚雷',torp_air:'気蓄器',sb_table:'手術台',sb_cot:'寝台',sb_cab:'薬品棚',mor_rack:'棚',mor_str:'担架',gen_main:'発電機',gen_board:'主配電盤',nvw_rf:'大型測距儀',nva_radio:'無線電信機',nvv_lathe:'旋盤',nvv_weld:'溶接機',nvs_pa:'艦内放送の装置',nvs_desk:'机',nvh_feed:'送りこみ機',nvh_spare:'予備の魚雷',nvl_blower:'強制通風の送風機',nvl_pump:'給水ポンプ'};
@@ -2171,7 +2171,7 @@ const CHEERL={engine:['ボイラーの火を絶やすな！','もっと蒸気を
 const CHEERA=['おう！','はいっ！','まかせてください！','やってやります！'];
 const DEVREP={vent_fan:'送風機の羽根が止まりました',vent_duct:'ダクトが裂けて、空気がもれています',fline:'燃料管が裂けて、重油がもれています',boiler:'ボイラーの火が消えかかっています',turbine:'タービンの羽根がこすれています',pipe:'蒸気管が裂けています',panel:'操縦台のレバーが固まっています',br_helm:'舵輪の鎖が外れています',br_tele:'速力通信機のワイヤーが切れています',br_chart:'海図台の灯りが消えました',tur_hoist:'揚弾筒が止まっています',tur_train:'旋回の歯車がかみ合いません',tur_fcs:'射撃盤の目盛りが狂っています',aa_rack:'弾の棚がくずれています',aa_lift:'揚弾機の鎖が切れています',mag_shell:'砲弾の棚がゆがんでいます',mag_powder:'装薬の缶がこわれています',mag_flood:'注水弁が固着しています',tank_body:'タンクに割れ目があります',tank_valve:'移送ポンプが止まりました',pump_main:'排水ポンプが止まりました',pump_board:'配電盤がショートしています',dc_rack:'資材の棚がこわれました',dc_hose:'ホースが裂けています',hoist_cage:'揚弾機のかごが外れています',hoist_winch:'巻き上げ機が止まりました',torp_spare:'予備の魚雷の台が外れています',torp_air:'気蓄器の管がもれています',sb_table:'無影灯が消えました',sb_cot:'寝台がこわれました',sb_cab:'薬品棚がたおれました',mor_str:'担架がこわれました',gen_main:'発電機が止まりました',gen_board:'主配電盤が焼けています',leak:'燃料タンクのつぎ目からもれています'};
 // 機関の役が直す装置（ほかは整備の役）
-const ENGDEV=['boiler','turbine','pipe','panel','tank_body','tank_valve','gen_main','gen_board','leak','fline','nvl_blower','nvl_pump'];
+const ENGDEV=['boiler','turbine','pipe','panel','pump_board','tank_body','tank_valve','gen_main','gen_board','leak','fline','nvl_blower','nvl_pump'];
 const DIRS=['↑','→','↓','←'];
 // 報告を作る・古い報告を消す。報告は S.rep（役ごとに先頭が「いま答える報告」）
 function repStep(S,dt){const SH=S.SH,K=DATA.cmd;S.rep=S.rep||[];S.repW=S.repW||{};
@@ -2195,6 +2195,8 @@ const DEVEFF={vent_fan:'換気が止まる',vent_duct:'換気が弱まる',fline
   nvw_rf:'主砲のちらばりを小さくする効き目がなくなる',nva_radio:'味方の艦の砲を強くする効き目がなくなる',nvv_lathe:'応急班を速める効き目が半分になる',nvv_weld:'応急班を速める効き目が半分になる',nvs_pa:'水兵をひるませない効き目がなくなる',nvs_desk:'絵だけ',nvh_feed:'次発装填を速める効き目が半分になる',nvh_spare:'次発装填を速める効き目が半分になる',nvl_blower:'速力を上げる効き目が半分になる',nvl_pump:'速力を上げる効き目が半分になる'};
 const devAvg=R=>{const k=Object.keys(R.dev);return k.reduce((a,q)=>a+R.dev[q],0)/k.length};
 // 装置の力：50以上は1、50未満・0 は DATA.dev.k の値（部屋や装置がなければ1）
+// 配電盤は機関室にある（先生 2026-12-19。前はポンプ室）。ポンプの力は、こわれていない機関室の配電盤のいちばんよいものに合わせる
+function pumpBoardK(S){let k=0,n=0;for(const id of S.SH.engines||[]){const R=S.rooms[id];if(!R||!R.dev||R.dev.pump_board===undefined)continue;n++;k=Math.max(k,devK(S,id,'pump_board'))}return n?k:1}
 function devK(S,id,q){const R=id&&S.rooms[id];if(!R||!R.dev||R.dev[q]===undefined)return 1;const v=R.dev[q],K=DATA.dev.k[q]||[1,1];return v>=50?1:v>0?K[0]:K[1]}
 // 応急班の詰所の装置（詰所が複数なら平均。なければ1）
 function dcK(S,q){const L=S.SH.rooms.filter(r=>r.t==='shop');if(!L.length)return 1;return L.reduce((a,r)=>a+devK(S,r.id,q),0)/L.length}
@@ -2901,7 +2903,7 @@ function step(S,dt){
     if(pg>0&&S.rng()<pg)killCrew(S,m,'gas');else if(ph>0&&S.rng()<ph){if(R.temp<TT.die)woundCrew(S,m,'fire');else killCrew(S,m,'fire')}}}
   // 火災と浸水（水の量は「1マスいっぱい＝100」。区画の浸水％＝水の量÷喫水線より下のマスの数）
   // 排水（先生 12/17：ポンプでくみ上げ、甲板の排水口から船外へ捨てる）。排水口が海面より下になったポンプは水を捨てられない
-  let pumpK=0;S.pumpOut=S.pumpOut||{};for(const id of SH.pumps){let k=roomOk(S,id)?devK(S,id,'pump_main')*devK(S,id,'pump_board')*elK(S,'pump'):0;const o=pumpOutlet(S,id),sub=o.y>seaAt(S,o.x)-DATA.drain.free;
+  let pumpK=0;S.pumpOut=S.pumpOut||{};for(const id of SH.pumps){let k=roomOk(S,id)?devK(S,id,'pump_main')*pumpBoardK(S)*elK(S,'pump'):0;const o=pumpOutlet(S,id),sub=o.y>seaAt(S,o.x)-DATA.drain.free;
     const P=S.pumpOut[id]||(S.pumpOut[id]={});if(sub&&k>0&&!P.sub&&!S.sink)say(S,'mech',SH.byId[id].n+'の排水口が海面より下になりました。水を船の外へ捨てられません。');P.sub=sub;P.x=o.x;P.y=o.y;P.x0=o.x0;P.k=sub?0:k;P.q=0;pumpK+=P.k}
   // ポンプは艦内の排水の本管でつながっている：全部のポンプの力を、つながっているホース（とポンプ室そのもの）で分ける
   const PH=pumpHosesAt(S);let pumped=0,nH=0;for(const id in PH)nH+=PH[id].length;for(const id of SH.pumps)if(S.rooms[id].water>DATA.drain.stop)nH++;
