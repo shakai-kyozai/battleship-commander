@@ -19,12 +19,25 @@ const FSMV={im:null,ok:false};
 if(typeof FIRESMK!=='undefined'){FSMV.im=new Image();FSMV.im.onload=()=>{FSMV.ok=true};FSMV.im.src=FIRESMK.src}
 function firesmkOk(){return FSMV.ok&&FSMV.im.naturalWidth>0}
 // x＝炎の根元のまん中、y＝根元、w＝絵の幅（px。高さは絵の形のまま）、seed＝こまのずれ、flip＝左右を返す、al＝濃さ
-function firesmkDraw(x,y,w,seed,flip,al){if(!firesmkOk()||w<2)return false;const C=FIRESMK,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
+// op（艦内の図の燃える区画だけ）：rot＝回す角度（船の傾きを打ち消す）、soft＝根元をぼかす（平らな下のふちを見せない）
+function firesmkDraw(x,y,w,seed,flip,al,op){if(!firesmkOk()||w<2)return false;const C=FIRESMK,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
   const i=((Math.floor(t*C.fps+seed*5.17)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;
+  if(op)return fvSoftDraw('smk',FSMV.im,sx,sy,C.w,C.h,x,y,w,h,flip,al,op);
   const a0=g.globalAlpha;g.globalAlpha=a0*(al===undefined?1:al);
   if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FSMV.im,sx,sy,C.w,C.h,-w/2,-h*.98,w,h);g.restore()}
   else g.drawImage(FSMV.im,sx,sy,C.w,C.h,x-w/2,y-h*.98,w,h);
   g.globalAlpha=a0;return true}
+// こまを小さなキャンバスに写し、下のふち（FVSOFT.b）を下へ行くほどうすく・下の左右（FVSOFT.s）もうすくしてから、根元のまわりに回してかく
+// （動画の炎は下のふちが平らに切れているので、そのままでは屋根の上に板がのったように見えた）。キャンバスは絵の種類ごとに1枚
+const FVSOFT={b:.24,s:.3,c:{}};
+function fvSoftDraw(key,im,sx,sy,cw,ch,x,y,w,h,flip,al,op){let c=FVSOFT.c[key];if(!c){c=FVSOFT.c[key]=document.createElement('canvas');c.width=cw;c.height=ch}
+  const q=c.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(im,sx,sy,cw,ch,0,0,cw,ch);q.globalCompositeOperation='destination-out';
+  const y0=ch*(1-FVSOFT.b),gb=q.createLinearGradient(0,y0,0,ch);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=gb;q.fillRect(0,y0,cw,ch-y0);
+  const y1=ch*.62,sw=cw*FVSOFT.s;for(const L of[0,1]){const gs=q.createLinearGradient(L?cw:0,0,L?cw-sw:sw,0);gs.addColorStop(0,'rgba(0,0,0,.9)');gs.addColorStop(1,'rgba(0,0,0,0)');
+    q.fillStyle=gs;const n=6,hh=(ch-y1)/n;for(let j=0;j<n;j++){q.globalAlpha=(j+1)/n;q.fillRect(L?cw-sw:0,y1+j*hh,sw,hh+.5)}q.globalAlpha=1}
+  q.globalCompositeOperation='source-over';
+  g.save();g.translate(x,y);if(op.rot)g.rotate(op.rot);if(flip)g.scale(-1,1);g.globalAlpha*=(al===undefined?1:al);
+  g.drawImage(c,0,0,cw,ch,-w/2,-h*(1-FVSOFT.b*.55),w,h);g.restore();return true}
 // ===== 撃墜された敵機の炎の尾（先生の「エンジンが火を噴く」動画から。data/PLFIRE.js） =====
 // 絵は 160×82 のこまを 8列（47こま・12fps）。左はしが火の出口、右へ炎と黒い煙がのびる。撃墜から1回流し、そのあとは最後の loop こまをくり返す。
 // 作りなおしは python3 tools/plane_fire.py <動画>。使う所：艦内の図の火を噴いて落ちる敵機（game.js drawAir）。見た目だけ。
@@ -42,8 +55,9 @@ function plfireDraw(x,y,len,ang,age,al){if(!plfireOk()||len<2)return false;const
 const FBGV={im:null,ok:false};
 if(typeof FIREBIG!=='undefined'){FBGV.im=new Image();FBGV.im.onload=()=>{FBGV.ok=true};FBGV.im.src=FIREBIG.src}
 function firebigOk(){return FBGV.ok&&FBGV.im.naturalWidth>0}
-function firebigDraw(x,y,w,seed,flip,al){if(!firebigOk()||w<2)return false;const C=FIREBIG,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
+function firebigDraw(x,y,w,seed,flip,al,op){if(!firebigOk()||w<2)return false;const C=FIREBIG,h=w*C.h/C.w,t=(typeof S!=='undefined'&&S&&S.t!==undefined)?S.t:performance.now()/1000;
   const i=((Math.floor(t*C.fps+seed*9.13)%C.n)+C.n)%C.n,sx=(i%C.cols)*C.w,sy=Math.floor(i/C.cols)*C.h;
+  if(op)return fvSoftDraw('big',FBGV.im,sx,sy,C.w,C.h,x,y,w,h,flip,al,op);
   const a0=g.globalAlpha;g.globalAlpha=a0*(al===undefined?1:al);
   if(flip){g.save();g.translate(x,y);g.scale(-1,1);g.drawImage(FBGV.im,sx,sy,C.w,C.h,-w/2,-h*.985,w,h);g.restore()}
   else g.drawImage(FBGV.im,sx,sy,C.w,C.h,x-w/2,y-h*.985,w,h);
