@@ -225,7 +225,8 @@ const GD_LESSONS=[
   {see:1,t:'まとめ',h:'① 必須：艦橋・機関室・燃料タンク・弾薬庫・寝床<br>② 燃料は直結、弾は揚弾機、弾薬庫と機関室ははなす<br>③ 全部のユニットへ、艦橋から歩いて行けるようにする',tg:'dom:#chk'}]}},
 
 {id:'menu',n:'メニューの歩きかた',sub:'物語・自由に出撃・造船所・乗員・キャラメイク',min:2,scr:'menu',steps:()=>{const grp=k=>()=>{MENU_GRP=k;if(typeof menuShowGrp==='function')menuShowGrp()};return[
-  {see:1,t:'出撃する／準備する',h:'「出撃する」は戦う所、「準備する」は船や乗員を整える所です。',tg:['dom:#mGo','dom:#mPrep'],setup:grp(null)},
+  {see:1,t:'シングル／マルチ',h:'1人で遊ぶか、2〜4人で1隻を動かすかをえらびます。',tg:['dom:#mGo','dom:#mMulti'],setup:grp(null)},
+  {see:1,t:'準備する',h:'船や乗員を整える所です。シングル・マルチのどちらからも入れます。',tg:'dom:#mPrep',setup:grp('go')},
   {see:1,t:'物語を進める',h:'えらんだ海軍の物語を、海図の上で進めます。',tg:'dom:#mNavy',setup:grp('go')},
   {see:1,t:'自由に出撃',h:'船・目標・難しさをえらんで、1回だけ戦います。マルチプレイもここです。',tg:'dom:#mSail',setup:grp('go')},
   {see:1,t:'チュートリアル',h:'練習の一覧です。いつでもやり直せます。',tg:'dom:#mTut',setup:grp('go')},
