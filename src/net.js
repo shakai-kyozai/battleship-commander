@@ -288,8 +288,8 @@ function netLobbyDraw(){const t=$('title');if(!NET.on||NET.live||!t||t.style.dis
   if($('netSwC'))$('netSwC').onclick=()=>netSwapCancel();
   $('netOut').onclick=()=>netLeave();if($('netGo'))$('netGo').onclick=()=>netStart()}
 {const sm0=showMenu;showMenu=function(pg){if(pg==='multi')return netMulti();const r=sm0(pg);
-  if(pg==='sail'){const t=$('title');const fix=()=>{const b=[...t.querySelectorAll('button.op')].find(b=>b.textContent.startsWith('マルチプレイ'));
-      if(b&&b.disabled){b.disabled=false;b.innerHTML='マルチプレイ<small>2〜4人で1隻を動かします（部屋を作る・入る）</small>';b.onclick=()=>netMulti()}};
+  if(pg==='sail'){const t=$('title');const fix=()=>{const b=$('mnMulti')||[...t.querySelectorAll('button.op')].find(b=>b.textContent.startsWith('マルチプレイ'));
+      if(b&&b.disabled){b.disabled=false;b.onclick=()=>netMulti()}};
     fix();if(!t._netObs){t._netObs=new MutationObserver(fix);t._netObs.observe(t,{childList:true})}}return r}}
 // 役の札：だれが動かしているか。マルチプレイ中は役の切りかえ・自動の切りかえ・一時停止はできない
 {const bt0=buildTabs;buildTabs=function(){bt0();if(!NET.live)return;const mem=NET.mem||{};

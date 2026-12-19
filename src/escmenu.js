@@ -97,19 +97,31 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
 #title .mgrp.m0 .mb.big:first-child{border-color:#e0b85a;box-shadow:0 0 0 1px #e0b85a,0 0 18px rgba(224,169,59,.25)}
 #title .mgrp{flex-wrap:wrap;justify-content:center}
 #title .mgrp .mback{align-self:center;font:inherit;font-size:15px;padding:10px 16px;color:#f2e8d2;background:#182836;border:1px solid #4a6680;border-radius:6px;cursor:pointer}
-#title .mgrp .mback:hover{border-color:#e0a93b}`;document.head.appendChild(st)})();
+#title .mgrp .mback:hover{border-color:#e0a93b}
+#title .mb.ic{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;position:relative}
+#title .mgrp.m1 .mb.ic{width:230px!important;min-height:150px!important}
+#title .mgrp.m2 .mb.ic{width:200px!important;min-height:140px!important}
+#title .mb.ic b{margin:0!important}
+#title .mb.ic .mbi{width:56px;height:56px;fill:#f3c86a;color:#f3c86a}
+#title .mgrp.m0 .mb.ic.big{flex-direction:row;gap:22px;min-height:130px!important}
+#title .mgrp.m0 .mb.ic.big .mbi{width:68px;height:68px}
+#title .mb.ic .mbn{font-size:13px;color:#9fc3e6;display:flex;align-items:center;gap:4px}
+#title .mb.ic .mbn .uic{width:16px;height:16px}
+#title .mb.ic .mbdot{position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:#3fbf6a;color:#06140a;font-style:normal;font-weight:bold;font-size:15px;line-height:22px}
+#title .rc{width:auto!important;min-width:170px;padding:10px 18px!important;display:flex;justify-content:center}
+#title .rc b{display:flex!important;align-items:center;gap:10px;font-size:19px!important;margin:0!important}
+#title .rc .rci{width:30px;height:30px}`;document.head.appendChild(st)})();
 let MENU_GRP=null;// いま開いている分かれ道（null＝はじめの2つのボタン、'go'＝出撃する、'prep'＝準備する）。中の画面からもどると同じ分かれ道へ
 function menuTidy(){const mn=document.querySelector('#title .menu');if(!mn||mn.closest('.mgrp')||!$('mSail'))return;
-  const sail=$('mSail');sail.innerHTML='<small>1回だけの戦い・マルチプレイ</small><b>自由に出撃</b>物語とは別に、船と目標（生還・護衛・艦隊決戦など）を自分でえらんで1回だけ戦います。物語の進み具合は変わりません。';
   const g1=['mNavy','mSail','mTut'],g2=['mBuild','mYard','mFame','mSkill','mChar'];
-  const mk=(cls,h,ids,key)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.dataset.g=key;G.innerHTML=`<div class="mgh">${h}</div>`;const M=document.createElement('div');M.className='menu';
+  const mk=(cls,h,ids,key)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.dataset.g=key;G.innerHTML='';const M=document.createElement('div');M.className='menu';
     for(const id of ids){const b=$(id);if(b){M.appendChild(b);b.addEventListener('click',()=>{MENU_GRP=key},true)}}G.appendChild(M);
     const bk=document.createElement('button');bk.className='mback';bk.textContent='◀ もどる';bk.onclick=()=>{MENU_GRP=null;menuShowGrp()};G.appendChild(bk);return G};
   const A=mk('m1','出撃する',g1,'go'),B=mk('m2','準備する',g2,'prep');
   for(const b of [...mn.children])B.querySelector('.menu').appendChild(b);// 知らないカードは「準備する」の後ろへ
   const T=document.createElement('div');T.className='mgrp m0';T.dataset.g='';
-  T.innerHTML=`<div class="menu"><button class="mb big" id="mGo"><small>物語・自由に出撃・チュートリアル</small><b>出撃する</b>船に乗って戦います。はじめての人は、ここのチュートリアルから始めてください。</button>
-    <button class="mb big" id="mPrep"><small>船を造る・造船所・乗員を鍛える・キャラメイク</small><b>準備する</b>出撃の前に、船の設計や新しい艦、乗員の訓練、あなたの士官の見た目を整えます。</button></div>`;
+  T.innerHTML=`<div class="menu">${mbIc('mGo','m_go','出撃する','','物語・自由に出撃・チュートリアル\n船に乗って戦います。').replace('mb ic','mb ic big')}
+    ${mbIc('mPrep','m_prep','準備する','','船を造る・造船所・乗員を鍛える・キャラメイク\n出撃の前に、船・乗員・士官を整えます。').replace('mb ic','mb ic big')}</div>`;
   mn.replaceWith(T);T.after(A);A.after(B);
   $('mGo').onclick=()=>{MENU_GRP='go';menuShowGrp()};$('mPrep').onclick=()=>{MENU_GRP='prep';menuShowGrp()};menuShowGrp()}
 function menuShowGrp(){for(const G of document.querySelectorAll('#title .mgrp'))G.style.display=(G.dataset.g||null)===MENU_GRP?'flex':'none'}
@@ -134,7 +146,7 @@ if($('title')&&$('title').style.display!=='none')menuTidy();
 // ===== メニューのはじめの画面：流血の表現のオン・オフのボタン（先生 2026-12-16。クレジットの左。設定の「流血・欠損の表現」と同じ設定＝goreSet） =====
 (function(){const st=document.createElement('style');st.textContent=`#title #mGore{position:absolute;right:128px;bottom:12px;font:inherit;font-size:13px;padding:6px 14px;border-radius:4px;border:1px solid #4a6680;background:rgba(10,22,34,.85);color:#c9d6e2;cursor:pointer}
 #title #mGore:hover{border-color:#e0a93b;color:#f4e6c8}#title #mGore b{color:#f0c060;margin-left:4px}#title #mGore.off b{color:#8fa0b0}`;document.head.appendChild(st)})();
-function goreBtn(){const b=document.getElementById('mGore');if(!b)return;b.innerHTML='流血の表現：<b>'+(GORE_ON?'オン':'オフ')+'</b>';b.classList.toggle('off',!GORE_ON);b.title=GORE_ON?'血・遺体の損傷をかきます。おすとオフにします。':'血・遺体の損傷をかきません。おすとオンにします。'}
+function goreBtn(){const b=document.getElementById('mGore');if(!b)return;b.innerHTML=uiIc('u_gore','uic',GORE_ON?'#e04848':'#8fa0b0')+'<b>'+(GORE_ON?'オン':'オフ')+'</b>';b.classList.toggle('off',!GORE_ON);b.dataset.tip=GORE_ON?'流血の表現：オン\n血・遺体の損傷をかきます。おすとオフにします。':'流血の表現：オフ\n血・遺体の損傷をかきません。おすとオンにします。'}
 function goreBtnAdd(page){const t=document.getElementById('title'),old=document.getElementById('mGore');if(page){if(old)old.remove();return}if(!t||old||!document.getElementById('mGo'))return;
   const b=document.createElement('button');b.id='mGore';b.onclick=()=>goreSet(!GORE_ON);t.appendChild(b);goreBtn()}
 {const _smG=showMenu;showMenu=function(page){const r=_smG.apply(this,arguments);goreBtnAdd(page);return r}}

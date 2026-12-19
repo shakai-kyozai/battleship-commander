@@ -3604,9 +3604,13 @@ function msSaveBest(id,mk){try{const b=msBest(),rank=m=>'DCBAS'.indexOf(m);if(!b
 let DIFF=(()=>{try{return localStorage.getItem('bsc_diff')||'normal'}catch(e){return'normal'}})();
 function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=String(lastMission||'survive').split(':')[0];if(!DATA.missions[sel]||!MS_ORDER.includes(sel))sel='survive';/* 練習のあとは「練習」をえらんだままにしない（BC02） */const best=msBest();
   const AN=DATA.ally.n,DD=()=>DATA.diff.find(d=>d.k===DIFF)||DATA.diff[1];
-  const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:'');return`<div class="mc${id===sel?' on':''}" data-m="${id}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${M.n}</b><div class="s">${M.sub}</div><div class="lv">むずかしさ ${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div>${M.allies&&M.allies.length?`<div class="al">味方：${M.allies.map(k=>AN[k]).join('・')}</div>`:'<div class="al solo">味方なし（単独）</div>'}<div class="tx">${M.txt}</div>${M.time?`<div style="margin-top:4px;color:#8fa8bf">制限時間 ${Math.floor(M.time*DD().time/60)}分${Math.round(M.time*DD().time)%60?Math.round(M.time*DD().time)%60+'秒':''}</div>`:''}</div>`};
-  const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}">${d.n}</button>`).join('')}</div><div class="dtx">${diffText(DD())}</div>`;
-  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0">${sailNowHTML()}目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。</div>${dbar()}
+  // カード：アイコン・名前・★・1行の目標（M.g）・時計・味方の艦。くわしい説明（sub・txt・味方の艦種）は札（data-tip）へ（先生 2026-12-19「文字を減らす」）
+  const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:''),al=M.allies||[],tt=M.time?Math.round(M.time*DD().time):0;
+    const tip=M.n+'：'+M.sub+'\n'+M.txt+'\n'+(al.length?'味方：'+al.map(k=>AN[k]).join('・'):'味方なし（単独）')+(tt?'\n制限時間 '+Math.floor(tt/60)+'分'+(tt%60?tt%60+'秒':''):'');
+    return`<div class="mc ic${id===sel?' on':''}" data-m="${id}" data-tip="${tip}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${uiIc('ms_'+id,'msi')}${M.n}</b><div class="lv">${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div><div class="s">${String(M.g||M.sub).replace('{need}',M.need||'')}</div>
+      <div class="mrow">${tt?`<span>${uiIc('u_time')} ${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}</span>`:''}<span class="al">${al.length?uiIc('u_ally')+' ×'+al.length:uiIc('u_solo')}</span></div></div>`};
+  const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}" data-tip="${d.n}\n${diffText(d)}">${d.n}</button>`).join('')}</div>`;
+  const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0" data-tip="目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。">${sailNowHTML()}</div>${dbar()}
     <div class="ms">${MS_ORDER.filter(id=>DATA.missions[id]).map(card).join('')}</div><div class="bt"><button class="back" id="msBack">${MENU_BACK?'もどる':'設計にもどる'}</button><button class="go" id="msGo">出撃する</button></div>`;
     el.querySelectorAll('.mc').forEach(c=>c.onclick=()=>{sel=c.dataset.m;draw()});
     el.querySelectorAll('.dif button').forEach(c=>c.onclick=()=>{DIFF=c.dataset.d;try{localStorage.setItem('bsc_diff',DIFF)}catch(e){}draw()});
@@ -3892,14 +3896,16 @@ let SAIL=null,MENU_BACK=false,TUT=null;
   const d=document.createElement('div');d.id='tut';document.body.appendChild(d)})();
 
 const ROLE_D={helm:'舵と速力で敵弾・魚雷をかわし、目標を決める。沈むときは船長として総員退艦を命じる。',eng:'速力通信機のレバー、ボイラーの熱、非常出力と煙幕、燃料タンク、機関の装置の修理。',gun:'主砲の向きと距離を合わせて撃つ。対空砲火の向き、魚雷、弾種の交換をたのむ。',mech:'応急班を火災・浸水へ送り、装置を直し、区画の閉鎖や弾薬庫の注水を決める。'};
+// メニューのカード：アイコン＋名前＋小さな数（説明は data-tip の札へ。先生 2026-12-19）
+function mbIc(id,ic,n,num,tip,dot){return`<button class="mb ic" id="${id}" data-tip="${tip}">${uiIc(ic,'mbi')}<b>${n}</b>${num?`<span class="mbn">${num}</span>`:''}${dot?'<i class="mbdot">!</i>':''}</button>`}
 function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.display='none';
-  const rc=(i,r)=>`<div class="rc"><b><i style="background:${ROLE_C[r]}">${i}</i>${ROLE_N[r]}</b>${ROLE_D[r]}</div>`;
+  const rc=(i,r)=>`<div class="rc" data-tip="${ROLE_D[r]}"><b>${uiIc('r_'+r,'rci',ROLE_C[r])}${ROLE_N[r]}</b></div>`;// 説明は札へ（先生 2026-12-19）
   const head=`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>`;
   if(page==='sail'){let pick=yardPick(SAIL_PICK),mode='single';
     const ships=yardSailList();   // 持っている艦だけ（src/yard.js）
-    const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="h3">遊び方</div><div class="opt">
-      <button class="op${mode==='single'?' on':''}" data-md="single">シングルプレイ<small>1人で4つの役を切りかえて動かします</small></button>
-      <button class="op" disabled>マルチプレイ（準備中）<small>4人で1隻を動かす通信対戦は、これから作ります</small></button></div>
+    const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="opt">
+      <button class="op ic${mode==='single'?' on':''}" data-md="single" data-tip="1人で4つの役を切りかえて動かします">${uiIc('u_solo')}シングルプレイ</button>
+      <button class="op ic" id="mnMulti" disabled data-tip="2〜4人で1隻を動かします（部屋を作る・入る）">${uiIc('u_multi')}マルチプレイ</button></div>
       ${sailShipsHTML(ships,pick)}
       <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo"${sailCan(pick)?'':' disabled'}>目標をえらぶ</button></div></div>`;
       sailShipsBind(t);
@@ -3911,12 +3917,11 @@ function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.
       <div style="color:#8fa8bf;font-size:13px;margin-bottom:8px">練習では敵は撃ってきません。ほかの3つの役は自動で動きます。右下の指示のとおりに操作します。</div>
       <button class="back" id="mnBack">もどる</button></div>`;
     t.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{t.style.display='none';startTut(b.dataset.tr)});$('mnBack').onclick=()=>showMenu();t.style.display='flex';return}
-  t.innerHTML=head+`<div style="color:#c9d6e2;margin-bottom:12px;font-size:15px">船を設計し、4つの役で1隻を動かして戦う、協力型の軍艦ゲーム</div>
+  t.innerHTML=head+`
    <div class="roles">${ROLES.map((r,i)=>rc(i+1,r)).join('')}</div>
-   <div class="menu"><button class="mb" id="mTut"><small>はじめての人</small><b>チュートリアル</b>画面の見かた・士官の動かしかた・4つの役・船の設計を、光る案内にそって順に練習します。</button>
-   <button class="mb" id="mSail"><small>シングル・マルチプレイ</small><b>航海に出る</b>船と目標（生還・護衛・突破・撃滅）をえらんで出撃します。</button>
-   <button class="mb" id="mBuild"><small>設計</small><b>船を造る</b>船体に部屋（ユニット）を組みこみ、自分の船を設計します。</button></div>
-   <div class="foot" style="bottom:18px">キー：1〜4 役の切りかえ　M 持ち場につく・艦内の図　WASD 士官が歩く（Shift 走る・V 激励）　F 作業　スペース 撃つ　↑→↓← 修理のコマンド　Esc メニュー</div>`;
+   <div class="menu">${mbIc('mTut','m_tut','チュートリアル','','画面の見かた・士官の動かしかた・4つの役・船の設計を、光る案内にそって順に練習します。')}
+   ${mbIc('mSail','m_free','自由に出撃','','物語とは別に、船と目標を自分でえらんで1回だけ戦います（1人・協力プレイ）。物語の進み具合は変わりません。')}
+   ${mbIc('mBuild','m_build','船を造る','','船体に部屋（ユニット）を組みこみ、自分の船を設計します。')}</div>`;
   $('mTut').onclick=()=>showMenu('tut');$('mSail').onclick=()=>showMenu('sail');$('mBuild').onclick=()=>{t.style.display='none';toDesign()};t.style.display='flex'}
 let SAIL_PICK=null;
 // 戦闘からメニューへ

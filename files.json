@@ -53,6 +53,7 @@
  "lib/trailmedal.js",
  "data/MOCAP.js",
  "src/game.js",
+ "src/uitip.js",
  "src/steameng.js",
  "src/crewmo.js",
  "src/crewspr.js",

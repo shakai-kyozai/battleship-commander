@@ -1,0 +1,31 @@
+// 画面の文字を減らしてアイコンで伝える（先生 2026-12-19「文字で説明しなくてもやることがわかる程度に UI の文字を減らしたい」）
+// ①uiIc(キー,クラス)：data/SKICON.js のアイコン（game-icons.net CC BY 3.0。足すときは tools/skill_icons.py の MAP）を <svg> で返す。
+// ②data-tip の札：説明の文は画面から消さずに、マウスを合わせたとき（スマホは 0.45秒の長おし）に出る札へ移す。
+//   要素に data-tip="説明" を付けるだけでよい。札の文は DOM に入るので、英語のときは i18n.js がそのまま訳す。
+function uiIc(k,cls,col){const I=typeof SKICON!=='undefined'&&SKICON.i[k];return I?`<svg class="${cls||'uic'}" viewBox="0 0 ${SKICON.vb} ${SKICON.vb}" aria-hidden="true"${col?` style="color:${col}"`:''}>${I}</svg>`:''}
+const UITIP={hold:450,show:2600};
+(function(){const st=document.createElement('style');st.textContent=`
+.uic{width:1.15em;height:1.15em;fill:currentColor;vertical-align:-.2em;flex:none}
+#uiTip{position:fixed;z-index:9999;max-width:320px;padding:7px 10px;border-radius:6px;background:rgba(8,16,26,.97);border:1px solid #6a8aa8;color:#e8eef4;font-size:13px;line-height:1.5;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;white-space:pre-line}
+[data-tip]{cursor:help}
+#mission .mc.ic b{display:flex;align-items:center;gap:10px;letter-spacing:.12em}#mission .mc.ic .msi{width:40px;height:40px;fill:#f3c86a;flex:none}
+#mission .mc.ic .s{color:#e8eef4;font-size:15px;font-weight:bold;margin:4px 0 6px}
+#mission .mc.ic .mrow{display:flex;align-items:center;gap:12px;color:#9fc3e6;font-size:14px;margin-bottom:6px}#mission .mc.ic .mrow .al{margin-left:auto;color:#7fd1ff;font-size:14px}
+#mission .mc.ic .nvc{display:flex;align-items:center;gap:6px}
+#mission .sub0 .uic,#title .shic .uic{width:18px;height:18px}
+#title .op.ic{display:flex;align-items:center;gap:10px;font-size:16px}#title .op.ic .uic{width:26px;height:26px}
+#title #mnEdit .uic{width:18px;height:18px}button[data-tip],[data-tip] button,.mb[data-tip]{cursor:pointer}`;document.head.appendChild(st)})();
+(function(){let tip=null,cur=null,hold=0,eat=false,hide=0;
+  const box=()=>{if(!tip){tip=document.createElement('div');tip.id='uiTip';document.body.appendChild(tip)}return tip};
+  const show=el=>{const t0=el.getAttribute('data-tip');if(!t0)return;const t=typeof trT==='function'?t0.split('\n').map(l=>trT(l)).join('\n'):t0;const b=box();b.textContent=t;b.style.display='block';const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
+    let x=r.left+r.width/2-w/2,y=r.bottom+8;if(y+h>innerHeight-4)y=r.top-h-8;x=Math.max(4,Math.min(innerWidth-w-4,x));b.style.left=x+'px';b.style.top=Math.max(4,y)+'px';cur=el};
+  const off=()=>{if(tip)tip.style.display='none';cur=null};
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&el!==cur)show(el);else if(!el&&cur)off()},true);
+  document.addEventListener('pointerdown',e=>{off();if(e.pointerType!=='touch')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;clearTimeout(hold);
+    hold=setTimeout(()=>{show(el);eat=true;clearTimeout(hide);hide=setTimeout(off,UITIP.show)},UITIP.hold)},true);
+  for(const ev of ['pointerup','pointercancel','pointermove'])document.addEventListener(ev,e=>{if(ev==='pointermove'&&e.pointerType==='touch'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(hold)},true);
+  // 長おしで札を出したときは、指をはなしたときのクリックを1回だけ止める（ボタンが押されないように）
+  document.addEventListener('click',e=>{if(eat){eat=false;e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('keydown',off,true)})();
+// 海軍の旗（タイトルの艦尾の旗 tbFlag と同じ形：地の色 col・横の帯と丸 col2）
+function uiFlag(n,h){if(!n)return'';h=h||14;return`<svg class="uiflag" viewBox="0 0 96 64" style="height:${h}px;width:${h*1.5}px;vertical-align:-.15em;border:1px solid rgba(255,255,255,.35);flex:none" aria-hidden="true"><rect width="96" height="64" fill="${n.col}"/><rect y="24.3" width="96" height="15.4" fill="${n.col2}"/><circle cx="48" cy="32" r="13" fill="${n.col}" stroke="${n.col2}" stroke-width="5"/></svg>`}

@@ -54,7 +54,7 @@ html.en #title h1::before{bottom:-10px}html.en #title h1{margin-bottom:16px}
 #tCont .tc2 .tcs{font-size:16px;color:#f4e6c8}
 #tCont .tc2 .tcf{color:#f0c060}
 #tCont .tcg{flex:none;font-size:22px;color:#1b1206;background:linear-gradient(180deg,#f3c35c,#c98d22);border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(240,180,60,.4)}
-#tNew{display:flex;align-items:center;gap:14px;margin:-12px 0 18px;padding:8px 10px 8px 18px;font-size:14px;color:#c9d6e2;background:rgba(10,22,34,.82);border:1px solid #4a6680;border-radius:6px}
+#tNew{display:flex;align-items:center;gap:14px;margin:-12px 0 18px}#tCont .uic{width:18px;height:18px}
 #tNew button{font:inherit;font-size:15px;font-weight:700;letter-spacing:.06em;padding:8px 18px;border-radius:4px;border:1px solid #ffd98a;background:linear-gradient(180deg,#f3c35c,#c98d22);color:#1b1206;cursor:pointer}
 #tNew button:hover{filter:brightness(1.1)}
 .setr .tbB{display:flex;gap:6px;margin-top:6px}`;document.head.appendChild(st)})();
@@ -72,15 +72,17 @@ const tbCamp=()=>{const f=fameLoad(),c=f.camp&&f.camp.solo||{};return{step:c.ste
 function tbStory(){const k=navyKey(),L=(DATA.navy.story.ch[k]||[]),C=tbCamp(),done=Math.min(C.step-1,L.length),c=L[C.step-1];return{k,L,C,done,all:L.length,next:c?{no:C.step,t:c.t}:null}}
 function tbContHTML(L){const n=navyOf(navyKey()),f=fameLoad(),S=tbStory();let when='';
   if(L&&L.t){const d=new Date(L.t);when=`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${d.getMinutes()}分`}
-  const last=L&&L.ship?(L.story?`前回：${tbEsc(L.ship)}で 物語の第${L.ch}章`:`前回：${tbEsc(L.ship)}で 自由に出撃（${tbEsc((DATA.missions[L.ms]||{}).n||L.ms)}）`):'前回の記録はありません';
-  const go=(!L||L.story)?(S.next?`物語を進める：第${S.next.no}章「${tbEsc(S.next.t)}」`:'物語をすべて終えました'):'自由に出撃：前回と同じ艦をえらびます';
-  return`<span class="tc1"><small>前回のつづき</small><b>続きから</b></span><span class="tc2"><span>${when?'<span>'+when+'</span>　':''}<span>${tbEsc(n.n)}</span></span><span class="tcs">${last}</span><span>${go}</span><span class="tcf">名声ポイント ${f.pts||0}点（合計 ${f.total||0}点）・物語 ${S.done}/${S.all}章</span></span><span class="tcg">▶</span>`}
+  // 先生 2026-12-19「文字を減らす」：アイコン＋行き先1行＋数。前回の日時・艦は札（data-tip）へ
+  const st=!L||L.story,go=st?(S.next?`第${S.next.no}章「${tbEsc(S.next.t)}」`:'物語をすべて終えました'):tbEsc((DATA.missions[L.ms]||{}).n||L.ms||'');
+  return`<span class="tc1"><b>続きから</b></span><span class="tc2"><span class="tcs">${uiIc(st?'m_story':'m_free')} ${go}</span><span class="tcf">${L&&L.ship?uiIc('g_sx')+' '+tbEsc(L.ship)+'　':''}${uiIc('g_fame')} ${f.pts||0}　${uiIc('m_story')} ${S.done}/${S.all}</span></span><span class="tcg">▶</span>`}
+function tbContTip(L){const n=navyOf(navyKey());let w='';if(L&&L.t){const d=new Date(L.t);w=`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${d.getMinutes()}分`}
+  return[n.n,w&&'前回：'+w,L&&L.ship?(L.story?`${L.ship}で 物語の第${L.ch}章`:`${L.ship}で 自由に出撃`):'','名声ポイント（合計 '+(fameLoad().total||0)+'点）'].filter(Boolean).join('\n')}
 function tbHasPlayed(){const L=tbLast();if(L)return true;try{const f=fameLoad();if((f.total||0)>0)return true;return tbCamp().step>1}catch(e){return false}}
 function tbMenu(){const T=$('title');if(!T)return;for(const id of ['tCont','tNew']){const o=$(id);if(o)o.remove()}
   const m0=T.querySelector('.mgrp.m0');if(!m0)return;const roles=T.querySelector('.roles');
-  if(tbHasPlayed()&&typeof navyChosen==='function'&&navyChosen()){const L=tbLast(),b=document.createElement('button');b.id='tCont';b.innerHTML=tbContHTML(L);m0.before(b);
+  if(tbHasPlayed()&&typeof navyChosen==='function'&&navyChosen()){const L=tbLast(),b=document.createElement('button');b.id='tCont';b.innerHTML=tbContHTML(L);b.dataset.tip=tbContTip(L);m0.before(b);
     b.onclick=()=>{MENU_GRP=null;if(L&&!L.story){if(L.pick)SAIL_PICK=L.pick;showMenu('sail')}else showStory(()=>showMenu())}}
-  else{const d=document.createElement('div');d.id='tNew';d.innerHTML='<span>はじめて遊ぶ人は、ここから始めてください（画面の見かた・4つの役・船の設計を順に練習します）。</span><button>▶ チュートリアルから始める</button>';
+  else{const d=document.createElement('div');d.id='tNew';d.innerHTML='<button data-tip="はじめて遊ぶ人は、ここから始めてください。画面の見かた・4つの役・船の設計を順に練習します。">'+uiIc('m_tut')+' チュートリアルから始める</button>';
     (roles||m0).after(d);d.querySelector('button').onclick=()=>{const b=$('mTut');MENU_GRP='go';if(b)b.click();else showMenu('tut')}}
   tbGrp()}
 // 出撃する・準備するの分かれ道を開いている間は、続きからの札をかくし、役の説明を出す

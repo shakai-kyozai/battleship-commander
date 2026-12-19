@@ -350,6 +350,7 @@ function nlEditor(back){if(typeof TrailAvatar==='undefined'){if(back)back();retu
   NLA.onload=()=>{preview();thumbs()};draw();el.style.display='flex'}
 // メニューに「キャラメイク」を足す（顔の絵つき）
 {const _sm=showMenu;showMenu=function(page){_sm(page);if(page)return;const mn=document.querySelector('#title .menu');if(!mn||$('mChar')||typeof TrailAvatar==='undefined')return;const a=nlMine();
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mChar"><small>あなたの士官${a?'（作成ずみ）':''}</small><b>キャラメイク</b>${a?`<svg viewBox="20 8 60 60" width="46" height="46" style="float:right;margin:-34px 0 0 6px" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`:''}士官の表情・顔の輪郭・髪の色をえらびます。制服は、えらんだ海軍のものになります。</button>`);
+  mn.insertAdjacentHTML('beforeend',mbIc('mChar','m_char','キャラメイク','','あなたの士官の表情・顔の輪郭・髪の色をえらびます。制服は、えらんだ海軍のものになります。'));
+  if(a){const b=$('mChar'),s=b.querySelector('.mbi');if(s)s.outerHTML=`<svg class="mbi" viewBox="20 8 60 60" aria-hidden="true">${nlFixCol(TrailAvatar.inner(nlAvT(a)),a)}</svg>`}
   $('mChar').onclick=()=>nlEditor(()=>showMenu())};
   if(!/notitle/.test(location.search)&&$('title')&&$('title').style.display!=='none'&&document.querySelector('#title .menu'))showMenu()}

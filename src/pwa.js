@@ -113,6 +113,6 @@ function pwaDraw(){const b=document.getElementById('pwaBox');if(!b||b.style.disp
 
 // メニューのはじめの画面に「ホーム画面に入れる」のボタン（ホーム画面から開いているときは出さない）
 function pwaBtnAdd(page){const t=document.getElementById('title'),old=document.getElementById('mPwa');if(page||pwaStandalone()){if(old)old.remove();return}
-  if(!t||old||!document.getElementById('mGo'))return;const b=document.createElement('button');b.id='mPwa';b.textContent='ホーム画面に入れる';b.title='スマホ・タブレットのホーム画面から、アプリのように開けるようにします。';b.onclick=pwaOpen;t.appendChild(b)}
+  if(!t||old||!document.getElementById('mGo'))return;const b=document.createElement('button');b.id='mPwa';b.innerHTML=uiIc('u_phone')+'＋';b.dataset.tip='ホーム画面に入れる\nスマホ・タブレットのホーム画面から、アプリのように開けるようにします。';b.onclick=pwaOpen;t.appendChild(b)}
 {const _smP=showMenu;showMenu=function(page){const r=_smP.apply(this,arguments);pwaBtnAdd(page);return r}}
 if(document.getElementById('title')&&document.getElementById('title').style.display!=='none')pwaBtnAdd();
