@@ -1,0 +1,5 @@
+r2 .......TTRRcAScccAcD......
+r3 ....TTHTTcBBEEcBBcEEcTT
+r4 ....TTHXScBBEEKBBKEEcTT##
+r5 .....#MMbcGPYYZ#FcKKcMM#
+hatch 9,3

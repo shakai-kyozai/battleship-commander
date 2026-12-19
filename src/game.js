@@ -1770,7 +1770,7 @@ function scopeSplash(x,y,a,hit,sk){const SP=FXS.spr;if(!SP)return;
   g.globalAlpha=al*.6;g.drawImage(SP.spray,x-22-a*8,y-8,44+a*16,14);g.globalAlpha=1}
 // ===== 照準の望遠鏡：空と海（pxsea.js の SCOPE_FS）の上に、敵艦の3Dの絵（shipart.js）・航空機・水柱をかく =====
 // 船の長さ（m）と、敵の種類ごとの絵（こちらのひな型と同じ形。敵の番号で決まる）
-const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['ddfa','ddfd','ddfh'],cr:['crfd','crfg','crfb'],bb:['bbff','bbfa'],cv:['cv']}}
+const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['ddfa','ddfd','ddfh'],cr:['crfd','crfg','crfb'],bb:['bbff','bbfa'],cv:['cv']},patsNv:{hino:{dd:['ddha','ddhb','ddhe','ddhh'],cr:['crha','crhb','crhd'],bb:['bbhb','bbhc']}}}
 // 絵のキー：敵の空母（艦種は戦艦のまま e.cv）は空母の絵・模型
 const ecls=e=>e&&e.cv?'cv':e&&e.cls;;
 const SHIPI={};if(typeof SHIPART!=='undefined')for(const k in SHIPART)SHIPI[k]=SHIPART[k].map(u=>{const im=new Image();im.src=u;return im});
@@ -1820,7 +1820,7 @@ function scopeWrecks(V){if(!S.wrecks)return;for(const w of S.wrecks){const P=sco
   if(w.boom&&typeof sinkboomOk==='function'&&sinkboomOk('a')){// 先生の轟沈の動画：手前へ来る水面の波動 → 火の玉ときのこ雲 → 奥の爆発の光と火のすそ（lighter）
     const Ls=Math.max(Lpx,36),fa=1-scopeHaze(P.D)*.5;sinkboomDraw('w',P.x,P.y+1,Ls*2.8,a-.5,.9*fa);sinkboomDraw('a',P.x,P.y+Ls*.03,Ls*2.2,a,fa);sinkboomDraw('e',P.x,P.y+Ls*.02,Ls*1.6,a,.85*fa,true)}
   else if(w.boom&&a<2){const r=Lpx*(.2+a*.5),al=Math.max(0,1-a/2);const gr=g.createRadialGradient(P.x,P.y-r*.3,0,P.x,P.y-r*.3,r);gr.addColorStop(0,'rgba(255,245,200,'+al+')');gr.addColorStop(.45,'rgba(255,150,50,'+al*.85+')');gr.addColorStop(1,'rgba(90,30,10,0)');g.fillStyle=gr;g.beginPath();g.arc(P.x,P.y-r*.3,r,0,7);g.fill()}}}
-function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=ecls(e),pl=SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
+function scopeShip(V,e){const P=scopeProj(V,e.x,e.y);if(Math.abs(P.d)>V.half+4)return P;const kind=ecls(e),pN=SCOPE.patsNv[S.fnv],pl=(pN&&pN[kind])||SCOPE.pats[kind]||SCOPE.pats.cr,key=pl[e.id%pl.length],m=typeof SHIPMETA!=='undefined'&&SHIPMETA[key],fr=SHIPI[key];
   const Lpx=(SCOPE.len[kind]||150)/P.D*180/Math.PI*V.px;
   // 向き：0＝艦尾がこちら、90＝艦首が右、180＝艦首がこちら（右と左は反転）
   const rel=n180(e.hdg-(V.brg+P.d)),i=Math.min(8,Math.round(Math.abs(rel)/22.5)),flip=rel<0,hz=scopeHaze(P.D),sp=(DATA.enemy.ships[e.cls]||{spd:8}).spd,sr=Math.abs(Math.sin(rad(rel)));
@@ -3271,7 +3271,7 @@ function push(){undoS.push(JSON.stringify(DSG));if(undoS.length>60)undoS.shift()
 function changed(){DSG._v=(DSG._v||0)+1;DA=analyze(DSG);dSave();buildPal();drawMid();drawChk();markCls()}
 function dSay(t){$('msg').textContent=t;msgT=performance.now()}
 function markCls(){const kd=kindOf(DSG.cls);document.querySelectorAll('#dtop [data-cls]').forEach(b=>b.classList.toggle('on',b.dataset.cls===kd));
-  const T=$('dtpl');if(T){const L=DES.tpls[kd]||[DSG.cls];const h=L.length<=4?L.map(k=>`<button class="tab sm${k===DSG.cls?' on':''}" data-tpl="${k}" title="${DES.classes[k].td||''}">${DES.classes[k].tn||k}</button>`).join('')
+  const T=$('dtpl');if(T){const L=(DES.tpls[kd]||[DSG.cls]).filter(k=>k===DSG.cls||!DES.classes[k].navyOff);const h=L.length<=4?L.map(k=>`<button class="tab sm${k===DSG.cls?' on':''}" data-tpl="${k}" title="${DES.classes[k].td||''}">${DES.classes[k].tn||k}</button>`).join('')
     :`<select id="dtplSel" class="tab sm" style="font:inherit">${L.map(k=>`<option value="${k}"${k===DSG.cls?' selected':''}>${DES.classes[k].tn||k}</option>`).join('')}</select>`;if(T.dataset.h!==h){T.innerHTML=h;T.dataset.h=h}
     const s=$('dtplSel');if(s){s.value=DSG.cls;s.onchange=()=>pickTpl(s.value)}}}
 // --- 下の欄 ---
@@ -3472,7 +3472,7 @@ $('undo').onclick=doUndo;
 $('dreset').onclick=()=>{push();DSG=fresh(DSG.cls);sel=-1;hold=null;changed();drawMid();dSay('最初の船にもどしました')};
 $('clear').onclick=()=>{push();DSG.units=[];DSG.walls=[];DSG.hatches=[];sel=-1;hold=null;changed();drawMid()};
 function pickTpl(k){if(k===DSG.cls)return;push();DSG=fresh(k);sel=-1;hold=null;changed();drawMid();const C=DES.classes[k];dSay(clsName(k)+'の最初の船にしました。'+(C.td||'')+'（「1つもどす」で元にもどせます）')}
-document.querySelectorAll('#dtop [data-cls]').forEach(b=>b.onclick=()=>{const k=b.dataset.cls;if(k===kindOf(DSG.cls))return;pickTpl((DES.tpls[k]||[k])[0])});
+document.querySelectorAll('#dtop [data-cls]').forEach(b=>b.onclick=()=>{const k=b.dataset.cls;if(k===kindOf(DSG.cls))return;pickTpl(tplLive(k))});
 $('dtpl').onclick=e=>{const k=e.target.dataset&&e.target.dataset.tpl;if(k)pickTpl(k)};
 function setMode(m){dmode=m;if(hold)cancelHold();hold=null;sel=-1;$('m_build').classList.toggle('on',m!=='hull');$('m_hull').classList.toggle('on',m==='hull');buildPal();drawMid()}
 $('m_build').onclick=()=>setMode('build');$('m_hull').onclick=()=>setMode('hull');

@@ -9,3 +9,10 @@
 6. lay/lay.js    … 文字の図 lay/<キー>.txt → 配置の JSON（R 艦橋・T 主砲塔・A 対空・M 弾薬庫・m 小さい弾薬庫・E 機関室・K 燃料タンク・P ポンプ室・S 工作室・B 居住区・b 小さい居住区・c 通路・H 揚弾機・Y 医務室・Z 遺体安置所・G 発電機室・F 食堂・C 戦闘指揮所・D 応急班の詰所・X 換気室・a/d 対空の別の形。hatch 列,段）
 7. sa.js＋sa.html … 照準器の敵艦の絵（9方向・長さ 300px・水線より上）→ data/SHIPART.js と SHIPMETA2
 8. slim.mjs      … 照準器の3Dの模型（旗・UV・名前を消して meshopt）→ data/S3DM.js（dd＝駆逐艦A型・cr＝巡洋艦B型・bb＝戦艦A型）
+
+アキツの9隻（2026-12-19）
+- キー：駆逐艦 ddha ddhb ddhe ddhh（模型 hino_dd_A・B・E・H）、巡洋艦 crha crhb crhd（cl_A・B・D）、戦艦 bbhb bbhc（bb_B・C）。絵は data/ART_hino.js（NV=hino python3 pack.py）。
+- exp.js は src が hino_ で始まると glb/<src>.glb を読む。tpl.json の主砲のノード名の「@」は実在の艦名の入った頭の文字で、NODEPFX=<頭の文字> SHIP=<キー> node exp.js のように渡す（リポジトリには書かない）。
+- 巡洋艦D型 crhd は模型が連装砲5基だが、浮かべられる重さに合わせて主砲は3基。駆逐艦E・H型は機関室1つ（2×2）で、煙突の絵は2本・3本をまとめた1枚。
+- どの海軍も：駆逐艦には Tripo の四連装の魚雷発射管（torp_tt4）を1基。艦首・艦尾の空き：駆逐艦は各段の両はし1マス、巡洋艦・戦艦は2マスを外す（'.'＝船体でない、'#'＝空いた船体のマス。'#' は浮かべられる重さを減らさない）。
+- 巡洋艦・戦艦は出撃のときに隔壁（tplWalls）が自動で足されて重くなるので、lay.js の重さより軽くしておく。

@@ -1,7 +1,9 @@
 # out3 の絵を data/ART_lute.js（ART・HULLFULL に足す）にまとめ、外形のマスと煙突の口を lay/*.json に書く
 import json,io,base64,numpy as np
 from PIL import Image
-O='/tmp/lute/out3/';T=json.load(open('/tmp/lute/tpl.json'));meta=json.load(open(O+'meta.json'))
+import sys,os
+NV=os.environ.get('NV','lute');CH={'lute':'f','hino':'h'}[NV]
+O='/tmp/lute/out3/';T={k:v for k,v in json.load(open('/tmp/lute/tpl.json')).items() if k[2]==CH};meta=json.load(open(O+'meta.json'))
 def b64(im,q=88):
     b=io.BytesIO();im.save(b,'WEBP',quality=q,method=6);return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 art={};hull={};info={}
@@ -30,6 +32,7 @@ for k,t in T.items():
     # 砲の位置（模型の z→列）
     info[k]={'rows':rows,'mouth':mouth,'len':im.width/64,'size':[im.width,im.height],'deckPx':float(dp)}
     print(k,im.size,round(dp,1),'\n  '+'\n  '.join(rows),mouth)
-js='// フランキア（lute）の8隻の絵（先生の ShipShaper の模型から tools/lute_ships の手順で書き出した。1マス＝64）\nObject.assign(ART,'+json.dumps(art)+');\nObject.assign(HULLFULL,'+json.dumps(hull)+');\n'
-open('/home/user/battleship-commander/data/ART_lute.js','w').write(js);json.dump(info,open('/tmp/lute/info.json','w'))
+NM={'lute':'フランキア（lute）','hino':'アキツ（hino）'}[NV]
+js='// '+NM+'の艦の絵（先生の ShipShaper の模型から tools/lute_ships の手順で書き出した。1マス＝64）\nObject.assign(ART,'+json.dumps(art)+');\nObject.assign(HULLFULL,'+json.dumps(hull)+');\n'
+open('/home/user/battleship-commander/data/ART_'+NV+'.js','w').write(js);json.dump(info,open('/tmp/lute/info_'+NV+'.json','w'))
 print(len(js)//1024,'KB')

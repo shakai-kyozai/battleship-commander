@@ -1,5 +1,5 @@
 // 文字の図から最初の船を作り、rules_sim.js の決まりで調べる。node lay.js <k>  → <k>.json
-const fs=require('fs');const R=require('./rules.js');const k=process.argv[2];const T=JSON.parse(fs.readFileSync('/tmp/lute/tpl.json'))[k];
+const fs=require('fs');const R=require('./rules.js');const k=process.argv[2];
 const txt=fs.readFileSync(k+'.txt','utf8');const rows=['','','','','','',''];for(const l of txt.split('\n'))if(/^r\d /.test(l))rows[+l[1]]=l.slice(3);
 const Wd=70;for(let i=0;i<7;i++)rows[i]=rows[i].padEnd(Wd,'.');
 const L={R:['bridge'],T:['turret'],A:['aa'],a:['aa',0,0,2],d:['aa',0,0,4],M:['mag'],m:['mag',0,1],W:['mag',1],E:['engine'],K:['tank'],P:['pump'],S:['shop'],B:['berth'],b:['berth',0,1],V:['berth',1],c:['corridor'],H:['hoist'],O:['torp'],

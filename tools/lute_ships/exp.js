@@ -6,25 +6,12 @@ const PROPS=[];// スクリュー・舵は名前（/Propellor|Rudder/）でさ�
 // 1単位あたりのピクセル：巡洋艦は船体の絵の幅÷船の長さ、戦艦は（甲板25.4〜船底-58.5）を4マス＝256ピクセルに
 let CFG=({cr:{glb:'m/ss_crfull.glb',lab:'m/lab.json',ppu:2067/718.94,deck:9.1},bb:{glb:'m/ss_bbfull.glb',lab:'m/lab_bb.json',ppu:256/(25.4+58.5),deck:25.4}})[SHIP]||{};
 
-const SPECS={
- cr:{tur_cr:{node:'iron_duke_14',nodes:['iron_duke_14'],rot:1},
-  aa_cr:{node:'Quad_Pom_Pom_Gun_4',nodes:['Quad_Pom_Pom_Gun_4'],rot:1},
-  br_cr:{labs:[['low',1],['top',2]],base:52,clip:52},
-  funnel_cr:{labs:[['fun',3]],base:30,clip:30,sc:.62},
-  hull_cr:{labs:[['hull',5]],nodes:PROPS,base:0,clipTop:9.3,hull:1},
-  hullbare_cr:{labs:[['hull',5]],base:0,clipTop:9.3,hull:1}},
- bb:{tur_bb:{node:'Brandenburg_Double_Guns_8',nodes:['Brandenburg_Double_Guns_8'],rot:1},
-  tur_bb_2:{node:'Naval_Gun_Double_9',nodes:['Naval_Gun_Double_9'],rot:1},
-  tur_bb_3:{node:'Naval_Gun_Double_7',nodes:['Naval_Gun_Double_7'],rot:1},
-  tur_bb_4:{node:'iron_duke_6',nodes:['iron_duke_6'],rot:1},
-  aa_bb:{node:'Quad_Pom_Pom_Gun_2',nodes:['Quad_Pom_Pom_Gun_2'],rot:1},
-  br_bb:{labs:[['low',1],['top',2]],base:67,clip:67},
-  funnel_bb:{labs:[['fun',3]],base:46,clip:46},
-  hull_bb:{labs:[['hull',5]],nodes:PROPS,base:0,clipTop:33,hull:1},
-  hullbare_bb:{labs:[['hull',5]],base:0,clipTop:33,hull:1}}};
-let SPEC=SPECS[SHIP];let TPL=null;
-if(!SPEC){TPL=JSON.parse(fs.readFileSync('tpl.json'))[SHIP];const t=TPL,k=SHIP;CFG.glb='glb/lute_'+t.src+'.glb';CFG.lab='m/lab_'+k+'.json';CFG.ppu=t.ppu;
-  SPEC={};SPEC['tur_'+k]={node:t.tur,nodes:[t.tur],rot:1};if(t.aa)SPEC['aa_'+k]={node:t.aa,nodes:[t.aa],rot:1};if(t.aa2)SPEC['aa_'+k+'_2']={node:t.aa2,nodes:[t.aa2],rot:1};if(t.torp)SPEC['torp_'+k]={node:t.torp,nodes:[t.torp],rot:1};
+const SPECS={};// 前の巡洋艦A・戦艦A 用の表は外した（ノード名に実在の艦名があるため）
+let SPEC=SPECS[SHIP];
+// tpl.json のノード名の「@」は、実在の艦名の入った頭の文字（ここには書かない）。環境変数 NODEPFX で渡す
+const NM=n=>n&&n.replace('@',process.env.NODEPFX||'@');let TPL=null;
+if(!SPEC){TPL=JSON.parse(fs.readFileSync('tpl.json'))[SHIP];const t=TPL,k=SHIP;CFG.glb='glb/'+(/^hino/.test(t.src)?t.src:'lute_'+t.src)+'.glb';CFG.lab='m/lab_'+k+'.json';CFG.ppu=t.ppu;
+  SPEC={};SPEC['tur_'+k]={node:NM(t.tur),nodes:[NM(t.tur)],rot:1};if(t.aa)SPEC['aa_'+k]={node:t.aa,nodes:[t.aa],rot:1};if(t.aa2)SPEC['aa_'+k+'_2']={node:t.aa2,nodes:[t.aa2],rot:1};if(t.torp)SPEC['torp_'+k]={node:t.torp,nodes:[t.torp],rot:1};
   SPEC['br_'+k]={labs:[['low',1],['top',2]],base:t.brClip,clip:t.brClip,rf:1};SPEC['funnel_'+k]={labs:[['fun',3]],base:t.funClip,clip:t.funLow!==undefined?t.funLow:t.funClip};
   SPEC['hull_'+k]={labs:[['hull',5]],nodes:t.props,base:0,clipTop:t.hullTop,hull:1};SPEC['hullbare_'+k]={labs:[['hull',5]],base:0,clipTop:t.hullTop,hull:1}}
 const PPU0=CFG.ppu;const only=process.argv[2]?process.argv[2].split(','):Object.keys(SPEC).filter(k=>!SPEC[k].hull);const test=process.env.TEST;
