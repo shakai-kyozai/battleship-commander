@@ -1770,7 +1770,7 @@ function scopeSplash(x,y,a,hit,sk){const SP=FXS.spr;if(!SP)return;
   g.globalAlpha=al*.6;g.drawImage(SP.spray,x-22-a*8,y-8,44+a*16,14);g.globalAlpha=1}
 // ===== 照準の望遠鏡：空と海（pxsea.js の SCOPE_FS）の上に、敵艦の3Dの絵（shipart.js）・航空機・水柱をかく =====
 // 船の長さ（m）と、敵の種類ごとの絵（こちらのひな型と同じ形。敵の番号で決まる）
-const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['ddfa','ddfd','ddfh'],cr:['crfd','crfg','crfb'],bb:['bbff','bbfa'],cv:['cv']},patsNv:{hino:{dd:['ddha','ddhb','ddhe','ddhh'],cr:['crha','crhb','crhd'],bb:['bbhb','bbhc']}}}
+const SCOPE={fov:24,eye:30,sun:135,sunE:24,wind:1,planeAlt:500,len:{dd:110,cr:185,bb:245,cv:265},pats:{dd:['ddfa','ddfd','ddfh'],cr:['crfd','crfg','crfb'],bb:['bbff','bbfa'],cv:['cv']},patsNv:{hino:{dd:['ddha','ddhb','ddhe','ddhh'],cr:['crha','crhb','crhd'],bb:['bbhb','bbhc']},wald:{dd:['ddwc','ddwg','ddwh'],cr:['crwa','crwb','crwj'],bb:['bbwb','bbwd','bbwf','bbwg']},albe:{dd:['ddaa','ddae','ddaf'],cr:['craa','crae','craf','crah'],bb:['bbaa','bbac','bbad']},vest:{dd:['ddva','ddvc','ddvh'],cr:['crva','crvb','crvj'],bb:['bbvb','bbvc','bbvg']},volg:{dd:['ddsd','ddsf','ddsh'],cr:['crsc','crsf','crsi'],bb:['bbsa','bbse','bbsg']}}}
 // 絵のキー：敵の空母（艦種は戦艦のまま e.cv）は空母の絵・模型
 const ecls=e=>e&&e.cv?'cv':e&&e.cls;;
 const SHIPI={};if(typeof SHIPART!=='undefined')for(const k in SHIPART)SHIPI[k]=SHIPART[k].map(u=>{const im=new Image();im.src=u;return im});

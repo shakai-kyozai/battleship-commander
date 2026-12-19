@@ -2,7 +2,7 @@
 import json,io,base64,numpy as np
 from PIL import Image
 import sys,os
-NV=os.environ.get('NV','lute');CH={'lute':'f','hino':'h'}[NV]
+NV=os.environ.get('NV','lute');CH={'lute':'f','hino':'h','wald':'w','albe':'a','vest':'v','volg':'s'}[NV]
 O='/tmp/lute/out3/';T={k:v for k,v in json.load(open('/tmp/lute/tpl.json')).items() if k[2]==CH};meta=json.load(open(O+'meta.json'))
 def b64(im,q=88):
     b=io.BytesIO();im.save(b,'WEBP',quality=q,method=6);return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
@@ -17,7 +17,8 @@ for k,m in meta.items():
     art[k]=e
 for k,t in T.items():
     im=Image.open(O+'hull_%s.png'%k);bb=im.getbbox();top=bb[1];im=im.crop(bb)
-    dp=(t['hullTop']-t['deck'])*t['ppu']-(top-4)
+    HM=O+'hull_%s.json'%k;hiY=json.load(open(HM))['hi'][1] if os.path.exists(HM) else t['hullTop']
+    dp=(hiY-t['deck'])*t['ppu']-(top-4)
     hull[k]={'fw':im.width,'fh':im.height,'deckPx':dp,'cell':64,'c0':1,'img':b64(im,85)}
     A=np.array(im)[:,:,3]>40;n=int(np.ceil(im.width/64));rows=[]
     for r in range(t['rows']):
@@ -32,7 +33,7 @@ for k,t in T.items():
     # 砲の位置（模型の z→列）
     info[k]={'rows':rows,'mouth':mouth,'len':im.width/64,'size':[im.width,im.height],'deckPx':float(dp)}
     print(k,im.size,round(dp,1),'\n  '+'\n  '.join(rows),mouth)
-NM={'lute':'フランキア（lute）','hino':'アキツ（hino）'}[NV]
+NM={'lute':'フランキア（lute）','hino':'アキツ（hino）','wald':'ゲルマニア（wald）','albe':'サクソン（albe）','vest':'アングロサクソン（vest）','volg':'ソユーズ（volg）'}[NV]
 js='// '+NM+'の艦の絵（先生の ShipShaper の模型から tools/lute_ships の手順で書き出した。1マス＝64）\nObject.assign(ART,'+json.dumps(art)+');\nObject.assign(HULLFULL,'+json.dumps(hull)+');\n'
 open('/home/user/battleship-commander/data/ART_'+NV+'.js','w').write(js);json.dump(info,open('/tmp/lute/info_'+NV+'.json','w'))
 print(len(js)//1024,'KB')

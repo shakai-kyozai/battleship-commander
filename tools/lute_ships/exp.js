@@ -8,12 +8,12 @@ let CFG=({cr:{glb:'m/ss_crfull.glb',lab:'m/lab.json',ppu:2067/718.94,deck:9.1},b
 
 const SPECS={};// 前の巡洋艦A・戦艦A 用の表は外した（ノード名に実在の艦名があるため）
 let SPEC=SPECS[SHIP];
-// tpl.json のノード名の「@」は、実在の艦名の入った頭の文字（ここには書かない）。環境変数 NODEPFX で渡す
-const NM=n=>n&&n.replace('@',process.env.NODEPFX||'@');let TPL=null;
-if(!SPEC){TPL=JSON.parse(fs.readFileSync('tpl.json'))[SHIP];const t=TPL,k=SHIP;CFG.glb='glb/'+(/^hino/.test(t.src)?t.src:'lute_'+t.src)+'.glb';CFG.lab='m/lab_'+k+'.json';CFG.ppu=t.ppu;
+// tpl.json のノード名の「@」「%」は、実在の艦名の入った頭の文字（ここには書かない）。環境変数 NODEPFX・NODEPFX2 で渡す
+const NM=n=>n&&n.replace('@',process.env.NODEPFX||'@').replace('%',process.env.NODEPFX2||'%');let TPL=null;
+if(!SPEC){TPL=JSON.parse(fs.readFileSync('tpl.json'))[SHIP];const t=TPL,k=SHIP;CFG.glb='glb/'+(/^(hino|wald|albe|vest|volg)_/.test(t.src)?t.src:'lute_'+t.src)+'.glb';CFG.lab='m/lab_'+k+'.json';CFG.ppu=t.ppu;
   SPEC={};SPEC['tur_'+k]={node:NM(t.tur),nodes:[NM(t.tur)],rot:1};if(t.aa)SPEC['aa_'+k]={node:t.aa,nodes:[t.aa],rot:1};if(t.aa2)SPEC['aa_'+k+'_2']={node:t.aa2,nodes:[t.aa2],rot:1};if(t.torp)SPEC['torp_'+k]={node:t.torp,nodes:[t.torp],rot:1};
   SPEC['br_'+k]={labs:[['low',1],['top',2]],base:t.brClip,clip:t.brClip,rf:1};SPEC['funnel_'+k]={labs:[['fun',3]],base:t.funClip,clip:t.funLow!==undefined?t.funLow:t.funClip};
-  SPEC['hull_'+k]={labs:[['hull',5]],nodes:t.props,base:0,clipTop:t.hullTop,hull:1};SPEC['hullbare_'+k]={labs:[['hull',5]],base:0,clipTop:t.hullTop,hull:1}}
+  const HL=process.env.SUP==='0'?[['hull',5]]:[['hull',5,4]],CT=process.env.SUP==='0'?t.hullTop:undefined;SPEC['hull_'+k]={labs:HL,nodes:t.props,base:0,clipTop:CT,hull:1};SPEC['hullbare_'+k]={labs:HL,base:0,clipTop:CT,hull:1}}
 const PPU0=CFG.ppu;const only=process.argv[2]?process.argv[2].split(','):Object.keys(SPEC).filter(k=>!SPEC[k].hull);const test=process.env.TEST;
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('http://localhost:8766/ssexp.html');await p.waitForFunction(()=>window.ready);
@@ -27,7 +27,7 @@ for(const key of only){const sp=SPEC[key];const PPU=PPU0*(sp.sc||1);if(sp.rf&&TP
   let w,cx=0;if(sp.rot){let r=0;for(const x of [lo[0],hi[0]])for(const z of [lo[2],hi[2]])r=Math.max(r,Math.hypot(x,z));w=Math.ceil(2*r*PPU*1.04/2)*2}
   else{w=Math.ceil((hi[2]-lo[2])*PPU*1.06/2)*2;cx=(lo[2]+hi[2])/2}
   const h=Math.ceil((hi[1]-lo[1])*PPU*1.06+4),cy=lo[1]+(h/2-2)/PPU;const base={w,h,ppu:PPU,cx,cy};
-  if(sp.hull){save(`out3/${key}.png`,await p.evaluate(o=>shot(o),{...base,w:Math.ceil((hi[2]-lo[2])*PPU)+8,h:Math.ceil((hi[1]-lo[1])*PPU)+8,cy:(lo[1]+hi[1])/2}));console.log(key,JSON.stringify({lo,hi,PPU}));continue}
+  if(sp.hull){save(`out3/${key}.png`,await p.evaluate(o=>shot(o),{...base,w:Math.ceil((hi[2]-lo[2])*PPU)+8,h:Math.ceil((hi[1]-lo[1])*PPU)+8,cy:(lo[1]+hi[1])/2}));console.log(key,JSON.stringify({lo,hi,PPU}));fs.writeFileSync(`out3/${key}.json`,JSON.stringify({lo,hi,PPU}));continue}
   const guns=info.filter(q=>q.role==='gun');
   const st={ok:{},hit:{dark:.72},wreck:{dark:.45}};
   if(sp.rot)st.wreck.bend=guns.map(q=>({n:q.n,deg:16,pivot:[0,(q.lo[1]+q.hi[1])/2,q.lo[2]]}));

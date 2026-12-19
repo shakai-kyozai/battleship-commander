@@ -1,0 +1,5 @@
+r2 .......RRcA....cS....cA
+r3 ....cTTcBBEEcBBcEEcBBcEEccTTc#..
+r4 ...#cTTcBBEEcBBcEEcBBcEEcKTTc..
+r5 ....cMMcGPYYcFKcZKcFKcKKccMMc#..
+hatch 7,3
