@@ -2809,7 +2809,7 @@ const I18N_EN={
 "いちばん下の段":"bottom level",
 "甲板より下":"below deck",
 "甲板より上":"above deck",
-"A型":"Type A",
+"フランキスカ級":"Francisca class","アンゴン級":"Angon class","スクラマサクス級":"Scramasax class","ネウストリア級":"Neustria class","アウストラシア級":"Austrasia class","ブルグンディア級":"Burgundia class","メロヴィング級":"Merovingian class","カロリング級":"Carolingian class","鏑矢型":"Kaburaya class","早矢型":"Haya class","征矢型":"Soya class","白羽型":"Shiraha class","愛発型":"Arachi class","不破型":"Fuwa class","鈴鹿型":"Suzuka class","豊葦原型":"Toyoashihara class","八咫型":"Yata class","A型":"Type A",
 "実際の比率の細長い船体（{0}マス）。前と後ろに主砲、まん中に魚雷。機関{1}つでも軽いので速い。医務室・遺体安置所・発電機室も小さいユニットで積みます。":"A long, slim hull in true proportions ({0} cells). Guns fore and aft, torpedoes amidships. Fast even with {1} engine because it is light. Sick bay, morgue and generator are small units.",
 "G型":"Type G",
 "小さい船体。主砲{0}・魚雷{1}・機関{2}。軽くて作りやすい。":"A small hull. Main guns {0} · torpedoes {1} · engines {2}. Light and easy to build.",

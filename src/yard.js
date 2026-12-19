@@ -105,6 +105,7 @@ const yardSail=pick=>{if(pick==='mine')return null;const D=yardFresh(pick,yardLv
 #yard .tn{position:absolute;width:148px;height:94px;box-sizing:border-box;padding:4px 7px;border:2px solid #3a5068;border-radius:5px;background:#101d2b;color:var(--tx);cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center}
 #yard .tn b{font-size:15px}#yard .tn small{font-size:11.5px;color:var(--sub);margin-top:2px}
 #yard .tn .ts{display:block;width:134px;height:33px;object-fit:contain;margin:1px 0 0;pointer-events:none;filter:brightness(1.35) contrast(1.1)}#yard .tn.lock .ts,#yard .tn.need .ts{filter:grayscale(.7) brightness(.75)}
+#yard .prm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 8px;margin:4px 0 2px}#yard .prm div{font-size:11.5px;color:var(--sub)}#yard .prm b{display:block;font-size:13px;color:var(--tx)}#yard .prm i{display:block;height:5px;background:#24384d;border-radius:3px;margin-top:2px}#yard .prm u{display:block;height:100%;background:#ffd27a;border-radius:3px}
 #yard .tn .tr{position:absolute;right:6px;top:3px;font-size:12px;color:#8fa0b0}
 #yard .tn.own{border-color:#6fcf8a;background:#12301f}#yard .tn.own small{color:#bfe8c8}
 #yard .tn.can{border-color:#ffd27a;background:#33280f}#yard .tn.can small{color:#ffd27a}
@@ -147,7 +148,11 @@ function yardCanvas(cv,cls,lv){const C=DES.classes[cls],x=cv.getContext('2d'),W=
 const _YST={};
 function yardStat(cls){if(_YST[cls])return _YST[cls];const D=fresh(cls),A=analyze(D),c={},g={};D.units.forEach(u=>{c[u.t]=(c[u.t]||0)+1;if(u.t==='turret'){const y=utype(u,cls);g[y.id]=(g[y.id]||0)+1}});
   const gun=Object.keys(g).length>2?['主砲'+(c.turret||0)+'基（'+Object.keys(g).length+'種類）']:Object.entries(g).map(([i,n])=>DES.gunTypes[i].n+' ×'+n);
-  return _YST[cls]={t:yardW(cls),spd:A.spd,crew:A.crew,gun,aa:c.aa||0,torp:c.torp||0,eng:c.engine||0}}
+  return _YST[cls]={t:yardW(cls),spd:A.spd,crew:A.crew,gun,tur:c.turret||0,aa:c.aa||0,torp:c.torp||0,eng:c.engine||0}}
+// 艦の性能の目盛り（先生 2026-12-19「簡単な解説とパラメーター」）：今のひな型の中でいちばん大きい値を満点にした棒
+function yardParams(k){const st=yardStat(k),L=Object.values(DES.tpls).flat().filter(q=>DES.classes[q]),mx=f=>Math.max(1,...L.map(q=>f(yardStat(q))));
+  const P=[['大きさ',st.t.toLocaleString()+' t',st.t/mx(s=>s.t)],['速力',Math.round(st.spd)+' ノット',st.spd/mx(s=>s.spd)],['主砲',st.tur+' 基',st.tur/mx(s=>s.tur)],['対空',st.aa+' 基',st.aa/mx(s=>s.aa)],['魚雷',st.torp?st.torp+' 基':'なし',st.torp/mx(s=>s.torp)],['乗員',st.crew+' 人',st.crew/mx(s=>s.crew)]];
+  return`<div class="prm">${P.map(([n,v,r])=>`<div><span class="pn">${n}</span><b>${v}</b><i><u style="width:${Math.round(Math.max(0,Math.min(1,r))*100)}%"></u></i></div>`).join('')}</div>`}
 // 研究ツリーの札の艦の絵（先生 2026-12-19）：照準器の敵艦の絵（3D 模型を真横から写した SHIPART の4番め）を使う
 const yardSide=q=>{const A=typeof SHIPART!=='undefined'&&SHIPART[q];return A&&A[4]?`<img class="ts" alt="" src="${A[4]}">`:''};
 const ROMAN=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
@@ -167,7 +172,7 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
       svg+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2" marker-end="url(#ydAr${on?1:0})"/>`}
     const node=q=>{const P=pos[q],o=yardOwn(q),R=o?null:yardResInfo(q),t=tierOf(q),cls=o?'own':R.ok?'can':R.best?'need':'lock';
       const L2=o?'経験 '+(f.xp[q]||0).toLocaleString()+'・改装 '+(yardLv(q)+Object.values(modOf(q)).reduce((a,v)=>a+v,0)):'研究 '+R.cost.toLocaleString()+' 経験';
-      return`<button class="tn ${cls}${q===k?' on':''}" data-k="${q}" style="left:${P.x}px;top:${P.y}px"><span class="tr">${ROMAN[t]}</span><b>${clsName(q).replace(/ /,'')}</b>${yardSide(q)}<small>${L2}</small></button>`};
+      return`<button class="tn ${cls}${q===k?' on':''}" data-k="${q}" style="left:${P.x}px;top:${P.y}px"><span class="tr">${ROMAN[t]}</span><b>${DES.classes[q].tn||clsName(q)}</b>${yardSide(q)}<small>${L2}</small></button>`};
     // 詳しい所：研究 or 改装
     let act='';
     if(!own){const R=yardResInfo(k);
@@ -192,7 +197,7 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
      ${ex.length?`<div class="ex">ツリーの外の艦（前に手に入れた艦）：${ex.map(q=>`<button class="chip${q===k?' on':''}" data-k="${q}">${clsName(q)}</button>`).join('')}</div>`:''}
      <div class="dt"><div class="dl"><h3>${ROMAN[tierOf(k)]}　${clsName(k)}　<small>${st.t.toLocaleString()} t</small></h3><div class="td">${C.td||''}</div>
       <canvas id="ydCv" width="560" height="132" data-cls="${k}"></canvas>
-      <div class="sts">${[Math.round(st.spd)+'ノット','乗員'+st.crew+'人',...st.gun,st.torp?'魚雷'+st.torp:'','対空'+st.aa,'機関'+st.eng].filter(Boolean).map(t=>'<span>'+t+'</span>').join('・')}</div>
+      ${yardParams(k)}<div class="sts">${[...st.gun,'機関'+st.eng].map(t=>'<span>'+t+'</span>').join('・')}</div>
       <div class="sts">${own?'この艦の経験 <b>'+(f.xp[k]||0).toLocaleString()+'</b>（この艦の矢印の先の艦の研究に使えます）':'まだ持っていません'}</div></div>
       <div class="dr">${act}</div></div>
      <div class="bt"><button id="ydFame">乗員を鍛える</button><button id="ydBack">もどる</button></div>`;
