@@ -1,4 +1,4 @@
 r2 ....TTRR..OA
-r3 ..TTTTcbEEccbbTTc.
+r3 ..TTTTcbEEccbbTTS.
 r4 ..TTMMPyEEKbbbTTm.
 hatch 6,3 6,4 7,3 10,3 11,3 16,4
