@@ -103,9 +103,11 @@ function pcMoDraw(x,y,ang,h,p,r,i,walk,run,tw){if(!p||h<14)return false;const P=
   else if(P.air){key='air';st={crouch:-.05,lean:-.05,hN:[14,-72],hF:[-10,-66],fN:[8,-8],fF:[-6,-4]}}
   else if(walk&&run){key='run';st=mcSt('Running',tw*Math.max(.6,Math.min(1.6,sp/mcSpeed('Running'))))}
   else if(walk){key='walk';st=mcSt('Walking',tw*Math.max(.5,Math.min(1.6,sp/mcSpeed('Walking'))))}
-  else if(p.working){key='work';st=RGM.wrench?RGM.wrench(tw,{id:i,ph:.3}):null}
+  else if(p.job&&p.job.k!=='spray'){key='work';st=RGM.wrench?RGM.wrench(tw,{id:i,ph:.3}):null}// F の作業をしている間だけスパナ（先生 2026-12-19：止まっているだけでレバーの動きをしない）
   else{key='idle';st=mcSt('Idle',tw+i*2.1)}
-  if(!st)return false;st=Object.assign({},st);if(st.f===undefined)st.f=dir;
+  if(!st)return false;st=Object.assign({},st);
+  const front=key==='idle'&&!p.carry&&!p.hose&&!p.phose;// 止まっているときは正面を向く（物を持っているときは横向きのまま）
+  if(front)st.f=0;else if(st.f===undefined)st.f=dir;
   if(p.carry==='shell'){st.hN=[8,-56];st.hF=[-2,-54]}
   else if(p.hose){const spr=p.mv&&p.mv.spr;st.hN=spr?[24,-46]:[14,-40];st.hF=spr?[10,-42]:[4,-36];if(spr){st.lean=(st.lean||0)+.15;st.crouch=(st.crouch||0)+.2}}
   st=moBlend(p,key,st,tw);
