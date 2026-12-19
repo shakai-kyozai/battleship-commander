@@ -10,7 +10,8 @@ MAP = {
  'g_load':'artillery-shell','g_aa':'biplane','g_rng':'crosshair','g_torp':'torpedo','g_vital':'on-target',
  'h_wheel':'ship-wheel','h_look':'binoculars','h_turn':'clockwise-rotation','h_zig':'zig-arrow','h_sig':'flying-flag',
  'u_dcWork':'wrench','u_walk':'running-shoe','u_gun':'cannon','u_med':'medical-pack','u_tough':'brodie-helmet','u_gas':'gas-mask','u_nerve':'spiky-explosion',
- 'adm':'captain-hat-profile','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket'}
+ 'adm':'captain-hat-profile','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket',
+ 'g_fame':'laurel-crown','g_sx':'battleship','g_fx':'star-swirl','g_rx':'team-upgrade','g_res':'upgrade','g_mod':'hammer-nails','g_train':'muscle-up','g_medal':'star-medal','g_help':'help'}
 ic = json.load(open(sys.argv[1], encoding='utf-8'))['icons']
 out = {k: ic[v]['body'] for k, v in MAP.items()}
 src = {k: v for k, v in MAP.items()}
