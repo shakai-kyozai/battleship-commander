@@ -843,11 +843,14 @@ function drawSmoke(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;
 function drawSmokeOut(o){if(!S||!S.svent||!S.svent.length)return;fsprInit();const k=o.cs,t=S.t;g.save();
   // 強く燃えている区画から外へ出る所には、先生の黒煙の上がる炎の動画の絵（区画ごとに1つ）
   if(typeof firesmkOk==='function'&&firesmkOk()&&k>=8){const done={};for(const V of S.svent){const R=S.rooms[V.room];if(!R||!(R.fire>=40)||done[V.room]||roomSunk(S,S.SH.byId[V.room]))continue;done[V.room]=1;const f=Math.min(1,R.fire/100),rn=parseInt(String(V.room).replace(/\D/g,''),10)||0;
-      if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,k*(1.6+1.2*f),rn*7+3,rn%2===1,.95)))// とても強い火災は大きな黒煙の柱
-      firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,k*(1.5+1.5*f),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5))}}
+      // 炎の幅は区画の幅まで、画面の上へまっすぐ（船の傾き WTILT を打ち消す）、根元はぼかして屋根から出る形に（先生の弟さん 2026-12-19「火の出方が変」）
+      const rw=((S.SH.byId[V.room]||{}).w||1),wm=k*(rw*1.15+.35),op={rot:WTILT,soft:1};
+      if(!(f>=.75&&typeof firebigOk==='function'&&firebigOk()&&firebigDraw(o.x+V.x*k,o.y+V.y*k+k*.12,Math.min(wm,k*(1.6+1.2*f)),rn*7+3,rn%2===1,.95,op)))// とても強い火災は大きな黒煙の柱
+      firesmkDraw(o.x+V.x*k,o.y+V.y*k+k*.1,Math.min(wm*1.1,k*(1.5+1.5*f)),rn*7+3,rn%2===1,Math.min(.95,.5+f*.5),op)}}
+  const tc=Math.cos(WTILT||0),ts=Math.sin(WTILT||0),vs=Math.min(1,Math.abs((S.ship&&S.ship.spd)||0)/Math.max(8,S.SH.maxSpeed||30));
   for(const V of S.svent){if(V.rate<.2||(S.sink&&(V.y>seaAt(S,V.x)||(S.SH.byId[V.room]&&roomSunk(S,S.SH.byId[V.room])))))continue;const n=Math.min(16,4+Math.floor(V.rate*1.5)),id=Math.round(V.x*31+V.y*7);
     for(let i=0;i<n;i++){const life=3.5+pxh(id,i)*2,ph=((t+pxh(id,i+40)*life)%life)/life,rise=ph*k*(2.2+1.2*pxh(id,i+9));
-      const x=o.x+V.x*k+V.side*k*.3*Math.min(1,ph*4)+ph*k*(1.2+pxh(id,i+3))+Math.sin(t*.8+i)*k*.08,y=o.y+V.y*k-rise,s=k*(.5+ph*2.6)*Math.min(1.6,.8+V.rate/12);
+      const ox=V.side*k*.3*Math.min(1,ph*4)+ph*k*(1.2+pxh(id,i+3))*(1+2.5*vs)+Math.sin(t*.8+i)*k*.08,oy=-rise,x=o.x+V.x*k+ox*tc-oy*ts,y=o.y+V.y*k+ox*ts+oy*tc,s=k*(.5+ph*2.6)*Math.min(1.6,.8+V.rate/12);
       g.globalAlpha=Math.min(1,ph*6)*(1-ph)*Math.min(.9,.4+V.rate/10);g.drawImage(i%4?FSPR.puff:FSPR.puffL,x-s/2,y-s/2,s,s)}}
   g.restore()}
 // 炎（部屋の各マスの床から）
@@ -868,8 +871,9 @@ function drawFire(o){if(!S||!S.rooms)return;fsprInit();const k=o.cs,t=S.t;if(k<8
       const n=1+Math.round(f*2);
       if(fv){// 動画の炎：マスごとに1つ（こまをずらし、左右を返して同じ動きに見せない）。ふつうにかいてから、明るさを足す
         const H=k*(.3+.75*f)*(.88+.24*pxh(id,5)),W=k*(1.05+.45*f),x=cx+k/2+(pxh(id,6)-.5)*k*.16,fl=(c+d)%2===1;
-        g.globalCompositeOperation='source-over';firevDraw(x,fy+k*.04,W,H,id,fl,f<.25?.6:.95);
-        g.globalCompositeOperation='lighter';firevDraw(x,fy+k*.04,W,H,id,fl,.15+.25*f)}
+        g.save();g.translate(x,fy+k*.04);if(WTILT)g.rotate(WTILT);// 炎は船が傾いても画面の上へ
+        g.globalCompositeOperation='source-over';firevDraw(0,0,W,H,id,fl,f<.25?.6:.95);
+        g.globalCompositeOperation='lighter';firevDraw(0,0,W,H,id,fl,.15+.25*f);g.restore()}
       else if(gpu){const m=f<.6?2:3;for(let i=0;i<m;i++){const h1=pxh(id,i),h3=pxh(id,i+40),x=cx+k*(.15+.7*(i+.5)/m+(h1-.5)*.1),H=k*(.3+.75*f)*(.75+.5*h3),W=Math.min(k*.95,H*.62);
           fglFlame(x,fy+k*.03,W,H,.5+.4*f,id*3.1+i*7.7,q,f<.25?.3:0)}}
       else for(let i=0;i<n;i++){const h1=pxh(id,i),h2=pxh(id,i+20),h3=pxh(id,i+40),x=cx+k*(.12+.76*(i+.5)/n+(h1-.5)*.12),
@@ -904,26 +908,30 @@ const FSB={};function fsbInit(){if(FSB.l)return;const mk=(base,hi,lo,seed)=>{con
 // n：濃さ 0〜1、dark：黒い煙（こわれた機関）、sp：流れる速さ（0〜1）。熱い煙は口からまっすぐ上がり、ふくらみながら風に流れる
 // 煙のかたまりは1つずつ年をとり、出たあとは口から離れる向きにだけ動く（速さが変わっても煙突へもどらない）。SMK＝煙突ごとのかたまりの表
 const SMK={};
-function smokePlume(x,y,s,dx,n,dark,sp,seed,few){if(n<=0)return;fsbInit();const t=S?S.t:performance.now()/1000,N=few?16:40,life=6-1.5*sp,key=(few?'e':'s')+seed.toFixed(3);
-  let P=SMK[key];if(!P||t<P.t||t-P.t>2){P=SMK[key]={t,q:[],nid:0,acc:0};for(let j=0;j<N;j++)P.q.push({a:(j+.5)/N,x:dx*(1.2+8*sp)*Math.pow((j+.5)/N,1.25),y:(1.0+1.6*(1-sp))*2.4*Math.pow((j+.5)/N,.6),id:P.nid++})}
-  const dt=Math.min(.1,t-P.t);P.t=t;const da=dt/life,vx=dx*(1.2+8*sp)*1.25,vy=(1.0+1.6*(1-sp))*2.4*.6;
+// op（自艦の横の図だけ）：long＝速いほど後ろへ長くなびく（全速で船の長さの半分ほど。先生の弟さん 2026-12-19）、rot＝船の傾き（WTILT。煙は画面の上へ上がる）
+function smokePlume(x,y,s,dx,n,dark,sp,seed,few,op){if(n<=0)return;fsbInit();const LG=!!(op&&op.long),hx=1.2+8*sp+(LG?SMKL.far*sp*sp:0),t=S?S.t:performance.now()/1000,N=few?16:LG?Math.round(40+SMKL.more*sp):40,life=6-1.5*sp,key=(few?'e':'s')+seed.toFixed(3);
+  let P=SMK[key];if(!P||t<P.t||t-P.t>2){P=SMK[key]={t,q:[],nid:0,acc:0};for(let j=0;j<N;j++)P.q.push({a:(j+.5)/N,x:dx*hx*Math.pow((j+.5)/N,1.25),y:(1.0+1.6*(1-sp))*2.4*Math.pow((j+.5)/N,.6),id:P.nid++})}
+  const dt=Math.min(.1,t-P.t);P.t=t;const da=dt/life,vx=dx*hx*1.25,vy=(1.0+1.6*(1-sp))*2.4*.6;
   for(const p of P.q){const a0=Math.max(.02,p.a);p.x+=vx*Math.pow(a0,.25)*da;p.y+=vy*Math.pow(a0,-.4)*da;p.a+=da}
   P.q=P.q.filter(p=>p.a<1);P.acc+=da*N;while(P.acc>=1&&P.q.length<N+4){P.acc-=1;P.q.push({a:0,x:0,y:0,id:P.nid++})}
   const Q=P.q.slice().sort((u,v)=>v.a-u.a);
   for(const p of Q){const a=p.a,id=p.id+Math.round(seed*997);
     const h1=Math.sin(id*12.9898+seed*78.2)*43758.5453,rn=h1-Math.floor(h1),rn2=(rn*7.31)%1;
-    const r=s*(.75+3.1*Math.sqrt(a))*(.8+.4*rn);
+    const r=s*(.75+3.1*Math.sqrt(a)*(LG?1-SMKL.thin*sp:1))*(.8+.4*rn);
     const tw=Math.sin(t*.9+id*1.7)*s*.35*a+Math.sin(t*2.3+id*.7)*s*.12*a;
-    const px=x+p.x*s+tw+(rn-.5)*s*.3*a,py=y-p.y*s+Math.cos(t*1.1+id)*s*.15*a;
+    let ox=p.x*s+tw+(rn-.5)*s*.3*a,oy=-p.y*s+Math.cos(t*1.1+id)*s*.15*a;if(op&&op.rot){const c=Math.cos(op.rot),sn=Math.sin(op.rot),u=ox*c-oy*sn;oy=ox*sn+oy*c;ox=u}
+    const px=x+ox,py=y+oy;
     const al=n*Math.pow(1-a,1.35)*(a<.06?a/.06:1)*(dark?1:.85);if(al<.01)continue;
     const L=dark?FSB.d:FSB.l,im=L[id%L.length];g.save();g.translate(px,py);g.rotate(rn*6.28+a*.8*(rn2-.5));g.globalAlpha=Math.min(1,al);g.drawImage(im,-r,-r,2*r,2*r);
     // 口の近くは黒っぽく濃い（燃えたばかりの煙）
     if(!dark&&a<.35){g.globalAlpha=Math.min(1,al*(1-a/.35)*.55);g.drawImage(FSB.d[id%2],-r*.9,-r*.9,1.8*r,1.8*r)}g.restore()}g.globalAlpha=1}
 // 自艦の横の図：機関が動いているほど濃く、こわれた機関室の煙突からは黒い煙
-function drawFunnelSmoke(o){if(!S||!S.SH)return;const D=S.SH.D;if(!S.SH.fm)S.SH.fm=funnelMouths(D);const k=o.cs,sh=S.ship,v=Math.min(1,Math.abs(sh.spd||0)/30),run=!S.sink;
+// 速さは艦の最高速力に対する割合（戦艦も全速で長くなびく）。SMKL＝長くなびく煙の数（far＝全速でのびる分・more＝ふやすかたまり・thin＝細くする割合）
+const SMKL={far:15,more:40,thin:.3};
+function drawFunnelSmoke(o){if(!S||!S.SH)return;const D=S.SH.D;if(!S.SH.fm)S.SH.fm=funnelMouths(D);const k=o.cs,sh=S.ship,v=Math.min(1,Math.abs(sh.spd||0)/Math.max(8,S.SH.maxSpeed||30)),run=!S.sink;
   for(const F of S.SH.fm){const rooms=F.is.map(i=>S.rooms['u'+i]).filter(Boolean);if(!rooms.length)continue;const hp=Math.min(...rooms.map(R=>R.hp)),ok=rooms.some(R=>R.hp>0);
     const n=!run?.15:!ok?.35:.35+.45*Math.abs((DATA.orders[sh.order]||{v:0}).v||0)/Math.max(1,...DATA.orders.map(q=>Math.abs(q.v)))+(hp<50?.3:0);
-    smokePlume(o.x+F.x*k,o.y+F.y*k,k*.5,1,Math.min(1,n*1.25),hp<50||!ok,v,F.x)}}
+    smokePlume(o.x+F.x*k,o.y+F.y*k,k*.5,1,Math.min(1,n*1.25),hp<50||!ok,v,F.x,false,{long:true,rot:WTILT})}}
 // 照準の望遠鏡の敵艦（scopeShip の中：船の絵の基準点に動かし、艦首が右の向きにした座標で呼ぶ）
 const EFUN={};
 function enemyFunnels(key){if(key==='cv')return EFUN.cv||(EFUN.cv=[{u:.043,h:.105}]);if(EFUN[key])return EFUN[key];let L=[];try{const D=fresh(key),A=analyzeCache(D),sp=hullSpan(D),mid=(sp.L+sp.R+1)/2,len=sp.R+1-sp.L,sea=DES.deck+1-(A.draft||0);
@@ -3533,7 +3541,7 @@ function hudInfo(){const el=$('info');if(!S){if(el._h){el.innerHTML='';el._h=''}
   const alive=S.crew.filter(m=>m.alive).length,tot=S.crew.length;
   const lim=S.ms&&S.ms.time;const h=`<span class="pill clock">${tm(S.t)}${lim?`<small>/ ${tm(lim)}</small>`:''}</span><span class="pill goal"><small>${S.ms?S.ms.n:'目標'}</small>${goalText()}</span>`
    +`<span class="pill${fp>.5?' bad':''}"><small>浸水</small><span class="mbar"><i style="width:${(fp*100).toFixed(0)}%;background:${fp>.5?'#e04a3a':'#4fc3f7'}"></i><b style="left:${(DATA.sinkX.settleAt/NR*100).toFixed(0)}%"></b></span>${Math.round(fp*100)}%</span>`
-   +`<span class="pill${fires?' bad':''}"><small>火災</small>${fires}</span>`;
+   +`<span class="pill${fires?' bad':''}"><small>火災</small>${fires}</span>`+(typeof waveHudBtn==='function'?waveHudBtn():'');
   if(el._h!==h){el.innerHTML=h;el._h=h}
   for(const r of ROLES){const d=$('dot_'+r);if(d){const hot=roleHot(r);if(d._hot!==hot){d._hot=hot;d.classList.toggle('hot',hot)}}}}
 // 大事な知らせ：知らせの一覧から選んで、画面の上のまん中に数秒出す
@@ -3559,7 +3567,7 @@ function sinkWatchEnd(){if(S&&S.over)S.over.watch=false;const b=document.getElem
 function showOver(){const o=S.over,dead=(S.dead||[]).filter(D=>!D.role).length,tm=Math.floor(S.t/60)+'分'+Math.floor(S.t%60)+'秒';
   const tile=(v,n)=>`<div class="tile"><b>${v}</b><small>${n}</small></div>`;
   const G=o.g||(o.g=gradeOf(S)),MS=S.ms||{n:'生還'};if(o.win)msSaveBest(MS.id+':'+((S.dk&&S.dk.k)||'normal'),G.mark);
-  const lost=!!(o.sunk||o.blow),head=o.win?'目標達成':lost?'船を失いました':'目標失敗';
+  const lost=!!(o.sunk||o.blow),head=o.home?'帰港しました':o.win?'目標達成':lost?'船を失いました':'目標失敗';
   const grade=`<div class="grade"><div class="mk ${G.mark}">${G.mark}</div><div class="parts"><div style="color:#ffd27a;font-weight:700">目標「${MS.n}」　評価 ${G.score}点</div>${G.parts.map(p=>`<div><span class="n">${p.n}</span><span class="b"><i style="width:${(p.v/p.m*100).toFixed(0)}%"></i></span><span class="v">${p.v}/${p.m}</span></div>`).join('')}</div></div>`;
   $('overIn').innerHTML=`<div class="res"><h2 style="color:${o.win?'#7fe09a':'#ff6b5b'}">${head}</h2><div class="why">${o.why}${o.sunk&&S.pc?'<br>あなたの士官は'+(o.pcSaved.includes(role)?'海を泳いで助かりました。':'助かりませんでした。'):''}</div>
    <div style="text-align:center;color:#8fa8bf;font-size:13px">${typeof shipLabel==='function'?shipLabel(S.SH.D):clsName(S.SH.D.cls)}（設計した船）　戦闘の時間 ${tm}</div>
@@ -3632,14 +3640,14 @@ function drawStats(){const x=10,y=10,w=400,h=200;hudCard(x,y,w,h,clsName(DSG.cls
   g.font='11px '+FONT;g.fillStyle='#8fa8bf';g.fillText('予備浮力 約'+B.resT+' t',x+14,y+h-12);   // 説明は消した（先生 2026-12-19 文字を減らす）
   if(performance.now()-msgT>4000)$('msg').textContent=''}
 // ===== 目標（出撃の前にえらぶ・戦闘中の表示・結果の評価） =====
-const MS_ORDER=['survive','escort','breakout','destroy','intercept','airdef','rescue','rearguard','fleet'];
+const MS_ORDER=['survive','escort','breakout','destroy','intercept','airdef','rescue','rearguard','fleet','wave'];
 function msBest(){try{return JSON.parse(localStorage.getItem('bsc_best')||'{}')}catch(e){return{}}}
 function msSaveBest(id,mk){try{const b=msBest(),rank=m=>'DCBAS'.indexOf(m);if(!b[id]||rank(mk)>rank(b[id])){b[id]=mk;localStorage.setItem('bsc_best',JSON.stringify(b))}}catch(e){}}
 let DIFF=(()=>{try{return localStorage.getItem('bsc_diff')||'normal'}catch(e){return'normal'}})();
 function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let sel=String(lastMission||'survive').split(':')[0];if(!DATA.missions[sel]||!MS_ORDER.includes(sel))sel='survive';/* 練習のあとは「練習」をえらんだままにしない（BC02） */const best=msBest();
   const AN=DATA.ally.n,DD=()=>DATA.diff.find(d=>d.k===DIFF)||DATA.diff[1];
   // カード：アイコン・名前・★・1行の目標（M.g）・時計・味方の艦。くわしい説明（sub・txt・味方の艦種）は札（data-tip）へ（先生 2026-12-19「文字を減らす」）
-  const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:''),al=M.allies||[],tt=M.time?Math.round(M.time*DD().time):0;
+  const card=id=>{const M=DATA.missions[id],bk=id==='wave'?(typeof waveBestTxt==='function'?waveBestTxt(DIFF):''):best[id+':'+DIFF]||(DIFF==='normal'?best[id]:''),al=M.allies||[],tt=M.time?Math.round(M.time*DD().time):0;
     const tip=M.n+'：'+M.sub+'\n'+M.txt+'\n'+(al.length?'味方：'+al.map(k=>AN[k]).join('・'):'味方なし（単独）')+(tt?'\n制限時間 '+Math.floor(tt/60)+'分'+(tt%60?tt%60+'秒':''):'');
     return`<div class="mc ic${id===sel?' on':''}" data-m="${id}" data-tip="${tip}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${gIc('ms_'+id,'msi')}${M.n}</b><div class="lv">${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div><div class="s">${String(M.g||M.sub).replace('{need}',M.need||'')}</div>
       <div class="mrow">${tt?`<span>${gIc('u_time')} ${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}</span>`:''}<span class="al">${al.length?gIc('u_ally')+' ×'+al.length:gIc('u_solo')}</span></div></div>`};
@@ -3660,6 +3668,7 @@ function goalText0(){const M=S.ms;if(!M)return'';if(M.calm)return TUT?ROLE_N[TUT
   if(M.id==='destroy')return dk+'撃沈 '+fleetKills(S)+'/'+M.need+'隻';
   if(M.id==='fleet'||M.id==='intercept')return dk+'敵艦 のこり'+S.enemies.filter(e=>e.kind==='ship').length+'隻・撃沈'+fleetKills(S)+'隻';
   if(M.id==='rearguard'||M.id==='airdef'||M.id==='rescue')return dk+'味方 '+al+'/'+alT+'隻・あと'+Math.max(0,Math.ceil(M.time-S.t))+'秒';
+  if(M.id==='wave'&&S.wv){const W=S.wv,V=DATA.waveMode;return dk+'ウェーブ '+Math.max(1,W.k)+'/'+V.n+(W.st==='rest'?'・次まで '+Math.max(0,Math.ceil(W.t-S.t))+'秒':'・敵艦 のこり'+S.enemies.filter(e=>e.kind==='ship').length+'隻')}
   if(M.id==='breakout')return'目的地まで '+(goalDist(S)/1000).toFixed(1)+'km';
   if(M.id==='escort'&&S.cv)return S.cv.hp>0?'輸送船 '+Math.round(S.cv.hp/S.cv.hp0*100)+'%・あと'+(Math.max(0,S.cv.dist-S.cv.run)/1000).toFixed(1)+'km':'輸送船 沈没';
   return'生きのびる'}

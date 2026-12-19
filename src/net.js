@@ -253,7 +253,7 @@ function netMulti(){const t=$('title');let pick=yardPick(SAIL_PICK),err='';
     const nm=()=>{const v=($('netNm').value||'').trim().slice(0,8);if(v)try{localStorage.setItem('bsc_name',v)}catch(e){}};
     sailShipsBind(t);
     t.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{nm();pick=b.dataset.sh;SAIL_PICK=pick;yardPickMark();draw()});
-    $('mnBack').onclick=()=>showMenu('sail');
+    $('mnBack').onclick=()=>MENU_GRP==='multi'?showMenu():showMenu('sail');   // メニューの「マルチプレイ」から来たときはメニューへ
     $('netMk').onclick=()=>{if(!sailCan(pick))return;nm();const D=pick==='mine'?DSG:yardSail(pick);SAIL=pick==='mine'?null:D;t.style.display='none';
       showMissions(mid=>{lastMission=mid;netCreate(JSON.parse(JSON.stringify(D)),mid).catch(e=>{console.error(e);NET.on=false;showMenu('multi');netToast(e.message||'部屋を作れませんでした。')})})};
     $('netIn').onclick=async()=>{nm();const c=$('netCd').value;if(!/^\d{4}$/.test(c)){err='4けたの番号を入れてください。';draw();return}

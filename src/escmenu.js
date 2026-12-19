@@ -94,7 +94,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
 #title .mgrp.m2 .mb b{font-size:18px!important;margin-bottom:3px!important}
 #title .mgrp.m0 .mb.big{width:420px!important;min-height:150px!important;padding:18px 22px!important;font-size:14px!important}
 #title .mgrp.m0 .mb.big b{font-size:30px!important;letter-spacing:.3em!important;margin:4px 0 8px!important}
-#title .mgrp.m0 .mb.big:first-child{border-color:#e0b85a;box-shadow:0 0 0 1px #e0b85a,0 0 18px rgba(224,169,59,.25)}
+#title .mgrp.m0 .mb.big:first-child,#title .mgrp.m0 #mMulti{border-color:#e0b85a;box-shadow:0 0 0 1px #e0b85a,0 0 18px rgba(224,169,59,.25)}
 #title .mgrp{flex-wrap:wrap;justify-content:center}
 #title .mgrp .mback{align-self:center;font:inherit;font-size:15px;padding:10px 16px;color:#f2e8d2;background:#182836;border:1px solid #4a6680;border-radius:6px;cursor:pointer}
 #title .mgrp .mback:hover{border-color:#e0a93b}
@@ -111,19 +111,34 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;
 #title .rc{width:auto!important;min-width:170px;padding:10px 18px!important;display:flex;justify-content:center}
 #title .rc b{display:flex!important;align-items:center;gap:10px;font-size:19px!important;margin:0!important}
 #title .rc .rci{width:30px;height:30px}`;document.head.appendChild(st)})();
-let MENU_GRP=null;// いま開いている分かれ道（null＝はじめの2つのボタン、'go'＝出撃する、'prep'＝準備する）。中の画面からもどると同じ分かれ道へ
+let MENU_GRP=null;// いま開いている分かれ道（null＝はじめの2つのボタン、'go'＝シングルプレイ、'multi'＝マルチプレイ、'prep'＝準備する）。中の画面からもどると同じ分かれ道へ
+let MENU_PREV=null;// 「準備する」を開いた元の分かれ道（'go'・'multi'）。準備するの「もどる」でそこへ（弟さんの案 2026-12-19：準備するはシングル・マルチの両方から入る）
 function menuTidy(){const mn=document.querySelector('#title .menu');if(!mn||mn.closest('.mgrp')||!$('mSail'))return;
   const g1=['mNavy','mSail','mTut'],g2=['mBuild','mYard','mFame','mSkill','mChar'];
   const mk=(cls,h,ids,key)=>{const G=document.createElement('div');G.className='mgrp '+cls;G.dataset.g=key;G.innerHTML='';const M=document.createElement('div');M.className='menu';
     for(const id of ids){const b=$(id);if(b){M.appendChild(b);b.addEventListener('click',()=>{MENU_GRP=key},true)}}G.appendChild(M);
-    const bk=document.createElement('button');bk.className='mback';bk.textContent='◀ もどる';bk.onclick=()=>{MENU_GRP=null;menuShowGrp()};G.appendChild(bk);return G};
-  const A=mk('m1','出撃する',g1,'go'),B=mk('m2','準備する',g2,'prep');
+    const bk=document.createElement('button');bk.className='mback';bk.textContent='◀ もどる';bk.onclick=()=>{MENU_GRP=key==='prep'?MENU_PREV:null;menuShowGrp()};G.appendChild(bk);return G};
+  // マルチプレイの分かれ道のカード（物語を協力で・自由に出撃で部屋を作る・番号で部屋に入る）
+  const cs=typeof campGet==='function'&&typeof navyChosen==='function'&&navyChosen()?campGet('coop'):null,nk=typeof navyKey==='function'?navyKey():'',nall=cs&&DATA.navy&&DATA.navy.story&&(DATA.navy.story.ch[nk]||[]).length;
+  const tmp=document.createElement('div');tmp.innerHTML=mbIc('mNavyM','m_story','物語を進める',cs&&nall?Math.min(cs.step-1,nall)+'/'+nall:'','協力プレイで物語を進めます。\n進み具合は、部屋を作る人の画面に保存されます。')
+    +mbIc('mSailM','m_free','自由に出撃','','船と目標をえらんで部屋を作り、2〜4人で1隻を動かします。')
+    +mbIc('mJoin','u_multi','部屋に入る','','友だちが作った部屋に、4けたの番号で入ります。')
+    +mbIc('mPrepM','m_prep','準備する','','船を造る・造船所・乗員を鍛える・キャラメイク');
+  [...tmp.children].forEach(b=>mn.appendChild(b));
+  const tp=document.createElement('div');tp.innerHTML=mbIc('mPrep','m_prep','準備する','','船を造る・造船所・乗員を鍛える・キャラメイク');mn.appendChild(tp.firstChild);
+  const A=mk('m1','シングルプレイ',[...g1,'mPrep'],'go'),C=mk('m1','マルチプレイ',['mNavyM','mSailM','mJoin','mPrepM'],'multi'),B=mk('m2','準備する',g2,'prep');
   for(const b of [...mn.children])B.querySelector('.menu').appendChild(b);// 知らないカードは「準備する」の後ろへ
   const T=document.createElement('div');T.className='mgrp m0';T.dataset.g='';
-  T.innerHTML=`<div class="menu">${mbIc('mGo','m_go','出撃する','','物語・自由に出撃・チュートリアル\n船に乗って戦います。').replace('mb ic','mb ic big')}
-    ${mbIc('mPrep','m_prep','準備する','','船を造る・造船所・乗員を鍛える・キャラメイク\n出撃の前に、船・乗員・士官を整えます。').replace('mb ic','mb ic big')}</div>`;
-  mn.replaceWith(T);T.after(A);A.after(B);
-  $('mGo').onclick=()=>{MENU_GRP='go';menuShowGrp()};$('mPrep').onclick=()=>{MENU_GRP='prep';menuShowGrp()};menuShowGrp()}
+  T.innerHTML=`<div class="menu">${mbIc('mGo','u_solo','シングルプレイ','','1人で4つの役を切りかえて戦います。\n物語・自由に出撃・チュートリアル').replace('mb ic','mb ic big')}
+    ${mbIc('mMulti','u_multi','マルチプレイ','','2〜4人で1隻を動かします。\n物語・自由に出撃・部屋に入る').replace('mb ic','mb ic big')}</div>`;
+  mn.replaceWith(T);T.after(A);A.after(C);C.after(B);
+  const prep=from=>()=>{MENU_PREV=from;MENU_GRP='prep';menuShowGrp()};
+  $('mGo').onclick=()=>{MENU_GRP='go';menuShowGrp()};$('mMulti').onclick=()=>{MENU_GRP='multi';menuShowGrp()};
+  $('mPrep').onclick=prep('go');$('mPrepM').onclick=prep('multi');
+  $('mNavyM').onclick=()=>{if(typeof navyChosen==='function'&&!navyChosen()){showNavy(()=>showMenu());return}if(typeof storySlot==='function')storySlot('coop');showStory(()=>showMenu())};
+  $('mSailM').onclick=()=>showMenu('multi');
+  $('mJoin').onclick=()=>{showMenu('multi');const c=$('netCd');if(c){c.scrollIntoView({block:'center'});c.focus()}};
+  menuShowGrp()}
 function menuShowGrp(){for(const G of document.querySelectorAll('#title .mgrp'))G.style.display=(G.dataset.g||null)===MENU_GRP?'flex':'none'}
 {const _smT=showMenu;showMenu=function(page){const r=_smT.apply(this,arguments);if(!page)menuTidy();return r}}
 if($('title')&&$('title').style.display!=='none')menuTidy();
