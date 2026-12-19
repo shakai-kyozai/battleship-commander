@@ -41,7 +41,9 @@ function skForBattle(){const mine=skList(skLoad());if(typeof NET==='undefined'||
 #skill .tl{font-size:11px;color:#8fa8bf;margin:2px 0 -2px}
 #skill .nd{flex:1;border:1px solid #3a5068;border-radius:6px;padding:6px 8px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));font-size:12px;line-height:1.45;color:#aab7c4;display:flex;flex-direction:column;gap:3px;min-width:0}
 #skill .nd b{font-size:14px;color:#e8eef5;letter-spacing:.04em}
-#skill .nd .ef{color:#9fe0b0}
+#skill .nd .ef{color:#9fe0b0}#skill .nd .ef.ic{font-size:17px;font-weight:bold;margin:2px 0 4px}#skill .nd .nb .uic{width:16px;height:16px;opacity:.8}
+#skill .skq{font:inherit;background:none;border:1px solid #4a6680;border-radius:50%;width:30px;height:30px;color:#c9d6e2;vertical-align:middle;display:inline-flex;align-items:center;justify-content:center;margin-left:8px}#skill .skq .uic{width:20px;height:20px}
+#skill .ch .uic,#skill .bh .uic,#skill .bu button .uic{width:16px;height:16px}#skill .cf button .uic{width:16px;height:16px}
 #skill .nd.own{border-color:var(--rc);box-shadow:0 0 0 1px var(--rc) inset;background:linear-gradient(180deg,rgba(32,58,44,.92),rgba(12,28,20,.92))}
 #skill .nd.lock{opacity:.55}
 #skill .nd .nb{margin-top:auto}
@@ -96,30 +98,34 @@ function skForBattle(){const mine=skList(skLoad());if(typeof NET==='undefined'||
 #skill .adm .an{font-size:12px;color:#aab7c4;line-height:1.55}
 #over .skx b{color:#9fe0b0}`;document.head.appendChild(st)})();
 // アイコン（data/SKICON.js＝game-icons.net の絵、CC BY 3.0。作るのは tools/skill_icons.py）。k＝技のキー・'u_'＋基礎訓練のキー・'adm'・'r_'＋役
+// 効き目の数だけ（例「主砲の装填の速さ　+3%」→「+3%」）。数がない文はそのまま
+function skNum(n,L){const t=skFxText(n,L),m=t.match(/[+＋−\-]\s*\d+(?:\.\d+)?%|\d+(?:\.\d+)?%まで|×\s*\d+(?:\.\d+)?/g);return m?m.map(x=>x.replace(/\s/g,'')).join(' '):t}
 function skIcon(k,cls){const I=typeof SKICON!=='undefined'&&SKICON.i[k];return I?`<svg class="${cls||'ic'}" viewBox="0 0 ${SKICON.vb} ${SKICON.vb}" aria-hidden="true">${I}</svg>`:''}
 // 乗員全員の基礎訓練（前の「乗員を鍛える」。名声ポイントで買う DATA.fame.ups。計算は今までどおり upF）
 function skBaseHTML(f){const U=DATA.fame.ups;
-  return`<div class="base"><div class="bh">${skIcon('all','ich')}<b>乗員全員の基礎訓練</b><span>名声ポイント <em>${f.pts}点</em>　目標を達成すると貯まります。造船所の艦の改装にも使います。</span><button id="fmReset"${Object.keys(f.lv||{}).length?'':' disabled'}>鍛えた分をもどす</button></div>
-    <div class="bl">${U.map(u=>{const L=f.lv[u.k]||0,c=upCost(u,L);return`<div class="bu${L?' own':''}" title="${u.d}">${skIcon('u_'+u.k)}<div class="bt2"><b>${u.n}</b><i>${'■'.repeat(L)}${'□'.repeat(u.max-L)}</i><small>${L?upEff(u,L):'まだ鍛えていません'}</small>
-      <button data-up="${u.k}"${c===null||c>f.pts?' disabled':''}>${c===null?'最高まで':'鍛える '+c+'点'}</button></div></div>`}).join('')}</div></div>`}
+  return`<div class="base"><div class="bh">${skIcon('all','ich')}<b>乗員全員の基礎訓練</b><span data-tip="名声ポイント\n目標を達成すると貯まります。造船所の艦の改装にも使います。">${uiIc('g_fame')} <em>${f.pts}</em></span><button id="fmReset"${Object.keys(f.lv||{}).length?'':' disabled'} data-tip="鍛えた分をもどす">${uiIc('u_redo')}</button></div>
+    <div class="bl">${U.map(u=>{const L=f.lv[u.k]||0,c=upCost(u,L);return`<div class="bu${L?' own':''}" data-tip="${u.n}\n${u.d}${L?'\n'+upEff(u,L):''}">${skIcon('u_'+u.k)}<div class="bt2"><b>${u.n}</b><i>${'■'.repeat(L)}${'□'.repeat(u.max-L)}</i>
+      <button data-up="${u.k}"${c===null||c>f.pts?' disabled':''}>${c===null?'MAX':uiIc('g_fame')+' '+c}</button></div></div>`}).join('')}</div></div>`}
 // 上の帯：司令官（あなた）の階級と経験（DATA.admiral。物語の戦いで勝ち・負け・旗艦の撃退と撃沈でたまる）
 function skAdmHTML(f){if(typeof admRank!=='function'||!DATA.admiral)return'';const a=admRank(),R=DATA.admiral.ranks,G=DATA.admiral.gain,top=R[R.length-1].xp,w=Math.min(100,a.xp/top*100);
   const fx=r=>r.ally>1?'味方の艦 ＋'+Math.round((r.ally-1)*100)+'%'+(r.extra?'・味方に'+DATA.ally.n[r.extra]+'1隻':''):'—';
-  return`<div class="adm"><div class="ah">${skIcon('adm','ich')}<b>司令官の経験</b><span>いまの階級 <em>${a.r.n}</em>　経験 ${a.xp}${a.next?'　次の階級まで あと'+a.next:'　（いちばん上の階級です）'}</span></div>
+  return`<div class="adm"><div class="ah" data-tip="司令官の経験は、物語の戦いでたまります（勝ち ＋${G.win}・負け ＋${G.lose}・宿敵の旗艦の撃退 ＋${G.fled}・撃沈 ＋${G.sunk}）。階級が上がると、味方の艦が強くなり、上の階級では味方の艦が1隻ふえます。">${skIcon('adm','ich')}<b>司令官の経験</b><span>いまの階級 <em>${a.r.n}</em>　経験 ${a.xp}${a.next?'　次の階級まで あと'+a.next:'　（いちばん上の階級です）'}</span></div>
     <div class="abar"><i style="width:${w}%"></i>${R.map(r=>`<s style="left:${r.xp/top*100}%" class="${r.xp<=a.xp?'on':''}"><u>${r.n}</u><small>${fx(r)}</small></s>`).join('')}</div>
-    <div class="an">司令官の経験は、物語の戦いでたまります（勝ち ＋${G.win}・負け ＋${G.lose}・宿敵の旗艦の撃退 ＋${G.fled}・撃沈 ＋${G.sunk}）。階級が上がると、味方の艦が強くなり、上の階級では味方の艦が1隻ふえます。</div></div>`}
+</div>`}
 function showSkill(back){let el=document.getElementById('skill');if(!el){el=document.createElement('div');el.id='skill';document.body.appendChild(el)}
   const RN={eng:'機関',mech:'整備',gun:'戦闘',helm:'操艦'},col=r=>typeof PCCOL!=='undefined'&&PCCOL[r]||'#9fe0b0';
   const draw=()=>{const f=skLoad(),K=f.sk;
     const M=DATA.skill.max,card=n=>{const L=skLv(f,n.k),open=skOpen(f,n),full=L>=M,c=full?0:skCost(n,L+1),need=(n.need||[]).filter(q=>skLv(f,q)<DATA.skill.needLv).map(q=>skNode(q).n);
-      return`<div class="nd${L?' own':open?'':' lock'}${full?' full':''}"><div class="nh">${skIcon(n.k)}<b>${n.n}</b><i class="lv">${'◆'.repeat(L)}${'◇'.repeat(M-L)}</i></div><div>${n.d}</div>
-        <div class="ef">${L?'いま Lv'+L+'：'+skFxText(n,L):''}${full?'':(L?'<br>':'')+'<span class="nx">→ Lv'+(L+1)+'：'+skFxText(n,L+1)+'</span>'}</div><div class="nb">${full?'<span class="ok">✓ 最高の Lv です</span>':
-        open?`<button data-sk="${n.k}"${K.pts[n.r]<c?' disabled':''}>Lv${L+1} にする　${c}点</button>`:`<span>先に「${need.join('」「')}」を Lv${DATA.skill.needLv} にすると開きます</span>`}</div></div>`};
-    el.innerHTML=`<h2>乗員を鍛える</h2>${skAdmHTML(f)}${typeof cbBandHTML==='function'?cbBandHTML():''}${skBaseHTML(f)}<div class="sub0"><b style="color:#f4e6c8">役ごとの腕前</b>　戦いが終わるたびに、4つの役に経験が入ります（勝つと多く、その役の働き＝良い蒸気・消した火とふさいだ穴・命中と撃沈・かわした敵弾 でふえます。<b style="color:#ffd27a">あなたが担当した役は2倍</b>）。<br>経験を使って、その役の水兵に技を身につけさせます。技は Lv3 まできたえられ、Lv が上がるほど値段も上がります。下の段の技は、上の段の技を Lv2 にすると開きます（名声ポイントは使いません）。協力プレイでは、その役を担当した人の技が使われます。</div>
+      // 先生 2026-12-19「文字を減らす」：カードはアイコン・名前・Lv・効き目の数・▲点数だけ。説明と開く条件は札（data-tip）へ
+      const tip=n.n+'\n'+n.d+(L?'\nいま Lv'+L+'：'+skFxText(n,L):'')+(full?'':'\n→ Lv'+(L+1)+'：'+skFxText(n,L+1))+(!open&&!full?'\n先に「'+need.join('」「')+'」を Lv'+DATA.skill.needLv+' にすると開きます':'');
+      return`<div class="nd${L?' own':open?'':' lock'}${full?' full':''}" data-tip="${tip}"><div class="nh">${skIcon(n.k)}<b>${n.n}</b><i class="lv">${'◆'.repeat(L)}${'◇'.repeat(M-L)}</i></div>
+        <div class="ef ic">${skNum(n,full?L:L+1)}</div><div class="nb">${full?'<span class="ok">✓ MAX</span>':
+        open?`<button data-sk="${n.k}"${K.pts[n.r]<c?' disabled':''}>▲ ${c}</button>`:uiIc('u_lock')}</div></div>`};
+    el.innerHTML=`<h2>乗員を鍛える <button class="skq" data-tip="役ごとの腕前\n戦いが終わるたびに、4つの役に経験が入ります。あなたが担当した役は2倍です。\n経験を使って、その役の水兵に技を身につけさせます。技は Lv${DATA.skill.max} まできたえられ、Lv が上がるほど値段も上がります。下の段の技は、上の段の技を Lv${DATA.skill.needLv} にすると開きます（名声ポイントは使いません）。協力プレイでは、その役を担当した人の技が使われます。">${uiIc('g_help')}</button></h2>${skAdmHTML(f)}${typeof cbBandHTML==='function'?cbBandHTML():''}${skBaseHTML(f)}
       <div class="cols">${DATA.skill.roles.map(r=>{const T=DATA.skill.tree[r],by=t=>T.filter(n=>n.t===t);
-        return`<div class="col" style="--rc:${col(r)}"><div class="ch"><b>${skIcon('r_'+r,'ich')}${RN[r]}</b><span>経験 ${K.pts[r]}点<small style="color:#8fa8bf">（これまで ${K.tot[r]}点）</small></span></div>
-          ${[1,2,3].map(t=>`${t>1?'<div class="ar">▼</div>':''}<div class="tl">${t}段め（Lv1 ${DATA.skill.cost[t-1]}点・Lv2 ${Math.round(DATA.skill.cost[t-1]*DATA.skill.lvK[1])}点・Lv3 ${Math.round(DATA.skill.cost[t-1]*DATA.skill.lvK[2])}点）</div><div class="tier">${by(t).map(card).join('')}</div>`).join('')}
-          <div class="cf"><button data-skr="${r}"${Object.keys(K.lv).some(k=>skNode(k).r===r)?'':' disabled'}>${RN[r]}の技をもどす（経験を返す）</button></div></div>`}).join('')}</div>
+        return`<div class="col" style="--rc:${col(r)}"><div class="ch"><b>${skIcon('r_'+r,'ich')}${RN[r]}</b><span data-tip="${RN[r]}\n経験 ${K.pts[r]}点（これまで ${K.tot[r]}点）">${uiIc('g_rx')} ${K.pts[r]}</span></div>
+          ${[1,2,3].map(t=>`${t>1?'<div class="ar">▼</div>':''}<div class="tier">${by(t).map(card).join('')}</div>`).join('')}
+          <div class="cf"><button data-skr="${r}"${Object.keys(K.lv).some(k=>skNode(k).r===r)?'':' disabled'} data-tip="${RN[r]}の技をもどす（経験を返す）">${uiIc('u_redo')}</button></div></div>`}).join('')}</div>
       <div class="bt"><button id="skBack">もどる</button></div>`;
     el.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{if(skBuy(b.dataset.sk))draw()});
     el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const f=fameLoad(),u=DATA.fame.ups.find(u=>u.k===b.dataset.up),L=f.lv[u.k]||0,c=upCost(u,L);if(c===null||c>f.pts)return;f.pts-=c;f.lv[u.k]=L+1;fameSave(f);draw()});

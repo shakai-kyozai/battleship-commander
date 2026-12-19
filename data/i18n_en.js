@@ -5207,6 +5207,15 @@ const I18N_EN={
 "輸送船を目的地まで守る":"Escort the transport to its destination",
 "前回：":"Last time: ",
 "ひな型の「{0}」":"Template \"{0}\"",
+"設計する":"Design",
+"名声ポイントでは、持っている艦を改装します。":"Fame points refit the ships you own.",
+"戦いが終わるたびに、{0}つの役に経験が入ります。あなたが担当した役は{1}倍です。":"After every battle, the {0} roles earn experience. The role you played gets {1}x.",
+"目標を達成すると貯まります。造船所の艦の改装にも使います。":"Earned by completing objectives. Also used to refit ships at the shipyard.",
+"経歴をえらぶと、役ごとに入る経験がふえ、はじめの経験ももらえます。":"A background raises the experience each role gets and gives starting experience.",
+"経験 {0}点（これまで {1}点）":"XP {0} (total {1})",
+"研究する":"Research",
+"先に":"First:",
+"出身・前の職業・軍での経歴 ×{0}":"Origin · former job · service ×{0}",
 };
 // 数だけが入るキー（{0} を数としてさがす。名前などの文が {0} に入りこまないように）
 const I18N_NUM=["ほか{0}","準備{0}","水{0}%","ユニット{0}こ","撃沈{0}隻","左{0}度/秒","右{0}度/秒","強化{0}","乗員{0}","負傷{0}","戦死{0}","のこり{0}","浸水{0}%","次の階級まで あと{0}","{0}人送る","ほかに {0}人"];
