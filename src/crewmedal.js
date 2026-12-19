@@ -53,7 +53,7 @@ function cmMayAward(r){if(!S||!S.over)return false;if(typeof NET!=='undefined'&&
 function cmSt(){const k=(S&&S.cmK)||'';if(!CMUI.st||CMUI.st.k!==k||CMUI.st.S!==S&&!k)CMUI.st={k,S,aw:{},net:{},shown:0,done:0};return CMUI.st}
 function cmAw(){return cmSt().aw}// rn → 役
 // 勲章を授ける・取り消す。名簿の md・mk をすぐに書きかえる（マルチの人は部屋を作った人へ送る）
-function cmToggle(p){const A=cmAw(),r=p.r;if(!p.ok||!cmMayAward(r))return;const n=Object.values(A).filter(q=>q===r).length;
+function cmToggle(p){const A=cmAw(),r=p.r;if(!cmMayAward(r))return;const n=Object.values(A).filter(q=>q===r).length;
   if(A[p.rn]){delete A[p.rn]}else{if(n>=cmPer()||(p.md||0)>=DATA.crewMed.max+1)return;A[p.rn]=r}
   if(typeof NET!=='undefined'&&NET.on&&!NET.host){const ids=Object.keys(A).filter(k=>A[k]===NET.my).join(',');try{NET.db.update(netR('mem/'+NET.uid),{md:S.cmK+'|'+NET.my+'|'+ids})}catch(e){}}
   else cmApply(p.rn,r,!!A[p.rn]);cmDraw()}
@@ -83,30 +83,38 @@ setInterval(()=>{try{if(typeof NET==='undefined'||!NET.on||!NET.host||!S||!S.ove
 #cmLine .sl .st{font-size:8px;line-height:1.1;color:#ffd27a;letter-spacing:-1.5px}
 #cmLine .sl .md{display:none}
 #cmLine .sl .new{position:absolute;left:0;bottom:30px;width:100%}
+#cmLine .sl.ko .nm{color:#a9b1b8}#cmLine .sl.ko .st{color:#8d99a5;font-size:9px;letter-spacing:.1em}
+#cmLine .sl:not(.ko)+.sl.ko{margin-left:14px}
 #cmLine .dead{font-size:12px;color:#8d99a5;margin-top:2px}
 #cmLine .info{width:1300px;min-height:52px;font-size:13px;color:#dfe8f0;background:rgba(0,0,0,.35);border-radius:6px;padding:6px 12px;margin:6px 0;line-height:1.6}
 #cmLine .ft{display:flex;gap:12px;margin:4px 0 10px}
 `;document.head.appendChild(st);const el=document.createElement('div');el.id='cmLine';document.body.appendChild(el)})();
 const cmStars=v=>'★'.repeat(v)+'☆'.repeat(5-v);
 function cmFig(p,aw){const c=document.createElement('canvas');c.width=98;c.height=112;c.style.width='49px';c.style.height='56px';const x=c.getContext('2d');x.scale(2,2);
-  try{const im=caSprite(caCost(p.t),p.col,p.id%3,p.id%2,'st');x.drawImage(im,2,2,45,54)}catch(e){x.fillStyle=p.col;x.fillRect(20,10,9,44)}
+  // 戦死した人は灰色の遺影（先生 2026-12-19）：額の中に灰色の姿、上の2つの角に黒いリボン。勲章は色のまま
+  if(!p.ok){x.fillStyle='#24282c';x.fillRect(3,1,43,55);x.fillStyle='#8c9298';x.fillRect(5,3,39,51);x.fillStyle='#b9bec3';x.fillRect(7,5,35,47);
+    x.save();x.beginPath();x.rect(7,5,35,47);x.clip();x.filter='grayscale(1) brightness(.92) contrast(.9)';
+    try{const im=caSprite(caCost(p.t),p.col,p.id%3,p.id%2,'st');x.drawImage(im,4,6,41,49)}catch(e){x.fillStyle='#777';x.fillRect(20,12,9,40)}
+    x.restore();x.fillStyle='#0b0c0d';for(const [a,b] of [[3,1],[46,1]]){const d=a<10?1:-1;x.beginPath();x.moveTo(a,b+9);x.lineTo(a,b+15);x.lineTo(a+15*d,b);x.lineTo(a+9*d,b);x.closePath();x.fill()}}
+  else try{const im=caSprite(caCost(p.t),p.col,p.id%3,p.id%2,'st');x.drawImage(im,2,2,45,54)}catch(e){x.fillStyle=p.col;x.fillRect(20,10,9,44)}
   // 胸の勲章（授けたものも）。たくさんあるときは右へずらして重ねる
   const L=(p.mk||'').split('').filter(Boolean);if(aw)L.push(CMK_R[aw]);L.forEach((k,i)=>{const im=cmImg(CMK[k],i),w=22,hh=w*40/48,cx=19+i*6,cy=37;if(im.complete&&im.naturalWidth)x.drawImage(im,cx-w/2,cy-hh*22/40,w,hh)});
   return c}
 function cmMedalsHTML(mk,aw,size){let s='';const L=(mk||'').split('');if(aw)L.push(CMK_R[aw]);L.forEach((k,i)=>{s+='<span style="display:inline-block;margin:-3px -4px">'+cmSvg(CMK[k],i,size)+'</span>'});return s}
 function cmDraw(){const el=document.getElementById('cmLine');if(!el||!S||!S.over)return;const L=cmLine(),A=cmAw(),HD=S.over.cmHd||crewHeads(S),g=(S.over.skx&&S.over.skx.g)||{},per=cmPer();
   const own=!(typeof NET!=='undefined'&&NET.on&&!NET.host);
-  let h=`<h2>乗組員の整列</h2><div class="sub">戦いを生きのびた水兵が、役ごとに<b>活躍した順に左から</b>並んでいます。水兵をおすと勲章を授けます（もう一度おすと取り消し）。<br>勲章を持つ水兵は仕事が速くなり、戦死しにくくなります（1つにつき 働き＋${Math.round(DATA.crewMed.eff*100)}%・戦死をまぬがれる ${Math.round(DATA.crewMed.surv*100)}%、${DATA.crewMed.max}つまで）。役の経験は、生きのこった水兵の分だけもらえます。</div>`;
+  let h=`<h2>乗組員の整列</h2><div class="sub">戦いを生きのびた水兵が、役ごとに<b>活躍した順に左から</b>並んでいます。右の灰色の遺影は戦死した水兵です。水兵をおすと勲章を授けます（もう一度おすと取り消し。戦死した水兵にも授けられます）。<br>勲章を持つ水兵は仕事が速くなり、戦死しにくくなります（1つにつき 働き＋${Math.round(DATA.crewMed.eff*100)}%・戦死をまぬがれる ${Math.round(DATA.crewMed.surv*100)}%、${DATA.crewMed.max}つまで）。役の経験は、生きのこった水兵の分だけもらえます。</div>`;
   for(const r of CMR){const P=L.filter(p=>p.r===r),ok=P.filter(p=>p.ok).sort((a,b)=>b.pt-a.pt),dead=P.filter(p=>!p.ok),z=HD[r]||{n:0,ok:0},n=Object.values(A).filter(q=>q===r).length,may=cmMayAward(r);
     h+=`<div class="rw"><div class="hd"><b style="color:${ROLE_C[r]}">${CM_RN[r]}</b><span>${may?`勲章 のこり <b style="color:#ffd27a">${Math.max(0,per-n)}</b>／${per}`:'（ほかの人が授けます）'}</span><span>役の経験 <b style="color:#9fe0b0">＋${g[r]||0}</b>（全員 ${z.n}人で頭割りし、生きのこった ${z.ok}人の分${z.n>z.ok?`。戦死した ${z.n-z.ok}人の分は入りません`:''}）</span></div><div class="ln">`;
     ok.forEach((p,i)=>{h+=`<div class="sl${may?' can':''}${A[p.rn]?' aw':''}" data-rn="${p.rn}"><span class="no">${i+1}</span><span class="fg" data-i="${p.rn}"></span><span class="md">${cmMedalsHTML(p.mk,A[p.rn],22)}</span><div class="nm">${String(p.nm||'').split(/[・ ]/)[0]}</div><div class="st">${cmStars(crewApt(p,r))}</div></div>`});
     if(!ok.length)h+='<div class="dead">生きのこった水兵はいません。</div>';
-    h+=`</div>${dead.length?`<div class="dead">戦死：${dead.map(p=>p.nm).join('、')}</div>`:''}</div>`}
+    dead.sort((a,b)=>b.pt-a.pt).forEach(p=>{h+=`<div class="sl ko${may?' can':''}${A[p.rn]?' aw':''}" data-rn="${p.rn}"><span class="fg" data-i="${p.rn}"></span><div class="nm">${String(p.nm||'').split(/[・ ]/)[0]}</div><div class="st">戦死</div></div>`});
+    h+=`</div></div>`}
   h+=`<div class="info" id="cmInfo">水兵にマウスを合わせると、名前・適性・トレイト・勲章が出ます。</div><div class="ft"><button class="b go" id="cmClose">結果の画面へ</button></div>`;
   el.innerHTML=h;const byRn=new Map(L.map(p=>[p.rn,p]));
   el.querySelectorAll('.fg').forEach(s=>{const p=byRn.get(+s.dataset.i);if(p)s.appendChild(cmFig(p,A[p.rn]))});
   el.querySelectorAll('.sl').forEach(s=>{const p=byRn.get(+s.dataset.rn);if(!p)return;s.onclick=()=>cmToggle(p);s.onmouseenter=()=>{const T=crewTrait(p.tr),md=(p.mk||'').length+(A[p.rn]?1:0);
-    document.getElementById('cmInfo').innerHTML=`<b style="color:#ffe9a8">${p.nm}</b>　戦った回数 ${p.vb+1}回　働き ${Math.round(p.pt)}点　${md?`勲章 ${md}つ（${cmMedalsHTML(p.mk,A[p.rn],26)}）`:'勲章なし'}<br>適性　${CMR.map(q=>`${CM_RN[q]} <span style="color:#ffd27a">${cmStars(crewApt(p,q))}</span>`).join('　')}<br>${T?`トレイト「${T.n}」：${T.d}`:''}`}});
+    document.getElementById('cmInfo').innerHTML=`<b style="color:#ffe9a8">${p.nm}</b>${p.ok?'':'<span style="color:#aab4bd">（戦死）</span>'}　戦った回数 ${p.vb+1}回　働き ${Math.round(p.pt)}点　${md?`勲章 ${md}つ（${cmMedalsHTML(p.mk,A[p.rn],26)}）`:'勲章なし'}<br>適性　${CMR.map(q=>`${CM_RN[q]} <span style="color:#ffd27a">${cmStars(crewApt(p,q))}</span>`).join('　')}<br>${T?`トレイト「${T.n}」：${T.d}`:''}`}});
   document.getElementById('cmClose').onclick=cmHide}
 function cmShow(){if(!S||!S.over||!cmLine().length)return;CMUI.open=true;cmDraw();document.getElementById('cmLine').style.display='flex'}
 function cmHide(){CMUI.open=false;document.getElementById('cmLine').style.display='none'}
