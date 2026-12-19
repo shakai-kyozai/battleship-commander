@@ -33,8 +33,8 @@ html{background:#08121c;height:100%}body{min-height:100%}/* 窓の形が変わ�
 #main{width:1366px;height:500px}
 #cv{display:block;width:1366px;height:500px;touch-action:none;background:#0a2238}
 .bottom{display:flex;height:224px;border-top:2px solid #2c4560}
-#pal{overflow-y:auto;width:780px;padding:6px 8px;background:#132131;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-content:start}
-.card{border:2px solid #44607c;border-radius:8px;background:#1b2e42;padding:4px 6px;cursor:pointer;height:100px;overflow:hidden;position:relative}
+#pal{overflow-y:auto;width:780px;padding:6px 8px;background:#132131;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;align-content:start;grid-auto-rows:max-content}
+.card{border:2px solid #44607c;border-radius:8px;background:#1b2e42;padding:4px 6px 18px;cursor:pointer;min-height:100px;box-sizing:border-box;position:relative}
 .card.on{border-color:#f2c14e;background:#2c4057}
 .card .sw{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .card .nm{font-weight:700;font-size:14px}
@@ -267,7 +267,7 @@ button.b.big{background:linear-gradient(180deg,#d8473a,#9e2a20);border-color:#ff
 <!-- 読みこみ中のガード：うしろのファイル（造船所・保存・メニューなど）を読み終わる前に画面をおすと、まだない関数を呼んでエラーになるので、全部を読むまでクリックとキーを止める -->
 <div id="bootBlk" style="position:fixed;inset:0;z-index:2147483646;cursor:progress"></div>
 <script>(function(){const k=e=>e.stopImmediatePropagation();addEventListener('keydown',k,true);addEventListener('keyup',k,true);addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('bootBlk');if(b)b.remove();removeEventListener('keydown',k,true);removeEventListener('keyup',k,true)})})()</script>
-<script>window.BSC_VER0="f14b998"</script>
+<script>window.BSC_VER0="35ccc6a"</script>
 <script src="data/i18n_en.js"></script>
 <script src="src/i18n.js"></script>
 <script src="src/rules_sim.js"></script>
