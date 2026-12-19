@@ -2674,7 +2674,7 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
   for(const q of CARRYQ){const P=PP[q.m.task.pair];if(!big||!P||P.lad||Math.abs(P.y-q.y)>q.h*.6||Math.abs(P.x-q.x)>k*1.3||Math.abs(P.x-q.x)<q.h*.25){drawCarry(q.x,q.y,q.h,q.m);continue}drawStretcher(q,P)}
   if(mode==='full'){for(const r of S.SH.rooms){const q=roomRect(r,o),n=S.dc.orders[r.id]||0;
       if(r.id===selRoom){g.strokeStyle='#f2c14e';g.lineWidth=3;g.strokeRect(q.x+2,q.y+2,q.w-4,q.h-4)}
-      if(n){g.fillStyle='rgba(16,32,46,.88)';g.fillRect(q.x+q.w-50,q.y+2,48,16);g.fillStyle='#4dd0e1';g.font='bold 12px '+FONT;g.textAlign='right';g.fillText('応急 '+dcWorkers(S,r.id)+'/'+n,q.x+q.w-5,q.y+14);g.textAlign='left'}}}}
+      if(n){g.fillStyle='rgba(16,32,46,.88)';g.fillRect(q.x+q.w-50,q.y+2,48,16);g.fillStyle='#4dd0e1';g.font='bold 12px '+FONT;g.textAlign='right';g.fillText('応急 '+dcHeads(S,r.id)+'/'+n,q.x+q.w-5,q.y+14);g.textAlign='left'}}}}
 // 装甲を付けた面だけ：その辺に沿って厚い板（重ね板の線と内側の明るい線）
 function armorFaces(g,x,y,w,h,lv,sc,af){const t=Math.min(Math.max(2,(2+1.6*lv)*sc),Math.min(w,h)*.09);if(!af)return;g.save();g.fillStyle=['','#5a6670','#4f5b66','#46525d'][lv];
   const R={t:[x,y,w,t],b:[x,y+h-t,w,t],l:[x,y,t,h],r:[x+w-t,y,t,h]};for(const f of af)if(R[f])g.fillRect(...R[f]);
@@ -2704,7 +2704,7 @@ function drawRM(){if(!RM.open)return;const L=rmLayout(),id=RM.room,cur=S.bal[id]
   for(const it of L){g.beginPath();g.arc(it.x,it.y,34,0,7);g.fillStyle=it.need?'#1f5d7a':'#22384f';g.fill();g.lineWidth=it.k===cur?4:2;g.strokeStyle=it.k===cur?'#f2c14e':it.need?'#4dd0e1':'#44607c';g.stroke();
     g.fillStyle=it.need||it.k===cur?'#ffffff':'#a9bccd';g.font='bold 13px '+FONT;g.textAlign='center';const ls=it.n.split('\n');ls.forEach((t,i)=>g.fillText(t,it.x,it.y+5+(i-(ls.length-1)/2)*15))}
   g.beginPath();g.arc(RM.x,RM.y,46,0,7);g.fillStyle='#0f1d2b';g.fill();g.strokeStyle='#f2c14e';g.lineWidth=2;g.stroke();
-  g.fillStyle='#f2c14e';g.font='bold 13px '+FONT;g.fillText(S.SH.byId[id].n,RM.x,RM.y-12);g.fillStyle='#e8eef4';g.font='bold 15px '+FONT;g.fillText(S.bal[id]?'水 '+Math.round(S.bal[id].w/S.SH.byId[id].nc)+'%':'応急 '+dcWorkers(S,id)+'/'+(S.dc.orders[id]||0),RM.x,RM.y+8);
+  g.fillStyle='#f2c14e';g.font='bold 13px '+FONT;g.fillText(S.SH.byId[id].n,RM.x,RM.y-12);g.fillStyle='#e8eef4';g.font='bold 15px '+FONT;g.fillText(S.bal[id]?'水 '+Math.round(S.bal[id].w/S.SH.byId[id].nc)+'%':'応急 '+dcHeads(S,id)+'/'+(S.dc.orders[id]||0),RM.x,RM.y+8);
   g.fillStyle='#a9bccd';g.font='11px '+FONT;g.fillText('とじる',RM.x,RM.y+26);g.textAlign='left'}
 function drawEng(){g.fillStyle='#101a24';g.fillRect(0,0,CW,CH);drawShip(ENG_BOX,'eng');const sh=S.ship,pw=power(S);
   g.font='bold 20px '+FONT;g.fillStyle='#f2c14e';g.textAlign='left';g.fillText('機関室の計器',30,36);
@@ -2786,7 +2786,7 @@ function updatePanel(){const sh=S.ship,T=S.sel?S.tur[S.sel]:null,SH=S.SH;
     const le=L&&S.enemies.find(e=>e.id===L.id);setT('r_lock',le?DATA.enemy.ships[le.cls].n+'を追尾中':'照準器の中心に敵艦を入れておす');
     setT('r_load','残り'+T.stock+'発・'+(T.stock<=0?'弾がありません':S.range>T.g.rng?'届きません（'+T.g.rng/1000+'kmまで）':T.reload>0?'装填中':canFire(S,S.sel)?'撃てます':!canBear(S,S.sel,dirRel(S))?'射界の外（この砲は照準器の向きに向けられません）':!roomOk(S,S.sel)?'使えません':'旋回中'));
     setT('r_tur',T.g.n+'（'+T.g.bar+'発・装填'+T.g.rl+'秒）　弾種：'+ammoN(T.ammo)+(T.req?'（'+ammoN(T.req)+'への交換を依頼中）':''))}
-  if(role==='mech'){if(selRoom){setT('v_room',SH.byId[selRoom].n);setT('v_ord',(S.dc.orders[selRoom]||0)+'人（着いている '+dcWorkers(S,selRoom)+'人）')}setT('v_ammo',S.dc.ammo+'人');setT('v_med',S.dc.med+'人');
+  if(role==='mech'){if(selRoom){setT('v_room',SH.byId[selRoom].n);setT('v_ord',(S.dc.orders[selRoom]||0)+'人（着いている '+dcHeads(S,selRoom)+'人）')}setT('v_ammo',S.dc.ammo+'人');setT('v_med',S.dc.med+'人');
     const dc=S.crew.filter(m=>m.alive&&m.div==='dc'),idle=dc.filter(m=>!m.task).length,am=dc.filter(m=>m.task&&m.task.ammo).length,mdn=dc.filter(m=>m.task&&m.task.med).length,lent=dc.filter(m=>m.orig!=='dc').length;
     const e2=$('r_dc'),t2='全員 '+dc.length+'人（待機 '+idle+'・区画で作業 '+(dc.length-idle-am-mdn)+'・弾運び '+am+'・担架 '+mdn+'）\n応援に来ている人 '+lent+'人　戦死 '+(S.dead||[]).filter(D=>!D.role).length+'人　負傷 '+S.hurt.length+'人';if(e2&&e2.innerText!==t2)e2.innerText=t2;
     const js=[];for(const r of SH.rooms){const R=S.rooms[r.id];
@@ -4599,7 +4599,9 @@ function engConsole(){if(typeof engConsole2==='function')return engConsole2();co
 // ---- 整備の操作盤：図面の中の人数のつまみと、下の段 ----
 const PLAN={o:null};
 function planNeed(r){const R=S.rooms[r.id];if(r.t==='corridor')return false;return R.fire>0||R.leak||(R.flood||0)>5||R.hp<100||(R.smoke||0)>40||(R.dev&&Object.values(R.dev).some(v=>v<50))||(S.fpipe&&S.fpipe[r.id])||(S.dc.orders[r.id]||0)>0||r.id===selRoom}
-function planChips(){const o=PLAN.o;if(!o)return;const k=o.cs;for(const r of S.SH.rooms){if(!planNeed(r))continue;const q=roomRect(r,o),n=S.dc.orders[r.id]||0,w=dcWorkers(S,r.id),cw=112,ch=24,cx=q.x+q.w/2-cw/2,cy=(r.t==='mag'&&S.rooms[r.id].fire>0&&!S.rooms[r.id].wetMag)?q.y+q.h+3:q.y+q.h-ch-3;
+// 画面に出す「着いている人数」（先生 2026-12-19：勲章・適性で dcWorkers が 3.111… のような小数になるので、画面は人の数で出す）
+function dcHeads(S,id){let n=0;for(const m of S.crew)if(m.alive&&m.div==='dc'&&m.task&&m.task.room===id&&atRoom(S,m,id)&&!swimming(S,m)&&!scared(S,m))n++;return Math.min(n,DATA.crew.cap)}
+function planChips(){const o=PLAN.o;if(!o)return;const k=o.cs;for(const r of S.SH.rooms){if(!planNeed(r))continue;const q=roomRect(r,o),n=S.dc.orders[r.id]||0,w=dcHeads(S,r.id),cw=112,ch=24,cx=q.x+q.w/2-cw/2,cy=(r.t==='mag'&&S.rooms[r.id].fire>0&&!S.rooms[r.id].wetMag)?q.y+q.h+3:q.y+q.h-ch-3;
     if(cy<MECH_BOX.y||cy>MECH_BOX.y+MECH_BOX.h-ch)continue;const sel=r.id===selRoom;
     g.fillStyle=sel?'rgba(37,51,79,.95)':'rgba(37,51,79,.85)';rrect(cx,cy,cw,ch,5);g.fill();if(sel){g.strokeStyle='#ffd23a';g.lineWidth=2;rrect(cx,cy,cw,ch,5);g.stroke()}
     const bw=24;const pm=(bx,t,d)=>{g.fillStyle='#e8d9a8';rrect(bx+2,cy+2,bw-4,ch-4,4);g.fill();g.fillStyle='#25334f';g.font='bold 16px '+FONT;g.textAlign='center';g.fillText(t,bx+bw/2,cy+ch/2+6);
