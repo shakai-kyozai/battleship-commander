@@ -64,6 +64,7 @@
  "src/firevid.js",
  "src/wfx.js",
  "src/bowfx.js",
+ "src/wakefx.js",
  "src/yard.js",
  "src/navy_look.js",
  "src/navy.js",
