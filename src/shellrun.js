@@ -90,6 +90,8 @@ window.turRack=function(q,k,r,lit){if(!S||!S.tur)return;const T=S.tur[r.id];if(!
     g.strokeStyle='#c4ccd3';g.lineWidth=Math.max(1.5,rh*.016);g.setLineDash([rh*.02,rh*.008]);g.beginPath();g.moveTo(sx,ay);g.lineTo(sx,sy-rh*.04);g.stroke();g.setLineDash([]);g.strokeStyle='#e0b040';g.lineWidth=Math.max(1,rh*.012);g.beginPath();g.moveTo(sx-L*.25,sy);g.lineTo(sx,sy-rh*.045);g.lineTo(sx+L*.25,sy);g.stroke();
     g.fillStyle='#2a3138';g.fillRect(sx-rh*.03,ay-rh*.012,rh*.06,rh*.03);srShell(sx,sy,L,0,kind)}
   const open=srIsOpen(r.id);
+  // 単装砲：甲板へ上がるはしご（部屋の床から甲板の上まで）
+  if(open&&rh>=10)srOpenLad(q.x+gpLad(S.SH.byId[r.id])*k,q.y,k,lit);
   if(open&&ok&&rh>=24&&k>=40)srOpenQ(q,k,r,T,V,st,mx,cell,by,lit,kind);
   if(!open){
   // 装填装置のリング（揚弾機のまわりの回る台）：砲弾が立てて並び、撃つたびに1こま回る。前の1こまは、砲員が新しい弾を置くまであく
@@ -149,7 +151,7 @@ function srOpenQ(q,k,r,T,V,st,mx,cell,by,lit,kind){const p=srOpP(T,V);if(p<0)ret
   if(V.op==null)return;const m=S.crew.find(q=>q.id===V.op);if(!m||!m.alive||m.path.length)return;
   SRHIDE.add(m.id);
   const R=S.SH.byId[r.id],sd=Math.cos(rad(T.brg))<0?-1:1,[rx0,ry0]=cell(Math.min(mx-1,st));
-  SROPQ.push({m,p,bk,seg:V.opDeck?SROP.deck:SROP.in,rack:rx0,rackY:ry0,lad:q.x+.12*k,mid:q.x+q.w*.5,brk:q.x+(R.w/2+sd*SROP.brk)*k,stand:q.x+(R.w/2+sd*SROP.stand)*k,sd,by:by-3,deck:q.y-1,h:k*.4,L:k*.4*srSz().len,kind,lit})}
+  SROPQ.push({m,p,bk,seg:V.opDeck?SROP.deck:SROP.in,rack:rx0,rackY:ry0,lad:q.x+gpLad(R)*k,mid:q.x+q.w*.5,brk:q.x+(R.w/2+sd*SROP.brk)*k,stand:q.x+(R.w/2+sd*SROP.stand)*k,sd,by:by-3,deck:q.y-1,h:k*.4,L:k*.4*srSz().len,kind,lit})}
 function srOpenDraw(){for(const Q of SROPQ){const {m,p,bk,h}=Q,e=t=>t<0?0:t>1?1:t*t*(3-2*t);
   let x,y=Q.by,dir=1,pose='st',sh=null;const wk=()=>['w1','wm','w2','wn'][Math.floor(S.t*7+m.id)%4],cw=()=>Math.floor(S.t*4+m.id)%2?'p1':'p2',cl=()=>Math.floor(S.t*5)%2?'k1':'k2';
   const mv=(a,b,u)=>{x=a+(b-a)*u;dir=b<a?-1:1};
@@ -173,3 +175,9 @@ function srOpenDraw(){for(const Q of SROPQ){const {m,p,bk,h}=Q,e=t=>t<0?0:t>1?1:
   CADIRT=m.dirt||null;caDraw(x,y,h,caCost(t),col,m.id%3,m.id%2,pose);CADIRT=null;g.restore();
   if(sh){g.save();if(dim)g.globalAlpha=.55;if(sh.fade>.7)g.globalAlpha*=1-(sh.fade-.7)/.3;srShell(sh.x,sh.y,sh.a?Q.L*.8:Q.L,sh.a||(dir<0?Math.PI:0),Q.kind);g.restore()}}}
 window.drawAAPosts=(function(f){return function(o){try{f(o)}finally{try{srOpenDraw()}finally{SROPQ.length=0}}}})(window.drawAAPosts);
+
+// 単装砲の部屋のはしご：はしご口の絵（drawLadderArt）を甲板の線から床まで。絵がないときは2本の柱と横木
+function srOpenLad(x,y,k,lit){g.save();if(!lit)g.globalAlpha=.6;
+  if(!(typeof drawLadderArt==='function'&&drawLadderArt(x,y,k,true))){const top=y-.3*k,bot=y+.97*k,w=.16*k;g.strokeStyle='#8c969f';g.lineWidth=Math.max(1.5,k*.018);
+    g.beginPath();g.moveTo(x-w/2,top);g.lineTo(x-w/2,bot);g.moveTo(x+w/2,top);g.lineTo(x+w/2,bot);for(let yy=bot-.1*k;yy>top;yy-=.11*k){g.moveTo(x-w/2,yy);g.lineTo(x+w/2,yy)}g.stroke()}
+  g.restore()}
