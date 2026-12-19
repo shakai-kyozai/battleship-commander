@@ -63,22 +63,22 @@ function cbMyName(){return cbLoad().nm||cbAutoName(7)}
 function cbFxIc(t){const RC={機関:'eng',整備:'mech',戦闘:'gun',操艦:'helm'},col=r=>typeof PCCOL!=='undefined'&&PCCOL[r]||'#9fe0b0';
   return String(t).replace(/役の経験\s*/g,uiIc('g_rx')+' ').replace(/はじめの経験\s*/g,'はじめ ').replace(/(機関|整備|戦闘|操艦)/g,(m,r)=>uiIc('r_'+RC[r],'uic',col(RC[r])))}
 function showCareer(back){let el=document.getElementById('career');if(!el){el=document.createElement('div');el.id='career';document.body.appendChild(el)}
-  const C=DATA.career,cur=cbLoad(),v=Object.assign({},cur),esc=s=>String(s).replace(/[&<>"]/g,''),f0=typeof skLoad==='function'?skLoad():{};
+  const C=DATA.career,cur=cbLoad(),v=Object.assign({},cur),lock=!!cbMyStr(),esc=s=>String(s).replace(/[&<>"]/g,''),f0=typeof skLoad==='function'?skLoad():{};
   const draw=()=>{const code=v.o&&v.p&&v.c?v.o+'.'+v.p+'.'+v.c:'',fx=cbFx(code),L=cbFxLines({xp:fx.xp,g:fx.g}),P=Object.entries(fx.pts).filter(([r,n])=>n>0);
-    el.innerHTML=`<h2>士官の経歴 <button class="cbq" data-tip="あなたの士官が海軍に入るまでの歩みをえらびます。経歴によって、戦いのあとに4つの役（機関・整備・戦闘・操艦）に入る経験の量が変わります。\nはじめにもらえる経験は、海軍ごとに最初の1回だけです（あとで経歴を変えても、返したり、もう一度もらったりはしません）。ほかの効き目は、経歴を変えるとすぐ変わります。">${uiIc('g_help')}</button></h2>
-      <div class="nmr" data-tip="12字まで。空にすると、えらんだ海軍らしい名前になります。">士官の名前 <input id="cbNm" maxlength="12" value="${esc(v.nm)}" placeholder="${esc(cbAutoName(7))}"></div>
-      <div class="cols">${['o','p','c'].map(q=>`<div class="col"><b>${C.n[q]}</b>${C[q].map(it=>`<button type="button" class="it" data-q="${q}" data-k="${it.k}" aria-pressed="${v[q]===it.k}"><b>${esc(it.n)}</b><br>${esc(it.d)}<span class="ef">${cbItemFx(it).map(cbFxIc).join('<br>')}</span></button>`).join('')}</div>`).join('')}</div>
+    el.innerHTML=`<h2>士官の経歴 <button class="cbq" data-tip="あなたの士官が海軍に入るまでの歩みをえらびます。経歴によって、戦いのあとに4つの役（機関・整備・戦闘・操艦）に入る経験の量が変わります。\n経歴は一度えらぶと変えられません。はじめにもらえる経験は、海軍ごとに最初の1回だけです。ほかの効き目は、えらぶとすぐ変わります。">${uiIc('g_help')}</button></h2>
+      <div class="nmr" data-tip="12字まで。空にすると、えらんだ海軍らしい名前になります。">士官の名前 <input id="cbNm" maxlength="12"${lock?' disabled':''} value="${esc(v.nm)}" placeholder="${esc(cbAutoName(7))}"></div>
+      <div class="cols">${['o','p','c'].map(q=>`<div class="col"><b>${C.n[q]}</b>${C[q].map(it=>`<button type="button" class="it" data-q="${q}" data-k="${it.k}" aria-pressed="${v[q]===it.k}"${lock?' disabled':''}><b>${esc(it.n)}</b><br>${esc(it.d)}<span class="ef">${cbItemFx(it).map(cbFxIc).join('<br>')}</span></button>`).join('')}</div>`).join('')}</div>
       <div class="sum"${code?` data-tip="${f0.cbG?'はじめにもらう経験は、この海軍ではもうもらいました。':'はじめにもらう経験は「この経歴にする」でもらえます。'}"`:''}>${code?`${L.length?L.map(cbFxIc).join('　／　'):'—'}<br><span class="gr">はじめ ${P.length?P.map(([r,n])=>cbFxIc(CB_RN[r]+' ＋'+n)).join('　'):'なし'}${f0.cbG?' ✓':''}</span>`:'出身・前の職業・軍での経歴 ×3'}</div>
-      <div class="bt"><button id="cbNo">やめる</button><button class="ok" id="cbOk"${code?'':' disabled'}>この経歴にする</button></div>`;
-    el.querySelectorAll('.it').forEach(b=>b.onclick=()=>{v.nm=document.getElementById('cbNm').value;v[b.dataset.q]=b.dataset.k;draw()});
+      <div class="bt">${lock?'<span class="lk" data-tip="経歴は一度えらぶと変えられません。">'+uiIc('u_lock')+'</span><button id="cbNo">もどる</button>':'<button id="cbNo">やめる</button><button class="ok" id="cbOk"'+(code?'':' disabled')+' data-tip="経歴は、あとから変えられません。">この経歴にする</button>'}</div>`;
+    if(!lock)el.querySelectorAll('.it').forEach(b=>b.onclick=()=>{v.nm=document.getElementById('cbNm').value;v[b.dataset.q]=b.dataset.k;draw()});
     const close=()=>{el.style.display='none';if(back)back()};
     document.getElementById('cbNo').onclick=close;
-    document.getElementById('cbOk').onclick=()=>{v.nm=document.getElementById('cbNm').value;cbSave(v);cbGrant();close()}};
+    if(!lock)document.getElementById('cbOk').onclick=()=>{v.nm=document.getElementById('cbNm').value;cbSave(v);cbGrant();close()}};
   draw();el.style.display='flex'}
 // 乗員を鍛える（skill.js）の上の帯
 function cbBandHTML(){const v=cbLoad(),it=cbParse(cbMyStr());if(!it.every(Boolean))return`<div class="cbb" data-tip="経歴をえらぶと、役ごとに入る経験がふえ、はじめの経験ももらえます。"><b>士官の経歴</b><span>—</span><button id="cbOpen">経歴をえらぶ</button></div>`;
   const fx=cbMineFx(),L=cbFxLines({xp:fx.xp,g:fx.g});
-  return`<div class="cbb" data-tip="${L.join('\n')}"><b>士官の経歴</b><span>${it.map(x=>x.n).join('・')}（${cbMyName()}）</span><button id="cbOpen">経歴を変える</button></div>`}
+  return`<div class="cbb" data-tip="${L.join('\n')}"><b>士官の経歴</b><span>${it.map(x=>x.n).join('・')}（${cbMyName()}）</span><button id="cbOpen">経歴を見る</button></div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#cbOpen');if(!b)return;const sk=document.getElementById('skill');if(sk)sk.style.display='none';showCareer(()=>showSkill(typeof SKUI!=='undefined'&&SKUI.back||(()=>showMenu())))});
 {const _ss=showSkill;showSkill=function(back){SKUI.back=back;cbGrant();return _ss.apply(this,arguments)}}
 
