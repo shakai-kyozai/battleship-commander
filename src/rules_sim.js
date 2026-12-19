@@ -678,7 +678,7 @@ const DATA={
   flood:{href:1.5,cellM:2.5,maxK:2.5,hull:3.2,hullP:1.5,gap:.6,gapMin:.05,leak:3.4,pump:1.7,spreadAt:70,spread:0.8,sinkFrac:.2,patch:5,deckK:{hatch:.6,hole:1.4,side:1,wreck:1.8}},  // hull＝耐久力0の区画の外板から1秒に入る水（(1−hp/100)^hullP 倍、海面より下の分だけ）、gap・gapMin＝両側が傷ついた境目のすき間から流れる強さ（先生 2026-12-13、Barotrauma のように）。deckK＝海面より下になった口の種類ごとの入り方（はしご口と扉のすき間・甲板の弾の穴・舷側の弾の穴・大破した区画）
   // 弾薬庫の弾（先生の注文）：弾薬庫ごとに数える。cap＝ふつうの戦いのはじめに弾薬庫1つに積んである弾（艦種ごと。連戦は op.shells）、low＝全部の弾薬庫の合計がこの割合を切ると知らせる
   // sup＝弾薬の補給（整備が補給艇をたのむ）：n＝1つの戦いでたのめる回数、wait＝来るまでの秒、spdK＝横づけできる速さ（最大速力の割合。微速くらい）、rate＝1秒に積みこむ発数、amt＝1回で運んでくる量（全部の弾薬庫がいっぱいのときの割合）、time＝待ってくれる秒、auto＝自動の整備がたのむ割合
-  magAmmo:{cap:{dd:14,cr:16,bb:14},low:[50,25],sup:{n:2,wait:35,spdK:.4,rate:1.2,amt:.6,time:120,auto:.35}},
+  magAmmo:{rack:{per:3,n:12,vis:6,types:['AP','HE','AP']},low:[50,25],sup:{n:2,wait:35,spdK:.4,rate:1.2,amt:.6,time:120,auto:.35}},
   ammo:{max:6,load:1,unload:.5,low:2,hoist:5},
   // 主砲の大きさで変わる砲弾の運び方（先生 2026-12-17）。艦種（kindOf）ごと。
   // n＝運ぶ人数（駆逐艦は1人で抱えて運ぶ・巡洋艦以上は専用の台車に載せて2人で）、walk＝運ぶ間の歩く速さの倍率、solo＝相方がいない（弾運びが1人）ときの台車の速さ、
@@ -1388,38 +1388,50 @@ function wearApply(S,s){for(const w of wearParse(s)){const R=S.rooms[w.id],r=S.S
     if(w.leak&&r.lowN){R.leak=true;R.leakK=w.leak/10;R.patch=0;R.hole=holeAt(S,r,r.c)}if(R.dev){Object.keys(R.dev).forEach((k,i)=>{if(w.dev[i]!=null&&!isNaN(w.dev[i]))R.dev[k]=w.dev[i]})}}}
 // 連戦の補給：s＝'弾の割合%~タンク1.タンク2…'（'new'＝作戦のはじめ。弾薬庫はいっぱい、燃料は出港のときのまま）
 // S.mag＝弾薬庫の弾ののこり（null＝数えない。ふつうの戦い）、S.mag0＝いっぱいのときの数。砲塔のすぐ撃てる弾も、弾薬庫の分から出す
-function supplyApply(S,s){const O=DATA.navy.story.op,full=Math.max(1,S.SH.mags.length)*O.shells,a=String(s).split('~');let m=s==='new'?full:Math.floor(full*Math.max(0,Math.min(100,+a[0]||0))/100);S.mag0=full;
+function supplyApply(S,s){const O=DATA.navy.story.op,full=Math.max(1,magFull(S)),a=String(s).split('~');let m=s==='new'?full:Math.floor(full*Math.max(0,Math.min(100,+a[0]||0))/100);S.mag0=full;
   if(a[1]){const f=a[1].split('.').map(Number);S.ship.tanks.forEach((t,i)=>{if(f[i]!=null&&!isNaN(f[i]))t.fuel=Math.max(0,Math.min(100,f[i]))});const i=S.ship.tanks.findIndex(t=>t.fuel>0);if(i>=0)S.ship.tank=i}
   for(const k of S.SH.turrets){const T=S.tur[k],n=Math.min(T.stock,m);T.stock=n;m-=n}S.mag=m;
   // 弾薬庫ごとに分ける（連戦は補給艇をたのめない）
-  const ms=S.SH.mags;S.magCap=O.shells;S.magN={};ms.forEach((id,i)=>{S.magN[id]=Math.floor(m/ms.length)+(i<m%ms.length?1:0)});if(S.sup)S.sup.n=0}
+  for(const id in S.magR)for(const R of S.magR[id])R.n=0;
+  const RS=[];for(const id in S.magR)S.magR[id].forEach(R=>RS.push(R));for(let i=0;m>0&&RS.length;i=(i+1)%RS.length){if(RS[i].n<RS[i].c){RS[i].n++;m--}else if(RS.every(R=>R.n>=R.c))break}
+  for(const id in S.magR)magSync(S,id);S.mag=magSum(S);if(S.sup)S.sup.n=0}
 function shipSupply(S){if(S.mag==null)return'';const n=S.mag+S.SH.turrets.reduce((a,k)=>a+(S.tur[k].gone?0:S.tur[k].stock),0);return Math.round(100*Math.min(1,n/(S.mag0||1)))+'~'+S.ship.tanks.map(t=>Math.round(t.fuel)).join('.')}
-// 弾薬庫の弾：S.magN＝{弾薬庫の区画: のこり}、S.magCap＝弾薬庫1つのいっぱいの数。S.mag は連戦のときだけ合計（null＝ふつうの戦い）
-function magInit(S){const SH=S.SH,k=kindOf(SH.D.cls);S.magCap=DATA.magAmmo.cap[k]||16;S.magN={};for(const id of SH.mags)S.magN[id]=S.magCap;S.sup={n:DATA.magAmmo.sup.n+(S.cb?cbFx(S.cb).g.sup||0:0),st:0,t:0,amt:0,acc:0,warnT:-99}}
+// 弾薬庫の弾：S.magN＝{弾薬庫の区画: のこり}（ラック S.magR の合計）、いっぱいの数は magCapOf(S,id)・全部で magFull(S)。S.mag は連戦のときだけ合計（null＝ふつうの戦い）
+// 弾薬ラック（先生 2026-12-19）：弾薬庫の1マスに DATA.magAmmo.rack.per 列のラック、1つのラックに n 発（榴弾か徹甲弾のどちらか）。S.magR＝{弾薬庫: [{t:'AP'|'HE',n のこり,c いっぱい}]}、S.magN はその合計
+function magRacks(S,id){const r=S.SH.byId[id],C=DATA.magAmmo.rack,cells=Math.max(1,Math.round(r.w)*Math.round(r.h)),L=[];for(let i=0;i<cells*C.per;i++)L.push({t:C.types[i%C.per]||'AP',n:C.n,c:C.n});return L}
+function magSync(S,id){if(S.magR&&S.magR[id])S.magN[id]=S.magR[id].reduce((a,R)=>a+R.n,0)}
+const magCapOf=(S,id)=>S.magR&&S.magR[id]?S.magR[id].reduce((a,R)=>a+R.c,0):(S.magCap||0);
+function magFull(S){let n=0;for(const id of S.SH.mags)n+=magCapOf(S,id);return n}
+// その種類の弾がある弾薬庫か（t なし＝どちらでも）
+const magHasT=(S,id,t)=>!S.magR||!S.magR[id]?magHas(S,id):S.magR[id].some(R=>R.n>0&&(!t||R.t===t));
+function magInit(S){const SH=S.SH;S.magCap=DATA.magAmmo.rack.n;S.magN={};S.magR={};for(const id of SH.mags){S.magR[id]=magRacks(S,id);magSync(S,id)}S.sup={n:DATA.magAmmo.sup.n+(S.cb?cbFx(S.cb).g.sup||0:0),st:0,t:0,amt:0,acc:0,warnT:-99}}
 const magOk=(S,id)=>roomOk(S,id)&&!S.rooms[id].wetMag;
 const magHas=(S,id)=>!S.magN||(S.magN[id]||0)>0;
 function magSum(S){if(!S.magN)return S.mag==null?Infinity:S.mag;let n=0;for(const id in S.magN)n+=S.magN[id];return n}
 // 弾薬庫から弾を1発出す。id＝その弾薬庫から（なければ、使える弾薬庫でいちばん多い所から）。のこりが少なくなると知らせる
-function magTake(S,id){const N=S.magN;if(!N){if(S.mag==null)return true;if(S.mag<=0)return false;S.mag--;return true}
-  if(id==null||!(id in N)){let b=null;for(const x in N)if(N[x]>0&&magOk(S,x)&&(b==null||N[x]>N[b]))b=x;id=b}
-  if(id==null||!(N[id]>0))return false;const full=Math.max(1,S.SH.mags.length*S.magCap),b=magSum(S)/full*100;N[id]--;const n=magSum(S),a=n/full*100;if(S.mag!=null)S.mag=n;
+function magTake(S,id,t){const N=S.magN;if(!N){if(S.mag==null)return true;if(S.mag<=0)return false;S.mag--;return true}
+  if(id==null||!(id in N)){let b=null;for(const x in N)if(N[x]>0&&magOk(S,x)&&(b==null||(magHasT(S,x,t)&&!magHasT(S,b,t))||(magHasT(S,x,t)===magHasT(S,b,t)&&N[x]>N[b])))b=x;id=b}
+  if(id==null||!(N[id]>0))return false;const full=Math.max(1,magFull(S)),b=magSum(S)/full*100;
+  // ラックから1発：その種類のラックのうち、手をつけた（のこりの少ない）ラックから。その種類がなければもう一方の種類から
+  let got=true;if(S.magR&&S.magR[id]){const RL=S.magR[id].filter(R=>R.n>0),pick=L=>L.sort((a,b)=>a.n-b.n)[0];const R=pick(RL.filter(R=>R.t===t))||pick(RL);if(!R)return false;R.n--;got=R.t;magSync(S,id)}else N[id]--;const n=magSum(S),a=n/full*100;if(S.mag!=null)S.mag=n;
   const nm=(S.SH.byId[id]||{}).n||'弾薬庫';
   if(n<=0)say(S,'sys','弾薬庫の弾がなくなりました。砲塔にのこった弾だけで戦います。'+(S.sup&&S.sup.n>0&&!S.sup.st?'整備は補給艇をたのめます。':''));
   else if(N[id]<=0)say(S,'sys',nm+'の弾がなくなりました。ほかの弾薬庫から運びます。');
-  else for(const v of(S.mag!=null?DATA.navy.story.op.low:DATA.magAmmo.low)||[])if(b>=v&&a<v)say(S,'sys','弾薬庫の弾が、のこり'+n+'発（'+v+'%より少ない）になりました。'+(S.sup&&S.sup.n>0&&!S.sup.st?'整備は補給艇をたのめます。':''));return true}
+  else for(const v of(S.mag!=null?DATA.navy.story.op.low:DATA.magAmmo.low)||[])if(b>=v&&a<v)say(S,'sys','弾薬庫の弾が、のこり'+n+'発（'+v+'%より少ない）になりました。'+(S.sup&&S.sup.n>0&&!S.sup.st?'整備は補給艇をたのめます。':''));return got}
 // 弾を弾薬庫にもどす（士官が下ろした弾・補給艇から積んだ弾）
-function magPut(S,id,n){if(!S.magN||!(id in S.magN))return;S.magN[id]+=n||1;if(S.mag!=null)S.mag=magSum(S)}
+function magPut(S,id,n,t){if(!S.magN||!(id in S.magN))return;n=n||1;
+  if(S.magR&&S.magR[id]){const L=S.magR[id];for(;n>0;n--){const sp=L.filter(R=>R.n<R.c);const R=(t&&sp.filter(R=>R.t===t).sort((a,b)=>b.n-a.n)[0])||sp.sort((a,b)=>a.n/a.c-b.n/b.c)[0]||L[0];if(!R)break;R.n++}magSync(S,id)}else S.magN[id]+=n;if(S.mag!=null)S.mag=magSum(S)}
 // 砲塔 k に揚弾機でつながっている、弾のある弾薬庫（いちばん多い所）
-function magFor(S,k){const SH=S.SH,seen=new Set(),q=[],hOk=j=>roomOk(S,j)&&devK(S,j,'hoist_cage')>0;let best=null;const see=x=>{if(SH.byId[x].t==='mag'&&magOk(S,x)&&magHas(S,x)&&(best==null||(S.magN?S.magN[x]>S.magN[best]:0)))best=x};
+function magFor(S,k,t){const SH=S.SH,seen=new Set(),q=[],hOk=j=>roomOk(S,j)&&devK(S,j,'hoist_cage')>0;let best=null;const see=x=>{if(SH.byId[x].t==='mag'&&magOk(S,x)&&magHas(S,x)&&(best==null||(t&&magHasT(S,x,t)&&!magHasT(S,best,t))||((!t||magHasT(S,x,t)===magHasT(S,best,t))&&(S.magN?S.magN[x]>S.magN[best]:0))))best=x};
   for(const j of SH.byId[k].adj){see(j);if(SH.byId[j].t==='hoist'&&hOk(j)){seen.add(j);q.push(j)}}
   while(q.length){const j=q.shift();for(const x of SH.byId[j].adj){see(x);if(SH.byId[x].t==='hoist'&&!seen.has(x)&&hOk(x)){seen.add(x);q.push(x)}}}return best}
 // 弾薬の補給：整備がたのむと wait 秒で補給艇が来て、艦が微速以下のあいだ弾薬庫へ積みこむ（いちばん少ない弾薬庫から）
 function magSupStep(S,dt){const U=S.sup,C=DATA.magAmmo.sup;if(!U||!U.st||!S.magN)return;
-  if(U.st===1){if(S.t>=U.t){U.st=2;U.t=S.t;U.amt=Math.max(1,Math.round(S.SH.mags.length*S.magCap*C.amt));U.acc=0;say(S,'sys','補給艇が来ました。微速以下に速力を落とすと横づけして、弾薬庫に弾を積みこみます（'+U.amt+'発）。');say(S,'helm','艦長、補給艇が横づけを待っています。微速に落としてください。')}return}
-  const slow=S.ship.spd<=DATA.ship.maxSpeed*C.spdK,room=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<S.magCap);
+  if(U.st===1){if(S.t>=U.t){U.st=2;U.t=S.t;U.amt=Math.max(1,Math.round(magFull(S)*C.amt));U.acc=0;say(S,'sys','補給艇が来ました。微速以下に速力を落とすと横づけして、弾薬庫に弾を積みこみます（'+U.amt+'発）。');say(S,'helm','艦長、補給艇が横づけを待っています。微速に落としてください。')}return}
+  const slow=S.ship.spd<=DATA.ship.maxSpeed*C.spdK,room=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<magCapOf(S,id));
   if(!room.length||U.amt<=0||S.t-U.t>C.time){const got=U.got||0;U.st=0;U.got=0;say(S,'sys',got?'補給艇が離れました。弾薬庫に'+got+'発を積みこみました。':'補給艇は横づけできずに離れました。');return}
   if(!slow){U.acc=0;if(S.t-U.warnT>12){U.warnT=S.t;say(S,'helm','補給艇が横づけできません。微速に落としてください（のこり'+Math.max(0,Math.round(C.time-(S.t-U.t)))+'秒）。')}return}
-  U.acc+=C.rate*dt;while(U.acc>=1&&U.amt>0){const r=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<S.magCap).sort((a,b)=>S.magN[a]-S.magN[b])[0];if(!r)break;U.acc--;U.amt--;U.got=(U.got||0)+1;magPut(S,r,1)}}
+  U.acc+=C.rate*dt;while(U.acc>=1&&U.amt>0){const r=S.SH.mags.filter(id=>magOk(S,id)&&S.magN[id]<magCapOf(S,id)).sort((a,b)=>S.magN[a]/magCapOf(S,a)-S.magN[b]/magCapOf(S,b))[0];if(!r)break;U.acc--;U.amt--;U.got=(U.got||0)+1;magPut(S,r,1)}}
 // ----- 宿敵の旗艦（数は DATA.navy.story.boss）-----
 // e.boss＝{k 海軍,n 名前,st 何回め,final 決戦か,hp0,parts{gun,fc,eng} 部位ののこり,ph 段階,flee 退きはじめた時刻}
 function bossInit(S,e){const P=DATA.navy.story.boss,st=Math.max(1,S.bossSt||1),final=!!(S.chap&&S.chap.no>=(DATA.navy.story.ch[S.nv]||[]).length),I=P.list[S.fnv]||{n:'旗艦',line:''};
@@ -2452,7 +2464,7 @@ const act={
   // 弾薬の補給艇をたのむ（整備）
   magSup(S){const U=S.sup;if(!U||!S.magN)return;if(U.st){say(S,'mech',U.st===1?'補給艇はもう向かっています。':'補給艇が横づけを待っています。');return}
     if(U.n<=0){say(S,'mech',S.mag!=null?'連戦のあいだは補給艇をたのめません。':'この戦いでは、もう補給艇をたのめません。');return}
-    if(magSum(S)>=S.SH.mags.length*S.magCap){say(S,'mech','弾薬庫はいっぱいです。');return}
+    if(magSum(S)>=magFull(S)){say(S,'mech','弾薬庫はいっぱいです。');return}
     U.n--;U.st=1;U.t=S.t+DATA.magAmmo.sup.wait;S.stats.mech++;say(S,'mech','弾薬の補給艇をたのみました。約'+DATA.magAmmo.sup.wait+'秒で来ます。来たら速力を微速に落とします（のこり'+U.n+'回）。')},
   dcAmmo(S,n){n=Math.max(0,Math.min(20,n));if(S.dc.ammo!==n){S.dc.ammo=n;S.stats.mech++}},
   // ほかの班から応急班へ応援を出す・もどす
@@ -2746,7 +2758,7 @@ function step(S,dt){
     T.brg=n180(Math.abs(d)<=mv?T.want:T.brg+Math.sign(d)*mv);
     const working=T.req&&T.prog>0;
     if(T.reload>0&&!working&&roomOk(S,k))T.reload-=dt*pw.gf*crewF(S,k)*gunPostF(S,k)*upF(S,'gun')*cheerK(S,k);
-    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hq=(T.hq||0)>0&&hoistUp(S,k),hk=hoistNow(S,k)||(hq?1:0);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(hq){T.hq--;T.stock++;T.inT=S.t}else if(magTake(S,magFor(S,k))){T.stock++;T.inT=S.t}}}}
+    if(T.stock<DATA.ammo.max&&roomOk(S,k)){const hq=(T.hq||0)>0&&hoistUp(S,k),hk=hoistNow(S,k)||(hq?1:0);T.hoistT=(T.hoistT||0)+dt*Math.min(1,pw.gf)*devK(S,k,'tur_hoist')*(hk||0);if(T.hoistT>=DATA.ammo.hoist){T.hoistT=0;if(hq){T.hq--;T.stock++;T.inT=S.t}else{const at=T.req||T.ammo;if(magTake(S,magFor(S,k,at),at)){T.stock++;T.inT=S.t}}}}}
   // 味方の砲弾
   for(const s of S.shells)if(!s.done&&S.t>=s.tLand){s.done=true;let best=null,bd=1e9;
     for(const e of S.enemies){if(e.kind!=='ship'||e.dead)continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd){bd=d;best=e}}
@@ -2900,8 +2912,9 @@ function step(S,dt){
       // 行き先：同じ段の砲塔か、同じ段の揚弾機（はしごは使えない）。どこにも行けなければ積まない
       const DS=shellDest(S,m.c,m.d);if(!DS.length){m.work=0;continue}
       if(AZ.n>=2&&amL.length>=2){const P=T.pair!=null&&amB[T.pair];if(!P||P.c!==m.c||P.d!==m.d||P.path.length)continue}
-      m.work+=dt;if(m.work>=(AZ.load||AM.load)){m.work=0;if(!magTake(S,cur))continue;m.carry=1;
+      m.work+=dt;if(m.work>=(AZ.load||AM.load)){m.work=0;
         const inc=k=>S.crew.filter(q=>q.alive&&q.carry&&q.task&&q.task.to===k).length+(S.tur[k].hq||0);const q=DS.slice().sort((a,b)=>(S.tur[a.to].stock+inc(a.to))-(S.tur[b.to].stock+inc(b.to))||dist(S,m,a.id)-dist(S,m,b.id))[0];
+        {const TT=S.tur[q.to];if(!magTake(S,cur,TT&&(TT.req||TT.ammo)))continue}m.carry=1;
         m.task.to=q.to;m.task.via=q.via;pathFlat(S,m,q.id)}}
     else{const k=m.task.to,dst=m.task.via||k,T=S.tur[k];if(!T){m.carry=0;continue}if(!atRoom(S,m,dst)){pathFlat(S,m,dst);continue}
       if(m.task.via){if(T.stock+(T.hq||0)>=AM.max||!hoistOk(S,dst))continue;m.work+=dt;if(m.work>=(AZ.unload||AM.unload)){m.work=0;m.carry=0;T.hq=(T.hq||0)+1;m.task.via=null;S.stats.mech+=.25}continue}
@@ -3088,7 +3101,7 @@ function makeBots0(){const M={helm:{t:0,side:1,sideT:-9,desT:-9,ordT:-9},eng:{t:
     // 注排水：傾きが大きければ、上がっている端のバラストタンクに注水。逆に効いているタンクは排水
     if(!S.sink){const BA=DATA.ballast,tr=S.trim||0,[a,b]=shipSpan(S),mid=(a+b)/2;for(const id in S.bal){const B=S.bal[id],r=SH.byId[id],s=Math.sign(mid-(r.c+r.w/2)),k=tr*s;
       act.ballast(S,id,k<0&&Math.abs(tr)>BA.on&&B.w<100*r.nc?1:k<0&&B.mode>0&&Math.abs(tr)>BA.off?1:k>0&&Math.abs(tr)>BA.off&&B.w>0?-1:0)}}
-    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));if(S.sup&&!S.sup.st&&S.sup.n>0&&S.magN&&S.SH.mags.length&&magSum(S)<=S.SH.mags.length*S.magCap*DATA.magAmmo.sup.auto)act.magSup(S);if(!S.dc.manAM)act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
+    const low=SH.turrets.length?Math.min(...SH.turrets.map(k=>S.tur[k].stock)):99,allFed=SH.turrets.every(k=>hoistNow(S,k));if(S.sup&&!S.sup.st&&S.sup.n>0&&S.magN&&S.SH.mags.length&&magSum(S)<=magFull(S)*DATA.magAmmo.sup.auto)act.magSup(S);if(!S.dc.manAM)act.dcAmmo(S,!SH.turrets.length?0:low<=DATA.ammo.low?(allFed?6:10):(allFed?2:6));
     {const w=S.hurt.filter(h=>!h.bay&&h.by===null).length;const nd=S.crew.filter(m=>m.alive&&m.div==='dc').length;const bw=morgues(S).length&&S.dead?S.dead.some(D=>!D.mv&&!D.mor&&!D.role&&D.cause!=='shell'):false;if(!S.dc.manAM)act.dcMed(S,Math.min(12,(bays(S).length?2+4*w:0)+(bw?4:0),Math.max(2,Math.floor(nd*.2))))}
     if(floodTotal(S)>60&&S.ship.shares.pump<.3&&S.t>(m.asked||0)){m.asked=S.t+20;act.voice(S,'mech','機関、ポンプに動力を回してください。')}}
   }}
