@@ -233,6 +233,8 @@ function workProp(x,y,h,w){if(!w.prop)return;const s=h/120,X=px=>x+(px-50)*s,Y=p
 
 // 対空砲座の外の射撃要員（ポンポン砲の周り）と、単装砲の外の射撃員（砲のうしろ：照準手・装填手・給弾手）。交代の水兵は中から上がってくる
 const GPA=['lay','load','pass'],GPS={};
+// 単装砲の砲塔の部屋から甲板へ上がるはしご（先生 2026-12-19）：弾薬ラックとクレーンの右。部屋の左はしからのマス
+function gpLad(R){return (TRACK.x+TRACK.w)*R.h/2+.32}
 // 座席のある機関砲（先生 2026-12-17）：照準手・旋回手（持ち場の2・3番め）は砲の左右の座席に座って操作する。
 // 座席の位置は絵の元の3Dからはかった値（マス）：b＝砲身のうしろへ、l＝左右へ、h＝甲板からの座面の高さ。絵のキー（ART の形）ごと
 const AASEAT={aa_tri:{b:.145,l:.38,h:.16,who:[1,2],ld:.6}};  // ld＝座席のある砲で、ほかの持ち場（装填手）が立つ所（砲の中心から左右へ）
@@ -245,7 +247,7 @@ function drawAAPosts(o){const k=o.cs;if(k<40||!S.SH.aas)return;const h=k*.4,t=S.
       // 単装砲は砲が回ると反対側へ歩いて回りこむ
       const seat=gp?null:aaSeat(id,i);let want=seat?seat.x:R.c+postX(S,id,i),key=id+':'+i,cur=GPS[key];if(cur===undefined||Math.abs(cur-want)>3)cur=want;const mv=want-cur,walk=Math.abs(mv)>.03;if(walk)cur+=Math.sign(mv)*Math.min(Math.abs(mv),.025);GPS[key]=cur;
       let x=o.x+cur*k,y=deck,w;
-      if(t<p.up){const f=1-(p.up-t)/climb,lad=o.x+(R.c+.12)*k;if(f<.6){x=lad;y=floor+(deck-floor)*(f/.6);w={pose:Math.floor(t*5)%2?'k1':'k2'}}else{x=lad+(x-lad)*((f-.6)/.4);w={pose:Math.floor(t*6)%2?'w1':'w2'}}}
+      if(t<p.up){const f=1-(p.up-t)/climb,lad=o.x+(R.c+(gp?gpLad(R):.12))*k;if(f<.6){x=lad;y=floor+(deck-floor)*(f/.6);w={pose:Math.floor(t*5)%2?'k1':'k2'}}else{x=lad+(x-lad)*((f-.6)/.4);w={pose:Math.floor(t*6)%2?'w1':'w2'}}}
       else if(walk)w={pose:Math.floor(t*6+ph*5)%2?'w1':'w2'};
       else if(gp){w=workAct(m,GPA[i],id,o);if(w.dx)x+=w.dx*k*.6;const T=S.tur[id],fa=T&&T.fT!==undefined?t-T.fT:9;if(fa>=0&&fa<.25&&w.pose!=='wh1'&&w.pose!=='wh2')w={pose:'k1'}}// 発砲の瞬間は身をかがめる
       else if(busy)w=i===1||i===2?{pose:((t/.3)+ph)%1<.5?'wh1':'wh2',prop:'wheel',spin:5}:(((t/1.2)+ph)%1<.5?{pose:'up',prop:'clipUp'}:{pose:'hold',prop:'clip'});
