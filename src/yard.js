@@ -102,8 +102,9 @@ const yardSail=pick=>{if(pick==='mine')return null;const D=yardFresh(pick,yardLv
 #yard .lane{position:absolute;left:0;right:0;border-radius:4px}
 #yard .lane span{position:absolute;left:6px;font-size:13px!important;top:50%;transform:translateY(-50%);font-size:14px;color:var(--sub);letter-spacing:.1em}
 #yard .lane.l0{background:rgba(70,120,160,.14)}#yard .lane.l1{background:rgba(160,140,90,.13)}#yard .lane.l2{background:rgba(160,80,80,.13)}
-#yard .tn{position:absolute;width:148px;height:66px;box-sizing:border-box;padding:4px 7px;border:2px solid #3a5068;border-radius:5px;background:#101d2b;color:var(--tx);cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center}
+#yard .tn{position:absolute;width:148px;height:94px;box-sizing:border-box;padding:4px 7px;border:2px solid #3a5068;border-radius:5px;background:#101d2b;color:var(--tx);cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center}
 #yard .tn b{font-size:15px}#yard .tn small{font-size:11.5px;color:var(--sub);margin-top:2px}
+#yard .tn .ts{display:block;width:134px;height:33px;object-fit:contain;margin:1px 0 0;pointer-events:none;filter:brightness(1.35) contrast(1.1)}#yard .tn.lock .ts,#yard .tn.need .ts{filter:grayscale(.7) brightness(.75)}
 #yard .tn .tr{position:absolute;right:6px;top:3px;font-size:12px;color:#8fa0b0}
 #yard .tn.own{border-color:#6fcf8a;background:#12301f}#yard .tn.own small{color:#bfe8c8}
 #yard .tn.can{border-color:#ffd27a;background:#33280f}#yard .tn.can small{color:#ffd27a}
@@ -147,6 +148,8 @@ const _YST={};
 function yardStat(cls){if(_YST[cls])return _YST[cls];const D=fresh(cls),A=analyze(D),c={},g={};D.units.forEach(u=>{c[u.t]=(c[u.t]||0)+1;if(u.t==='turret'){const y=utype(u,cls);g[y.id]=(g[y.id]||0)+1}});
   const gun=Object.keys(g).length>2?['主砲'+(c.turret||0)+'基（'+Object.keys(g).length+'種類）']:Object.entries(g).map(([i,n])=>DES.gunTypes[i].n+' ×'+n);
   return _YST[cls]={t:yardW(cls),spd:A.spd,crew:A.crew,gun,aa:c.aa||0,torp:c.torp||0,eng:c.engine||0}}
+// 研究ツリーの札の艦の絵（先生 2026-12-19）：照準器の敵艦の絵（3D 模型を真横から写した SHIPART の4番め）を使う
+const yardSide=q=>{const A=typeof SHIPART!=='undefined'&&SHIPART[q];return A&&A[4]?`<img class="ts" alt="" src="${A[4]}">`:''};
 const ROMAN=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
 let YARD_SEL=null;
 function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax();
@@ -154,7 +157,7 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
   const extra=()=>yardList().filter(q=>!inTree.includes(q)&&yardOwn(q));
   const all=()=>inTree.concat(extra());
   if(focus&&all().includes(focus))YARD_SEL=focus;if(!YARD_SEL||!all().includes(YARD_SEL))YARD_SEL=DSG&&all().includes(DSG.cls)?DSG.cls:T.start;
-  const CW=168,RH=84,NW=148,NH=66,LX=96;
+  const CW=168,RH=106,NW=148,NH=94,LX=96;
   const draw=()=>{const f=yardGet(),k=YARD_SEL,C=DES.classes[k],own=yardOwn(k),lv=yardLv(k),st=yardStat(k),nm=navyOf(nv);
     const cols=Math.max(...T.nodes.map(n=>n[1]))+1,TW=LX+cols*CW,TH=3*RH;
     const pos={};for(const [q,c,r] of T.nodes)pos[q]={x:LX+c*CW,y:r*RH+(RH-NH)/2};
@@ -164,7 +167,7 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
       svg+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2" marker-end="url(#ydAr${on?1:0})"/>`}
     const node=q=>{const P=pos[q],o=yardOwn(q),R=o?null:yardResInfo(q),t=tierOf(q),cls=o?'own':R.ok?'can':R.best?'need':'lock';
       const L2=o?'経験 '+(f.xp[q]||0).toLocaleString()+'・改装 '+(yardLv(q)+Object.values(modOf(q)).reduce((a,v)=>a+v,0)):'研究 '+R.cost.toLocaleString()+' 経験';
-      return`<button class="tn ${cls}${q===k?' on':''}" data-k="${q}" style="left:${P.x}px;top:${P.y}px"><span class="tr">${ROMAN[t]}</span><b>${clsName(q).replace(/ /,'')}</b><small>${L2}</small></button>`};
+      return`<button class="tn ${cls}${q===k?' on':''}" data-k="${q}" style="left:${P.x}px;top:${P.y}px"><span class="tr">${ROMAN[t]}</span><b>${clsName(q).replace(/ /,'')}</b>${yardSide(q)}<small>${L2}</small></button>`};
     // 詳しい所：研究 or 改装
     let act='';
     if(!own){const R=yardResInfo(k);
