@@ -2648,6 +2648,8 @@ function drawCart(x,y,h,shell,mv){const w=h*.5,t=S.t*(mv?9:0);g.fillStyle='#3d4a
   g.beginPath();g.moveTo(x-w/2*(mv&&mv.dir<0?-1:1),y-h*.16);g.lineTo(x-w/2*(mv&&mv.dir<0?-1:1)-(mv&&mv.dir||1)*h*.12,y-h*.42);g.stroke();
   for(const wx of [x-w*.33,x+w*.33]){g.fillStyle='#1c1f22';g.beginPath();g.arc(wx,y-h*.065,h*.065,0,7);g.fill();g.strokeStyle='#777';g.lineWidth=1;g.beginPath();g.moveTo(wx,y-h*.065);g.lineTo(wx+Math.cos(t)*h*.05,y-h*.065+Math.sin(t)*h*.05);g.stroke()}
   if(shell)drawShell(x,y-h*.27,h,0)}
+// 1マスに人が多いときのうしろの列（drawCrew の big）：横の間 gap マス・1列ごとに上へ dy マス・rows 列より奥は同じ高さ
+const CROWD={gap:.105,dy:.055,rows:5};
 function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};CARRYQ.length=0;if(typeof cartLeads==='function')cartLeads();if(typeof CREWPP!=='undefined'&&(typeof DRAWBOX==='undefined'||!DRAWBOX||DRAWBOX===roleBox())){CREWPP=PP;PP._o=o}
   for(const m of S.crew){if(!m.alive||m.path.length||(big&&onPost(m)))continue;const key=m.c+','+m.d;(st[key]=st[key]||[]).push(m)}
   // 水兵の絵（crewart.js、体のつくりはトレイルランナーと同じ）。小さいときは色の棒だけ
@@ -2670,20 +2672,24 @@ function drawCrew(o,mode){const k=o.cs,C=DATA.crew,st={},big=k>=40;const PP={};C
     if(m.carry===1&&typeof srCarry==='function'&&srCarry(x,y,h,m,mv))return;
     if(m.carry===1){const bx=typeof c3dBoxed==='function'&&c3dBoxed(m);/* 3Dの水兵は砲弾をかかえて運ぶ（先生「Jogging With Box は砲弾の運搬」） */if(bx&&!(mv&&mv.lad)){const d=mv?(mv.dir||1):bx;drawShell(x+d*h*.2,y-h*.5,h,0,typeof shKind==='function'?shKind(m):undefined)}else if(mv&&!mv.lad)drawCart(x+(mv.dir||1)*h*.5,y,h,true,mv);else drawShell(x+h*.18,y-h*.72,h,-.9,typeof shKind==='function'?shKind(m):undefined)}};
   for(const key in st){const [c,d]=key.split(',').map(Number),L=st[key].sort((a,b)=>a.id-b.id),qx=o.x+c*k,qy=o.y+d*k;
-    if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[];let si=0,oi=0;
+    if(big){const rid=roomAt(S,c,d),R=rid&&S.SH.byId[rid],RS=rid&&S.rooms[rid],sp=R&&workSpots(R,c,d),job=RS&&(RS.fire>0||needPatch(S,rid)||RS.hp<100||!!dcJobOf(rid));const out=[],EX=[];let si=0,oi=0;
       for(const m of L){if(typeof SRHIDE!=='undefined'&&SRHIDE.has(m.id))continue;if(m.pk!=null){const pf=pickFig(m,o);if(pf){out.push(pf);continue}}const dcw=m.div==='dc'&&m.task&&m.task.room===rid&&job;let w,x,rep=0;
         if(dcw){w=dcAct(m,rid);x=.15+((oi++*.29)%0.75)}
-        else if(sp&&(m.div!=='dc'?(homeOf(S,m)===rid||!m.task||!m.task.room):(R.t==='shop'||(m.task&&m.task.ammo)))){const s0=sp[si%sp.length];rep=Math.floor(si/sp.length);si++;if(rep>(sp.length<2?1:0))continue;
+        else if(sp&&(m.div!=='dc'?(homeOf(S,m)===rid||!m.task||!m.task.room):(R.t==='shop'||(m.task&&m.task.ammo)))){const s0=sp[si%sp.length];rep=Math.floor(si/sp.length);si++;if(rep>(sp.length<2?1:0)){EX.push(m);continue}
           w=workAct(m,m.task&&m.task.ammo?'pass':s0.a,rid,o);x=s0.x+(rep?(rep%2?.13:-.13):0)}
-        else{w={pose:'st'};x=.15+((oi++*.29)%0.75);if(oi>4)continue}
+        else{if(oi>=4){EX.push(m);continue}w={pose:'st'};x=.15+((oi++*.29)%0.75)}
         const sw=sweptPose(m);if(sw){w={pose:'w1',rot:sw.rot};x=.5+sw.dx}
         if(swimAt(S,c,d)){swimFig(o,rid,qx+(.15+((m.id*.29)%.75))*k,m);continue}
         out.push({m,w,x:qx+(x+(w.dx||0))*k,y:qy+k-3-(rep?k*.05:0),rep,dcw:!!dcw,fire:!!(RS&&RS.fire>0)})}
+      // 持ち場・立ち位置からあふれた人（応急班の詰所の待機など）も消さずに、うしろの列に並べる（先生 2026-12-19「水兵の数のわりに見える人が少ない」）
+      if(EX.length){const per=Math.max(4,Math.round(.8/CROWD.gap));EX.forEach((m,i)=>{const row=1+Math.floor(i/per),cl=i%per,jx=Math.sin(m.id*1.7+S.t*.5)*.01;
+        if(swimAt(S,c,d)){swimFig(o,rid,qx+(.15+((m.id*.29)%.75))*k,m);return}
+        out.push({m,w:{pose:'st'},x:qx+(.1+((cl+(row%2)*.5)%per)*CROWD.gap+jx)*k,y:qy+k-3-Math.min(row,CROWD.rows)*k*CROWD.dy,rep:row+1,dcw:false,ex:1,fire:!!(RS&&RS.fire>0)})})}
       let cq=null;out.sort((a,b)=>b.rep-a.rep);for(const q of out){hovCrew(q.m,q.x,q.y,k*.4,o);PP[q.m.id]={x:q.x,y:q.y,lad:false,cx:(q.x-o.x)/k,cy:(q.y-o.y)/k,hh:.18,hp:k*.4};if(typeof FOL!=='undefined'&&FOL.id===q.m.id)folMark(q.x,q.y,k*.4);const V=S.SH.divs[q.m.div],col=V?V.col:DATA.crewCol.dc,h=k*.4,t=q.m.dep?'wo':q.m.div==='dc'?'dc':V?V.t:'bridge';
         if(offV(q.x-h*1.2,q.y-h*1.5,h*2.4,h*1.7))continue;
         {const FL=fallOf(q.m,o,false);if(FL){q.x+=FL.dx;g.save();g.translate(q.x,q.y);g.rotate(FL.rot);caDraw(0,0,h,caCost(t),col,q.m.id%3,q.m.id%2,FL.pose);g.restore();continue}}
         if(q.chunk){caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);if(q.chunk>0){g.fillStyle=GORE_ON?'#6d1010':'#6b7378';g.beginPath();g.ellipse(q.x+h*.16,q.y-h*.5,h*.09,h*.06,.4,0,7);g.fill();if(GORE_ON){g.fillStyle='#c9a28c';g.fillRect(q.x+h*.12,q.y-h*.53,h*.07,h*.025)}}continue}
-        if(q.w.rot){g.save();g.translate(q.x,q.y-h*.45);g.rotate(q.w.rot);caDraw(0,h*.45,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);g.restore();continue}if(q.dcw&&CARTL.has(q.m.id))cq={x:qx+k*.16,y:q.y,h,b:q.fire?2:0};if(!(typeof rgTry==='function'&&rgTry(q,o,rid,h,caCost(t),col))){workProp(q.x,q.y,h,q.w);caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose)}if(q.dcw&&!q.fire&&typeof drawToolbox==='function')drawToolbox(q.x-h*.22,q.y-h*.36,h)}if(cq)drawToolCart(cq.x,cq.y,cq.h,cq.b);continue}
+        if(q.w.rot){g.save();g.translate(q.x,q.y-h*.45);g.rotate(q.w.rot);caDraw(0,h*.45,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose);g.restore();continue}if(q.dcw&&CARTL.has(q.m.id))cq={x:qx+k*.16,y:q.y,h,b:q.fire?2:0};if(q.ex){caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,'st');continue}if(!(typeof rgTry==='function'&&rgTry(q,o,rid,h,caCost(t),col))){workProp(q.x,q.y,h,q.w);caDraw(q.x,q.y,h,caCost(t),col,q.m.id%3,q.m.id%2,q.w.pose)}if(q.dcw&&!q.fire&&typeof drawToolbox==='function')drawToolbox(q.x-h*.22,q.y-h*.36,h)}if(cq)drawToolCart(cq.x,cq.y,cq.h,cq.b);continue}
     const rid=roomAt(S,c,d),R=rid&&S.rooms[rid],job=R&&(R.fire>0||needPatch(S,rid)||R.hp<100);const per=Math.max(4,Math.floor((k-6)/(big?6:3))),sp=(k-8)/per;
     L.forEach((m,i)=>{const row=Math.floor(i/per),col=i%per,jx=Math.sin(m.id*1.7+S.t*(m.div==='dc'?1.4:.5))*(big?1.5:.4);
       const x=qx+5+col*sp+(row%2)*sp*.5+jx,y=qy+k-3-row*(big?k*.12:2.2);if(y<qy+k*.3)return;
