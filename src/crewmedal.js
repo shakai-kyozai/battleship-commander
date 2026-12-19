@@ -1,6 +1,6 @@
 // ===== 乗組員の名簿・適性・勲章（先生 2026-12-18） =====
 // ・水兵は海軍ごとの名簿 f.crew＝{n:次の番号, L:[{i,nm,ap,tr,md,mk,b,x,r}]} にのこる（fameLoad・fameSave。名声と同じ所）。
-//   i＝番号・nm＝名前・ap＝適性（操艦・機関・戦闘・整備の★を4けた）・tr＝トレイト（DATA.crewMed.traits）・md＝勲章の数・mk＝授かった勲章の役（h・e・g・m の並び）・
+//   mh＝受賞歴 [{k,d,w,s}]（mk と同じ順）。i＝番号・nm＝名前・ap＝適性（操艦・機関・戦闘・整備の★を4けた）・tr＝トレイト（DATA.crewMed.traits）・md＝勲章の数・mk＝授かった勲章の役（h・e・g・m の並び）・
 //   b＝戦った回数・x＝その水兵がかせいだ役の経験の合計・r＝持ち場の役
 // ・出撃のとき（startBattle を包む）に、持ち場の役ごとに名簿の水兵を配る（勲章・適性の高い人から）。足りない分は新しい水兵（ランダム）を名簿に足す（cmAssign）。
 // ・戦いが終わったら（showOver を包む）、戦死した水兵を名簿から消し、生きのこった水兵の戦った回数と経験を足す（cmSettle）。
@@ -8,13 +8,13 @@
 //   マルチプレイでは、自分の役の水兵にだけ授ける（人のいない役は部屋を作った人）。ほかの人の授与は mem/<uid>/md で部屋を作った人に送る。
 // ・計算（働きの倍率・戦死をまぬがれる・働きの点・役の経験の頭割り）は rules_sim.js の crewEff・crewSurv・crewMerit・skGain。
 // ・勲章の絵は先生のソーシャルトレイルの TrailMedal（lib/trailmedal.js）。役ごとに形と印、何個めかで色（銅・銀・金・白金）。
-// ・艦内の図では、勲章を持つ水兵の胸に勲章、足もとに金色の光の輪（drawCrew・hovCrew を包む）。水兵の札に適性・トレイト・勲章（crewLines を包む）。
+// ・艦内の図には勲章の印をかかない（先生 2026-12-19）。水兵をおすと情報の札 #cmCard に適性・トレイト・受賞歴（名簿の mh：日付・目標・艦）。マウスの札にも適性・トレイト・勲章の数（crewLines を包む）。
 // files.json では flag.js のあと（旗艦の乗り換えの札のあとで整列を出す）。
 const CMK={h:'helm',e:'eng',g:'gun',m:'mech'},CMK_R={helm:'h',eng:'e',gun:'g',mech:'m'};
 const CM_ART={helm:{shape:'丸',icon:'旗'},eng:{shape:'六角',icon:'炎'},gun:{shape:'星',icon:'稲妻'},mech:{shape:'十字',icon:'鍵'}};
 const CM_COL=['銅','銀','金','白金'],CM_RAR=['コモン','レア','エピック','レジェンド'];
 const CM_RN={helm:'操艦',eng:'機関',gun:'戦闘',mech:'整備'};
-const CMUI={open:false,img:{},q:[]};
+const CMUI={open:false,img:{},q:[],last:[],prev:[],card:null};
 // i 番め（0から）の勲章の見た目
 function cmArt(r,i){const A=CM_ART[r]||CM_ART.mech,j=Math.min(3,i);return{shape:A.shape,icon:A.icon,color:CM_COL[j],rarity:CM_RAR[j]}}
 function cmSvg(r,i,size){return typeof TrailMedal!=='undefined'?TrailMedal.svg(cmArt(r,i),size):''}
@@ -33,7 +33,7 @@ function cmAssign(S){const f=cmLoad(),R=f.crew,C=DATA.crewMed,used=new Set();let
   const score=(q,r)=>(q.md||0)*100+crewApt({ap:q.ap},r)*10+Math.min(9,q.b||0);
   for(const m of S.crew){const r=crewRole(crewT(S,m.orig));let best=null,bs=-1;for(const q of R.L){if(used.has(q.i)||q.r!==r)continue;const s=score(q,r);if(s>bs){bs=s;best=q}}
     if(!best){const nw=crewNew(r,Math.random);best={i:R.n++,nm:cmName(),ap:nw.ap,tr:nw.tr,md:0,mk:'',b:0,x:0,r};R.L.push(best);add++}
-    used.add(best.i);Object.assign(m,{rn:best.i,nm:best.nm,ap:best.ap,tr:best.tr,md:best.md||0,mk:best.mk||'',vb:best.b||0,pt:0});delete m._pf}
+    used.add(best.i);Object.assign(m,{rn:best.i,nm:best.nm,ap:best.ap,tr:best.tr,md:best.md||0,mk:best.mk||'',mh:best.mh||[],vb:best.b||0,pt:0});delete m._pf}
   // 名簿があふれたら、出撃していない人のうち勲章・経験の少ない人から外す
   if(R.L.length>C.cap){const keep=R.L.filter(q=>used.has(q.i)),rest=R.L.filter(q=>!used.has(q.i)).sort((a,b)=>((b.md||0)*50+(b.b||0))-((a.md||0)*50+(a.b||0)));R.L=keep.concat(rest.slice(0,Math.max(0,C.cap-keep.length)))}
   fameSave(f);S.cmK=Math.random().toString(36).slice(2,8);S.cmNew=add}
@@ -58,7 +58,11 @@ function cmToggle(p){const A=cmAw(),r=p.r;if(!cmMayAward(r))return;const n=Objec
   if(typeof NET!=='undefined'&&NET.on&&!NET.host){const ids=Object.keys(A).filter(k=>A[k]===NET.my).join(',');try{NET.db.update(netR('mem/'+NET.uid),{md:S.cmK+'|'+NET.my+'|'+ids})}catch(e){}}
   else cmApply(p.rn,r,!!A[p.rn]);cmDraw()}
 function cmApply(rn,r,on){const f=cmLoad(),q=f.crew.L.find(x=>x.i===rn);if(!q)return;const k=CMK_R[r];
-  if(on){q.md=(q.md||0)+1;q.mk=(q.mk||'')+k}else if(q.md>0){q.md--;const i=(q.mk||'').lastIndexOf(k);if(i>=0)q.mk=q.mk.slice(0,i)+q.mk.slice(i+1)}fameSave(f)}
+  if(on){q.md=(q.md||0)+1;q.mk=(q.mk||'')+k;(q.mh=q.mh||[]).push(cmRec(k))}else if(q.md>0){q.md--;const i=(q.mk||'').lastIndexOf(k);if(i>=0)q.mk=q.mk.slice(0,i)+q.mk.slice(i+1);
+    const H=q.mh||[];for(let j=H.length-1;j>=0;j--)if(H[j].k===k){H.splice(j,1);break}}fameSave(f)}
+// 受賞歴の1行：日付・目標・艦
+function cmRec(k){const d=new Date(),z=n=>String(n).padStart(2,'0');let s='';try{s=S&&S.SH&&S.SH.D&&typeof shipLabel==='function'?shipLabel(S.SH.D):''}catch(e){}
+  return{k,d:d.getFullYear()+'/'+z(d.getMonth()+1)+'/'+z(d.getDate()),w:(S&&S.ms&&S.ms.n)||'',s}}
 // 部屋を作った人：ほかの人の授与（mem/<uid>/md＝'戦いの印|役|番号,番号'）を名簿に入れる
 setInterval(()=>{try{if(typeof NET==='undefined'||!NET.on||!NET.host||!S||!S.over||!S.cmK||!NET.mem)return;const A=cmAw(),got=cmSt().net;
   for(const [u,v] of Object.entries(NET.mem)){if(!v||!v.md||u===NET.uid)continue;const [k,r,ids]=String(v.md).split('|');if(k!==S.cmK||!CM_RN[r]||v.r!==r)continue;
@@ -131,19 +135,48 @@ function cmHide(){CMUI.open=false;document.getElementById('cmLine').style.displa
     if(!m.dep){const set=[CID.rk.s,CID.rk.e,CID.rk.m].find(a=>a.includes(P.rank));if(set)P.rank=set[Math.min(4,Math.floor((m.vb||0)/3)+(m.md||0))]}}return P}}
 {const _cl=crewLines;crewLines=function(m){const L=_cl(m);if(!m||!m.ap)return L;const T=crewTrait(m.tr),md=(m.mk||'').length;
   const add=[['適性　'+CMR.map(q=>CM_RN[q]+' '+cmStars(crewApt(m,q))).join('　'),'#ffd27a',12]];if(T)add.push(['トレイト：'+T.n,'#cfe3f2',12]);
-  add.push([(md?'勲章 '+md+'つ（働き＋'+Math.round(DATA.crewMed.eff*Math.min(DATA.crewMed.max,md)*100)+'%・戦死をまぬがれる '+Math.round(crewSurv(m)*100)+'%）':'勲章なし')+'・戦った回数 '+(m.vb||0)+'回',md?'#ffe08a':'#9fb3c6',12]);
+  add.push([(md?'勲章 '+md+'つ（働き＋'+Math.round(DATA.crewMed.eff*Math.min(DATA.crewMed.max,md)*100)+'%・戦死をまぬがれる '+Math.round(crewSurv(m)*100)+'%）':'勲章なし')+'・戦った回数 '+(m.vb||0)+'回'+(md?'　▶ おすと受賞歴':''),md?'#ffe08a':'#9fb3c6',12]);
   L.splice(3,0,...add);return L}}
-// ---------- 艦内の図：胸の勲章と金色の光の輪 ----------
-{const _hc=hovCrew;hovCrew=function(m,x,y,h,o){_hc.apply(this,arguments);if(m&&m.md>0)CMUI.q.push([m,x,y,h])}}
-{const _dc=drawCrew;drawCrew=function(o,mode){CMUI.q.length=0;const r=_dc.apply(this,arguments);try{cmMarks(o)}catch(e){}return r}}
-function cmMarks(o){if(!CMUI.q.length)return;const k=o.cs,big=k>=40,tt=performance.now()/1000;g.save();
-  for(const [m,x,y,h] of CMUI.q){if(!m.alive||m.path==null)continue;const a=.55+.25*Math.sin(tt*3+m.id);
-    if(!big){if(h<3)continue;g.fillStyle='rgba(255,214,90,'+a+')';g.beginPath();g.arc(x,y-Math.max(4,k*.14)-3,Math.max(1.6,k*.05),0,7);g.fill();continue}
-    // 体を金色にうすく光らせる（加算）・足もとの光の輪・頭の上の小さな金の星
-    g.globalCompositeOperation='lighter';const by=y-h*.5,gr=g.createRadialGradient(x,by,h*.05,x,by,h*.62);gr.addColorStop(0,'rgba(255,200,80,'+(a*.32)+')');gr.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gr;g.fillRect(x-h*.62,by-h*.62,h*1.24,h*1.24);g.globalCompositeOperation='source-over';
-    g.strokeStyle='rgba(255,214,90,'+Math.min(1,a+.2)+')';g.lineWidth=Math.max(1.2,h*.04);g.beginPath();g.ellipse(x,y,h*.34,h*.075,0,0,7);g.stroke();
-    {const sy=y-h*1.08,sr=Math.max(2.5,h*.07)*(.85+.15*Math.sin(tt*4+m.id));g.fillStyle='rgba(255,226,120,'+Math.min(1,a+.25)+')';g.beginPath();for(let i=0;i<10;i++){const q=i*Math.PI/5-Math.PI/2,rr=i%2?sr*.45:sr;g.lineTo(x+Math.cos(q)*rr,sy+Math.sin(q)*rr)}g.closePath();g.fill()}
-    // 胸の勲章（いちばん新しいもの）
-    const mk=m.mk||'',kk=mk[mk.length-1]||'g',im=cmImg(CMK[kk],Math.max(0,mk.length-1)),w=Math.max(9,h*.42),hh=w*40/48,cx=x-h*.1,cy=y-h*.37;
-    if(im.complete&&im.naturalWidth)g.drawImage(im,cx-w/2,cy-hh*22/40,w,hh)}
-  g.restore()}
+// ---------- 艦内の図：水兵をおすと情報の札と受賞歴（先生 2026-12-19「勲章は艦内では表示しない」） ----------
+// 艦内の図にかいた水兵を毎こま覚えておき（hovCrew を包む。艦内の図は何こまかに1回かくことがあるので2回分）、キャンバスのクリック・タップで当たった水兵の札 #cmCard を出す。
+{const _hc=hovCrew;hovCrew=function(m,x,y,h,o){CMUI.q.push({m,x,y,h,o});return _hc.apply(this,arguments)}}
+{const _dh=drawHoverCard;drawHoverCard=function(){CMUI.prev=CMUI.last;CMUI.last=CMUI.q;CMUI.q=[];return _dh.apply(this,arguments)}}
+function cmHit(x,y){let best=null,bd=1e9;for(const q of (CMUI.last||[]).concat(CMUI.prev||[])){const [mx,my]=rotPt(q.o,x,y,true),dx=mx-q.x,dy=my-(q.y-q.h*.5);
+  if(Math.abs(dx)<Math.max(5,q.h*.35)&&Math.abs(dy)<Math.max(8,q.h*.6)){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=q.m}}}return best}
+// 受賞歴：名簿の mh＝[{k:役の字,d:日付,w:目標,s:艦}]（mk と同じ順）。記録を始める前の勲章は「記録なし」
+function cmHist(m){const mk=(m.mk||'').split('').filter(Boolean),H=m.mh||[],off=Math.max(0,mk.length-H.length);
+  return mk.map((k,i)=>Object.assign({k},i>=off?H[i-off]:{}))}
+(function(){const st=document.createElement('style');st.textContent=`
+#cmCard{position:fixed;z-index:44;display:none;min-width:280px;max-width:440px;background:rgba(10,16,24,.95);border:1.5px solid #c9a24a;border-radius:8px;padding:8px 12px 10px;color:#e8eef4;font-family:'BIZ UDPGothic',sans-serif;font-size:12px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#cmCard .x{position:absolute;right:6px;top:4px;cursor:pointer;color:#9fb3c6;font-size:16px;background:none;border:0}
+#cmCard .t{font-size:15px;font-weight:700;color:#ffe9a8;padding-right:20px}
+#cmCard .aw{margin-top:6px;border-top:1px solid #2b4560;padding-top:5px}
+#cmCard .aw h4{margin:0 0 3px;font-size:13px;color:#ffd27a}
+#cmCard .mr{display:flex;align-items:center;gap:8px;margin:2px 0}
+#cmCard .mr svg{flex:0 0 auto}
+#cmCard .mr small{color:#9fb3c6}
+`;document.head.appendChild(st);const el=document.createElement('div');el.id='cmCard';document.body.appendChild(el)})();
+function cmCardHTML(m){const L=crewLines(m),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  let h='<button class="x" id="cmCardX">×</button><div class="t">'+esc(L[0][0])+'</div>';
+  for(const [s,c] of L.slice(1))h+='<div style="color:'+c+'">'+esc(String(s).replace('　▶ おすと受賞歴',''))+'</div>';
+  const H=cmHist(m);h+='<div class="aw"><h4>受賞歴'+(H.length?'（'+H.length+'）':'')+'</h4>';
+  if(!H.length)h+='<div style="color:#9fb3c6">まだ勲章はありません。</div>';
+  H.forEach((q,i)=>{const r=CMK[q.k]||'mech';h+='<div class="mr">'+cmSvg(r,i,30)+'<div><b>'+CM_RN[r]+'の勲章</b>（'+CM_COL[Math.min(3,i)]+'）<br><small>'+(q.d?esc(q.d+'　'+(q.w||'')+(q.s?'　'+q.s:'')):'記録なし')+'</small></div></div>'});
+  return h+'</div>'}
+// 札は艦内の図の右上に出す（水兵をおすとカメラがその水兵を追うので、まん中をふさがない）
+function cmCardOpen(m){const el=document.getElementById('cmCard');CMUI.card=m.id;el.innerHTML=cmCardHTML(m);el.style.display='block';
+  const r=cv.getBoundingClientRect(),B=typeof roleBox==='function'&&roleBox()||{x:0,y:60,w:CW,h:CH},k=r.width/CW,w=el.offsetWidth,hh=el.offsetHeight;
+  el.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+(B.x+B.w-10)*k-w))+'px';el.style.top=Math.max(6,Math.min(innerHeight-hh-6,r.top+(B.y+10)*k))+'px';
+  document.getElementById('cmCardX').onclick=cmCardClose}
+function cmCardClose(){CMUI.card=null;const el=document.getElementById('cmCard');if(el)el.style.display='none'}
+// 開いている間は1秒ごとに書きなおす（健康・していることが変わるため）。戦いが終わる・画面が変わると閉じる
+setInterval(()=>{if(CMUI.card==null)return;if(scr!=='battle'||!S||S.over){cmCardClose();return}const m=S.crew.find(q=>q.id===CMUI.card);if(!m){cmCardClose();return}
+  const el=document.getElementById('cmCard');el.innerHTML=cmCardHTML(m);document.getElementById('cmCardX').onclick=cmCardClose},1000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CMUI.card!=null)cmCardClose()},true);
+// 水兵をおす（艦内の図・名簿の名前）と今までどおりカメラがその水兵を追い、いっしょに札を出す。もう一度おす・追うのをやめると閉じる
+{const _fs=folStart;folStart=function(m,B){const r=_fs.apply(this,arguments);try{if(m)cmCardOpen(m)}catch(e){console.warn(e)}return r}}
+{const _ft=folStop;folStop=function(){const r=_ft.apply(this,arguments);cmCardClose();return r}}
+// 士官を追うカメラの間（水兵を追えないとき）は、水兵に当たったクリックで札だけを出す
+cv.addEventListener('click',e=>{if(scr!=='battle'||!S||S.over||bNoClick||(typeof RM!=='undefined'&&RM.open)||(typeof RMDOWN!=='undefined'&&RMDOWN))return;const [x,y]=bPos(e);
+  if(CON.on&&y>CH-CON.bot-20)return;const m=(HOV.hid!=null&&S.crew.find(q=>q.id===HOV.hid))||cmHit(x,y);if(!m)return;
+  e.stopImmediatePropagation();if(CMUI.card===m.id)cmCardClose();else cmCardOpen(m)},true);
