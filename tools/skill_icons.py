@@ -10,10 +10,10 @@ MAP = {
  'g_load':'artillery-shell','g_aa':'biplane','g_rng':'crosshair','g_torp':'torpedo','g_vital':'on-target',
  'h_wheel':'ship-wheel','h_look':'binoculars','h_turn':'clockwise-rotation','h_zig':'zig-arrow','h_sig':'flying-flag',
  'u_dcWork':'wrench','u_walk':'running-shoe','u_gun':'cannon','u_med':'medical-pack','u_tough':'brodie-helmet','u_gas':'gas-mask','u_nerve':'spiky-explosion',
- 'adm':'captain-hat-profile','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket',
+ 'adm':'captain-hat-profile','g_capt':'police-officer-head','g_gacha':'card-random','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket',
  'g_fame':'laurel-crown','g_sx':'round-star','g_fx':'round-star','g_rx':'round-star','g_res':'upgrade','g_mod':'hammer-nails','g_train':'muscle-up','g_medal':'star-medal','g_help':'help',
  'm_story':'treasure-map','m_free':'compass','m_tut':'graduate-cap','m_build':'anvil','m_yard':'crane','m_char':'character','m_go':'ship-bow','m_prep':'spanner',
- 'ms_survive':'life-buoy','ms_escort':'cargo-ship','ms_breakout':'checkered-flag','ms_destroy':'crossed-sabres','ms_intercept':'radar-sweep','ms_airdef':'biplane','ms_rescue':'shield','ms_rearguard':'shield-reflect','ms_fleet':'battleship','ms_practice':'graduate-cap',
+ 'ms_survive':'life-buoy','ms_escort':'cargo-ship','ms_breakout':'checkered-flag','ms_destroy':'crossed-sabres','ms_intercept':'radar-sweep','ms_airdef':'biplane','ms_rescue':'shield','ms_rearguard':'shield-reflect','ms_fleet':'battleship','ms_wave':'wave-strike','ms_practice':'graduate-cap',
  'u_time':'stopwatch','u_solo':'person','u_multi':'three-friends','u_navy':'flying-flag','u_redo':'anticlockwise-rotation','u_port':'harbor-dock','u_fix':'auto-repair','u_gore':'drop','u_phone':'smartphone','u_lock':'padlock','u_ally':'battleship','u_back':'return-arrow','u_goal':'flag-objective','u_tide':'scales','u_crew':'three-friends','u_edit':'spanner','u_weight':'weight','u_speed':'speedometer','md_armor':'checked-shield','md_disp':'expand','md_sp':'star-formation','u_lock':'padlock','u_trash':'trash-can','u_bed':'bed','u_walk':'footsteps','u_save':'save','u_pause':'pause-button','u_play':'play-button','u_menu':'hamburger-menu','u_cheer':'megaphone','u_ship':'battleship','u_prop':'boat-propeller','u_pump':'oil-pump',}
 ic = json.load(open(sys.argv[1], encoding='utf-8'))['icons']
 out = {k: ic[v]['body'] for k, v in MAP.items()}
