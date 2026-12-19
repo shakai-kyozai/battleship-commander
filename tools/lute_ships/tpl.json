@@ -1,0 +1,1282 @@
+{
+"ddfa": {
+"src": "dd_A",
+"deck": 14,
+"keel": -59,
+"rows": 2,
+"br": [
+-440,
+-395
+],
+"fun": [
+-320,
+-265
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 36.5,
+"ppu": 1.7534246575342465,
+"brClip": 50.5,
+"funClip": 14,
+"hullTop": 22.03
+},
+"ddfd": {
+"src": "dd_D",
+"deck": 15,
+"keel": -59,
+"rows": 2,
+"br": [
+-435,
+-385
+],
+"fun": [
+-386,
+-338
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 37.0,
+"ppu": 1.7297297297297298,
+"brClip": 52.0,
+"funClip": 15,
+"hullTop": 23.14
+},
+"ddfh": {
+"src": "dd_H",
+"deck": 28,
+"keel": -59,
+"rows": 2,
+"br": [
+-445,
+-400
+],
+"fun": [
+-395,
+-350
+],
+"tur": "Dual_Purpose_Gun_3",
+"aa": "Quad_Pom_Pom_Gun_1",
+"type": "dp",
+"eng": "ddt",
+"cell": 43.5,
+"ppu": 1.471264367816092,
+"brClip": 71.5,
+"funClip": 28,
+"hullTop": 37.57
+},
+"crfb": {
+"src": "cl_B",
+"deck": 13,
+"keel": -59,
+"rows": 3,
+"br": [
+-470,
+-394
+],
+"fun": [
+-370,
+-315
+],
+"tur": "Naval_Gun_Double_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 24.0,
+"ppu": 2.6666666666666665,
+"brClip": 37.0,
+"funClip": 37.0,
+"hullTop": 18.28
+},
+"crfd": {
+"src": "cl_D",
+"deck": 23,
+"keel": -59,
+"rows": 3,
+"br": [
+-462,
+-412
+],
+"fun": [
+-378,
+-298
+],
+"tur": "Naval_Gun_Double_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 27.333333333333332,
+"ppu": 2.3414634146341466,
+"brClip": 50.33333333333333,
+"funClip": 50.33333333333333,
+"hullTop": 29.013333333333332
+},
+"crfg": {
+"src": "cl_G",
+"deck": 7,
+"keel": -59,
+"rows": 3,
+"br": [
+-472,
+-425
+],
+"fun": [
+-388,
+-340
+],
+"tur": "Naval_Gun_Double_0",
+"aa": "Quad_Pom_Pom_Gun_1",
+"type": "tw",
+"eng": "mod",
+"cell": 22.0,
+"ppu": 2.909090909090909,
+"brClip": 29.0,
+"funClip": 29.0,
+"hullTop": 11.84
+},
+"bbfa": {
+"src": "bb_A",
+"deck": 20,
+"keel": -80,
+"rows": 4,
+"br": [
+-600,
+-500
+],
+"fun": [
+-490,
+-430
+],
+"tur": "Naval_Gun_Double_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"aa2": "Dual_Purpose_Gun_2",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 45.0,
+"funClip": 45.0,
+"hullTop": 25.5
+},
+"bbff": {
+"src": "bb_F",
+"deck": 15,
+"keel": -80,
+"rows": 4,
+"br": [
+-582,
+-458
+],
+"fun": [
+-460,
+-330
+],
+"tur": "Naval_Gun_Double_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"aa2": "Dual_Purpose_Gun_2",
+"type": "tw",
+"eng": "mod",
+"cell": 23.75,
+"ppu": 2.694736842105263,
+"brClip": 38.75,
+"funClip": 38.75,
+"hullTop": 20.225
+},
+"ddha": {
+"src": "hino_dd_A",
+"deck": 17,
+"keel": -59,
+"rows": 2,
+"br": [
+-432,
+-386
+],
+"fun": [
+-330,
+-305
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 38.0,
+"ppu": 1.6842105263157894,
+"brClip": 55.0,
+"funClip": 17,
+"hullTop": 25.36
+},
+"ddhb": {
+"src": "hino_dd_B",
+"deck": 14,
+"keel": -59,
+"rows": 2,
+"br": [
+-467,
+-400
+],
+"fun": [
+-345,
+-296
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 36.5,
+"ppu": 1.7534246575342465,
+"brClip": 50.5,
+"funClip": 14,
+"hullTop": 22.03
+},
+"ddhe": {
+"src": "hino_dd_E",
+"deck": 19,
+"keel": -60,
+"rows": 2,
+"br": [
+-491,
+-421
+],
+"fun": [
+-406,
+-303
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 39.5,
+"ppu": 1.620253164556962,
+"brClip": 58.5,
+"funClip": 19,
+"hullTop": 27.69
+},
+"ddhh": {
+"src": "hino_dd_H",
+"deck": 16,
+"keel": -59,
+"rows": 2,
+"br": [
+-445,
+-415
+],
+"fun": [
+-401,
+-234
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 37.5,
+"ppu": 1.7066666666666668,
+"brClip": 53.5,
+"funClip": 16,
+"hullTop": 24.25
+},
+"crha": {
+"src": "hino_cl_A",
+"deck": 26,
+"keel": -59,
+"rows": 3,
+"br": [
+-479,
+-445
+],
+"fun": [
+-413,
+-367
+],
+"tur": "@_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 28.333333333333332,
+"ppu": 2.2588235294117647,
+"brClip": 54.33333333333333,
+"funClip": 54.33333333333333,
+"hullTop": 32.23
+},
+"crhb": {
+"src": "hino_cl_B",
+"deck": 20,
+"keel": -59,
+"rows": 3,
+"br": [
+-462,
+-408
+],
+"fun": [
+-387,
+-326
+],
+"tur": "@_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 26.333333333333332,
+"ppu": 2.430379746835443,
+"brClip": 46.33333333333333,
+"funClip": 46.33333333333333,
+"hullTop": 25.79
+},
+"crhd": {
+"src": "hino_cl_D",
+"deck": 32,
+"keel": -59,
+"rows": 3,
+"br": [
+-423,
+-380
+],
+"fun": [
+-347,
+-300
+],
+"tur": "@_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 30.333333333333332,
+"ppu": 2.10989010989011,
+"brClip": 62.33333333333333,
+"funClip": 62.33333333333333,
+"hullTop": 38.67
+},
+"bbhb": {
+"src": "hino_bb_B",
+"deck": 20,
+"keel": -80,
+"rows": 4,
+"br": [
+-601,
+-538
+],
+"fun": [
+-539,
+-483
+],
+"tur": "@_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 45.0,
+"funClip": 45.0,
+"hullTop": 25.5,
+"aa2": "Dual_Purpose_Gun_2"
+},
+"bbhc": {
+"src": "hino_bb_C",
+"deck": 32,
+"keel": -80,
+"rows": 4,
+"br": [
+-612,
+-539
+],
+"fun": [
+-513,
+-462
+],
+"tur": "@_8",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 28.0,
+"ppu": 2.2857142857142856,
+"brClip": 60.0,
+"funClip": 60.0,
+"hullTop": 38.16,
+"aa2": "Dual_Purpose_Gun_4"
+},
+"ddwc": {
+"src": "wald_dd_C",
+"deck": 21.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-456,
+-395
+],
+"fun": [
+-345,
+-273
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 40.0,
+"ppu": 1.6,
+"brClip": 61.0,
+"funClip": 21.0,
+"hullTop": 29.8
+},
+"ddwg": {
+"src": "wald_dd_G",
+"deck": 25.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-440,
+-390
+],
+"fun": [
+-372,
+-325
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 42.0,
+"ppu": 1.5238095238095237,
+"brClip": 67.0,
+"funClip": 25.0,
+"hullTop": 34.24
+},
+"ddwh": {
+"src": "wald_dd_H",
+"deck": 25.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-445,
+-395
+],
+"fun": [
+-389,
+-345
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 42.0,
+"ppu": 1.5238095238095237,
+"brClip": 67.0,
+"funClip": 25.0,
+"hullTop": 34.24
+},
+"crwa": {
+"src": "wald_cl_A",
+"deck": 23.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-425,
+-361
+],
+"fun": [
+-338,
+-284
+],
+"tur": "%_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 27.333333333333332,
+"ppu": 2.3414634146341466,
+"brClip": 50.33333333333333,
+"funClip": 50.33333333333333,
+"hullTop": 29.013333333333332
+},
+"crwb": {
+"src": "wald_cl_B",
+"deck": 26.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-472,
+-409
+],
+"fun": [
+-392,
+-345
+],
+"tur": "%_10",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 28.333333333333332,
+"ppu": 2.2588235294117647,
+"brClip": 54.33333333333333,
+"funClip": 54.33333333333333,
+"hullTop": 32.233333333333334
+},
+"crwj": {
+"src": "wald_cl_J",
+"deck": 12.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-496,
+-432
+],
+"fun": [
+-412,
+-362
+],
+"tur": "%_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 23.666666666666668,
+"ppu": 2.704225352112676,
+"brClip": 35.66666666666667,
+"funClip": 35.66666666666667,
+"hullTop": 17.206666666666667
+},
+"bbwb": {
+"src": "wald_bb_B",
+"deck": 15.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-592,
+-500
+],
+"fun": [
+-478,
+-408
+],
+"tur": "%_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 23.75,
+"ppu": 2.694736842105263,
+"brClip": 38.75,
+"funClip": 38.75,
+"hullTop": 20.225,
+"aa2": "Dual_Purpose_Gun_2"
+},
+"bbwd": {
+"src": "wald_bb_D",
+"deck": 23.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-638,
+-560
+],
+"fun": [
+-549,
+-481
+],
+"tur": "%_10",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.75,
+"ppu": 2.4854368932038833,
+"brClip": 48.75,
+"funClip": 48.75,
+"hullTop": 28.665,
+"aa2": "Dual_Purpose_Gun_2"
+},
+"bbwf": {
+"src": "wald_bb_F",
+"deck": 21.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-615,
+-545
+],
+"fun": [
+-527,
+-458
+],
+"tur": "%_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.25,
+"ppu": 2.5346534653465347,
+"brClip": 46.25,
+"funClip": 46.25,
+"hullTop": 26.555,
+"aa2": "Dual_Purpose_Gun_2"
+},
+"bbwg": {
+"src": "wald_bb_G",
+"deck": 20.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-612,
+-510
+],
+"fun": [
+-458,
+-408
+],
+"tur": "%_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 45.0,
+"funClip": 45.0,
+"hullTop": 25.5,
+"aa2": "Dual_Purpose_Gun_2"
+},
+"ddaa": {
+"src": "albe_dd_A",
+"deck": 13.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-442,
+-398
+],
+"fun": [
+-376,
+-336
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 36.0,
+"ppu": 1.7777777777777777,
+"brClip": 49.0,
+"funClip": 13.0,
+"hullTop": 20.92
+},
+"ddae": {
+"src": "albe_dd_E",
+"deck": 20.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-430,
+-385
+],
+"fun": [
+-376,
+-338
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 39.5,
+"ppu": 1.620253164556962,
+"brClip": 59.5,
+"funClip": 20.0,
+"hullTop": 28.689999999999998
+},
+"ddaf": {
+"src": "albe_dd_F",
+"deck": 17.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-450,
+-398
+],
+"fun": [
+-392,
+-352
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 38.0,
+"ppu": 1.6842105263157894,
+"brClip": 55.0,
+"funClip": 17.0,
+"hullTop": 25.36
+},
+"craa": {
+"src": "albe_cl_A",
+"deck": 16.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-482,
+-422
+],
+"fun": [
+-405,
+-356
+],
+"tur": "@_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 41.0,
+"funClip": 41.0,
+"hullTop": 21.5
+},
+"crae": {
+"src": "albe_cl_E",
+"deck": 17.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-468,
+-412
+],
+"fun": [
+-400,
+-366
+],
+"tur": "@_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.333333333333332,
+"ppu": 2.5263157894736845,
+"brClip": 42.33333333333333,
+"funClip": 42.33333333333333,
+"hullTop": 22.573333333333334
+},
+"craf": {
+"src": "albe_cl_F",
+"deck": 21.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-490,
+-430
+],
+"fun": [
+-405,
+-371
+],
+"tur": "@_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 26.666666666666668,
+"ppu": 2.4,
+"brClip": 47.66666666666667,
+"funClip": 47.66666666666667,
+"hullTop": 26.866666666666667
+},
+"crah": {
+"src": "albe_cl_H",
+"deck": 18.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-485,
+-422
+],
+"fun": [
+-395,
+-350
+],
+"tur": "@_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.666666666666668,
+"ppu": 2.4935064935064934,
+"brClip": 43.66666666666667,
+"funClip": 43.66666666666667,
+"hullTop": 23.64666666666667
+},
+"bbaa": {
+"src": "albe_bb_A",
+"deck": 8.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-580,
+-498
+],
+"fun": [
+-490,
+-448
+],
+"tur": "@_8",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 22.0,
+"ppu": 2.909090909090909,
+"brClip": 30.0,
+"funClip": 30.0,
+"hullTop": 12.84,
+"aa2": "Dual_Purpose_Gun_4"
+},
+"bbac": {
+"src": "albe_bb_C",
+"deck": 20.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-618,
+-548
+],
+"fun": [
+-532,
+-460
+],
+"tur": "@_8",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.0,
+"ppu": 2.56,
+"brClip": 45.0,
+"funClip": 45.0,
+"hullTop": 25.5,
+"aa2": "Dual_Purpose_Gun_4"
+},
+"bbad": {
+"src": "albe_bb_D",
+"deck": 17.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-640,
+-560
+],
+"fun": [
+-457,
+-399
+],
+"tur": "@_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 24.25,
+"ppu": 2.6391752577319587,
+"brClip": 41.25,
+"funClip": 41.25,
+"hullTop": 22.335,
+"aa2": "Dual_Purpose_Gun_4"
+},
+"ddva": {
+"src": "vest_dd_A",
+"deck": 9.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-452,
+-400
+],
+"fun": [
+-348,
+-272
+],
+"tur": "Dual_Purpose_Gun_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 34.0,
+"ppu": 1.8823529411764706,
+"brClip": 43.0,
+"funClip": 9.0,
+"hullTop": 16.48
+},
+"ddvc": {
+"src": "vest_dd_C",
+"deck": 24.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-436,
+-383
+],
+"fun": [
+-350,
+-298
+],
+"tur": "Dual_Purpose_Gun_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 41.5,
+"ppu": 1.5421686746987953,
+"brClip": 65.5,
+"funClip": 24.0,
+"hullTop": 33.13
+},
+"ddvh": {
+"src": "vest_dd_H",
+"deck": 10.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-438,
+-380
+],
+"fun": [
+-296,
+-248
+],
+"tur": "Dual_Purpose_Gun_4",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 34.5,
+"ppu": 1.855072463768116,
+"brClip": 44.5,
+"funClip": 10.0,
+"hullTop": 17.59
+},
+"crva": {
+"src": "vest_cl_A",
+"deck": 27.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-420,
+-362
+],
+"fun": [
+-342,
+-305
+],
+"tur": "@_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 28.666666666666668,
+"ppu": 2.2325581395348837,
+"brClip": 55.66666666666667,
+"funClip": 55.66666666666667,
+"hullTop": 33.306666666666665
+},
+"crvb": {
+"src": "vest_cl_B",
+"deck": 9.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-458,
+-410
+],
+"fun": [
+-393,
+-353
+],
+"tur": "@_14",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 22.666666666666668,
+"ppu": 2.8235294117647056,
+"brClip": 31.666666666666668,
+"funClip": 31.666666666666668,
+"hullTop": 13.986666666666668
+},
+"crvj": {
+"src": "vest_cl_J",
+"deck": 23.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-465,
+-405
+],
+"fun": [
+-385,
+-326
+],
+"tur": "@_6",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 27.333333333333332,
+"ppu": 2.3414634146341466,
+"brClip": 50.33333333333333,
+"funClip": 50.33333333333333,
+"hullTop": 29.013333333333332
+},
+"bbvb": {
+"src": "vest_bb_B",
+"deck": 26.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-592,
+-500
+],
+"fun": [
+-440,
+-381
+],
+"tur": "@_10",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 26.5,
+"ppu": 2.4150943396226414,
+"brClip": 52.5,
+"funClip": 52.5,
+"hullTop": 31.83,
+"aa2": "Dual_Purpose_Gun_6"
+},
+"bbvc": {
+"src": "vest_bb_C",
+"deck": 7.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-598,
+-520
+],
+"fun": [
+-510,
+-443
+],
+"tur": "@_10",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 21.75,
+"ppu": 2.942528735632184,
+"brClip": 28.75,
+"funClip": 28.75,
+"hullTop": 11.785,
+"aa2": "Dual_Purpose_Gun_6"
+},
+"bbvg": {
+"src": "vest_bb_G",
+"deck": 7.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-600,
+-530
+],
+"fun": [
+-503,
+-449
+],
+"tur": "@_10",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 21.75,
+"ppu": 2.942528735632184,
+"brClip": 28.75,
+"funClip": 28.75,
+"hullTop": 11.785,
+"aa2": "Dual_Purpose_Gun_6"
+},
+"ddsd": {
+"src": "volg_dd_D",
+"deck": 11.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-445,
+-381
+],
+"fun": [
+-372,
+-331
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 35.0,
+"ppu": 1.8285714285714285,
+"brClip": 46.0,
+"funClip": 11.0,
+"hullTop": 18.7
+},
+"ddsf": {
+"src": "volg_dd_F",
+"deck": 12.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-450,
+-403
+],
+"fun": [
+-389,
+-347
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 35.5,
+"ppu": 1.8028169014084507,
+"brClip": 47.5,
+"funClip": 12.0,
+"hullTop": 19.81
+},
+"ddsh": {
+"src": "volg_dd_H",
+"deck": 12.0,
+"keel": -59,
+"rows": 2,
+"br": [
+-440,
+-383
+],
+"fun": [
+-364,
+-310
+],
+"tur": "Dual_Purpose_Gun_2",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "dp",
+"eng": "ddt",
+"cell": 35.5,
+"ppu": 1.8028169014084507,
+"brClip": 47.5,
+"funClip": 12.0,
+"hullTop": 19.81
+},
+"crsc": {
+"src": "volg_cl_C",
+"deck": 20.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-445,
+-382
+],
+"fun": [
+-358,
+-323
+],
+"tur": "Cannon_Turret_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 26.333333333333332,
+"ppu": 2.430379746835443,
+"brClip": 46.33333333333333,
+"funClip": 46.33333333333333,
+"hullTop": 25.793333333333333
+},
+"crsf": {
+"src": "volg_cl_F",
+"deck": 18.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-496,
+-432
+],
+"fun": [
+-409,
+-367
+],
+"tur": "Cannon_Turret_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.666666666666668,
+"ppu": 2.4935064935064934,
+"brClip": 43.66666666666667,
+"funClip": 43.66666666666667,
+"hullTop": 23.64666666666667
+},
+"crsi": {
+"src": "volg_cl_I",
+"deck": 18.0,
+"keel": -59,
+"rows": 3,
+"br": [
+-442,
+-380
+],
+"fun": [
+-364,
+-337
+],
+"tur": "Cannon_Turret_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.666666666666668,
+"ppu": 2.4935064935064934,
+"brClip": 43.66666666666667,
+"funClip": 43.66666666666667,
+"hullTop": 23.64666666666667
+},
+"bbsa": {
+"src": "volg_bb_A",
+"deck": 16.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-608,
+-520
+],
+"fun": [
+-498,
+-446
+],
+"tur": "@_13",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 24.0,
+"ppu": 2.6666666666666665,
+"brClip": 40.0,
+"funClip": 40.0,
+"hullTop": 21.28,
+"aa2": "Dual_Purpose_Gun_12"
+},
+"bbse": {
+"src": "volg_bb_E",
+"deck": 21.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-625,
+-548
+],
+"fun": [
+-528,
+-475
+],
+"tur": "Cannon_Turret_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 25.25,
+"ppu": 2.5346534653465347,
+"brClip": 46.25,
+"funClip": 46.25,
+"hullTop": 26.555
+},
+"bbsg": {
+"src": "volg_bb_G",
+"deck": 16.0,
+"keel": -80,
+"rows": 4,
+"br": [
+-608,
+-524
+],
+"fun": [
+-500,
+-463
+],
+"tur": "Cannon_Turret_12",
+"aa": "Quad_Pom_Pom_Gun_0",
+"type": "tw",
+"eng": "mod",
+"cell": 24.0,
+"ppu": 2.6666666666666665,
+"brClip": 40.0,
+"funClip": 40.0,
+"hullTop": 21.28
+}
+}

@@ -1,0 +1,6 @@
+r2 .........TTRRc..cS.cA.cS.c..cS.c
+r3 ...##TTcHTTBBcEEcBBcEEcBBcEEcBBccTTc###..
+r4 ....#TTcHbSBBcEEcBBcEEcBBcEEcBBccTTc##..
+r5 ....#HScHGKYYcKPcZFcKKcZFcKPcZFccKHc#..
+r6 .....MMMMKPKKcKKcBBcPKcBBcKKcBBccMMc..
+hatch 13,3

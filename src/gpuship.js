@@ -160,7 +160,7 @@ if(typeof cspRender==='function'){const _cr=cspRender;cspRender=function(){GPUS.
     box.insertBefore(d,x.parentNode===box?x:box.lastChild);$('setGpuC').onchange=e=>gpuSet(e.target.checked);$('setFpsC').onchange=e=>gpuFps(e.target.checked,true)}
   const c=$('setGpuC');if(c){c.checked=GPUS.want;const n=$('setGpuS');if(n&&GPUS.fail)n.textContent='この端末では使えません（WebGL がありません）'}const f=$('setFpsC');if(f)f.checked=!!GPUS.fps;const b=$('setBakeC');if(b)b.checked=GPUS.b2d}})();
 // 同じ場面（巡洋艦・整備）で始める（コマ数の札のボタン・重さを調べる）
-function gpuScene(){const t=$('title');if(t)t.style.display='none';for(const id of ['menu','navy','mission'])if($(id))$(id).style.display='none';SAIL=fresh('cr2');goBattle('survive');setTimeout(()=>{role='mech';buildTabs();buildPanel()},400)}
+function gpuScene(){const t=$('title');if(t)t.style.display='none';for(const id of ['menu','navy','mission'])if($(id))$(id).style.display='none';SAIL=fresh(tplLive('cr2'));goBattle('survive');setTimeout(()=>{role='mech';buildTabs();buildPanel()},400)}
 // コマ数をはかる（数えるのはいつも。札は入れたときだけ）
 const GPUF={n:0,ms:0,sm:0,t0:performance.now(),el:null};
 {const f0=frame;frame=function(ts){const b=last,a=performance.now();const r=f0(ts);if(last!==b){GPUF.n++;GPUF.ms+=performance.now()-a}return r}}
