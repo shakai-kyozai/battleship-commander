@@ -2780,7 +2780,7 @@ const I18N_EN={
 "中くらい":"Medium",
 "厚い":"Thick",
 "上下のマスの境目に置く、ハッチとはしご。上と下のユニットの間を水兵が行き来できます。{0}つのユニットの中には置けません（大きなユニットの中には、決まった所に階段があります）。":"A hatch and ladder placed on the edge between upper and lower cells. Sailors can move between the units above and below. Not allowed inside a {0}-cell unit (large units have built-in stairs).",
-"マスの境目に立てる壁。浸水と火災がとなりへ広がるのを止めます。通路の所には防水扉があり、水兵は通れますが少し時間がかかります。":"A wall on a cell edge. Stops flooding and fire from spreading next door. Walkways have watertight doors that sailors can pass, though it takes a little time.",
+"マスの境目に立てる壁。扉はなく、水と火を通しません（気密）。人は通れないので、はしご口で上か下の段から回ります。":"A wall on a cell edge. It has no door, so water and fire cannot pass (airtight). People cannot walk through; they go around by a hatch to the deck above or below.",
 "駆逐艦":"Destroyer",
 "巡洋艦":"Cruiser",
 "戦艦":"Battleship",
