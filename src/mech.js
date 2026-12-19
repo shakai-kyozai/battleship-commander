@@ -120,7 +120,7 @@ gunConsole=function(){mkTick();const SH=S.SH,y0=CH-CON.bot-16,X=8,W=CW-300-16;br
 // ===== 操艦の操作盤（先生の書きこみ：色は艦橋の計器にそろえる・木の舵輪・速力は上下のレバー・海図の広さはつまみ） =====
 function helmConsole(){mkTick();const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(X,y0,W,CON.bot+12,'艦橋の操作盤');
   // 目標の指示（海図の敵をおすと、声で戦闘に伝える）
-  brTag(X+18,y0+30,'目標の指示（海図の敵をおす）',12);const HL=helmLay();brWindow(X+18,y0+56,HL.lw,30);g.font='bold 14px '+FONT;g.fillStyle=S.des?'#ffd27a':'#7f8f88';g.textAlign='left';g.fillText(domT('r_des').slice(0,HL.nar?19:22),X+28,y0+76);
+  brTag(X+18,y0+30,'目標の指示',12);const HL=helmLay();brWindow(X+18,y0+56,HL.lw,30);g.font='bold 14px '+FONT;g.fillStyle=S.des?'#ffd27a':'#7f8f88';g.textAlign='left';g.fillText(domT('r_des').slice(0,HL.nar?19:22),X+28,y0+76);
   brTag(X+18,y0+100,'艦内の警報',12);brWindow(X+18,y0+126,HL.lw,46);const al=domT('r_alarm')||domT('v_alarm')||'';g.font='13px '+FONT;g.fillStyle=al&&!/ありません/.test(al)?'#ff8a7a':'#9fb2aa';
   trWrap(al||'警報はありません。',HL.nar?20:22).slice(0,2).forEach((t,i)=>g.fillText(t,X+28,y0+146+i*18));
   // 木の舵輪（← →）。左いっぱい＝反時計回りに1回転半

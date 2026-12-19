@@ -41,3 +41,16 @@ function uiFlag(n,h){if(!n)return'';h=h||14;return`<svg class="uiflag" viewBox="
 
 // 設計の画面の上のボタン（1つもどす・最初の船にもどす・全部外す）をアイコンに（先生 2026-12-19）。名前は札と aria-label へ
 (function(){for(const[id,ic,t]of[['undo','u_back','1つもどす'],['dreset','u_redo','最初の船にもどす'],['clear','u_trash','全部外す']]){const b=document.getElementById(id);if(!b)continue;b.innerHTML=uiIc(ic);b.classList.add('ic');b.setAttribute('data-tip',t);b.setAttribute('aria-label',t)}})();
+// キャンバスにアイコンをかく（SKICON の path を Path2D にして1回だけ作る）。x,y＝左上、s＝大きさ px
+const CVIC={};
+function cvIc(gx,k,x,y,s,col){let P=CVIC[k];if(P===undefined){const I=typeof SKICON!=='undefined'&&SKICON.i[k];P=I?[...I.matchAll(/ d="([^"]+)"/g)].map(m=>new Path2D(m[1])):null;CVIC[k]=P}
+  if(!P)return;gx.save();gx.translate(x,y);gx.scale(s/SKICON.vb,s/SKICON.vb);gx.fillStyle=col||'#e8eef4';P.forEach(p=>gx.fill(p));gx.restore()}
+// 戦闘の上の帯（先生 2026-12-19）：一時停止・最初から・メニューをアイコンに。自動のスイッチは「A」だけ。名前は札へ
+(function(){const st=document.createElement('style');st.textContent=`
+#btop .tab.ic{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:5px 8px}#btop .tab.ic .uic{width:18px;height:18px}
+label.auto .aA{font-weight:bold;font-size:11px;color:#9fb2aa;min-width:8px}label.auto input:checked+.aA{color:#7fd88f}`;document.head.appendChild(st);
+  const ic=(id,k,t)=>{const b=document.getElementById(id);if(!b)return;b.classList.add('ic');b.innerHTML=uiIc(k);b.setAttribute('data-tip',t);b.setAttribute('aria-label',t)};
+  // 一時停止のボタンは、ほかのコードが textContent に「一時停止」「再開」を書くので、そのたびにアイコンへ置きかえる
+  const pz=()=>{const b=document.getElementById('pause');if(!b)return;const run=typeof paused!=='undefined'&&paused;const k=run?'u_play':'u_pause';if(b.dataset.ic===k&&b.querySelector('svg'))return;b.dataset.ic=k;ic('pause',k,run?'再開':'一時停止')};
+  const go=()=>{ic('breset','u_redo','最初から');ic('bmenu','u_menu','メニュー（Esc）');pz();const b=document.getElementById('pause');if(b)new MutationObserver(()=>{if(!b.querySelector('svg'))b.dataset.ic='';pz()}).observe(b,{childList:true,characterData:true,subtree:true})};
+  if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();

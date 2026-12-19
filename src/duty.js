@@ -12,7 +12,7 @@ function dutyHi(a){return (window.TUTHIL||[]).includes(a)&&Math.floor(performanc
 // ----- 機関：ボイラーの圧力 -----
 function dutyBoilerMsg(b){const B=DATA.boiler;
   if(!S.SH.engines.some(id=>roomOk(S,id)))return['#ff8a7a','機関室が止まっていて、蒸気を作れません。'];
-  if(!b.man)return['#c9d6d0','水兵にまかせています。弁を回すと、自分で調整します。'];
+  if(!b.man)return['#c9d6d0','自動（水兵）'];   // 文字を減らす（先生 2026-12-19）
   if(b.p>B.red)return[Math.floor(performance.now()/250)%2?'#ff8a7a':'#ffd27a','危険！ 圧力が高すぎます。燃料の弁をしめてください（◀）。'];
   if(b.p>B.green[1])return['#ffd27a','圧力が高い：燃料の弁をしめます（◀）。'];
   if(b.p<B.green[0])return['#ffd27a','圧力が低い：燃料の弁をひらきます（▶）。'];
@@ -59,7 +59,7 @@ function dutyWatch(){const Z=DATA.watch,W=watchOf(S),o=PLAN.o,now=performance.no
   // 見張り盤の窓
   const X=DUTY.wx,Y=DUTY.wy,Wd=DUTY.ww,n=W.L.length,rh=36,H=30+Math.max(1,n)*rh+24;
   brPlate(X,Y,Wd,H,'被害の見張り盤');
-  if(!n){kText(X+14,Y+44,'新しい被害はありません。','#9fe0b0',12,true);kText(X+14,Y+60,typeof grpOn==='function'&&grpOn()?'知らせをおすと、その区画を優先します。':'知らせをおすと応急班を送ります。',"#9fb2aa",11)}
+  if(!n){kText(X+14,Y+44,'新しい被害はありません。','#9fe0b0',12,true);kText(X+14,Y+60,'',"#9fb2aa",11)}
   W.L.forEach((a,i)=>{const y=Y+30+i*rh,left=Math.max(0,1-(S.t-a.t0)/Z.time),col=left>.5?'#3fae5a':left>.25?'#e0a13a':'#e0503c',bl=Math.floor(now/300)%2;
     g.fillStyle=bl?'rgba(70,30,24,.9)':'rgba(40,24,22,.9)';rrect(X+8,y,Wd-16,rh-4,5);g.fill();g.strokeStyle=col;g.lineWidth=2;rrect(X+8,y,Wd-16,rh-4,5);g.stroke();
     if(a.k==='fire')plFlame(X+24,y+15,18);else plDrop(X+24,y+15,16);
@@ -120,7 +120,7 @@ function mvSummary(y0){const X=DUTY.wx,Wd=DUTY.ww,L=MV.rep,n=Math.max(0,Math.min
   if(!n)kText(X+14,y+18,'大きな被害はありません。','#9fe0b0',12,true);
   for(let i=0;i<n;i++){const a=L[i],yy=y+i*30,sel=a.id===selRoom;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.25)';rrect(X+8,yy,Wd-16,27,4);g.fill();
     kText(X+14,yy+12,(i+1)+'. '+a.n,'#ffe9a8',12,true);const t=trCut(a.t,19);kText(X+14,yy+24,t,'#e8eef4',11);CBTN.push({x:X+8,y:yy,w:Wd-16,h:27,fn:()=>{selRoom=a.id}})}
-  y+=Math.max(1,n)*30+4;kBtn(X+10,y,Wd-104,30,'全員に報告する','mvsay',{fs:12});kText(X+12,y+46,'歩いて区画に行き、立ち止まると',"#9fe0b0",11);kText(X+12,y+60,'その区画の作業が'+DATA.lead.k+'倍になります。',"#9fe0b0",11);kBtn(X+Wd-88,y,78,30,MV.real?'図面にする':'艦内を見る','mvtog',{fs:11})}
+  y+=Math.max(1,n)*30+4;kBtn(X+10,y,Wd-104,30,'全員に報告する','mvsay',{fs:12});kBtn(X+Wd-88,y,78,30,MV.real?'図面にする':'艦内を見る','mvtog',{fs:11})}
 {const _dp=drawPlan;drawPlan=function(box){if(!MV.real)return _dp(box);const o=drawShip(box,'full');PLAN.o=o;if(o&&S&&!S.over&&!S.sink&&!S.blow)mvMarks(o);return o}}
 // ===== 現場で指揮（先生 2026-12-15 のカード）：整備の士官が応急班の働く区画で立ち止まると、作業が DATA.lead.k 倍（計算は rules_sim.js の leadRoom） =====
 // 盤をはなれている間は、全体の様子が見えず、見張り盤の初動も准士官まかせ（効き目は半分）になる。どちらにいるかが整備の判断。
@@ -144,7 +144,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   [['待機',idle,C.idle],['作業',wk,C.wk],['弾運び',am,C.am],['担架',md,C.md]].forEach(([n,v,col],i)=>{const xx=x+i*78;g.fillStyle=col;g.fillRect(xx,y+46,10,10);kText(xx+14,y+56,n,"#c9d6d0",11);kText(xx+14,y+76,v+'人',i===0&&!idle?'#ff8a7a':'#e8eef4',17,true)});
   const need=Object.keys(S.dc.orders).reduce((a,id)=>a+Math.max(0,(S.dc.orders[id]||0)-dcWorkers(S,id)),0);
   if(!idle&&need>0){const c=Math.floor(performance.now()/400)%2?'#ff8a7a':'#ffd27a';kText(x,y+98,'待機がいません。あと'+need+'人が足りません。',c,12,true);kText(x,y+114,'弾運び・担架を減らすか、応援をたのみます。',c,11,true)}
-  else{kText(x,y+98,'区画の［−］［＋］で人数を決めます。',"#9fb2aa",11);kText(x,y+114,'待機の人から順に向かいます。',"#9fb2aa",11)}
+  
   kText(x+170,y,'負傷 '+S.hurt.length+'人　戦死 '+(S.dead||[]).filter(d=>!d.role).length+'人',"#c9d6d0",11);
   // --- 弾運び・担架係 ---
   x=X+356;[['弾運び','dca',S.dc.ammo,C.am],['担架係','dcm',S.dc.med,C.md]].forEach(([n,a,v,col],i)=>{const yy=y+i*58;g.fillStyle=col;g.fillRect(x,yy-10,10,10);kHead(x+14,yy,n);
@@ -153,7 +153,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   // --- 命令している区画 ---
   x=X+556;kHead(x,y,'命令している区画');kText(x+134,y,'着いた人／命令した人',"#9fb2aa",11);
   const L=S.SH.rooms.filter(r=>(S.dc.orders[r.id]||0)>0).map(r=>({r,n:S.dc.orders[r.id],w:dcWorkers(S,r.id),R:S.rooms[r.id]})).sort((a,b)=>(b.R.fire>0)-(a.R.fire>0)||(b.R.leak?1:0)-(a.R.leak?1:0)||b.n-a.n);
-  if(!L.length){kText(x,y+30,'まだ、どこにも命令していません。',"#c9d6d0",12);kText(x,y+48,'左の見張り盤の知らせか、図の区画の［＋］で送ります。',"#9fb2aa",11)}
+  if(!L.length){kText(x,y+30,'まだ、どこにも命令していません。',"#c9d6d0",12);}
   L.slice(0,4).forEach((q,i)=>{const yy=y+8+i*31,sel=q.r.id===selRoom,RW=312;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.28)';rrect(x,yy,RW,28,4);g.fill();
     if(q.R.fire>0)plFlame(x+12,yy+14,16);else if(q.R.leak)plDrop(x+12,yy+14,14);
     const nm=trCut(q.r.n,7);kText(x+24,yy+18,nm,'#ffe9a8',13,true);kText(x+124,yy+18,mcJob(q.r),"#c9d6d0",11);
@@ -161,7 +161,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
     cBtn(x+RW-68,yy+1,32,26,'−',()=>{selRoom=q.r.id;panelAct('dco:-1')},{fs:16});cBtn(x+RW-34,yy+1,32,26,'＋',()=>{selRoom=q.r.id;panelAct('dco:1')},{fs:16})});
   if(L.length>4)kText(x,y+8+4*31+12,'ほか '+(L.length-4)+'区画',"#9fb2aa",11);
   // --- 声・空気の図 ---
-  x=X+886;kHead(x,y,'声・空気');kBtn(x,y+10,150,32,'応援をたのみます','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+48,150,32,'ポンプに動力を','say:mech:機関、ポンプに動力を回してください。',{fs:12});
+  x=X+886;kHead(x,y,'声・空気');kBtn(x,y+10,150,32,'応援をたのむ','say:mech:人が足りません。応急班に応援をください。',{fs:12});kBtn(x,y+48,150,32,'ポンプに動力','say:mech:機関、ポンプに動力を回してください。',{fs:12});
   kBtn(x,y+86,150,32,'空気の図 '+(typeof AIRV!=='undefined'&&AIRV.on?'切':'入'),'airv',{fs:12,on:typeof AIRV!=='undefined'&&AIRV.on})};
 
 // ===== 応急班の3つの班（先生 2026-12-15「消火・浸水対応・修理の3グループに人数を割りふる。優先は図をおして決める」） =====
@@ -346,9 +346,10 @@ function supRows(x,y,w,fr,o){o=o||{};const rh=o.rh||28,gap=o.gap==null?3:o.gap,L
     const fs=rh<26?12:14;kBtn(xx+1,yy+1,bw,rh-2,'−1','sup:'+fr+':'+to+':-1',{fs});kBtn(xx+cw-bw-1,yy+1,bw,rh-2,'＋1','sup:'+fr+':'+to+':1',{fs});
     if(!n){g.fillStyle='rgba(20,24,24,.62)';rrect(xx+1,yy+1,bw,rh-2,5);g.fill()}if(!can||!dst){g.fillStyle='rgba(20,24,24,.62)';rrect(xx+cw-bw-1,yy+1,bw,rh-2,5);g.fill()}
     mkHit(xx+bw+2,yy,cw-2*bw-4,rh,'supc:'+fr+':'+to);if(SUPC.fr===fr&&SUPC.to===to&&supCardOn()){g.strokeStyle='#ffd27a';g.lineWidth=2;rrect(xx+bw+3,yy+2,cw-2*bw-6,rh-4,5);g.stroke()}
-    const mx=xx+cw/2,mid=yy+rh/2+5,mw=cw-2*bw,nm=X.rn[to]+(mw>=130?'へ応援':'')+' ▸';g.textAlign='center';g.font='bold '+(mw<70?12:13)+'px '+FONT;
-    if(mw>=80){g.fillStyle='#ffe9a8';g.fillText(nm,mx-(mw>=130?16:12),mid);g.fillStyle=n?'#4dd0e1':'#7f8f88';g.fillText(n+'人',mx+(mw>=130?40:22),mid)}
-    else{g.fillStyle=n?'#4dd0e1':'#ffe9a8';g.fillText(nm+(n?' '+n:''),mx,mid)}
+    // 文字を減らす（先生 2026-12-19）：役のアイコン＋役の名前＋人数（せまいときはアイコンと人数）
+    const mx=xx+cw/2,mid=yy+rh/2+5,mw=cw-2*bw,ic=Math.min(18,rh-8),nm=mw>=96?X.rn[to]:'',ct=n+'人';g.textAlign='left';g.font='bold '+(mw<70?12:13)+'px '+FONT;
+    const tw=nm?g.measureText(nm).width+5:0,cw2=g.measureText(ct).width,tot=ic+4+tw+cw2;let sx=mx-tot/2;
+    if(typeof cvIc==='function')cvIc(g,'r_'+to,sx,yy+(rh-ic)/2,ic,'#ffe9a8');sx+=ic+4;if(nm){g.fillStyle='#ffe9a8';g.fillText(nm,sx,mid);sx+=tw}g.fillStyle=n?'#4dd0e1':'#7f8f88';g.fillText(ct,sx,mid);
     g.textAlign='left'});
   return Math.ceil(L.length/cols)*(rh+gap)-gap}
 function supH(fr,o){o=o||{};const rh=o.rh||28,gap=o.gap==null?3:o.gap,k=Math.ceil(supTo(fr).length/Math.max(1,o.cols||1));return k?k*(rh+gap)-gap:0}
@@ -378,7 +379,7 @@ function supCard(fr,to){let b=document.getElementById('supCard');
 function supCardClose(){const b=document.getElementById('supCard');if(b)b.style.display='none';SUPC.fr=SUPC.to=null}
 setInterval(()=>{if(supCardOn())supCard()},500);
 // 班のピクトグラムをおすと、自分の役の中で回す札（持ち場が2つ以上のとき）
-function supPicHit(x,y,w,h,fr){if(!S||supDivs(S,DATA.xfer.role[fr]).length<2)return;mkHit(x,y,w,h,'supc:'+fr+':'+fr);if(w<150){g.font='bold 12px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('⇄',x+w-5,y+h-4);g.textAlign='left';return}g.font='bold 11px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('おすと回せます',x+w-7,y+h-5);g.textAlign='left'}
+function supPicHit(x,y,w,h,fr){if(!S||supDivs(S,DATA.xfer.role[fr]).length<2)return;mkHit(x,y,w,h,'supc:'+fr+':'+fr);if(w<150){g.font='bold 12px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('⇄',x+w-5,y+h-4);g.textAlign='left';return}g.font='bold 13px '+FONT;g.fillStyle='#9fb2aa';g.textAlign='right';g.fillText('⇄',x+w-7,y+h-5);g.textAlign='left'}
 {const _pa=panelAct;panelAct=function(a){if(typeof a==='string'&&a.startsWith('supc:')){if(!S)return;const q=a.split(':');if(typeof TRAIL!=='undefined'&&TRAIL.on&&typeof tuSup==='function'){tuSup(true,q[2]);return}supCard(q[1],q[2]);return}
   if(typeof a==='string'&&a.startsWith('supa:')){if(!S||S.over||auto[role])return;if(S.pc&&!atStation(S,role)){if(typeof pcWarn==='function')pcWarn();return}
     const q=a.split(':');if(+q[3]>0)act.supAt(S,q[1],q[2],role);else act.supBackAt(S,q[1],q[2],role);return}
@@ -395,8 +396,8 @@ function engConsole2(){const sh=S.ship,y0=CH-CON.bot-16,X=8,W=CW-300-16;brPlate(
   ENGTK.forEach((r,i)=>{CBTN.push({x:r.x,y:r.y,w:r.w,h:r.h,fn:()=>panelAct('tank:'+i)});if((window.TUTHIL||[]).includes('tank:'+i)&&Math.floor(performance.now()/500)%2){g.strokeStyle='#ffd27a';g.lineWidth=3;g.strokeRect(r.x-2,r.y-2,r.w+4,r.h+4)}});
   
   // 動力の配分
-  let x=X+28,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;kText(x,y+28,'推進',"#c9d6d0",13);kText(x+90,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
-  [['砲塔','gun'],['ポンプ','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;kText(x,yy+22,n,'#c9d6d0',13);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
+  let x=X+28,y=y0+40;kHead(x,y,'動力の配分');const S2=sh.shares;const cI=(k,xx,yy)=>{if(typeof cvIc==='function')cvIc(g,k,xx,yy,24,'#c9d6d0')};cI('u_prop',x+4,y+10);kText(x+56,y+28,Math.round(S2.prop*100)+'%（残り）','#e8eef4',14,true);
+  [['u_gun','gun'],['u_pump','pump']].forEach(([n,k],i)=>{const yy=y+48+i*44;cI(n==='u_gun'?'r_gun':n,x+4,yy+4);kBtn(x+56,yy,40,32,'−','sh:'+k+':-1',{fs:18});kText(x+108,yy+22,Math.round(S2[k]*100)+'%','#e8eef4',15,true);kBtn(x+156,yy,40,32,'＋','sh:'+k+':1',{fs:18})});
   // 機関班
   x=X+262;{const w=Math.min(720,X+W-x-10),o={rh:30,gap:3,cols:w>=420?3:1},sh=supH('eng',o);crewPic(x,y0+28,w,152-sh-4,'機関班',['engine']);supPicHit(x,y0+28,w,152-sh-4,'eng');supRows(x,y0+28+152-sh,w,'eng',o)}}
 // ===== 医務室の札（先生 2026-12-17「医務室をクリックすると医務室で治療中の兵士の一覧が見られるように」） =====
