@@ -1,4 +1,4 @@
-r2 .....RR..A..TT....
-r3 .bcTTcSEEbEETTTTb
-r4 .ymTTPbEEKEEbmTTK
-hatch 5,3 5,4 9,3 2,4 9,4 16,4
+r2 ..A..RR..O..TT....
+r3 ..cTTcbEEbEETTTT
+r4 ..mTTPbEEKEEbmTT
+hatch 5,3 5,4 9,3 2,4 9,4 2,3
