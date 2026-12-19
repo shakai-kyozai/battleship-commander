@@ -940,8 +940,8 @@ const crewTrait=k=>k?DATA.crewMed.traits.find(t=>t.k===k)||null:null;
 // 適性の★（1〜5）。名簿にない水兵は3
 function crewApt(m,r){const s=m&&m.ap;if(!s)return 3;const v=+String(s)[CMR.indexOf(r)];return v>=1&&v<=5?v:3}
 // 働きの倍率：いる持ち場の役の★・勲章・トレイト
-function crewEff(S,m){if(!m||(!m.ap&&!m.md&&!m.tr))return 1;const C=DATA.crewMed,r=crewRole(m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t),T=crewTrait(m.tr);
-  return(1+C.apt*(crewApt(m,r)-3))*(1+C.eff*Math.min(C.max,m.md||0))*(T&&T.eff||1)}
+function crewEff(S,m){if(!m)return 1;const CL=capLead(S);if(!m.ap&&!m.md&&!m.tr)return CL;const C=DATA.crewMed,r=crewRole(m.div==='dc'?'dc':(S.SH.divs[m.div]||{}).t),T=crewTrait(m.tr);
+  return CL*(1+C.apt*(crewApt(m,r)-3))*(1+C.eff*Math.min(C.max,m.md||0))*(T&&T.eff||1)}
 // 戦死をまぬがれる割合
 function crewSurv(m){if(!m)return 0;const C=DATA.crewMed,T=crewTrait(m.tr);return C.surv*Math.min(C.max,m.md||0)+(T&&T.surv||0)}
 // 新しい水兵（補充はランダム）：r＝はじめの持ち場の役。rnd＝0〜1 の乱数を返す関数。返す値 {ap,tr}
@@ -1369,7 +1369,7 @@ Object.assign(DES.units,{
   nv_lute:{n:'高圧補機室',w:1,h:1,col:'#c79a4a',weight:40,crew:0,max:1,cond:['hull'],navy:'lute',nvb:{speed:1.04},desc:'フランキア共和国海軍だけのユニット。高い圧力の蒸気をつくるボイラーの送風機と給水ポンプです。こわれていないあいだ、速力がさらに4%上がります。甲板より下に置きます。1隻に1つまで。'}});
 const navyGet=k=>DATA.navy.list.find(n=>n.k===k)||DATA.navy.list.find(n=>n.k===DATA.navy.def)||DATA.navy.list[0];
 // 戦闘の中での倍率（S.nvB＝えらんだ海軍の buff。ないときは1）
-function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k)*modK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
+function nvK(S,k){const B=S&&S.nvB;let v=(B&&B[k]||1)*skK(S,k)*modK(S,k)*capK(S,k);if(!S||!S.SH)return v;const SH=S.SH;
   if(!SH._nvR)SH._nvR=SH.rooms.filter(r=>DES.units[r.t]&&DES.units[r.t].nvb&&navyAllows(DES.units[r.t],S.nv)).map(r=>({id:r.id,b:DES.units[r.t].nvb}));
   for(const r of SH._nvR){const m=r.b[k];if(m&&(!S.rooms[r.id]||roomOk(S,r.id)))v*=1+(m-1)*nvDevF(S,r.id)}return v}
 // 海軍のユニットの装置：働く装置（絵だけでないもの）のうち、こわれていない（50以上）割合。全部こわれると効き目なし
@@ -2032,6 +2032,7 @@ function wipeRoom(S,q,cause){const R=S.rooms[q.id];R.hp=0;if(R.dev)for(const k i
   if(S.aap&&S.aap[q.id])S.aap[q.id].forEach((p,i)=>postKill(S,q.id,i,cause));
   if(S.hurt)for(const h of S.hurt.slice())if(roomAt(S,h.c,h.d)===q.id)hurtDie(S,h,cause);
   if(S.pc)for(const r of ROLES){const p=S.pc[r];if(p.alive&&roomAt(S,p.c,p.d)===q.id)pcHurt(S,p,999,'誘爆')}
+  if(capIn(S,q.id))capHurt(S,999,'誘爆');
   // 喫水線より下の区画は船体に穴があき、海水が入る
   if(q.lowN&&!R.leak){R.leak=true;R.leakK=Math.max(R.leakK||1,1.5);R.hole=null}}
 // 砲塔の誘爆：砲塔の下から大爆発。装甲が中より薄ければ半径2マス、中以上なら1マスの区画を大破し、そこにいた水兵は全滅。砲塔は上へ吹き飛び海に落ちる
@@ -2548,7 +2549,7 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
   // 徹甲弾が通ったマス：人はほぼ助からない・部屋の物（装置）もこわれる
   const pd=new Set();for(const [c,d] of h.path||[]){const id=roomAt(S,c,d);if(!id)continue;if(!pd.has(id)){pd.add(id);dmgRoom(S,id,DATA.boom.penDmg,'hit')}
     for(const m of S.crew)if(m.alive&&m.c===c&&m.d===d&&!m.path.length&&!posted(S,m)&&S.rng()<DATA.boom.penKill)killCrew(S,m,'shell');
-    if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&p.c===c&&p.d===d&&S.rng()<DATA.boom.penKill)pcHurt(S,p,70,'徹甲弾')}}S.booms=S.booms.filter(b=>S.t-b.t<DATA.boom.keep);
+    if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&p.c===c&&p.d===d&&S.rng()<DATA.boom.penKill)pcHurt(S,p,70,'徹甲弾')}if(S.capt&&S.capt.alive&&S.capt.c===c&&S.capt.d===d&&S.rng()<DATA.boom.penKill)capHurt(S,70,'徹甲弾');}S.booms=S.booms.filter(b=>S.t-b.t<DATA.boom.keep);
   const R=S.rooms[r.id],dm=h.dmg||1,arK=(h.arK===undefined?1-DES.armor.red[r.ar||0]:h.arK),K=arK*dm*nvK(S,'hullDmg');const dv=dmgRoom(S,r.id,(30+S.rng()*12)*K,'hit');let what=[];if(h.cal)what.push(h.cal);if(dv)what.push(DEVN[dv]+'が損傷');if(h.stop)what.push('装甲が徹甲弾を止めた');if(h.nopen)what.push('装甲を貫けず');if(pipeHit(S,r.id))what.push('燃料管が裂けた');if(hoseHit(S,[r.id,...pd]))what.push('ホースがちぎれた');for(const q of pd)if(q!==r.id)pipeHit(S,q);
   if(S.rng()<Math.min(.85,.55*Math.sqrt(dm)*(.4+.6*arK))){R.fire=Math.max(R.fire,35);what.push('火災')}
   if(r.lowN&&S.rng()<Math.min(.9,.55*K)){R.leak=true;R.leakK=1;R.patch=0;R.hole=holeAt(S,r,Math.min(r.c+r.w-1,Math.max(r.c,Math.floor(h.P.x))));what.push('浸水')}
@@ -2561,12 +2562,14 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
     for(const q of h.spall){S.spall.push({t:S.t,x:q.x,y:q.y,ux,uy,lv:q.lv,room:q.room});hoseHit(S,[q.room]);
       const hurt=(px,py)=>{const dx=px-q.x,dy=py-q.y,d=Math.hypot(dx,dy)||.01,fw=(dx*ux+dy*uy)/d;if(fw<-SP.cone)return 0;return SP.k[q.lv]*Math.exp(-d/SP.R)*(.5+.5*Math.max(0,fw))};
       for(const m of S.crew)if(m.alive&&!m.path.length&&!posted(S,m)){const p=hurt(m.c+.5,m.d+.6);if(p>0&&S.rng()<p){killCrew(S,m,'shot');spl++}}
-      if(S.pc)for(const rr of ROLES){const pc=S.pc[rr];if(pc.alive){const p=hurt(pc.c+.5,pc.d+.6);if(p>0&&S.rng()<p)pcHurt(S,pc,30+S.rng()*40,'装甲の破片')}}}
+      if(S.pc)for(const rr of ROLES){const pc=S.pc[rr];if(pc.alive){const p=hurt(pc.c+.5,pc.d+.6);if(p>0&&S.rng()<p)pcHurt(S,pc,30+S.rng()*40,'装甲の破片')}}
+      if(S.capt&&S.capt.alive){const p=hurt(S.capt.c+.5,S.capt.d+.6);if(p>0&&S.rng()<p)capHurt(S,30+S.rng()*40,'装甲の破片')}}
     S.spall=S.spall.filter(z=>S.t-z.t<3)}
   if(spl)what.push('装甲の破片で'+spl+'人が死傷');
   let lost=0;for(const m of S.crew)if(m.alive&&!m.path.length&&!posted(S,m)&&roomAt(S,m.c,m.d)===r.id&&S.rng()<Math.min(.95,DATA.crew.hitLoss*K)){killCrew(S,m,(m.id*7919+S.hits*31)%5<2?'shell':'blast');lost++}
   if(lost)what.push('水兵'+lost+'人が死傷');
   if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&roomAt(S,p.c,p.d)===r.id&&S.rng()<DATA.pc.hitP)pcHurt(S,p,DATA.pc.hit[0]+S.rng()*(DATA.pc.hit[1]-DATA.pc.hit[0]),'被弾')}
+  if(capIn(S,r.id)&&S.rng()<DATA.pc.hitP)capHurt(S,DATA.pc.hit[0]+S.rng()*(DATA.pc.hit[1]-DATA.pc.hit[0]),'被弾');
   S.lastHit={t:S.t,room:r.id};say(S,'sys','被弾：'+r.n+(what.length?'（'+what.join('・')+'）':''))}
 // 魚雷が当たった：喫水線より下の区画に大きな穴（となりの区画にも穴）
 function torpHit(S){if(S.calm)return;S.hits++;S.torpTaken=(S.torpTaken||0)+1;const SH=S.SH,low=SH.rooms.filter(r=>r.lowN);if(!low.length)return hitShip(S);const r=low[Math.floor(S.rng()*low.length)];
@@ -2574,6 +2577,7 @@ function torpHit(S){if(S.calm)return;S.hits++;S.torpTaken=(S.torpTaken||0)+1;con
   const nb=r.nb.map(q=>SH.byId[q]).filter(q=>q.lowN);if(nb.length)hole(nb[Math.floor(S.rng()*nb.length)],25);
   let lost=0;for(const m of S.crew)if(m.alive&&!m.path.length&&roomAt(S,m.c,m.d)===r.id&&S.rng()<.5){killCrew(S,m,(m.id%3)?'blast':'shell');lost++}
   if(S.pc)for(const q of ROLES){const p=S.pc[q];if(p.alive&&roomAt(S,p.c,p.d)===r.id&&S.rng()<DATA.pc.torpP)pcHurt(S,p,DATA.pc.hit[1],'魚雷')}
+  if(capIn(S,r.id)&&S.rng()<DATA.pc.torpP)capHurt(S,DATA.pc.hit[1],'魚雷');
   S.lastHit={t:S.t,room:r.id};say(S,'sys','魚雷が命中：'+r.n+'（大きな浸水'+(lost?'・水兵'+lost+'人が死傷':'')+'）')}
 // 点(px,py) と、船（中心 x,y・向き hdg・長さ L）の中心線との近さ
 // 2点の間に煙幕があるか（煙の中心が線から半径より近い）
@@ -2691,7 +2695,7 @@ function step(S,dt){
       S.over={win:false,blow:true,why:SH.byId[B.id].n+'が誘爆し、船は真っ二つに折れて轟沈しました。'}}return}
   // 操縦台がこわれていると、レバーが機関に伝わるのがおそい
   if(sh.thE===undefined)sh.thE=sh.th;if(sh.thE!==sh.th){sh.thLag=(sh.thLag||0)+dt;const bad=SH.engines.some(id=>S.rooms[id].dev&&S.rooms[id].dev.panel<50)||(S.rooms[SH.bridge]&&S.rooms[SH.bridge].dev&&S.rooms[SH.bridge].dev.br_tele<50);if(!bad||sh.thLag>=DATA.dev.lag){sh.thE=sh.th;sh.thLag=0}}else sh.thLag=0;
-  const pw=power(S);crewMerit(S,dt);
+  const pw=power(S);crewMerit(S,dt);capStep(S,dt);
   // 敵の出現
   while(S.wave<S.ms.W.length&&S.ms.W[S.wave].t<=S.t){const w=S.ms.W[S.wave++];
     for(let i=0;i<(w.n||1);i++){const isP=w.kind==='plane',G=DATA.enemy.grp,gi=Math.floor(i/G),j=i%G,ng=Math.ceil((w.n||1)/G);// 航空機は5機ずつの編隊。編隊は少しずつ向きと距離をずらす
@@ -3168,6 +3172,39 @@ function tplWalls(C){const D={hull:C.hull,units:C.start},m=occMap(D),X=new Set()
   const out=[];for(const c of [...X].sort((a,b)=>a-b))for(let r=DES.deck;r<C.hull.length;r++){if(!inHull(D,c-1,r)||!inHull(D,c,r))continue;const a=m[(c-1)+','+r],b=m[c+','+r];if(a!==undefined&&a===b)continue;out.push({c,r})}return out}
 DES.tplWallT=['engine','mag'];
 for(const k in DES.classes){const C=DES.classes[k];if((C.kind||k.replace(/\d+$/,''))==='dd'||(C.walls&&C.walls.length)||!C.start)continue;C.walls=tplWalls(C)}
+// ===== 艦長（先生 2026-12-19）：ガチャ・戦いの成果で手に入れる。艦長室のある艦に配属すると、戦いでは艦橋に立ち、乗組員全体に効く =====
+// rar＝レアリティ（w＝出る重み、sk＝技の数、lead＝乗組員全体の働きの上がり方（crewEff に掛ける）、pow＝技の強さの倍率、col＝色）
+// sk＝技の表（k＝nvK の項目、n＝名前、v＝ふつうの強さ。low の項目は小さいほど有利なのでマイナス）。強さは v×pow×(0.85〜1.15)
+// gacha＝名声ポイントで1回 cost。drop＝戦いの成果で手に入る割合（勝ち win・宿敵の旗艦を沈めた boss・評価 S の sGrade を足す。練習は出ない）。cap＝持てる艦長の数
+// 艦長の体力は士官と同じ100。体力が0になる（戦死）か、乗った船が沈む（轟沈をふくむ）と、その艦長はいなくなる（ロスト）
+DATA.captain={
+  rar:[{id:'N',n:'ノーマル',w:56,sk:1,lead:.02,pow:.8,col:'#b9c4cc'},{id:'R',n:'レア',w:30,sk:2,lead:.04,pow:1,col:'#5fb4ff'},
+    {id:'SR',n:'スーパーレア',w:11,sk:3,lead:.07,pow:1.25,col:'#c58bff'},{id:'SSR',n:'ウルトラレア',w:3,sk:4,lead:.1,pow:1.6,col:'#ffc845'}],
+  sk:[{k:'dcWork',n:'応急の名人',v:.08},{k:'fireOut',n:'消火の鬼',v:.12},{k:'plug',n:'穴ふさぎの達人',v:.12},{k:'pump',n:'排水の段取り',v:.12},
+    {k:'gun',n:'装填の号令',v:.06},{k:'disp',n:'射撃の勘',v:-.05},{k:'gunDmg',n:'急所を見ぬく目',v:.05},{k:'aa',n:'対空の指揮',v:.1},
+    {k:'torpLoad',n:'雷撃の名手',v:.12},{k:'speed',n:'機関の申し子',v:.03},{k:'turn',n:'操艦の名手',v:.06},{k:'evade',n:'回避の読み',v:-.05},
+    {k:'tough',n:'不死身の乗員',v:.08},{k:'med',n:'衛生の心得',v:.12},{k:'walk',n:'駆け足の号令',v:.06},{k:'gas',n:'煙にまかれない',v:.12},
+    {k:'fire',n:'防火の徹底',v:-.06},{k:'flood',n:'防水の徹底',v:-.06}],
+  gacha:{cost:60},drop:{win:.15,boss:.35,sGrade:.1},cap:12};
+// 新しい艦長（rnd＝0〜1 の乱数を返す関数、rar＝レアリティを決めるとき）。返す値 {r,sk:[[k,v]…],ld,sn,fc}
+function capRoll(rnd,rar){const C=DATA.captain;let R=C.rar.find(q=>q.id===rar);if(!R){const W=C.rar.reduce((a,q)=>a+q.w,0);let x=rnd()*W;R=C.rar[C.rar.length-1];for(const q of C.rar){x-=q.w;if(x<0){R=q;break}}}
+  const P=C.sk.slice(),sk=[];for(let i=0;i<R.sk&&P.length;i++){const q=P.splice(Math.floor(rnd()*P.length),1)[0];let v=q.v*R.pow*(.85+.3*rnd());v=Math.round(v*100)/100;if(!v)v=q.v<0?-.01:.01;sk.push([q.k,v])}
+  return{r:R.id,sk,ld:R.lead,sn:Math.floor(rnd()*3),fc:Math.floor(rnd()*2)}}
+const capRar=id=>DATA.captain.rar.find(q=>q.id===id)||DATA.captain.rar[0];
+const capSkill=k=>DATA.captain.sk.find(q=>q.k===k);
+// 艦長がいて生きているあいだの倍率（nvK に掛ける）
+function capK(S,k){const C=S&&S.capt;if(!C||!C.alive)return 1;if(!C._f){const F={};for(const [q,v] of C.sk||[])F[q]=(F[q]||1)*(1+v);C._f=F}return C._f[k]||1}
+// 乗組員全体の働き（crewEff に掛ける）
+const capLead=S=>S&&S.capt&&S.capt.alive?1+(S.capt.ld||0):1;
+// 戦いに艦長を乗せる（艦橋のいちばん後ろのマスに立つ）。cap＝{i,nm,r,sk,ld,sn,fc}
+function capBoard(S,cap){const SH=S.SH,b=SH.bridge&&SH.byId[SH.bridge];if(!b||!cap)return null;const cell=b.cells[b.cells.length-1];
+  S.capt=Object.assign({},cap,{c:cell[0],d:cell[1],hp:100,alive:true,hurtT:-9,downT:0});delete S.capt._f;return S.capt}
+const capIn=(S,id)=>!!(S.capt&&S.capt.alive&&roomAt(S,S.capt.c,S.capt.d)===id);
+function capHurt(S,v,why){const C=S.capt;if(!C||!C.alive)return;C.hp=Math.max(0,C.hp-v);C.hurtT=S.t;
+  if(C.hp<=0){C.alive=false;C.downT=S.t;C.why=why;say(S,'sys','艦長の'+C.nm+'が戦死しました（'+why+'）。艦長の効き目がなくなります。')}}
+// 1こまごと：いる区画の火災・水
+function capStep(S,dt){const C=S.capt;if(!C||!C.alive)return;const id=roomAt(S,C.c,C.d),R=id&&S.rooms[id];if(!R)return;const PC=DATA.pc;
+  if(R.fire>0)capHurt(S,R.fire*PC.burn*dt,'火災');if((R.water||0)>=95)capHurt(S,PC.drown*dt*.2,'浸水')}
 //SIM-END
 
 // ===== 巡洋艦B型・戦艦B型を先生の新しい模型に入れかえ（2026-12-14）。hv＝外形の版（ちがう保存は最初の船にもどす） =====
