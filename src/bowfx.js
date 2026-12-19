@@ -4,7 +4,8 @@
 // ・艦内の図にも、海面の高さに うすい喫水線と波の線・その下のうすい水の色をかさねる（船の外の海と同じ高さ。沈むときは drawSinkFront がかくのでかかない）
 // ・絵が読めないときは game.js のもとの drawBowWave（三角の波）にもどる
 // 数は BOWFX（on＝白波の絵を使う・line＝喫水線をかく・lineA＝線の濃さ・tintA＝水の色の濃さ・tint＝水の色の深さ（マス））
-const BOWFX={on:true,slice:14,line:true,lineA:.42,tintA:.09,tint:.6,bowA:1,sideA:.85,ph:0,lt:null};
+// pcOff＝士官を動かしている（士官を追う拡大の図）間は、艦内に重なる喫水線と白波をかかない（先生 2026-12-19）
+const BOWFX={pcOff:true,on:true,slice:14,line:true,lineA:.42,tintA:.09,tint:.6,bowA:1,sideA:.85,ph:0,lt:null};
 const BWI={};
 function bwOk(k){if(typeof BOWV==='undefined'||!BOWV[k])return false;let im=BWI[k];if(!im){im=BWI[k]=new Image();im.src=BOWV[k].src}return im.complete&&im.naturalWidth>0}
 // 外の海の波の高さ（画面の x での海面の y）。game.js の sideSea（軽い画質）・pxbSide（PixiJS の海）と同じ式なので、白波が海面にのる
@@ -20,7 +21,8 @@ function bwDraw(k,ph,x,y,sx,sy,flip,a,dy){const B=BOWV[k],im=BWI[k],n=B.n,i=((Ma
 // 船体の絵で、喫水線の近くの行のうち、いちばん外へ出ている所（艦首は左はしの最小、艦尾は右はしの最大）
 function bwEnd(A,ry,fwd){let best=-1;for(let d=-3;d<=3;d++){const E=hullRowEnds(A,ry+d);if(E.L<0)continue;const v=fwd?E.L:E.R;if(best<0||(fwd?v<best:v>best))best=v}return best}
 const _bowOld=typeof drawBowWave==='function'?drawBowWave:null;
-drawBowWave=function(o){if(!S||!S.SH||S.blow)return;
+function bwPcOff(){return BOWFX.pcOff&&typeof pcLocked==='function'&&pcLocked()&&(typeof DRAWBOX==='undefined'||typeof roleBox!=='function'||DRAWBOX===roleBox())}
+drawBowWave=function(o){if(!S||!S.SH||S.blow||bwPcOff())return;
   const v=S.ship.spd||0,D=S.SH.D,cls=D.cls||'cr',HF=typeof HULLFULL!=='undefined'&&HULLFULL[cls],A=HF&&hullAlpha(cls),sp=hullSpan(D);
   if(!HF||!A||A.fail||!sp){if(_bowOld)_bowOld(o);return}
   const k=o.cs,sc=k/HF.cell,x0=o.x+HF.c0*k,yTop=o.y+DES.deck*k-HF.deckPx*sc,ip=A.w/HF.fw,t=S.t;
