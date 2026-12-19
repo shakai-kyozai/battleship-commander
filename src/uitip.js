@@ -4,6 +4,9 @@
 //   要素に data-tip="説明" を付けるだけでよい。札の文は DOM に入るので、英語のときは i18n.js がそのまま訳す。
 function uiIc(k,cls,col){const I=typeof SKICON!=='undefined'&&SKICON.i[k];return I?`<svg class="${cls||'uic'}" viewBox="0 0 ${SKICON.vb} ${SKICON.vb}" aria-hidden="true"${col?` style="color:${col}"`:''}>${I}</svg>`:''}
 const UITIP={hold:450,show:2600};
+// 札の1行を訳す（英語のとき）。表にない行は「：」「　」で分けて訳してみる
+function uiTr(l){if(typeof trT!=='function')return l;let r=trT(l);const JP=/[ぁ-んァ-ヶ一-龥]/;if(!JP.test(r))return r;
+  for(const sep of ['：','　']){const i=l.indexOf(sep);if(i>0){const a=uiTr(l.slice(0,sep==='　'?i:i+1)),b=uiTr(l.slice(i+1));if(!JP.test(a+b))return a+(sep==='　'?' ':'')+b}}return r}
 (function(){const st=document.createElement('style');st.textContent=`
 .uic{width:1.15em;height:1.15em;fill:currentColor;vertical-align:-.2em;flex:none}
 #uiTip{position:fixed;z-index:9999;max-width:320px;padding:7px 10px;border-radius:6px;background:rgba(8,16,26,.97);border:1px solid #6a8aa8;color:#e8eef4;font-size:13px;line-height:1.5;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5);display:none;white-space:pre-line}
@@ -17,7 +20,7 @@ const UITIP={hold:450,show:2600};
 #title #mnEdit .uic{width:18px;height:18px}button[data-tip],[data-tip] button,.mb[data-tip]{cursor:pointer}`;document.head.appendChild(st)})();
 (function(){let tip=null,cur=null,hold=0,eat=false,hide=0;
   const box=()=>{if(!tip){tip=document.createElement('div');tip.id='uiTip';document.body.appendChild(tip)}return tip};
-  const show=el=>{const t0=el.getAttribute('data-tip');if(!t0)return;const t=typeof trT==='function'?t0.split('\n').map(l=>trT(l)).join('\n'):t0;const b=box();b.textContent=t;b.style.display='block';const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
+  const show=el=>{const t0=el.getAttribute('data-tip');if(!t0)return;const t=t0.split('\n').map(uiTr).join('\n');const b=box();b.textContent=t;b.style.display='block';const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
     let x=r.left+r.width/2-w/2,y=r.bottom+8;if(y+h>innerHeight-4)y=r.top-h-8;x=Math.max(4,Math.min(innerWidth-w-4,x));b.style.left=x+'px';b.style.top=Math.max(4,y)+'px';cur=el};
   const off=()=>{if(tip)tip.style.display='none';cur=null};
   document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&el!==cur)show(el);else if(!el&&cur)off()},true);

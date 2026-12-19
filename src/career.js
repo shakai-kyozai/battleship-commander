@@ -44,7 +44,7 @@ function cbMyName(){return cbLoad().nm||cbAutoName(7)}
 #career .col>b{font-size:17px;color:#f4d58a;letter-spacing:.12em;border-bottom:2px solid #6a5630;padding-bottom:3px}
 #career .it{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid #3a5068;border-radius:6px;padding:5px 8px;background:linear-gradient(180deg,rgba(20,40,60,.92),rgba(10,22,34,.92));font-size:12px;line-height:1.45;color:#aab7c4;display:block}
 #career .it b{font-size:14px;color:#e8eef5}
-#career .it .ef{color:#9fe0b0;display:block}
+#career .it .ef{color:#9fe0b0;display:block;font-size:13px}#career .uic{width:16px;height:16px}#career .cbq{font:inherit;background:none;border:1px solid #4a6680;border-radius:50%;width:30px;height:30px;color:#c9d6e2;vertical-align:middle;display:inline-flex;align-items:center;justify-content:center;margin-left:8px}#career .cbq .uic{width:20px;height:20px}
 #career .it[aria-pressed="true"]{border-color:#f3c35c;box-shadow:0 0 0 1px #f3c35c inset;background:linear-gradient(180deg,rgba(58,46,20,.95),rgba(28,22,10,.95))}
 #career .it:hover{border-color:#8fb8d8}
 #career .sum{width:1200px;box-sizing:border-box;margin-top:10px;border:1px solid #6a5630;border-radius:8px;background:rgba(30,24,12,.7);padding:7px 14px;font-size:13px;line-height:1.6;color:#e8eef5}
@@ -59,13 +59,16 @@ function cbMyName(){return cbLoad().nm||cbAutoName(7)}
 #skill .cbb span{flex:1;line-height:1.5}
 #skill .cbb em{font-style:normal;color:#9fe0b0}
 #skill .cbb button{font:inherit;font-size:12px;padding:3px 10px;border-radius:4px;border:1px solid #ffd98a;background:linear-gradient(180deg,#f3c35c,#c98d22);color:#1b1206;font-weight:700;cursor:pointer;white-space:nowrap}`;document.head.appendChild(st)})();
+// 効き目の文の「役の経験」「機関」などをアイコンに（先生 2026-12-19「文字を減らす」）
+function cbFxIc(t){const RC={機関:'eng',整備:'mech',戦闘:'gun',操艦:'helm'},col=r=>typeof PCCOL!=='undefined'&&PCCOL[r]||'#9fe0b0';
+  return String(t).replace(/役の経験\s*/g,uiIc('g_rx')+' ').replace(/はじめの経験\s*/g,'はじめ ').replace(/(機関|整備|戦闘|操艦)/g,(m,r)=>uiIc('r_'+RC[r],'uic',col(RC[r])))}
 function showCareer(back){let el=document.getElementById('career');if(!el){el=document.createElement('div');el.id='career';document.body.appendChild(el)}
   const C=DATA.career,cur=cbLoad(),v=Object.assign({},cur),esc=s=>String(s).replace(/[&<>"]/g,''),f0=typeof skLoad==='function'?skLoad():{};
   const draw=()=>{const code=v.o&&v.p&&v.c?v.o+'.'+v.p+'.'+v.c:'',fx=cbFx(code),L=cbFxLines({xp:fx.xp,g:fx.g}),P=Object.entries(fx.pts).filter(([r,n])=>n>0);
-    el.innerHTML=`<h2>士官の経歴</h2><div class="sub0">あなたの士官が海軍に入るまでの歩みをえらびます。経歴によって、戦いのあとに4つの役（機関・整備・戦闘・操艦）に入る経験の量が変わります。<br>はじめにもらえる経験は、海軍ごとに最初の1回だけです（あとで経歴を変えても、返したり、もう一度もらったりはしません）。ほかの効き目は、経歴を変えるとすぐ変わります。</div>
-      <div class="nmr">士官の名前 <input id="cbNm" maxlength="12" value="${esc(v.nm)}" placeholder="${esc(cbAutoName(7))}"><small>12字まで。空にすると、えらんだ海軍らしい名前になります。</small></div>
-      <div class="cols">${['o','p','c'].map(q=>`<div class="col"><b>${C.n[q]}</b>${C[q].map(it=>`<button type="button" class="it" data-q="${q}" data-k="${it.k}" aria-pressed="${v[q]===it.k}"><b>${esc(it.n)}</b><br>${esc(it.d)}<span class="ef">${cbItemFx(it).join('<br>')}</span></button>`).join('')}</div>`).join('')}</div>
-      <div class="sum">${code?`<b>この経歴の効き目</b>　${L.length?L.join('　／　'):'—'}<br><span class="gr">はじめにもらう経験：${P.length?P.map(([r,n])=>CB_RN[r]+' ＋'+n).join('・'):'なし'}</span>${f0.cbG?'　（この海軍では、もうもらいました）':'　（この海軍ではまだもらっていません。「この経歴にする」でもらえます）'}`:'出身・前の職業・軍での経歴を、1つずつえらんでください。3つともえらぶと効き目が出ます。'}</div>
+    el.innerHTML=`<h2>士官の経歴 <button class="cbq" data-tip="あなたの士官が海軍に入るまでの歩みをえらびます。経歴によって、戦いのあとに4つの役（機関・整備・戦闘・操艦）に入る経験の量が変わります。\nはじめにもらえる経験は、海軍ごとに最初の1回だけです（あとで経歴を変えても、返したり、もう一度もらったりはしません）。ほかの効き目は、経歴を変えるとすぐ変わります。">${uiIc('g_help')}</button></h2>
+      <div class="nmr" data-tip="12字まで。空にすると、えらんだ海軍らしい名前になります。">士官の名前 <input id="cbNm" maxlength="12" value="${esc(v.nm)}" placeholder="${esc(cbAutoName(7))}"></div>
+      <div class="cols">${['o','p','c'].map(q=>`<div class="col"><b>${C.n[q]}</b>${C[q].map(it=>`<button type="button" class="it" data-q="${q}" data-k="${it.k}" aria-pressed="${v[q]===it.k}"><b>${esc(it.n)}</b><br>${esc(it.d)}<span class="ef">${cbItemFx(it).map(cbFxIc).join('<br>')}</span></button>`).join('')}</div>`).join('')}</div>
+      <div class="sum"${code?` data-tip="${f0.cbG?'はじめにもらう経験は、この海軍ではもうもらいました。':'はじめにもらう経験は「この経歴にする」でもらえます。'}"`:''}>${code?`${L.length?L.map(cbFxIc).join('　／　'):'—'}<br><span class="gr">はじめ ${P.length?P.map(([r,n])=>cbFxIc(CB_RN[r]+' ＋'+n)).join('　'):'なし'}${f0.cbG?' ✓':''}</span>`:'出身・前の職業・軍での経歴 ×3'}</div>
       <div class="bt"><button id="cbNo">やめる</button><button class="ok" id="cbOk"${code?'':' disabled'}>この経歴にする</button></div>`;
     el.querySelectorAll('.it').forEach(b=>b.onclick=()=>{v.nm=document.getElementById('cbNm').value;v[b.dataset.q]=b.dataset.k;draw()});
     const close=()=>{el.style.display='none';if(back)back()};
@@ -73,9 +76,9 @@ function showCareer(back){let el=document.getElementById('career');if(!el){el=do
     document.getElementById('cbOk').onclick=()=>{v.nm=document.getElementById('cbNm').value;cbSave(v);cbGrant();close()}};
   draw();el.style.display='flex'}
 // 乗員を鍛える（skill.js）の上の帯
-function cbBandHTML(){const v=cbLoad(),it=cbParse(cbMyStr());if(!it.every(Boolean))return`<div class="cbb"><b>士官の経歴</b><span>まだえらんでいません。経歴をえらぶと、役ごとに入る経験がふえ、はじめの経験ももらえます。</span><button id="cbOpen">経歴をえらぶ</button></div>`;
+function cbBandHTML(){const v=cbLoad(),it=cbParse(cbMyStr());if(!it.every(Boolean))return`<div class="cbb" data-tip="経歴をえらぶと、役ごとに入る経験がふえ、はじめの経験ももらえます。"><b>士官の経歴</b><span>—</span><button id="cbOpen">経歴をえらぶ</button></div>`;
   const fx=cbMineFx(),L=cbFxLines({xp:fx.xp,g:fx.g});
-  return`<div class="cbb"><b>士官の経歴</b><span>${it.map(x=>x.n).join('・')}（${cbMyName()}）<br><em>${L.join('　／　')}</em></span><button id="cbOpen">経歴を変える</button></div>`}
+  return`<div class="cbb" data-tip="${L.join('\n')}"><b>士官の経歴</b><span>${it.map(x=>x.n).join('・')}（${cbMyName()}）</span><button id="cbOpen">経歴を変える</button></div>`}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#cbOpen');if(!b)return;const sk=document.getElementById('skill');if(sk)sk.style.display='none';showCareer(()=>showSkill(typeof SKUI!=='undefined'&&SKUI.back||(()=>showMenu())))});
 {const _ss=showSkill;showSkill=function(back){SKUI.back=back;cbGrant();return _ss.apply(this,arguments)}}
 

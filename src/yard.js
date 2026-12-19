@@ -64,7 +64,8 @@ const yardSail=pick=>{if(pick==='mine')return null;const D=yardFresh(pick,yardLv
 (function(){const st=document.createElement('style');st.textContent=`
 #yard{position:fixed;inset:0;z-index:31;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(19,42,64,.96),rgba(4,9,14,.99) 75%);color:var(--tx)}
 #yard h2{margin:0;font-size:26px;letter-spacing:.16em;color:#f4e6c8;text-shadow:0 2px 0 #000}
-#yard .hd{display:flex;align-items:baseline;gap:22px;margin-bottom:8px}
+#yard .hd{display:flex;align-items:center;gap:22px;margin-bottom:8px}#yard .hd .uic{width:22px;height:22px}#yard .yq{font:inherit;background:none;border:1px solid #4a6680;border-radius:50%;width:32px;height:32px;color:#c9d6e2;cursor:help;display:flex;align-items:center;justify-content:center}
+#yard .prm .pn .uic{width:20px;height:20px;color:#9fc3e6}#yard .md .uic{width:18px;height:18px}#yard .tn small .uic{width:13px;height:13px;position:static}#yard .tn small{display:flex;align-items:center;gap:3px}#yard .rs .uic,#yard .act .uic{width:18px;height:18px}
 #yard .pt{color:#ffd27a;font-size:18px}
 #yard .sub0{color:var(--sub);font-size:13px}
 #yard .bd{display:flex;gap:14px;align-items:stretch}
@@ -151,8 +152,10 @@ function yardStat(cls){if(_YST[cls])return _YST[cls];const D=fresh(cls),A=analyz
   return _YST[cls]={t:yardW(cls),spd:A.spd,crew:A.crew,gun,tur:c.turret||0,aa:c.aa||0,torp:c.torp||0,eng:c.engine||0}}
 // 艦の性能の目盛り（先生 2026-12-19「簡単な解説とパラメーター」）：今のひな型の中でいちばん大きい値を満点にした棒
 function yardParams(k){const st=yardStat(k),L=Object.values(DES.tpls).flat().filter(q=>DES.classes[q]),mx=f=>Math.max(1,...L.map(q=>f(yardStat(q))));
-  const P=[['大きさ',st.t.toLocaleString()+' t',st.t/mx(s=>s.t)],['速力',Math.round(st.spd)+' ノット',st.spd/mx(s=>s.spd)],['主砲',st.tur+' 基',st.tur/mx(s=>s.tur)],['対空',st.aa+' 基',st.aa/mx(s=>s.aa)],['魚雷',st.torp?st.torp+' 基':'なし',st.torp/mx(s=>s.torp)],['乗員',st.crew+' 人',st.crew/mx(s=>s.crew)]];
-  return`<div class="prm">${P.map(([n,v,r])=>`<div><span class="pn">${n}</span><b>${v}</b><i><u style="width:${Math.round(Math.max(0,Math.min(1,r))*100)}%"></u></i></div>`).join('')}</div>`}
+  const P=[['u_weight','大きさ',st.t.toLocaleString()+' t',st.t/mx(s=>s.t)],['u_speed','速力',Math.round(st.spd)+' ノット',st.spd/mx(s=>s.spd)],['r_gun','主砲',st.tur+' 基',st.tur/mx(s=>s.tur)],['g_aa','対空',st.aa+' 基',st.aa/mx(s=>s.aa)],['g_torp','魚雷',st.torp?st.torp+' 基':'なし',st.torp/mx(s=>s.torp)],['u_crew','乗員',st.crew+' 人',st.crew/mx(s=>s.crew)]];
+  return`<div class="prm">${P.map(([ic,n,v,r])=>`<div data-tip="${n}"><span class="pn">${uiIc(ic)}</span><b>${v}</b><i><u style="width:${Math.round(Math.max(0,Math.min(1,r))*100)}%"></u></i></div>`).join('')}</div>`}
+// 改装の項目のアイコン（先生 2026-12-19「文字を減らす」）
+const MDIC={eng:'e_chief',arm:'md_armor',fcs:'g_rng',disp:'md_disp',sp:'md_sp'};
 // 研究ツリーの札の艦の絵（先生 2026-12-19）：照準器の敵艦の絵（3D 模型を真横から写した SHIPART の4番め）を使う
 const yardSide=q=>{const A=typeof SHIPART!=='undefined'&&SHIPART[q];return A&&A[4]?`<img class="ts" alt="" src="${A[4]}">`:''};
 const ROMAN=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
@@ -171,36 +174,36 @@ function showYard(focus,back){const el=$('yard');if(!el)return;const N=yardMax()
       if(Math.abs(A.y-B.y)<1)d=`M${A.x+NW} ${A.y+NH/2}H${B.x-2}`;else if(B.x>A.x+NW){const xm=B.x-12;d=`M${A.x+NW} ${A.y+NH/2}H${xm}V${B.y+NH/2}H${B.x-2}`}else d=`M${A.x+NW/2} ${A.y+NH}V${B.y-2}`;
       svg+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2" marker-end="url(#ydAr${on?1:0})"/>`}
     const node=q=>{const P=pos[q],o=yardOwn(q),R=o?null:yardResInfo(q),t=tierOf(q),cls=o?'own':R.ok?'can':R.best?'need':'lock';
-      const L2=o?'経験 '+(f.xp[q]||0).toLocaleString()+'・改装 '+(yardLv(q)+Object.values(modOf(q)).reduce((a,v)=>a+v,0)):'研究 '+R.cost.toLocaleString()+' 経験';
+      const L2=o?uiIc('g_sx')+' '+(f.xp[q]||0).toLocaleString()+'　'+uiIc('g_mod')+' '+(yardLv(q)+Object.values(modOf(q)).reduce((a,v)=>a+v,0)):uiIc(R.best?'g_res':'u_lock')+' '+R.cost.toLocaleString();
       return`<button class="tn ${cls}${q===k?' on':''}" data-k="${q}" style="left:${P.x}px;top:${P.y}px"><span class="tr">${ROMAN[t]}</span><b>${DES.classes[q].tn||clsName(q)}</b>${yardSide(q)}<small>${L2}</small></button>`};
     // 詳しい所：研究 or 改装
     let act='';
     if(!own){const R=yardResInfo(k);
-      if(!treeHas(k,nv))act=`<div class="why">この艦は、${nm.short||nm.n}のツリーにはありません。</div>`;
-      else if(!R.best)act=`<div class="why">先に ${R.from.map(clsName).join(' か ')} を研究してください（矢印の元の艦で戦って経験をためると、この艦を研究できます）。</div>`;
-      else act=`<div class="rs">研究に要る経験 <b>${R.cost.toLocaleString()}</b>：${clsName(R.best)}の経験 ${R.bx.toLocaleString()}＋自由経験 ${R.fx.toLocaleString()}</div>
-        <div class="act"><button class="gold" id="ydBuy"${R.ok?'':' disabled'}>この艦を研究する（${R.cost.toLocaleString()} 経験）</button>${R.ok?'':`<span class="why">経験が あと ${(R.cost-R.have).toLocaleString()} 足りません。${clsName(R.best)}で戦うとたまります。</span>`}</div>`}
+      if(!treeHas(k,nv))act=`<div class="why">${uiIc('u_lock')} ${nm.short||nm.n}のツリーにはありません</div>`;
+      else if(!R.best)act=`<div class="why" data-tip="矢印の元の艦で戦って経験をためると、この艦を研究できます。">${uiIc('u_lock')} 先に ${R.from.map(clsName).join(' か ')}</div>`;
+      else act=`<div class="rs" data-tip="研究に要る経験 ${R.cost.toLocaleString()}\n${clsName(R.best)}の経験＋自由経験">${uiIc('g_res')} <b>${R.cost.toLocaleString()}</b>　＝　${uiIc('g_sx')} ${R.bx.toLocaleString()}　＋　${uiIc('g_fx')} ${R.fx.toLocaleString()}</div>
+        <div class="act"><button class="gold" id="ydBuy"${R.ok?'':' disabled'}>${uiIc('g_res')} 研究する</button>${R.ok?'':`<span class="why" data-tip="${clsName(R.best)}で戦うとたまります。">あと ${(R.cost-R.have).toLocaleString()}</span>`}</div>`}
     else{const M=DES.yard.mod,m=modOf(k),P=yardPlan(k),good=M.good[nv]||[];
       const row=(key,name,d,L,mx,eff)=>{const c=YARD_ALL?null:key==='disp'?modCost(k,'disp',lv,nv):modCost(k,key,L,nv);
-        return`<tr><td><b>${name}</b>${good.includes(key)?'<span class="gd">得意</span>':''}<div class="dd">${d}</div></td><td class="pp">${'■'.repeat(L)}${'□'.repeat(Math.max(0,mx-L))}</td><td class="ef">${eff}</td>
-          <td>${L>=mx?'<span class="mx">いちばん上</span>':c===null?'':`<button class="mb2" data-md="${key}"${c>f.pts?' disabled':''}>改装する（${c}点）</button>`}</td></tr>`};
-      let rows='';for(const it of M.items){if(it.k==='disp'){rows+=row('disp',it.n,it.d,lv,N,'使えるマス '+P.open[lv]+'/'+P.cells+(lv<N?' → '+P.open[lv+1]:''));continue}
+        return`<tr><td data-tip="${name}\n${d}"><b>${uiIc(MDIC[key]||'g_mod')} ${name.replace(/（.*）$/,'')}</b>${good.includes(key)?'<span class="gd">得意</span>':''}</td><td class="pp">${'■'.repeat(L)}${'□'.repeat(Math.max(0,mx-L))}</td><td class="ef">${eff}</td>
+          <td>${L>=mx?'<span class="mx">MAX</span>':c===null?'':`<button class="mb2" data-md="${key}"${c>f.pts?' disabled':''} data-tip="改装する（名声ポイント ${c}点）">${uiIc('g_fame')} ${c}</button>`}</td></tr>`};
+      let rows='';for(const it of M.items){if(it.k==='disp'){rows+=row('disp',it.n,it.d,lv,N,'▦ '+P.open[lv]+'/'+P.cells+(lv<N?' → '+P.open[lv+1]:''));continue}
         const L=m[it.k]||0,fx=Object.entries(it.fx).map(([q,v])=>{const n=(DATA.skill.fxN[q]||{}).n||{armor:'装甲の厚さ',hullDmg:'被弾の被害',turn:'舵の効き',disp:'弾のちらばり'}[q]||q;const pc=Math.round((v-1)*100);return n+' '+(pc>0?'＋':'−')+Math.abs(pc)+'%'}).join('・');
-        rows+=row(it.k,it.n,it.d,L,it.max,'1段で '+fx)}
-      const sp=M.sp[nv];if(sp){const ok=tierOf(k)>=M.spTier;rows+=ok?row('sp',sp.n+'（'+(nm.short||'')+'）','海軍の特別な改装',m.sp||0,1,sp.d):`<tr><td><b>${sp.n}</b><div class="dd">海軍の特別な改装</div></td><td></td><td class="ef">段${ROMAN[M.spTier]}より上の艦だけ</td><td></td></tr>`}
-      act=`<table class="md">${rows}</table><div class="act"><button id="ydDsg">この艦を設計する</button></div>`}
+        rows+=row(it.k,it.n,it.d,L,it.max,fx)}
+      const sp=M.sp[nv];if(sp){const ok=tierOf(k)>=M.spTier;rows+=ok?row('sp',sp.n,'海軍の特別な改装（'+(nm.short||'')+'）',m.sp||0,1,sp.d):`<tr><td data-tip="海軍の特別な改装（段${ROMAN[M.spTier]}より上の艦だけ）"><b>${uiIc('md_sp')} ${sp.n}</b></td><td></td><td class="ef">${uiIc('u_lock')} ${ROMAN[M.spTier]}〜</td><td></td></tr>`}
+      act=`<table class="md">${rows}</table><div class="act"><button id="ydDsg" data-tip="この艦を設計する">${uiIc('m_build')} 設計する</button></div>`}
     const ex=extra();
-    el.innerHTML=`<div class="hd"><h2>造船所　研究ツリー</h2><span class="nvn" style="border-color:${nm.col2||'#888'}">${nm.n}</span><span class="pt">名声ポイント ${f.pts}点</span><span class="xp">自由経験 ${f.fxp.toLocaleString()}</span></div>
-     <div class="sub0">${YARD_ALL?'先生用（?all）：全部の艦を最大の強化と改装で使えます。':'艦で戦うと、その艦に経験がたまります。経験を使って、矢印の先の艦を研究します（自由経験は、どの艦の研究にも使えます）。名声ポイントでは、持っている艦を改装します。'}</div>
+    el.innerHTML=`<div class="hd"><h2>造船所</h2><span class="nvn" style="border-color:${nm.col2||'#888'}">${nm.n}</span><span class="pt" data-tip="名声ポイント\n名声ポイントでは、持っている艦を改装します。">${uiIc('g_fame')} ${f.pts}</span><span class="xp" data-tip="自由経験：どの艦の研究にも使える">${uiIc('g_fx')} ${f.fxp.toLocaleString()}</span><button class="yq" data-tip="艦で戦うと、その艦に経験がたまります。経験を使って、矢印の先の艦を研究します（自由経験は、どの艦の研究にも使えます）。名声ポイントでは、持っている艦を改装します。">${uiIc('g_help')}</button></div>
+     ${YARD_ALL?'<div class="sub0">先生用（?all）：全部の艦を最大の強化と改装で使えます。</div>':''}
      <div class="tw" style="width:${TW}px;height:${TH}px">${['駆逐艦','巡洋艦','戦艦'].map((n,i)=>`<div class="lane l${i}" style="top:${i*RH}px;height:${RH-4}px"><span>${n}</span></div>`).join('')}
       <svg width="${TW}" height="${TH}"><defs>${[0,1].map(i=>`<marker id="ydAr${i}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="${i?'#ffd27a':'#5b6f84'}"/></marker>`).join('')}</defs>${svg}</svg>${inTree.map(node).join('')}</div>
      ${ex.length?`<div class="ex">ツリーの外の艦（前に手に入れた艦）：${ex.map(q=>`<button class="chip${q===k?' on':''}" data-k="${q}">${clsName(q)}</button>`).join('')}</div>`:''}
      <div class="dt"><div class="dl"><h3>${ROMAN[tierOf(k)]}　${clsName(k)}　<small>${st.t.toLocaleString()} t</small></h3><div class="td">${C.td||''}</div>
       <canvas id="ydCv" width="560" height="132" data-cls="${k}"></canvas>
       ${yardParams(k)}<div class="sts">${[...st.gun,'機関'+st.eng].map(t=>'<span>'+t+'</span>').join('・')}</div>
-      <div class="sts">${own?'この艦の経験 <b>'+(f.xp[k]||0).toLocaleString()+'</b>（この艦の矢印の先の艦の研究に使えます）':'まだ持っていません'}</div></div>
+</div>
       <div class="dr">${act}</div></div>
-     <div class="bt"><button id="ydFame">乗員を鍛える</button><button id="ydBack">もどる</button></div>`;
+     <div class="bt"><button id="ydFame" data-tip="乗員を鍛える">${uiIc('g_train')} 鍛える</button><button id="ydBack">もどる</button></div>`;
     yardCanvas($('ydCv'),k,own?lv:-1);
     el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{YARD_SEL=b.dataset.k;draw()});
     if($('ydBuy'))$('ydBuy').onclick=()=>{if(yardBuy(k))draw()};
