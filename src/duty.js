@@ -142,7 +142,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   let x=X+18,y=y0+38;kHead(x,y,'応急班の配分');kText(x+104,y,dc.length+'人',"#e8eef4",15,true);
   const C={idle:'#3fae5a',wk:'#3f8fd0',am:'#d9a13a',md:'#d8d8d0',gone:'#6a2a24'};mcSeg(x,y+10,310,26,[[idle,C.idle],[wk,C.wk],[am,C.am],[md,C.md],[gone,C.gone]],tot);
   [['待機',idle,C.idle],['作業',wk,C.wk],['弾運び',am,C.am],['担架',md,C.md]].forEach(([n,v,col],i)=>{const xx=x+i*78;g.fillStyle=col;g.fillRect(xx,y+46,10,10);kText(xx+14,y+56,n,"#c9d6d0",11);kText(xx+14,y+76,v+'人',i===0&&!idle?'#ff8a7a':'#e8eef4',17,true)});
-  const need=Object.keys(S.dc.orders).reduce((a,id)=>a+Math.max(0,(S.dc.orders[id]||0)-dcWorkers(S,id)),0);
+  const need=Object.keys(S.dc.orders).reduce((a,id)=>a+Math.max(0,(S.dc.orders[id]||0)-dcHeads(S,id)),0);
   if(!idle&&need>0){const c=Math.floor(performance.now()/400)%2?'#ff8a7a':'#ffd27a';kText(x,y+98,'待機がいません。あと'+need+'人が足りません。',c,12,true);kText(x,y+114,'弾運び・担架を減らすか、応援をたのみます。',c,11,true)}
   
   kText(x+170,y,'負傷 '+S.hurt.length+'人　戦死 '+(S.dead||[]).filter(d=>!d.role).length+'人',"#c9d6d0",11);
@@ -152,7 +152,7 @@ mechConsole=function(){const y0=CH-CON.bot+4,X=8,W=CW-300-16;brPlate(X,y0,W,CON.
   magSupBtn(x,y+104,178,24);
   // --- 命令している区画 ---
   x=X+556;kHead(x,y,'命令している区画');kText(x+134,y,'着いた人／命令した人',"#9fb2aa",11);
-  const L=S.SH.rooms.filter(r=>(S.dc.orders[r.id]||0)>0).map(r=>({r,n:S.dc.orders[r.id],w:dcWorkers(S,r.id),R:S.rooms[r.id]})).sort((a,b)=>(b.R.fire>0)-(a.R.fire>0)||(b.R.leak?1:0)-(a.R.leak?1:0)||b.n-a.n);
+  const L=S.SH.rooms.filter(r=>(S.dc.orders[r.id]||0)>0).map(r=>({r,n:S.dc.orders[r.id],w:dcHeads(S,r.id),R:S.rooms[r.id]})).sort((a,b)=>(b.R.fire>0)-(a.R.fire>0)||(b.R.leak?1:0)-(a.R.leak?1:0)||b.n-a.n);
   if(!L.length){kText(x,y+30,'まだ、どこにも命令していません。',"#c9d6d0",12);}
   L.slice(0,4).forEach((q,i)=>{const yy=y+8+i*31,sel=q.r.id===selRoom,RW=312;g.fillStyle=sel?'rgba(242,193,78,.22)':'rgba(0,0,0,.28)';rrect(x,yy,RW,28,4);g.fill();
     if(q.R.fire>0)plFlame(x+12,yy+14,16);else if(q.R.leak)plDrop(x+12,yy+14,14);
@@ -182,7 +182,7 @@ function grpTot(k){let n=0,want=0,rooms=0;const A=S.dc.asg||{};for(const id in A
 // 図の上：班が向かう区画に、班の色のわく・札（着いた人／送った人）・優先の★。区画をおすと優先の入・切
 function grpMarks(){const o=PLAN.o;if(!o||S.sink||S.blow)return;const A=S.dc.asg||{},now=performance.now(),st=S.SH.byId[(stationRooms(S.SH,'mech')||[])[0]];
   for(const id in GRP.seen)if(!A[id]||!A[id].n)delete GRP.seen[id];
-  for(const r of S.SH.rooms){const a=A[r.id];if(!a)continue;const q=roomRect(r,o),col=GRP.C[a.g],w=dcWorkers(S,r.id);
+  for(const r of S.SH.rooms){const a=A[r.id];if(!a)continue;const q=roomRect(r,o),col=GRP.C[a.g],w=dcHeads(S,r.id);
     if(a.n&&!GRP.seen[r.id]){GRP.seen[r.id]=1;GRP.go[r.id]={t:now,g:a.g,n:a.n}}
     g.strokeStyle=col;g.lineWidth=3;g.strokeRect(q.x+1.5,q.y+1.5,q.w-3,q.h-3);
     if(a.p){g.strokeStyle='#ffd23a';g.lineWidth=3;g.setLineDash([10,5]);g.lineDashOffset=-now/60;g.strokeRect(q.x-3,q.y-3,q.w+6,q.h+6);g.setLineDash([]);
@@ -213,7 +213,7 @@ function grpMarks(){const o=PLAN.o;if(!o||S.sink||S.blow)return;const A=S.dc.asg
   kBtn(x,y+87,158,20,S.dc.manAM?'准士官にまかせる':'准士官が人数を決めています','dcauto',{fs:10,on:!S.dc.manAM});magSupBtn(x,y+109,158,20);
   // --- 出動している区画 ---
   x=X+14+3*158+178;kHead(x,y,'出動している区画');const RW=Math.min(250,X+W-x-200);kText(x+RW-72,y,'おすと★優先',"#9fb2aa",11);
-  const L=S.SH.rooms.filter(r=>A[r.id]).map(r=>({r,a:A[r.id],w:dcWorkers(S,r.id)})).sort((p,q)=>(q.a.k||0)-(p.a.k||0)||q.a.u-p.a.u);
+  const L=S.SH.rooms.filter(r=>A[r.id]).map(r=>({r,a:A[r.id],w:dcHeads(S,r.id)})).sort((p,q)=>(q.a.k||0)-(p.a.k||0)||q.a.u-p.a.u);
   if(!L.length){kText(x,y+30,'いまは、どこにも被害がありません。',"#c9d6d0",12);kText(x,y+48,'被害が出ると、班が自分で向かいます。',"#9fb2aa",11)}
   L.slice(0,3).forEach((q,i)=>{const yy=y+8+i*30,col=GRP.C[q.a.g];g.fillStyle=q.a.p?'rgba(242,193,78,.25)':'rgba(0,0,0,.3)';rrect(x,yy,RW,27,4);g.fill();g.fillStyle=col;g.fillRect(x,yy,5,27);
     g.font='bold 16px '+FONT;g.fillStyle=q.a.p?'#ffd23a':'#5d6b66';g.fillText(q.a.p?'★':'☆',x+10,yy+20);
