@@ -17,7 +17,13 @@ function uiTr(l){if(typeof trT!=='function')return l;let r=trT(l);const JP=/[ぁ
 #mission .mc.ic .nvc{display:flex;align-items:center;gap:6px}
 #mission .sub0 .uic,#title .shic .uic{width:18px;height:18px}
 #title .op.ic{display:flex;align-items:center;gap:10px;font-size:16px}#title .op.ic .uic{width:26px;height:26px}
-#title #mnEdit .uic{width:18px;height:18px}button[data-tip],[data-tip] button,.mb[data-tip]{cursor:pointer}`;document.head.appendChild(st)})();
+#title #mnEdit .uic{width:18px;height:18px}button[data-tip],[data-tip] button,.mb[data-tip]{cursor:pointer}
+#pal .card[data-tip]{cursor:pointer}#pal .cd.cdi{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:12px;color:#c9d8e6;padding-right:16px;margin-top:4px}
+#pal .cd.cdi span{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}#pal .cd.cdi .pmini{flex:none}#pal .cd.cdi .on1{color:#f2c14e;font-size:11px}
+#dtop .tab.ic{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding-left:6px;padding-right:6px}#dtop .tab.ic .uic{width:18px;height:18px}
+#mid .note.dq{display:flex;align-items:center;gap:6px}#mid h3.dq{display:flex;align-items:center;gap:6px}#mid h3.dq .yq,#mid .yq{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #6a8aa8;color:#9fc3e6;font-size:12px}
+#mid .plg{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin:4px 0 6px;font-size:12px;color:#9fb3c6}#mid .plg span{display:flex;align-items:center;gap:5px}
+#mid #go .uic{width:18px;height:18px}#dsvSt .uic{width:15px;height:15px}`;document.head.appendChild(st)})();
 (function(){let tip=null,cur=null,hold=0,eat=false,hide=0;
   const box=()=>{if(!tip){tip=document.createElement('div');tip.id='uiTip';document.body.appendChild(tip)}return tip};
   const show=el=>{const t0=el.getAttribute('data-tip');if(!t0)return;const t=t0.split('\n').map(uiTr).join('\n');const b=box();b.textContent=t;b.style.display='block';const r=el.getBoundingClientRect(),w=b.offsetWidth,h=b.offsetHeight;
@@ -32,3 +38,6 @@ function uiTr(l){if(typeof trT!=='function')return l;let r=trT(l);const JP=/[ぁ
   document.addEventListener('keydown',off,true)})();
 // 海軍の旗（タイトルの艦尾の旗 tbFlag と同じ形：地の色 col・横の帯と丸 col2）
 function uiFlag(n,h){if(!n)return'';h=h||14;return`<svg class="uiflag" viewBox="0 0 96 64" style="height:${h}px;width:${h*1.5}px;vertical-align:-.15em;border:1px solid rgba(255,255,255,.35);flex:none" aria-hidden="true"><rect width="96" height="64" fill="${n.col}"/><rect y="24.3" width="96" height="15.4" fill="${n.col2}"/><circle cx="48" cy="32" r="13" fill="${n.col}" stroke="${n.col2}" stroke-width="5"/></svg>`}
+
+// 設計の画面の上のボタン（1つもどす・最初の船にもどす・全部外す）をアイコンに（先生 2026-12-19）。名前は札と aria-label へ
+(function(){for(const[id,ic,t]of[['undo','u_back','1つもどす'],['dreset','u_redo','最初の船にもどす'],['clear','u_trash','全部外す']]){const b=document.getElementById(id);if(!b)continue;b.innerHTML=uiIc(ic);b.classList.add('ic');b.setAttribute('data-tip',t);b.setAttribute('aria-label',t)}})();

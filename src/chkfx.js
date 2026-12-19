@@ -35,10 +35,11 @@ function chkFxDiff(){const now=performance.now(),cur=chkSort((DA&&DA.checks)||[]
   const r=!!(DA&&DA.ready);if(r&&!CHKFX.ready)CHKFX.readyAt=now;CHKFX.ready=r;CHKFX.prev=cur}
 function chkFxRender(){const c=$('chk');if(!c||!DA)return;const now=performance.now(),I={ok:'✓',ng:'✗',wa:'！'};
   CHKFX.gone=CHKFX.gone.filter(g=>now-g.at<CHKFX.hold);
-  const rows=chkSort(DA.checks).map(x=>`<div class="${x.lv}">${I[x.lv]} ${chkEsc(x.t)}</div>`);
+  // 文字を減らす（先生 2026-12-19）：行は（ ）の前だけ。理由はマウスの札へ
+  const rows=chkSort(DA.checks).map(x=>{const t=String(x.t),sh=t.replace(/[（(].*$/,'').replace(/[、，,]$/,'');return `<div class="${x.lv}"${sh!==t?` data-tip="${chkEsc(t)}"`:''}>${I[x.lv]} ${chkEsc(sh)}</div>`});
   // 消えた行は、もとあった所の近くに入れる（後ろから入れて位置がずれないように）
   [...CHKFX.gone].sort((a,b)=>b.pos-a.pos||b.at-a.at).forEach(g=>{const d=-Math.round(now-g.at);
-    rows.splice(Math.min(g.pos,rows.length),0,`<div class="${g.lv} cg" style="--d:${d}ms"><span class="cgi">✓</span> <span class="cgt">${chkEsc(g.t)}</span></div>`)});
+    rows.splice(Math.min(g.pos,rows.length),0,`<div class="${g.lv} cg" style="--d:${d}ms"><span class="cgi">✓</span> <span class="cgt">${chkEsc(String(g.t).replace(/[（(].*$/,''))}</span></div>`)});
   const rd=DA.ready&&now-CHKFX.readyAt<1200;
   c.innerHTML='<h3>チェック'+(DA.ready?'　<span class="ok'+(rd?' cgr':'')+'"'+(rd?` style="animation-delay:${-Math.round(now-CHKFX.readyAt)}ms"`:'')+'>出撃できます</span>':'　<span class="ng">まだ出撃できません</span>')+'</h3>'+rows.join('');
   // 横線の行が消えきったら、もう一度かいて取りのぞく

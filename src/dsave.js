@@ -75,7 +75,8 @@ const dsvTut=()=>typeof GD!=='undefined'&&!!GD.bak;   // 練習用の船を出�
     if(ok&&!dsvTut()){const sig=dsgSig(DSG);if(sig!==DSV.sig){DSV.sig=sig;DSV.t=Date.now();try{localStorage.setItem('bsc_design_t',String(DSV.t))}catch(e){}}}
     dsvChip()}})();
 function dsvChip(){const el=document.getElementById('dsv');if(!el)return;const s=document.getElementById('dsvSt');if(!s)return;
-  const h=dsvTut()?'<span class="tu">練習用の船です（あなたの設計はとってあります）</span>':!DSV.ok?'<span class="ng">！ この画面では保存できません（ページを閉じると設計が消えます）</span>':'<span class="ok">✓ 自動で保存しています'+(DSV.t?'（'+dsvTime(DSV.t)+'）':'')+'</span>';
+  // 文字を減らす（先生 2026-12-19）：画面には ✓ と保存のアイコンだけ。説明はマウスの札へ
+  const h=dsvTut()?'<span class="tu" data-tip="あなたの設計はとってあります">練習用の船</span>':!DSV.ok?'<span class="ng" data-tip="この画面では保存できません\nページを閉じると設計が消えます">！ '+uiIc('u_save')+'</span>':'<span class="ok" data-tip="自動で保存しています'+(DSV.t?'\n'+dsvTime(DSV.t):'')+'">✓ '+uiIc('u_save')+'</span>';
   if(s._h!==h){s.innerHTML=h;s._h=h}const b=document.getElementById('dsvBtn');if(b)b.style.display=dsvTut()?'none':'';
   const ip=document.getElementById('dsvNm');if(ip){const n=shipNm(DSG);if(document.activeElement!==ip&&ip.value!==n)ip.value=n;ip.disabled=dsvTut()}}
 function dsvToast(html,ng){const t=document.getElementById('dsvToast');if(!t)return;t.innerHTML=html;t.className=ng?'ng':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>{t.style.display='none'},ng?5000:2800)}
