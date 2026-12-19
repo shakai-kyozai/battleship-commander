@@ -250,6 +250,8 @@ function drawAAPosts(o){const k=o.cs;if(k<40||!S.SH.aas)return;const h=k*.4,t=S.
       else if(gp){w=workAct(m,GPA[i],id,o);if(w.dx)x+=w.dx*k*.6;const T=S.tur[id],fa=T&&T.fT!==undefined?t-T.fT:9;if(fa>=0&&fa<.25&&w.pose!=='wh1'&&w.pose!=='wh2')w={pose:'k1'}}// 発砲の瞬間は身をかがめる
       else if(busy)w=i===1||i===2?{pose:((t/.3)+ph)%1<.5?'wh1':'wh2',prop:'wheel',spin:5}:(((t/1.2)+ph)%1<.5?{pose:'up',prop:'clipUp'}:{pose:'hold',prop:'clip'});
       else w=i===1?{pose:'bino',prop:'bino'}:{pose:'st'};
+      // 伏せている人（postDuck）：甲板に腹ばいになり、頭を砲の反対へ向ける
+      if(p.dk>t&&t>=p.up){const sd2=o.x+(R.c+R.w/2)*k<x?1:-1;g.save();g.translate(x,deck-h*.2);g.rotate(sd2*Math.PI/2);CADIRT=m.dirt||null;caDraw(0,h*.5,h,caCost(gp?'turret':'aa'),col,m.id%3,m.id%2,'st');CADIRT=null;g.restore();return}
       const sit=seat&&!seat.stand&&t>=p.up&&!walk;if(sit){y=deck-seat.h*k+h*.158-(seat.far?k*.03:0);if(!busy)w=i===1?{pose:'bino',prop:'bino'}:{pose:'wh1',prop:'wheel',spin:0}}// 座席に座る：腰（絵の 98/120）を座面に
       g.save();if(sit){g.beginPath();g.rect(x-h,y-h*1.2,h*2,h*1.2-h*.13);g.clip()}// 座っている人は、腰から下（座席の前に出た脚）をかかないif(gp&&o.x+(R.c+R.w/2)*k<x){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}// 砲の方を向く
       workProp(x,y,h,w);CADIRT=m.dirt||null;caDraw(x,y,h,caCost(gp?'turret':'aa'),col,m.id%3,m.id%2,w.pose);CADIRT=null;g.restore()})}}
