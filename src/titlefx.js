@@ -74,7 +74,7 @@ function tbContHTML(L){const n=navyOf(navyKey()),f=fameLoad(),S=tbStory();let wh
   if(L&&L.t){const d=new Date(L.t);when=`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${d.getMinutes()}分`}
   // 先生 2026-12-19「文字を減らす」：アイコン＋行き先1行＋数。前回の日時・艦は札（data-tip）へ
   const st=!L||L.story,go=st?(S.next?`第${S.next.no}章「${tbEsc(S.next.t)}」`:'物語をすべて終えました'):tbEsc((DATA.missions[L.ms]||{}).n||L.ms||'');
-  return`<span class="tc1"><b>続きから</b></span><span class="tc2"><span class="tcs">${uiIc(st?'m_story':'m_free')} ${go}</span><span class="tcf">${L&&L.ship?uiIc('g_sx')+' '+tbEsc(L.ship)+'　':''}${uiIc('g_fame')} ${f.pts||0}　${uiIc('m_story')} ${S.done}/${S.all}</span></span><span class="tcg">▶</span>`}
+  return`<span class="tc1"><b>続きから</b></span><span class="tc2"><span class="tcs">${uiIc(st?'m_story':'m_free')} ${go}</span><span class="tcf">${L&&L.ship?uiIc('u_ship')+' '+tbEsc(L.ship)+'　':''}${uiIc('g_fame')} ${f.pts||0}　${uiIc('m_story')} ${S.done}/${S.all}</span></span><span class="tcg">▶</span>`}
 function tbContTip(L){const n=navyOf(navyKey());let w='';if(L&&L.t){const d=new Date(L.t);w=`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${d.getMinutes()}分`}
   return[n.n,w&&'前回：'+w,L&&L.ship?(L.story?`${L.ship}で 物語の第${L.ch}章`:`${L.ship}で 自由に出撃`):'','名声ポイント（合計 '+(fameLoad().total||0)+'点）'].filter(Boolean).join('\n')}
 function tbHasPlayed(){const L=tbLast();if(L)return true;try{const f=fameLoad();if((f.total||0)>0)return true;return tbCamp().step>1}catch(e){return false}}
