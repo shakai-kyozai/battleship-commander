@@ -10,7 +10,7 @@ MAP = {
  'g_load':'artillery-shell','g_aa':'biplane','g_rng':'crosshair','g_torp':'torpedo','g_vital':'on-target',
  'h_wheel':'ship-wheel','h_look':'binoculars','h_turn':'clockwise-rotation','h_zig':'zig-arrow','h_sig':'flying-flag',
  'u_dcWork':'wrench','u_walk':'running-shoe','u_gun':'cannon','u_med':'medical-pack','u_tough':'brodie-helmet','u_gas':'gas-mask','u_nerve':'spiky-explosion',
- 'adm':'captain-hat-profile','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket',
+ 'adm':'captain-hat-profile','g_capt':'police-officer-head','g_gacha':'card-random','r_eng':'big-gear','r_mech':'hand-bandage','r_gun':'cannon','r_helm':'anchor','all':'life-jacket',
  'g_fame':'laurel-crown','g_sx':'round-star','g_fx':'round-star','g_rx':'round-star','g_res':'upgrade','g_mod':'hammer-nails','g_train':'muscle-up','g_medal':'star-medal','g_help':'help',
  'm_story':'treasure-map','m_free':'compass','m_tut':'graduate-cap','m_build':'anvil','m_yard':'crane','m_char':'character','m_go':'ship-bow','m_prep':'spanner',
  'ms_survive':'life-buoy','ms_escort':'cargo-ship','ms_breakout':'checkered-flag','ms_destroy':'crossed-sabres','ms_intercept':'radar-sweep','ms_airdef':'biplane','ms_rescue':'shield','ms_rearguard':'shield-reflect','ms_fleet':'battleship','ms_practice':'graduate-cap',
