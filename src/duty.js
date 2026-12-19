@@ -440,7 +440,7 @@ setInterval(()=>{if(bayCardOn())bayCard()},500);
 
 // ===== 弾薬の補給艇をたのむボタン（整備の操作盤。計算は rules_sim.js の act.magSup・magSupStep、数は DATA.magAmmo.sup）=====
 // ボタンの文字で今のようすを出す：のこり回数・向かっている（あと何秒）・横づけを待っている（微速に）・積みこみ中
-function magSupBtn(x,y,w,h){if(!S||!S.magN||!S.SH.mags.length)return;const U=S.sup||{n:0,st:0},C=DATA.magAmmo.sup,tot=magSum(S),cap=S.SH.mags.length*S.magCap;let t,o={fs:11};
+function magSupBtn(x,y,w,h){if(!S||!S.magN||!S.SH.mags.length)return;const U=S.sup||{n:0,st:0},C=DATA.magAmmo.sup,tot=magSum(S),cap=magFull(S);let t,o={fs:11};
   if(U.st===1)t='補給艇が来るまで あと'+Math.max(0,Math.ceil(U.t-S.t))+'秒';
   else if(U.st===2){const slow=S.ship.spd<=DATA.ship.maxSpeed*C.spdK;t=slow?'積みこみ中 あと'+U.amt+'発':'微速に！補給艇が待っています';if(!slow)o.red=Math.floor(performance.now()/400)%2===0;else o.on=true}
   else if(S.mag!=null)t='連戦：補給できません';else if(U.n<=0)t='補給艇：もうたのめません';else t='補給艇をたのむ（のこり'+U.n+'回）';
