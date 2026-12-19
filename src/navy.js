@@ -177,6 +177,7 @@ function mapSvg(k,L,C,sel,LL){const P=[];LL=LL||L;
 // 物語を進める：海図から章へ出撃する。勝っても負けても次の章へ進み、戦況が変わる。前の章はもう一度戦える（名声ポイントをかせぐ）
 // 戦いのあとは海の上にいて、寄港する（修理・補充。途中で追撃や待ちぶせにあうことがある）か、このまま次の戦いへ進むかをえらぶ
 let SLOT='solo';
+window.storySlot=v=>{SLOT=v==='coop'?'coop':'solo'};window.campGet=campGet;   // メニューの「マルチプレイ」の物語は協力の進み具合で開く（escmenu.js の menuTidy）
 window.showStory=function(back){const k=navyKey(),n=navyGet(k),ST=DATA.navy.story,P0=PT(),L=(ST.ch[k]||[]).map((c,i)=>Object.assign({no:i+1},c));let sel=0,sure=false,note='',vp=0,quit=false;
   const AN=DATA.ally.n,alN=a=>{const q=a.split('@');return(q[1]?navyGet(q[1]).short+'の':'')+AN[q[0]]};
   const draw=()=>{if(netHost())SLOT='coop';const C=campGet(SLOT),over=C.step>L.length,td=campTide(C),f=fameLoad(),top=Math.min(C.step,L.length);if(!sel||sel>top||C.ev){sel=C.ev?Math.max(1,C.step-1):top;vp=0}if(!vp)vp=partOf(sel);const curP=partOf(top),LL=L.slice((vp-1)*PN(),vp*PN()),PL=(ST.part.list[k]||[])[vp-1]||{n:'',txt:''},PJ=campParts(C),pr=C.res.slice((vp-1)*PN(),vp*PN()),pw=pr.filter(x=>x==='W').length;
@@ -284,7 +285,7 @@ const _sm=showMenu;showMenu=function(page){if(!page)NVCH=null;   // メニュー
   const n=navyGet(navyKey());
   const dn=Math.min(campGet('solo').step-1,(DATA.navy.story.ch[n.k]||[]).length),all=(DATA.navy.story.ch[n.k]||[]).length;NVCH=null;
   mn.insertAdjacentHTML('beforeend',mbIc('mNavy','m_story','物語を進める',navyChosen()?esc(n.short||n.n)+' '+dn+'/'+all:'',(navyChosen()?'所属：'+n.n+'\n':'はじめに海軍をえらびます。\n')+'海図から出撃して物語を進めます。勝つと戦況が有利に、負けると不利になります。'));
-  $('mNavy').onclick=()=>navyChosen()?showStory(()=>showMenu()):showNavy(()=>showMenu());
+  $('mNavy').onclick=()=>{SLOT='solo';navyChosen()?showStory(()=>showMenu()):showNavy(()=>showMenu())};
   menuFit();
   if(!navyChosen()&&!/notitle/.test(location.search))showNavy(()=>showMenu())};
 // 章から来た「乗る船」の画面：ボタンの名前を「出撃する」にし、どの章かを出す（画面は作りなおされるので、変わるたびに直す）
