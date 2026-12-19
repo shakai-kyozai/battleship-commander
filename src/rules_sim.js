@@ -762,27 +762,27 @@ const DATA={
     // strand＝救援で止まっている味方（d＝前方の距離 m、hp＝はじめの耐久の割合、arm＝敵弾の損害の倍率、wait＝敵があらわれるのをおくらせる秒。2026-12-17 先生：巡洋艦では近づく前に沈むので、戦艦にして近くに置く）
   // ----- 目標（出撃の前にえらぶ）。勝ち負けは目標で決まります。数値・文はここだけを書きかえます -----
   // time 制限時間（秒）、waves 敵の出方（'base' は上の waves）、bonus 評価の4つめの項目の名前、lv むずかしさ（★の数）、keep 敵艦がたもつ距離（m、ないときは enemy.keep）
-  missions:{
-    survive:{n:'生還',lv:1,sub:'敵の攻撃をしのぎ、生きのびる',txt:'330秒のあいだ、沈まずに戦いぬきます。敵を沈めるほど評価が上がります。',time:330,waves:'base',bonus:'撃沈'},
-    destroy:{n:'撃滅',lv:3,allies:['dd'],sub:'敵の艦隊をさがして沈める',txt:'制限時間の480秒までに、敵艦を2隻撃沈します。早く沈めるほど評価が上がります。',time:480,need:2,bonus:'のこり時間',
+  missions:{   // g＝カードに出す1行の目標（先生 2026-12-19「文字を減らす」。{need}＝沈める数）。txt はマウスの札に出す
+    survive:{n:'生還',lv:1,sub:'敵の攻撃をしのぎ、生きのびる',g:'沈まずに生きのこる',txt:'330秒のあいだ、沈まずに戦いぬきます。敵を沈めるほど評価が上がります。',time:330,waves:'base',bonus:'撃沈'},
+    destroy:{n:'撃滅',lv:3,allies:['dd'],sub:'敵の艦隊をさがして沈める',g:'敵艦を{need}隻沈める',txt:'制限時間の480秒までに、敵艦を2隻撃沈します。早く沈めるほど評価が上がります。',time:480,need:2,bonus:'のこり時間',
       waves:[{t:6,kind:'dd',brg:25,dist:7000},{t:30,kind:'cr',brg:-35,dist:8000},{t:110,kind:'plane',brg:200,dist:9000,n:10},{t:150,kind:'dd',brg:120,dist:7500},{t:220,kind:'cr',brg:60,dist:8000},{t:300,kind:'dd',brg:-90,dist:7000}]},
-    breakout:{n:'突破',lv:3,allies:['cr'],sub:'敵の海域をぬけて目的地へ',txt:'海図の前方にある目的地に、制限時間の420秒までにたどり着きます。敵を全部沈める必要はありません。',time:420,bonus:'のこり時間',
+    breakout:{n:'突破',lv:3,allies:['cr'],sub:'敵の海域をぬけて目的地へ',g:'目的地にたどり着く',txt:'海図の前方にある目的地に、制限時間の420秒までにたどり着きます。敵を全部沈める必要はありません。',time:420,bonus:'のこり時間',
       to:{brg:0,dist:{dd:4200,cr:3600,bb:2700},r:450},
       waves:[{t:6,kind:'dd',brg:45,dist:7000},{t:50,kind:'plane',brg:300,dist:9000,n:15},{t:90,kind:'cr',brg:-60,dist:7500},{t:150,kind:'dd',brg:100,dist:7000},{t:230,kind:'plane',brg:80,dist:9000,n:15},{t:260,kind:'cr',brg:50,dist:7500}]},
     // 艦隊戦（先生 2026-12-14「このゲームは艦隊戦を楽しむためのゲーム」）。allies 味方の艦（自分の船のうしろ・となりに隊列）、kind:'fleet' は敵の艦隊（ships の順に並ぶ）
-    fleet:{n:'艦隊決戦',lv:3,sub:'味方の艦隊とともに、敵の主力艦隊をたたく',txt:'味方の巡洋艦・駆逐艦と隊列を組み、敵の艦隊をすべて沈めます。旗艦のあなたが沈むと負けです。',time:600,allies:['cr','dd','dd'],bonus:'撃沈',
+    fleet:{n:'艦隊決戦',lv:3,sub:'味方の艦隊とともに、敵の主力艦隊をたたく',g:'敵の艦隊を全部沈める',txt:'味方の巡洋艦・駆逐艦と隊列を組み、敵の艦隊をすべて沈めます。旗艦のあなたが沈むと負けです。',time:600,allies:['cr','dd','dd'],bonus:'撃沈',
       waves:[{t:8,kind:'fleet',ships:['cr','dd','dd'],brg:10,dist:9000},{t:90,kind:'plane',brg:240,dist:9000,n:10},{t:150,kind:'fleet',ships:['bb','cr','dd'],brg:-30,dist:9500},{t:300,kind:'fleet',ships:['dd','dd'],brg:120,dist:8000}]},
-    intercept:{n:'迎撃',lv:2,sub:'港へ向かう敵の襲撃部隊をとめる',txt:'敵の巡洋艦の部隊が、味方の港へ向かっています。駆逐艦2隻と組んで迎え撃ち、敵の巡洋艦をすべて沈めます。',time:480,allies:['dd','dd'],bonus:'のこり時間',
+    intercept:{n:'迎撃',lv:2,sub:'港へ向かう敵の襲撃部隊をとめる',g:'敵の巡洋艦を全部沈める',txt:'敵の巡洋艦の部隊が、味方の港へ向かっています。駆逐艦2隻と組んで迎え撃ち、敵の巡洋艦をすべて沈めます。',time:480,allies:['dd','dd'],bonus:'のこり時間',
       waves:[{t:5,kind:'fleet',ships:['cr','cr','dd'],brg:0,dist:9000},{t:200,kind:'plane',brg:90,dist:9000,n:10}]},
-    rearguard:{n:'しんがり',lv:3,sub:'傷ついた味方の撤退を守る',txt:'傷ついた味方の戦艦と巡洋艦が、後ろへ撤退しています。300秒のあいだ追ってくる敵を食いとめ、味方を1隻でも多く逃がします。味方が全部沈むと失敗です。',time:300,allies:['bb','cr'],retreat:true,bonus:'味方の無事',
+    rearguard:{n:'しんがり',lv:3,sub:'傷ついた味方の撤退を守る',g:'味方の撤退を守る',txt:'傷ついた味方の戦艦と巡洋艦が、後ろへ撤退しています。300秒のあいだ追ってくる敵を食いとめ、味方を1隻でも多く逃がします。味方が全部沈むと失敗です。',time:300,allies:['bb','cr'],retreat:true,bonus:'味方の無事',
       waves:[{t:6,kind:'fleet',ships:['cr','dd','dd'],brg:0,dist:8500},{t:80,kind:'plane',brg:300,dist:9000,n:15},{t:140,kind:'fleet',ships:['bb','dd'],brg:20,dist:9500},{t:220,kind:'fleet',ships:['dd','dd','dd'],brg:-40,dist:8000}]},
-    airdef:{n:'防空戦',lv:2,sub:'空襲から味方の艦隊を守る',txt:'敵の航空機の大編隊が、何度も味方の艦隊をおそいます。対空砲火で撃ち落とし、330秒のあいだ艦隊を守ります。',time:330,allies:['cr','dd'],bonus:'味方の無事',
+    airdef:{n:'防空戦',lv:2,sub:'空襲から味方の艦隊を守る',g:'空襲から艦隊を守る',txt:'敵の航空機の大編隊が、何度も味方の艦隊をおそいます。対空砲火で撃ち落とし、330秒のあいだ艦隊を守ります。',time:330,allies:['cr','dd'],bonus:'味方の無事',
       waves:[{t:8,kind:'plane',brg:60,dist:9000,n:20},{t:70,kind:'plane',brg:200,dist:9000,n:25},{t:140,kind:'plane',brg:300,dist:9000,n:25},{t:150,kind:'dd',brg:30,dist:8000},{t:210,kind:'plane',brg:120,dist:9000,n:30},{t:270,kind:'plane',brg:0,dist:9000,n:30}]},
-    rescue:{n:'救援',lv:2,sub:'動けなくなった味方の艦を守る',txt:'機関がこわれて止まった味方の戦艦が、前方1.5kmにいます。そばへ行き、修理が終わる300秒のあいだ守りぬきます。味方の戦艦が沈むと失敗です。',time:300,allies:['bb'],stranded:true,bonus:'味方の無事',
+    rescue:{n:'救援',lv:2,sub:'動けなくなった味方の艦を守る',g:'止まった味方の戦艦を守る',txt:'機関がこわれて止まった味方の戦艦が、前方1.5kmにいます。そばへ行き、修理が終わる300秒のあいだ守りぬきます。味方の戦艦が沈むと失敗です。',time:300,allies:['bb'],stranded:true,bonus:'味方の無事',
       waves:[{t:10,kind:'fleet',ships:['dd','dd'],brg:40,dist:8000},{t:70,kind:'plane',brg:250,dist:9000,n:15},{t:130,kind:'fleet',ships:['cr','dd'],brg:-50,dist:8500},{t:220,kind:'fleet',ships:['bb'],brg:90,dist:9500}]},
     // 練習（チュートリアル）：敵は撃ってこない（calm）、時間切れなし、誘爆なし。メニューの「目標をえらぶ」には出さない
-    practice:{n:'練習',lv:1,sub:'役ごとの練習',txt:'練習です。光っている所と、そばの説明のとおりに操作します。',time:0,waves:[],calm:true},
-    escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
+    practice:{n:'練習',lv:1,sub:'役ごとの練習',g:'光る所を操作する',txt:'練習です。光っている所と、そばの説明のとおりに操作します。',time:0,waves:[],calm:true},
+    escort:{n:'護衛',lv:2,sub:'味方の輸送船を守りぬく',g:'輸送船を目的地まで守る',txt:'となりを進む輸送船が、前方の目的地に着くまで守ります。敵は近いほうをねらうので、輸送船と敵の間に入ると守れます。輸送船が沈むと失敗です。',time:0,bonus:'輸送船の無事',
       waves:[{t:10,kind:'dd',brg:50,dist:7000},{t:70,kind:'plane',brg:260,dist:9000,n:15},{t:120,kind:'cr',brg:-40,dist:7500},{t:190,kind:'dd',brg:150,dist:7000},{t:250,kind:'plane',brg:90,dist:9000,n:15},{t:280,kind:'cr',brg:30,dist:7500}]}},
   // 司令官（プレイヤー）の階級：物語の戦いで経験をつむと上がる（海軍ごとに保存）。xp＝その階級になる経験、ally＝味方の艦の強さの倍率、extra＝物語の戦いで味方に1隻足す艦（味方のいる戦いだけ）
   // gain＝もらえる経験（win 勝ち・lose 負け・fled 旗艦を退かせた・sunk 旗艦を沈めた）

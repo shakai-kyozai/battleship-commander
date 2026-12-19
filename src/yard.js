@@ -232,8 +232,8 @@ const _ddY=dDraw;dDraw=function(){_ddY();const L=DSG.lock;if(!L||!L.length)retur
 const _tdY=toDesign;toDesign=function(){yardSync();_tdY()};
 // メニューに「造船所」、結果の画面にも
 const _smY=showMenu;showMenu=function(page){if(!page)yardSync();_smY(page);if(page)return;const mn=document.querySelector('#title .menu');if(!mn||$('mYard'))return;const f=yardGet(),n=treeOf(yardNv()).nodes.filter(q=>yardOwn(q[0])).length;
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mYard"><small>持っている艦 ${n}/${treeOf(yardNv()).nodes.length}</small><b>造船所（研究ツリー）</b>経験で新しい艦を研究し、名声ポイントで機関・装甲・排水量などを改装します。</button>`);
-  if(mn.children.length>4)for(const b of mn.children){b.style.width=mn.children.length>5?'240px':'250px';b.style.minHeight='118px'}
+  const G=typeof gnNow==='function'?gnNow():null;
+  mn.insertAdjacentHTML('beforeend',mbIc('mYard','m_yard','造船所',uiIc('g_sx')+' '+n+'/'+treeOf(yardNv()).nodes.length,'経験で新しい艦を研究し、名声ポイントで機関・装甲・排水量などを改装します。',G&&(G.res.length||G.modOk)));
   $('mYard').onclick=()=>showYard(null,()=>showMenu())};
 // 出撃：設計に改装をのせる（協力プレイでは部屋を作った人の設計といっしょに配られる）。経験は出撃した艦（旗艦を乗り換えても、はじめの艦）にたまる
 let XPCLS=null;

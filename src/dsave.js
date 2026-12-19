@@ -127,18 +127,18 @@ function dsgThumb(cv,D){const C=DES.classes[D.cls];if(!C)return;const x=cv.getCo
 // このえらび方で出撃できるか（設計した船は、チェックがそろっているときだけ）
 const sailCan=pick=>pick!=='mine'||!!DA.ready;
 function sailShipsHTML(ships,pick){const N=yardMax(),st=ships.filter(s=>s[0]!=='mine'),ok=!!DA.ready;
-  const now=pick==='mine'?(ok?`<div class="shnow">✓ 出撃する船：あなたが設計した${shipQ(DSG)}（ユニット${DSG.units.length}こ）</div>`
-      :`<div class="shnow ng">✗ あなたが設計した船は、まだ出撃できません。「設計の画面で直す」をおすか、ひな型の船をえらんでください。</div>`)
-    :`<div class="shnow warn">！ 出撃する船：ひな型の「${clsName(pick)}」（最初の配置）。あなたが設計した船ではありません。</div>`;
+  // 先生 2026-12-19「文字を減らす」：えらんだ船は金の枠でわかるので、✓ の行は出さない。出撃できない・ひな型のときだけ短く
+  const now=pick==='mine'?(ok?'':`<div class="shnow ng" data-tip="設計の画面の「チェック」に赤い✗があります。直すか、ひな型の船をえらんでください。">✗ まだ出撃できません</div>`)
+    :`<div class="shnow warn" data-tip="ひな型の船は最初の配置のまま出撃します。あなたが設計した船ではありません。">！ ひな型の「${clsName(pick)}」</div>`;
   return `<div class="h3">乗る船</div><div class="shs">
     <div class="shc"><div class="cap">あなたが設計した船</div>
       <button class="op shb${pick==='mine'?' on':''}" data-sh="mine"><canvas width="616" height="184" data-th="mine"></canvas>${shipNm(DSG)?`<b class="nm">「${shipNm(DSG)}」</b>`:''}<b>${clsName(DSG.cls)}</b>
-        <small>ユニット${DSG.units.length}こ・強化 ${yardLv(DSG.cls)}/${N}${DSV.ok&&DSV.t?'・保存 '+dsvTime(DSV.t):''}</small>${ok?'':'<small class="ng">まだ出撃できません（設計の画面の「チェック」に赤い✗があります）</small>'}</button>
-      <button class="back" id="mnEdit">設計の画面で直す</button></div>
-    ${st.length?`<div class="shc st"><div class="cap">ひな型の船　<small>最初の配置のまま出撃します。あなたの設計は使いません。</small></div>
+        <small class="shic" data-tip="ユニットの数・強化の段${DSV.ok&&DSV.t?'\n保存 '+dsvTime(DSV.t):''}">${uiIc('m_build')} ${DSG.units.length}　${uiIc('g_res')} ${yardLv(DSG.cls)}/${N}</small>${ok?'':'<small class="ng">✗</small>'}</button>
+      <button class="back" id="mnEdit" data-tip="設計の画面で直す">${uiIc('u_edit')} 直す</button></div>
+    ${st.length?`<div class="shc st"><div class="cap" data-tip="最初の配置のまま出撃します。あなたの設計は使いません。">ひな型の船</div>
       <div class="opt">${st.map(([k,n,s])=>`<button class="op${pick===k?' on':''}" data-sh="${k}">${n}<small>${s}</small></button>`).join('')}</div></div>`:''}
     </div>${now}`}
 function sailShipsBind(t){const cv=t.querySelector('canvas[data-th="mine"]');if(cv)dsgThumb(cv,DSG);
   const e=t.querySelector('#mnEdit');if(e)e.onclick=()=>{t.style.display='none';toDesign()}}
 // 目標をえらぶ画面の上の1行
-function sailNowHTML(){return SAIL?`<b class="tp">ひな型の「${clsName(SAIL.cls)}」（最初の配置）</b>で出撃します。`:`<b class="mn">あなたが設計した${shipQ(DSG)}（ユニット${DSG.units.length}こ）</b>で出撃します。`}
+function sailNowHTML(){return SAIL?`<b class="tp">${uiIc('g_sx')} ひな型の「${clsName(SAIL.cls)}」</b>`:`<b class="mn">${uiIc('g_sx')} ${shipQ(DSG)}</b>`}

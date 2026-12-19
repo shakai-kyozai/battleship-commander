@@ -141,7 +141,8 @@ function showSkill(back){let el=document.getElementById('skill');if(!el){el=docu
 {const _sm=showMenu;showMenu=function(page){const r=_sm.apply(this,arguments);if(page)return r;const mn=document.querySelector('#title .menu');if(!mn||document.getElementById('mSkill'))return r;
   const f=skLoad(),n=DATA.skill.roles.reduce((a,q)=>a+f.sk.pts[q],0);
   const old=document.getElementById('mFame');if(old)old.remove();
-  mn.insertAdjacentHTML('beforeend',`<button class="mb" id="mSkill"><small>使える経験 ${n}点・${typeof admRank==='function'?'司令官 '+admRank().r.n:''}</small><b>乗員を鍛える</b>機関・整備・戦闘・操艦の役ごとのスキルツリーで、戦いでためた経験を使って水兵に技を身につけさせます。司令官の階級もここで見られます。</button>`);
+  const G=typeof gnNow==='function'?gnNow():null;
+  mn.insertAdjacentHTML('beforeend',mbIc('mSkill','g_train','乗員を鍛える',uiIc('g_rx')+' '+n,'戦いでためた役の経験で、機関・整備・戦闘・操艦の水兵に技を身につけさせます。司令官の階級もここで見られます。',G&&(G.baseOk||DATA.skill.roles.some(r=>G.rOk[r]))));
   document.getElementById('mSkill').onclick=()=>showSkill(()=>showMenu());return r}}
 
 // 「乗員を鍛える」のボタン（物語の海図・造船所・結果の画面）は、すべてこの画面を開く。
