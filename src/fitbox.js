@@ -18,3 +18,12 @@ function fitboxSig(el){return innerWidth+'x'+innerHeight+':'+el.getElementsByTag
 function fitboxTick(force){for(const el of fitboxList()){const sig=fitboxSig(el);if(!force&&FITBOX.st.get(el)===sig)continue;fitboxOne(el);FITBOX.st.set(el,fitboxSig(el))}}
 (function(){const st=document.createElement('style');st.textContent='.fitScroll{overflow-y:auto!important;justify-content:safe center!important;align-items:safe center!important}';document.head.appendChild(st);
   addEventListener('resize',()=>fitboxTick(true));setInterval(fitboxTick,FITBOX.ms);fitboxTick(true)})();
+// 設計の画面の上の列（#dtop）：艦の型の名前が長い海軍（〜級（未）など）や、横幅のせまい窓では右へはみ出して「メニュー」が切れていた（先生 2026-12-19）。
+// はみ出す分だけ #dtop を CSS の zoom で縮める（TOPFIT.min より小さくはしない）。題の「船の設計」は縮めて折り返さない
+const TOPFIT={min:.62,sig:''};
+function topFit(){const t=document.getElementById('top'),d=document.getElementById('dtop');if(!t||!d||d.style.display==='none'||!t.offsetWidth)return;
+  const sig=t.clientWidth+':'+d.textContent+':'+d.querySelectorAll('button,select').length;if(sig===TOPFIT.sig)return;
+  d.style.zoom='';let z=1;for(let i=0;i<4;i++){const over=t.scrollWidth-t.clientWidth;if(over<=0)break;z=Math.max(TOPFIT.min,z*(1-(over+4)/t.scrollWidth));d.style.zoom=z;if(z<=TOPFIT.min)break}
+  TOPFIT.sig=t.clientWidth+':'+d.textContent+':'+d.querySelectorAll('button,select').length}
+(function(){const st=document.createElement('style');st.textContent='#dtop{flex:1 1 auto;min-width:0}#dtop>b{flex:0 0 auto;white-space:nowrap}#dtop>*{flex-shrink:0}';document.head.appendChild(st);
+  addEventListener('resize',()=>{TOPFIT.sig='';topFit()});setInterval(topFit,300)})();
