@@ -258,6 +258,14 @@ Object.assign(DES.partType,{"tur_ddfa": "dp", "funnel_ddfa": "ddt", "tur_ddfd": 
 Object.assign(DES.partType,{"tur_ddha": "dp", "funnel_ddha": "ddt", "tur_ddhb": "dp", "funnel_ddhb": "ddt", "tur_ddhe": "dp", "funnel_ddhe": "ddt", "tur_ddhh": "dp", "funnel_ddhh": "ddt", "tur_crha": "tw", "funnel_crha": "mod", "tur_crhb": "tw", "funnel_crhb": "mod", "tur_crhd": "tw", "funnel_crhd": "mod", "tur_bbhb": "tw", "funnel_bbhb": "mod", "tur_bbhc": "tw", "funnel_bbhc": "mod"});DES.partCover.push(...["tur_crha", "tur_crhb", "tur_crhd", "tur_bbhb", "tur_bbhc"]);DES.aaMG.push(...["aa_ddha", "aa_ddhb", "aa_ddhe", "aa_ddhh", "aa_crha", "aa_crhb", "aa_crhd", "aa_bbhb", "aa_bbhc"]);
 // ゲルマニア・サクソン・アングロサクソン・ソユーズの38隻の部品（形→種類）
 Object.assign(DES.partType,{"tur_ddwc": "dp", "funnel_ddwc": "ddt", "tur_ddwg": "dp", "funnel_ddwg": "ddt", "tur_ddwh": "dp", "funnel_ddwh": "ddt", "tur_crwb": "tw", "funnel_crwb": "mod", "tur_crwa": "tw", "funnel_crwa": "mod", "tur_crwj": "tw", "funnel_crwj": "mod", "tur_bbwd": "tw", "funnel_bbwd": "mod", "tur_bbwb": "tw", "funnel_bbwb": "mod", "tur_bbwf": "tw", "funnel_bbwf": "mod", "tur_bbwg": "tw", "funnel_bbwg": "mod", "tur_ddae": "dp", "funnel_ddae": "ddt", "tur_ddaf": "dp", "funnel_ddaf": "ddt", "tur_ddaa": "dp", "funnel_ddaa": "ddt", "tur_crah": "tw", "funnel_crah": "mod", "tur_craf": "tw", "funnel_craf": "mod", "tur_crae": "tw", "funnel_crae": "mod", "tur_craa": "tw", "funnel_craa": "mod", "tur_bbad": "tw", "funnel_bbad": "mod", "tur_bbac": "tw", "funnel_bbac": "mod", "tur_bbaa": "tw", "funnel_bbaa": "mod", "tur_ddvc": "dp", "funnel_ddvc": "ddt", "tur_ddvh": "dp", "funnel_ddvh": "ddt", "tur_ddva": "dp", "funnel_ddva": "ddt", "tur_crvj": "tw", "funnel_crvj": "mod", "tur_crva": "tw", "funnel_crva": "mod", "tur_crvb": "tw", "funnel_crvb": "mod", "tur_bbvb": "tw", "funnel_bbvb": "mod", "tur_bbvg": "tw", "funnel_bbvg": "mod", "tur_bbvc": "tw", "funnel_bbvc": "mod", "tur_ddsd": "dp", "funnel_ddsd": "ddt", "tur_ddsf": "dp", "funnel_ddsf": "ddt", "tur_ddsh": "dp", "funnel_ddsh": "ddt", "tur_crsc": "tw", "funnel_crsc": "mod", "tur_crsf": "tw", "funnel_crsf": "mod", "tur_crsi": "tw", "funnel_crsi": "mod", "tur_bbse": "tw", "funnel_bbse": "mod", "tur_bbsa": "tw", "funnel_bbsa": "mod", "tur_bbsg": "tw", "funnel_bbsg": "mod"});DES.partCover.push(...["tur_crwb", "tur_crwa", "tur_crwj", "tur_bbwd", "tur_bbwb", "tur_bbwf", "tur_bbwg", "tur_crah", "tur_craf", "tur_crae", "tur_craa", "tur_bbad", "tur_bbac", "tur_bbaa", "tur_crvj", "tur_crva", "tur_crvb", "tur_bbvb", "tur_bbvg", "tur_bbvc", "tur_crsc", "tur_crsf", "tur_crsi", "tur_bbse", "tur_bbsa", "tur_bbsg"]);DES.aaMG.push(...["aa_ddwc", "aa_ddwg", "aa_ddwh", "aa_crwb", "aa_crwa", "aa_crwj", "aa_bbwd", "aa_bbwb", "aa_bbwf", "aa_bbwg", "aa_ddae", "aa_ddaf", "aa_ddaa", "aa_crah", "aa_craf", "aa_crae", "aa_craa", "aa_bbad", "aa_bbac", "aa_bbaa", "aa_ddvc", "aa_ddvh", "aa_ddva", "aa_crvj", "aa_crva", "aa_crvb", "aa_bbvb", "aa_bbvg", "aa_bbvc", "aa_ddsd", "aa_ddsf", "aa_ddsh", "aa_crsc", "aa_crsf", "aa_crsi", "aa_bbse", "aa_bbsa", "aa_bbsg"]);
+// むき出しの単装砲（先生 2026-12-19「むき出しの単装砲なのに操作要員がいません」）：盾のない台座の砲身1本の砲。
+// 砲員は甲板に立ち（isGunPost＝bar 1）、砲弾は砲塔の部屋のラックから甲板まで運んで1発ずつ込める（絵は shellrun.js の srOpen）。
+// 強さは前の連装の両用砲 dp と同じにした（1発の弾を2倍・同じ装填）
+DES.gunTypes.o1={n:'露天の単装砲',s:'盾のない砲身1本の砲。砲員は甲板に立ち、砲弾を1発ずつ運んで込める',bar:1,rl:3.5,dmg:.8,rng:8500,trv:16,w:.5,crew:.6};
+DES.partOpen=['tur_ddfa','tur_ddfd','tur_ddfh','tur_ddvc','tur_ddvh'];for(const k of DES.partOpen)DES.partType[k]='o1';
+// 盾つきの単装砲（先生 2026-12-19「盾のある単装砲があればそれも同様の操作員をつけます」）：前と横だけの盾で、うしろは開いている。砲員・運び方はむき出しと同じ
+DES.gunTypes.s1s={n:'盾つきの単装砲',s:'前に盾のある砲身1本の砲。砲員は盾のうしろの甲板に立ち、砲弾を1発ずつ運んで込める',bar:1,rl:3.5,dmg:.8,rng:8500,trv:16,w:.5,crew:.6};
+DES.partShield=['tur_ddha','tur_ddhb','tur_ddhe','tur_ddhh','tur_ddwc','tur_ddwg','tur_ddwh','tur_ddaa','tur_ddae','tur_ddaf','tur_ddva','tur_ddsd','tur_ddsf','tur_ddsh'];for(const k of DES.partShield)DES.partType[k]='s1s';
 const aaKindOf=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return u&&DES.aaMG.includes(partKey(u.t,D.cls,u.v))?'mg':'ha'};
 const unitCovered=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];return !!u&&DES.partCover.includes(partKey(u.t,D.cls,u.v))};
 DES.typeDef={turret:{dd:'qf',cr:'tw',bb:'tw'},engine:{dd:'ddt',cr:'early',bb:'early'}};
@@ -702,8 +710,8 @@ const DATA={
   boom:{lead:.55,angMin:14,angMax:48,hole:.24,keep:9,apP:.6,penDmg:10,penKill:.6},  // apP＝敵弾が徹甲弾の割合（ほかは榴弾）・penDmg＝徹甲弾が通りぬけた部屋の傷・penKill＝通り道の人が死ぬ確率
   // 被弾の絵：弾が見えてから爆発までの秒・弾の落ちる角度（近い 14度〜遠い 48度）・穴の幅（マス）・爆発の記録を残す秒
   spall:{k:[0,.25,.38,.5],R:1.3,cone:.3,n:[0,10,16,24]},  // 装甲板がこわれたときの破片：装甲の厚さごとの死傷の強さ k（近いほど・弾の進む向きほど当たる、R マスで1/e）、飛ぶ破片の数 n（見た目）
-  aaPost:{n:4,climb:3,airR:1500,hit:.8,frag:.4,fragR:3,turn:90},  // 外の射撃員は、その砲座への直撃（hit）か、船体への命中の破片（frag×近さ、fragR マスで1/e）でだけ死傷する。turn＝旋回（度/秒）
-  gunPost:{n:3,climb:2.5,hit:.7,frag:.3,fragR:3},  // 単装砲（砲身1本：単装砲塔・速射砲）の外の射撃員：人数・交代に上がる秒・空襲中1秒ごと／至近弾／その部屋に命中で死傷する確率  // 対空砲座の外の射撃要員：人数・交代に上がる秒・空襲中1秒ごとに死傷する確率・至近弾のとき・空襲とみなす距離
+  aaPost:{n:4,climb:3,airR:1500,hit:.8,frag:.4,fragR:3,turn:90,duck:{t:2.2,r:450,k:.25,hold:.6,who:[0,3]}},  // 外の射撃員は、その砲座への直撃（hit）か、船体への命中の破片（frag×近さ、fragR マスで1/e）でだけ死傷する。turn＝旋回（度/秒）
+  gunPost:{n:3,climb:2.5,hit:.7,frag:.3,fragR:3,duck:{t:2.2,r:450,k:.25,hold:.6,who:[1,2]}},  // 単装砲（砲身1本：単装砲塔・速射砲）の外の射撃員：人数・交代に上がる秒・空襲中1秒ごと／至近弾／その部屋に命中で死傷する確率  // 対空砲座の外の射撃要員：人数・交代に上がる秒・空襲中1秒ごとに死傷する確率・至近弾のとき・空襲とみなす距離
   strafe:{r:420,p:.22},   // 敵機の機銃掃射：距離 r（m）で1回、外の射撃員1人ずつが死傷する確率 p
   pc:{tr:{walk:1.0,run:1.7,acc:.8,stop:.5,snap:.06,edge:.16},st:{max:100,run:14,walk:5,still:12,tired:.7,back:35},heal:{wait:1.5,rate:9,say:30},
   // 激励（V）：士官が水兵の作業場所で激を飛ばすと、その部屋の作業が k 倍（dur 秒）。cd 秒ごと・スタミナ st を使う
@@ -1721,7 +1729,13 @@ function aaPosts(S,id){S.aap=S.aap||{};let P=S.aap[id],nw=!P;const gp=isGunPost(
   for(const p of P){const m=p.m!==null?S.crew.find(q=>q.id===p.m):null;if(m&&m.alive&&!m.path.length&&atRoom(S,m,id))continue;
     const n=S.crew.find(q=>q.alive&&q.div===id&&!q.path.length&&atRoom(S,q,id)&&!used.has(q.id));p.m=n?n.id:null;if(n){used.add(n.id);p.up=nw?0:S.t+climb}}
   return P}
-const aaReady=(S,id)=>aaPosts(S,id).filter(p=>p.m!==null&&S.t>=p.up).length;
+const aaReady=(S,id)=>aaPosts(S,id).filter(p=>p.m!==null&&S.t>=p.up&&!(p.dk>S.t)).length;
+// 伏せる（先生 2026-12-19「近くに着弾しそうな場合は一部の操作員は匍匐姿勢（被弾回避）。それでも直撃すれば死にます」）：
+// 敵の斉射が duck.t 秒以内に、船から duck.r m 以内に落ちてくるとき、外に立つ射撃員のうち duck.who の持ち場の人が甲板に伏せる（p.dk＝起き上がる時刻）。
+// 伏せている間は船体に当たった弾の破片で死傷する割合が duck.k 倍になる（その砲座への直撃は変わらない）。そのかわり砲の操作の人数に数えない
+function postDuck(S){if(!S.aap||!S.salvos||!S.salvos.length)return;const sh=S.ship;let tl=-1;
+  for(const s of S.salvos){if(s.done)continue;const D=DATA.gunPost.duck,f=s.tLand-S.t;if(f>=0&&f<=D.t&&Math.hypot(s.x-sh.x,s.y-sh.y)<=D.r)tl=Math.max(tl,s.tLand)}
+  if(tl<0)return;for(const id in S.aap){const D=(isGunPost(S.SH,id)?DATA.gunPost:DATA.aaPost).duck;S.aap[id].forEach((p,i)=>{if(p.m!==null&&S.t>=p.up&&D.who.includes(i))p.dk=Math.max(p.dk||0,tl+D.hold)})}}
 const posted=(S,m)=>{const P=S.aap&&S.aap[m.div];return !!P&&P.some(p=>p.m===m.id)};
 const gunPostF=(S,id)=>isGunPost(S.SH,id)?aaReady(S,id)/DATA.gunPost.n:1;  // 単装砲の装填の速さ（外の射撃員がそろっている割合）
 // 外の射撃員が死傷する（死に方 cause、out＝外で倒れた、px＝倒れた位置、stay＝砲座ごとこわれた）
@@ -2529,7 +2543,7 @@ function applyHit(S,h){const SH=S.SH,r=SH.byId[h.room];
   if(r.t==='tank'&&S.rng()<(R.dev&&R.dev.tank_body<50?.9:.45)){const t=S.ship.tanks.find(t=>t.room===r.id);if(t){t.leak=true;t.fix=0;what.push('燃料もれ')}}
   // 外に立つ射撃員：その砲座への直撃（徹甲弾が通りぬけた場合も）か、船体に当たった弾の破片でだけ死傷する。破片は近いほど・甲板に近いほど当たりやすい
   if(S.aap)for(const id in S.aap){const Q=isGunPost(SH,id)?DATA.gunPost:DATA.aaPost,q=SH.byId[id],direct=id===r.id||pd.has(id),dx=Math.abs(q.c+q.w/2-h.P.x),deep=h.P.y>DES.deck+1.2?.3:1;
-    const pk=direct?Q.hit*Math.min(1.2,dm):Q.frag*Math.min(1.4,dm)*Math.exp(-dx/Q.fragR)*deep;S.aap[id].forEach((p,i)=>{if(p.m!==null&&S.t>=p.up&&S.rng()<pk)postKill(S,id,i,direct?'blast':'shell')})}
+    const pk=direct?Q.hit*Math.min(1.2,dm):Q.frag*Math.min(1.4,dm)*Math.exp(-dx/Q.fragR)*deep;S.aap[id].forEach((p,i)=>{if(p.m!==null&&S.t>=p.up&&S.rng()<pk*(!direct&&p.dk>S.t?Q.duck.k:1))postKill(S,id,i,direct?'blast':'shell')})}
   // 装甲板の破片：割れた板が弾の進む向きへ飛び散り、近くの人を傷つける（その部屋と、となりのマスまで）
   let spl=0;if(h.spall&&h.spall.length){const SP=DATA.spall,a=h.ang*Math.PI/180,ux=Math.cos(a)*h.vx,uy=Math.sin(a);S.spall=S.spall||[];
     for(const q of h.spall){S.spall.push({t:S.t,x:q.x,y:q.y,ux,uy,lv:q.lv,room:q.room});hoseHit(S,[q.room]);
@@ -2767,6 +2781,7 @@ function step(S,dt){
   // 対空砲座の向き：射撃員がいる砲座だけ、ねらう方へ回る（全滅した砲座は止まったまま）
   // 対空砲座：1基がねらえるのは1度に1機だけ。届く距離（高角砲6km・機関砲3km）の中の、いちばん近い1機（向きを決めたときはその向きの中だけ）をねらい、
   // 砲が回りきってから撃つ。射撃員が全滅した砲座は止まったまま
+  postDuck(S);  // 近くに落ちてくる敵弾：外の射撃員の一部が伏せる
   S.aab=S.aab||{};S.aaTg=S.aaTg||{};{const A=DATA.aa,PL=S.enemies.filter(e=>e.kind==='plane'&&!e.dead).map(e=>({e,r:relOf(S,e)}));
     for(const id of SH.aas){if(!roomOk(S,id)||!aaReady(S,id)){S.aaTg[id]=null;continue}const K=A.kinds[aaKindOf(SH.D,id)];
       const ok=q=>q.r.dist<=K.range&&(S.aaSector===null||Math.abs(n180(q.r.brg-S.aaSector))<=A.width);
