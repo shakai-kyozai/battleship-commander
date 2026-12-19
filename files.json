@@ -86,6 +86,7 @@
  "src/crewmedal.js",
  "src/snd2.js",
  "src/escmenu.js",
+ "src/titlefx.js",
  "src/touch.js",
  "src/lang.js",
  "src/pwa.js",
