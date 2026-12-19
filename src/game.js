@@ -3622,8 +3622,8 @@ function showMissions(cb){const el=$('mission');if(!el){cb('survive');return}let
   // カード：アイコン・名前・★・1行の目標（M.g）・時計・味方の艦。くわしい説明（sub・txt・味方の艦種）は札（data-tip）へ（先生 2026-12-19「文字を減らす」）
   const card=id=>{const M=DATA.missions[id],bk=best[id+':'+DIFF]||(DIFF==='normal'?best[id]:''),al=M.allies||[],tt=M.time?Math.round(M.time*DD().time):0;
     const tip=M.n+'：'+M.sub+'\n'+M.txt+'\n'+(al.length?'味方：'+al.map(k=>AN[k]).join('・'):'味方なし（単独）')+(tt?'\n制限時間 '+Math.floor(tt/60)+'分'+(tt%60?tt%60+'秒':''):'');
-    return`<div class="mc ic${id===sel?' on':''}" data-m="${id}" data-tip="${tip}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${uiIc('ms_'+id,'msi')}${M.n}</b><div class="lv">${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div><div class="s">${String(M.g||M.sub).replace('{need}',M.need||'')}</div>
-      <div class="mrow">${tt?`<span>${uiIc('u_time')} ${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}</span>`:''}<span class="al">${al.length?uiIc('u_ally')+' ×'+al.length:uiIc('u_solo')}</span></div></div>`};
+    return`<div class="mc ic${id===sel?' on':''}" data-m="${id}" data-tip="${tip}">${bk?`<div class="best"><i>${bk}</i>最高</div>`:''}<b>${gIc('ms_'+id,'msi')}${M.n}</b><div class="lv">${'★'.repeat(M.lv||1)}${'☆'.repeat(3-(M.lv||1))}</div><div class="s">${String(M.g||M.sub).replace('{need}',M.need||'')}</div>
+      <div class="mrow">${tt?`<span>${gIc('u_time')} ${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}</span>`:''}<span class="al">${al.length?gIc('u_ally')+' ×'+al.length:gIc('u_solo')}</span></div></div>`};
   const dbar=()=>`<div class="dif">${DATA.diff.map(d=>`<button data-d="${d.k}" class="${d.k===DIFF?'on':''}" style="--dc:${d.col}" data-tip="${d.n}\n${diffText(d)}">${d.n}</button>`).join('')}</div>`;
   const draw=()=>{el.innerHTML=`<h2>目標をえらぶ</h2><div class="sub0" data-tip="目標を達成すると勝ちで、達成のしかたで S〜C の評価がつきます。">${sailNowHTML()}</div>${dbar()}
     <div class="ms">${MS_ORDER.filter(id=>DATA.missions[id]).map(card).join('')}</div><div class="bt"><button class="back" id="msBack">${MENU_BACK?'もどる':'設計にもどる'}</button><button class="go" id="msGo">出撃する</button></div>`;
@@ -3911,15 +3911,15 @@ let SAIL=null,MENU_BACK=false,TUT=null;
 
 const ROLE_D={helm:'舵と速力で敵弾・魚雷をかわし、目標を決める。沈むときは船長として総員退艦を命じる。',eng:'速力通信機のレバー、ボイラーの熱、非常出力と煙幕、燃料タンク、機関の装置の修理。',gun:'主砲の向きと距離を合わせて撃つ。対空砲火の向き、魚雷、弾種の交換をたのむ。',mech:'応急班を火災・浸水へ送り、装置を直し、区画の閉鎖や弾薬庫の注水を決める。'};
 // メニューのカード：アイコン＋名前＋小さな数（説明は data-tip の札へ。先生 2026-12-19）
-function mbIc(id,ic,n,num,tip,dot){return`<button class="mb ic" id="${id}" data-tip="${tip}">${uiIc(ic,'mbi')}<b>${n}</b>${num?`<span class="mbn">${num}</span>`:''}${dot?'<i class="mbdot">!</i>':''}</button>`}
+function mbIc(id,ic,n,num,tip,dot){return`<button class="mb ic" id="${id}" data-tip="${tip}">${gIc(ic,'mbi')}<b>${n}</b>${num?`<span class="mbn">${num}</span>`:''}${dot?'<i class="mbdot">!</i>':''}</button>`}
 function showMenu(page){const t=$('title');if(!t)return;TUT=null;$('tut').style.display='none';
-  const rc=(i,r)=>`<div class="rc" data-tip="${ROLE_D[r]}"><b>${uiIc('r_'+r,'rci',ROLE_C[r])}${ROLE_N[r]}</b></div>`;// 説明は札へ（先生 2026-12-19）
+  const rc=(i,r)=>`<div class="rc" data-tip="${ROLE_D[r]}"><b>${gIc('r_'+r,'rci',ROLE_C[r])}${ROLE_N[r]}</b></div>`;// 説明は札へ（先生 2026-12-19）
   const head=`<h1>バトルシップコマンダー</h1><div class="en">BATTLESHIP COMMANDER</div>`;
   if(page==='sail'){let pick=yardPick(SAIL_PICK),mode='single';
     const ships=yardSailList();   // 持っている艦だけ（src/yard.js）
     const draw=()=>{t.innerHTML=head+`<div class="sub2"><div class="opt">
-      <button class="op ic${mode==='single'?' on':''}" data-md="single" data-tip="1人で4つの役を切りかえて動かします">${uiIc('u_solo')}シングルプレイ</button>
-      <button class="op ic" id="mnMulti" disabled data-tip="2〜4人で1隻を動かします（部屋を作る・入る）">${uiIc('u_multi')}マルチプレイ</button></div>
+      <button class="op ic${mode==='single'?' on':''}" data-md="single" data-tip="1人で4つの役を切りかえて動かします">${gIc('u_solo')}シングルプレイ</button>
+      <button class="op ic" id="mnMulti" disabled data-tip="2〜4人で1隻を動かします（部屋を作る・入る）">${gIc('u_multi')}マルチプレイ</button></div>
       ${sailShipsHTML(ships,pick)}
       <div class="opt" style="margin-top:10px"><button class="back" id="mnBack">もどる</button><button class="go" id="mnGo"${sailCan(pick)?'':' disabled'}>目標をえらぶ</button></div></div>`;
       sailShipsBind(t);
