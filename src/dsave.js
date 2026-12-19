@@ -58,7 +58,7 @@ function shipNmSet(v,fin){const n=shipNmClean(v);if((DSG.name||'')===n&&!fin)ret
 #title .shnow.ng{border-color:#ff8a80;background:rgba(52,18,14,.85);color:#ffd9d2}
 #title button.go[disabled]{opacity:.4;filter:grayscale(.7);cursor:not-allowed}
 #dsv .nm{display:flex;align-items:center;gap:5px;font-size:13px;color:#ffd27a;font-weight:700}
-#dsv .nm input{font:inherit;font-weight:700;font-size:14px;width:11em;padding:3px 8px;border-radius:12px;border:1px solid #4a6680;background:#0b1622;color:#f4e6c8;outline:none}
+#dsv .nm input{font:inherit;font-weight:700;font-size:14px;width:13.2em;padding:3px 8px;border-radius:12px;border:1px solid #4a6680;background:#0b1622;color:#f4e6c8;outline:none}
 #dsv .nm input:focus{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.25)}
 #dsv .nm input::placeholder{color:#6f8aa3;font-weight:400}
 #dsvNmNote{position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:7;display:none;width:560px;padding:8px 14px;border:1px solid #e0a93b;border-radius:8px;background:rgba(40,30,10,.95);color:#ffe9b8;font-size:13px;line-height:1.6;box-shadow:0 4px 14px rgba(0,0,0,.5)}
