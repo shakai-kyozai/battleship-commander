@@ -2887,6 +2887,8 @@ const I18N_EN={
 "駆逐艦の機関。軽くて力が強い":"A destroyer engine. Light and powerful",
 "台座式の機関砲":"Pedestal autocannon",
 "三連装の機関砲":"Triple autocannon",
+"四連装機関砲":"Quad autocannon",
+"三連装カバー付き機関砲":"Covered triple autocannon",
 "三連装の機関砲の模型":"Triple autocannon model",
 "四連装発射管":"Quadruple tubes",
 "連装発射管":"Twin tubes",

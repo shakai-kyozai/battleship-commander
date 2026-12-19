@@ -271,11 +271,18 @@ const unitCovered=(D,id)=>{const u=D&&D.units&&D.units[+String(id).slice(1)];ret
 DES.typeDef={turret:{dd:'qf',cr:'tw',bb:'tw'},engine:{dd:'ddt',cr:'early',bb:'early'}};
 // 形の一覧（ひな型の順に <頭>_<ひな型>、<頭>_<ひな型>_2…）。絵（ART）がなくても DES.partType で同じ順になる
 // どの船にも付けられる追加の形（ひな型の形のあとに並ぶ）。n＝設計の画面の名前
-DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'},{k:'aa_tri',n:'三連装の機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
+// 対空砲座は4種類だけ（先生 2026-12-19「台座式の機関砲・三連装の機関砲・四連装機関砲・三連装カバー付き機関砲の4種類に絞って」。艦ごとの形はならべない＝DES.aaOnly）。
+// 形をえらんでいないときは、その艦の模型の対空砲に近い形（DES.aaDef：四連装の盾つき＝aa_quad、丸いカバー付き＝aa_cov）
+DES.aaOnly=true;DES.aaMG.push('aa_quad','aa_cov');
+DES.aaQuad=['ddha','ddaa','ddae','ddaf','craa','crae','craf','crah','bbaa','bbac','bbad'];
+DES.aaDef=cls=>DES.aaQuad.includes(cls)?'aa_quad':'aa_cov';
+DES.partExtra={aa:[{k:'aa_ped',n:'台座式の機関砲'},{k:'aa_tri',n:'三連装の機関砲'},{k:'aa_quad',n:'四連装機関砲'},{k:'aa_cov',n:'三連装カバー付き機関砲'}],torp:[{k:'torp_tt4',n:'四連装発射管'},{k:'torp_tt2',n:'連装発射管'},{k:'torp_tt1',n:'単装発射管'}]};const _PX={};for(const p in DES.partExtra)for(const e of DES.partExtra[p])_PX[e.k]=1;
 const _hasPart=k=>DES.partType[k]!==undefined||!!_PX[k]||(typeof ART!=='undefined'&&!!ART[k]);
-function partKeys(p,kind){const L=[];for(const c of DES.tpls[kind]||[kind]){if(_hasPart(p+'_'+c))L.push({k:p+'_'+c,c,i:1});for(let i=2;i<9;i++)if(_hasPart(p+'_'+c+'_'+i))L.push({k:p+'_'+c+'_'+i,c,i})}for(const e of DES.partExtra[p]||[])L.push({k:e.k,c:null,i:1,x:e.n});return L}
+// 形の一覧。cls を渡すと、その艦と同じ海軍・同じ艦種のひな型の形だけ（先生 2026-12-19「変更できるパーツは勢力ごとの船と同じ船種に限る」）。cls なしは全部の海軍（古い保存の番号を読みかえるとき）
+const _sameNavy=(c,cls)=>{const A=cls&&DES.classes[cls],B=DES.classes[c];return !A||!A.navy||!B||B.navy===A.navy};
+function partKeys(p,kind,cls){const L=[];if(!(p==='aa'&&DES.aaOnly))for(const c of DES.tpls[kind]||[kind]){if(!_sameNavy(c,cls))continue;if(_hasPart(p+'_'+c))L.push({k:p+'_'+c,c,i:1});for(let i=2;i<9;i++)if(_hasPart(p+'_'+c+'_'+i))L.push({k:p+'_'+c+'_'+i,c,i})}for(const e of DES.partExtra[p]||[])L.push({k:e.k,c:null,i:1,x:e.n});return L}
 const _PKM={};function partKey(t,cls,v){const k=t+'|'+cls+'|'+(v||0);if(k in _PKM)return _PKM[k];const r=partKey0(t,cls,v);if(typeof ART!=='undefined')_PKM[k]=r;return r}
-function partKey0(t,cls,v){const S=DES.shapeOf[t],p=S?S.p:t,L=partKeys(p,kindOf(cls)),e=v&&L[v-1];if(e)return e.k;if(p==='torp'&&_PX.torp_tt4)return'torp_tt4';  // 魚雷発射管：形をえらんでいないときは四連装（先生の模型）
+function partKey0(t,cls,v){const S=DES.shapeOf[t],p=S?S.p:t,L=partKeys(p,kindOf(cls),cls),e=v&&L[v-1];if(e)return e.k;if(p==='aa'&&DES.aaOnly)return DES.aaDef(cls);if(p==='torp'&&_PX.torp_tt4)return'torp_tt4';  // 魚雷発射管：形をえらんでいないときは四連装（先生の模型）
   if(_hasPart(p+'_'+cls))return p+'_'+cls;if(_hasPart(p+'_'+kindOf(cls)))return p+'_'+kindOf(cls);return p}
 // ユニットの種類（主砲塔と機関室だけ）：{id, ...性能}
 function utype(u,cls){cls=cls||'cr';const tb=u.t==='turret'?DES.gunTypes:u.t==='engine'?DES.engTypes:null;if(!tb)return null;
@@ -294,7 +301,7 @@ const uCrew=(u,cls)=>{const T=DES.units[u.t],y=utype(u,cls);return Math.round(T.
 const kindOf=c=>(DES.classes[c||'cr']&&DES.classes[c||'cr'].kind)||c||'cr';
 const clsName=c=>{const C=DES.classes[c||'cr'];return C.n+(C.tn?' '+C.tn:'')};
 const clsOf=D=>DES.classes[D.cls||'cr'];
-function fresh(cls){cls=cls||'cr';const C=DES.classes[cls];return{cls,hull:C.hull.slice(),units:C.start.map(u=>Object.assign({},u)),walls:(C.walls||[]).map(w=>Object.assign({},w)),hatches:(C.hatches||[]).map(w=>Object.assign({},w))}}
+function fresh(cls){cls=cls||'cr';const C=DES.classes[cls];return{cls,pv:2,hull:C.hull.slice(),units:C.start.map(u=>{const o=Object.assign({},u);if(o.t==='aa'&&DES.aaOnly)delete o.v;return o}),walls:(C.walls||[]).map(w=>Object.assign({},w)),hatches:(C.hatches||[]).map(w=>Object.assign({},w))}}
 // ===== 造船所の計算（DES.yard） =====
 // 強化で開くマス：D.lock＝['列,段',…]（まだ使えないマス）。船体・重さ・浮力は変えず、ユニットを置けないだけ
 function lockSet(D){const L=D.lock;if(!L||!L.length)return null;if(D._lkA!==L){D._lkA=L;Object.defineProperty(D,'_lkS',{value:new Set(L),writable:true,enumerable:false,configurable:true})}return D._lkS}
@@ -433,7 +440,12 @@ DES.bedNeed={dd:.6,cr:1,bb:1};
 DES.small={units:['berth','mag','sickbay'],w:.5,crew:.5,beds:25,cots:4};
 const isSmall=u=>!!(u&&u.s&&DES.small.units.includes(u.t));
 // 保存した設計の外形を、ひな型の外形にないマスから外す（ひな型の外形をせまくしたとき。そのマスにあったユニット・はしご口・隔壁も外す）
-function hullTrim(D){const C=D&&DES.classes[D.cls];if(!C||!C.hull||!D.hull)return D;const cut=new Set();
+// 形の番号 u.v の読みかえ（2026-12-19 に一覧を「同じ海軍・同じ艦種」と対空砲4種類にしたので、前の保存の番号を今の一覧の番号に。D.pv＝2 は読みかえ済み）
+function partMig(D){if(!D||D.pv===2||!D.units)return D;const kind=kindOf(D.cls||'cr');
+  for(const u of D.units){if(!u.v)continue;const S=DES.shapeOf[u.t];if(!S){continue}if(S.p==='aa'){delete u.v;continue}
+    const o=partKeys(S.p,kind)[u.v-1],i=o?partKeys(S.p,kind,D.cls).findIndex(e=>e.k===o.k):-1;if(i>=0)u.v=i+1;else delete u.v}
+  D.pv=2;return D}
+function hullTrim(D){partMig(D);const C=D&&DES.classes[D.cls];if(!C||!C.hull||!D.hull)return D;const cut=new Set();
   D.hull=D.hull.map((row,r)=>row.split('').map((ch,c)=>{if(ch==='#'&&!(C.hull[r]&&C.hull[r][c]==='#')){cut.add(c+','+r);return '.'}return ch}).join(''));if(!cut.size)return D;
   const hit=u=>{const d=dims(u);for(let c=u.c;c<u.c+d.w;c++)for(let r=u.r;r<u.r+d.h;r++)if(cut.has(c+','+r))return true;return false};
   D.units=D.units.filter(u=>!hit(u));D.hatches=(D.hatches||[]).filter(h=>!cut.has(h.c+','+h.r));D.walls=(D.walls||[]).filter(h=>!cut.has(h.c+','+h.r));return D}

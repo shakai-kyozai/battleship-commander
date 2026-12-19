@@ -2225,13 +2225,15 @@ function drawHullEnds(D,o,hatch,D3){const sp=hullSpan(D);if(!sp)return null;cons
   if(!iB||!iS){g.fillStyle=hatch?'#4d5d6b':'#55626e';g.fillRect(xL,yB,xR-xL,.14*k)}
   return{xL,xR,yD,yB,sp,B,tB:tB!==undefined?tB:B[0],tS:tS!==undefined?tS:1.75}}
 // 甲板の上に出る物：主砲塔・対空砲座・艦橋・煙突。3Dから書き出した絵（ART）があれば使い、なければ図形でかく
+// 対空砲座の4種類（DES.partExtra.aa）：四連装機関砲＝盾つきの4連装（前の aa_qpp）、三連装カバー付き機関砲＝丸いカバーの砲座（前の aa_drum）。大きさは水兵の背に合わせた ART_guns.js の絵
+if(typeof ART!=='undefined'){if(!ART.aa_quad&&ART.aa_bb2)ART.aa_quad=ART.aa_bb2;if(!ART.aa_cov&&ART.aa_bb)ART.aa_cov=ART.aa_bb}
 const ARTI={};if(typeof ART!=='undefined'){const seen=new Map();for(const k in ART){if(seen.has(ART[k])){ARTI[k]=seen.get(ART[k]);continue}ARTI[k]={};seen.set(ART[k],ARTI[k]);for(const st of ['ok','hit','wreck']){const im=new Image();im.src=ART[k][st];ARTI[k][st]=im}}}  // 同じ模型を使う形（ART_guns.js）は絵を共有する
-const _SL={};function shapeList(t,kind){const S=DES.shapeOf[t];if(!S||typeof ART==='undefined')return[];const id=t+'/'+kind;if(_SL[id])return _SL[id];const L=[];
-  L.push(...partKeys(S.p,kind));  // rules.js と同じ順（性能の種類と合わせるため）
+const _SL={};function shapeList(t,kind,cls){const S=DES.shapeOf[t];if(!S||typeof ART==='undefined')return[];const nv=cls&&DES.classes[cls]&&DES.classes[cls].navy||'',id=t+'/'+kind+'/'+nv;if(_SL[id])return _SL[id];const L=[];
+  L.push(...partKeys(S.p,kind,cls));  // rules.js と同じ順（性能の種類と合わせるため）
   const many={};for(const e of L)if(e.c)many[e.c]=(many[e.c]||0)+1;for(const e of L)e.n=e.x||((DES.classes[e.c].tn||e.c)+(many[e.c]>1?'-'+e.i:''));return _SL[id]=L}
 // 部品の絵のキー：形の番号 v があればその形、なければ そのひな型 → 船種 → 共通 の順
 function artKey(t,cls,v){return partKey(t,cls,v)}
-function shapeCur(t,cls,v){if(v)return v;const k=artKey(t,cls),i=shapeList(t,kindOf(cls)).findIndex(e=>e.k===k);return i+1}
+function shapeCur(t,cls,v){if(v)return v;const k=artKey(t,cls),i=shapeList(t,kindOf(cls),cls).findIndex(e=>e.k===k);return i+1}
 function artDraw(k,st,frame,x,yb,cs,cls){if(cls&&typeof ART!=='undefined'){if(ART[k+'_'+cls])k=k+'_'+cls;else if(ART[k+'_'+kindOf(cls)])k=k+'_'+kindOf(cls)}const m=typeof ART!=='undefined'&&ART[k],im=ARTI[k]&&ARTI[k][st];if(!m||!im||!im.complete||!im.naturalWidth)return false;const sc=cs/64,q=artCell(m,im,frame);
   g.drawImage(im,q[0],q[1],q[2],q[3],x-m.ax*sc,yb-m.ay*sc,m.fw*sc,m.fh*sc);return true}
 // 絵の中の1こまの場所：cols があれば cols 列にならべた細かい絵（1こまの大きさは絵の大きさから）、なければ横1列
@@ -3314,7 +3316,7 @@ $('pal').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)re
 const sizeBtns=(u,a)=>{if(!DES.small.units.includes(u.t))return '';const T=DES.units[u.t],sm=isSmall(u),b=(v,n)=>`<button style="padding:1px 7px" class="b${(!!v)===sm?' go':''}" data-a="${a}" data-v="${v}">${n}</button>`;
   const ex=T.beds?'寝床'+DES.small.beds+'人':T.cots?'寝台'+DES.small.cots+'つ':'弾は同じように出せます';
   return '<div>大きさ：'+b(0,'ふつう '+T.w+'×'+T.h)+b(1,'小さい 1×1')+'</div><div class="note">小さいもの：重さ'+Math.round(T.weight*DES.small.w)+'t・'+ex+'。すきまをうめるのに使えます。</div>'};
-const shapeBtns=(t,cur,a)=>{const S=DES.shapeOf[t],L=shapeList(t,kindOf(DSG.cls));if(!S||L.length<2)return '';const c=shapeCur(t,DSG.cls,cur);
+const shapeBtns=(t,cur,a)=>{const S=DES.shapeOf[t],L=shapeList(t,kindOf(DSG.cls),DSG.cls);if(!S||L.length<2)return '';const c=shapeCur(t,DSG.cls,cur);
   const ty=k=>{const id=DES.partType[k];return id?(DES.gunTypes[id]||DES.engTypes[id]).n:''};
   return '<div>'+S.n+'の形：'+L.map((e,i)=>`<button style="padding:1px 7px" class="b${c===i+1?' go':''}" data-a="${a}" data-v="${i+1}" title="${ty(e.k)}">${e.n}</button>`).join('')+'</div>'+typeLine({t,v:c},DSG.cls)};
 // 主砲塔・機関室の種類と性能の1行
